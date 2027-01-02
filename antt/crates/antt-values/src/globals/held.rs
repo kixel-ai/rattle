@@ -134,6 +134,9 @@ impl<'h> Machine<'h> {
     /// The symbols of its bound, as that is written.
     pub fn bound_of(&self, p: SymId) -> &'h [SymId] {
         self.sym(p.0);
+        if self.notes_all {
+            self.is_assumed(p);
+        }
         &self.g.symbol(p).bound
     }
 

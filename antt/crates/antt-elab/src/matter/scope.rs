@@ -643,6 +643,10 @@ pub enum Finding in Scope {
     },
     /// An `unfolding` line, or an `unfold … in`, names what is no definition. (The elaborator finds it, in a tree that a front end built: a text is told so by the scope checker.)
     UnfoldingOfNoDefinition = "unfolding-of-no-definition" { item: NamedItem },
+    /// An `unfolding` line, or an `unfold … in`, names an axiom, which has no body.
+    UnfoldingOfAnAxiom = "unfolding-of-an-axiom" { axiom: NamedItem },
+    /// An `unfolding` line, or an `unfold … in`, names an `abbrev` with no such line of its own, which unfolds everywhere already.
+    UnfoldingOfWhatUnfoldsAnyway = "unfolding-of-what-unfolds-anyway" { definition: NamedItem },
     /// An `unfolding` line, or an `unfold … in`, names a definition of another module that is not marked `unfoldable`. (The elaborator finds it, in a tree that a front end built: a text
     /// is told so by the scope checker.)
     UnfoldingOfWhatDoesNotUnfoldHere = "unfolding-of-what-does-not-unfold-here" { definition: NamedItem },
@@ -4296,6 +4300,14 @@ impl Worded for Finding {
             Finding::UnfoldingOfNoDefinition { item } => {
                 ticked(to, item);
                 to.words(" is not a definition: `unfolding` names definitions");
+            }
+            Finding::UnfoldingOfAnAxiom { axiom } => {
+                ticked(to, axiom);
+                to.words(" is an axiom, which has no body, so nothing unfolds it: take the name away here");
+            }
+            Finding::UnfoldingOfWhatUnfoldsAnyway { definition } => {
+                ticked(to, definition);
+                to.words(" is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere already: take the name away here");
             }
             Finding::UnfoldingOfWhatDoesNotUnfoldHere { definition } => {
                 ticked(to, definition);

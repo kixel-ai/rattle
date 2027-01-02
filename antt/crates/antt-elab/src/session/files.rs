@@ -248,6 +248,15 @@ pub(super) fn added_natives(natives: antt_terms::native::NativeSet) -> String {
     }
 }
 
+/// What the files that a session under `opts` makes state of it.
+pub(super) fn made_in(opts: &CheckOptions) -> crate::artifact::MadeIn {
+    let added = added_natives(opts.natives);
+    crate::artifact::MadeIn {
+        kernel: opts.kernel.map(|it| it.name.to_string()),
+        added: (!added.is_empty()).then_some(added),
+    }
+}
+
 /// The record pack of the module `name` of `library`, for a check under `opts` over `cache`; and why there is no usable one, if there is none.
 ///
 /// Under `--allow-holes` a record that a run WITHOUT the flag made may be installed too, held to its reads like any other: so the pack is told what such a record's key

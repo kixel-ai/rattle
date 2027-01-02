@@ -338,7 +338,7 @@ impl<'h> Machine<'h> {
             })
         };
         let mut all = Vec::from_iter(self.reads.bodies().map(DefId));
-        all.retain(|&d| !self.is_an_axiom(d) && holds(self, d));
+        all.retain(|&d| !self.has_no_body(d) && holds(self, d));
         all.into_iter().min_by_key(|&d| self.rank(d))
     }
 
@@ -350,7 +350,7 @@ impl<'h> Machine<'h> {
             (m.open_body(row, face)).is_some_and(|t| any_node(terms, t, &mut Set::default(), it))
         };
         let mut all = Vec::from_iter(self.reads.bodies().map(DefId));
-        all.retain(|&d| d != of && !self.is_an_axiom(d) && names(self, d));
+        all.retain(|&d| d != of && !self.has_no_body(d) && names(self, d));
         all.into_iter().min_by_key(|&d| self.rank(d))
     }
 

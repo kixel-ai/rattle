@@ -1284,11 +1284,6 @@ impl Elaborating {
             self.lists_a_harmless_panic(group_name(tk, group), what);
         }
         (unrecorded.iter()).for_each(|it| self.cx().caught(Recording, it));
-        // (A name that comes from a block's `unfolding` line has an empty place after the block's first definition: its note is told once.)
-        if !tk.tokens().minted {
-            use antt_tree::made::NoteKind::UnfoldsNothing;
-            (made.notes).retain(|it| it.kind != UnfoldsNothing || it.place.start < it.place.end);
-        }
         #[cfg(test)]
         if let Some(limit) = crate::tests::feels(&group_name(tk, group), limits) {
             self.recorder.a_run_stopped_at(limit);

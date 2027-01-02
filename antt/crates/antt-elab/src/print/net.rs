@@ -542,7 +542,7 @@ impl Admit for Net<'_> {
             self.says(built, how, Kind::SomethingElse);
             return NamesOnly::new(self.file).admit(toks, globals, group);
         }
-        // (what a host builds has not been held to it, so the refusal may stand)
+        // (the session has held what was built to the same rule: a refusal that the text alone has is a difference)
         let for_a_form = |g: &'_ Scoped| {
             let first = g
                 .below()

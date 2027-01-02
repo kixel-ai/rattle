@@ -45,7 +45,6 @@ by_order a b at_most greater = elim (dec_lt b a) [
 -- Sums of values that are counted in steps of `1 / c`.
 mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   same_signs : (s : Bool) (a b d : ℕ) → sum f s a s b d ≡ round f s (a + b) d
-  unfolding sum
   same_signs true _ _ _ = refl
   same_signs false _ _ _ = refl
 
@@ -53,7 +52,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
       → HasValue x s a c
       → HasValue y s b c
       → add f x y ≡ round f s (a + b) c
-  unfolding add
   add_values (fin t m e) (fin u n d) s a b (x_sign, x_is) (y_sign, y_is) =
       ap (λ it. sum f it (m * up e * down d) u (n * up d * down e) (down e * down d)) x_sign
       ∙ ap (λ it. sum f s (m * up e * down d) it (n * up d * down e) (down e * down d)) y_sign
@@ -64,7 +62,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   add_values _ _ _ _ _ has _ = absurd has
 
   other_signs : (a b d : ℕ) → b ≤ a → sum f false a true b d ≡ round f false (a - b) d
-  unfolding sum
   other_signs a b d at_most =
       let not_less : ltb a b ≡ false = grind_qf only at_most in
       ap (λ test. cond test (round f true (b - a) d) (round f false (a - b) d)) not_less
@@ -73,7 +70,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
       → HasValue x false (a + b) c
       → HasValue y false b c
       → sub f x y ≡ round f false a c
-  unfolding sub add neg
   sub_values (fin t m e) (fin u n d) a b (x_sign, x_is) (y_sign, y_is) =
       let left = m * up e * down d in
       let right = n * up d * down e in
@@ -108,7 +104,6 @@ normal_value : (exponent fraction : ℕ)
         false
         ((2 ^ 52 + fraction) * 2 ^ exponent)
         unit
-unfolding of_bits of_fields
 normal_value exponent fraction bounds =
     let word = suc exponent * 2 ^ 52 + fraction in
     let is_positive : leb (top binary64) word ≡ false = grind_qf only bounds in
@@ -125,7 +120,6 @@ add_negative : (x y : Float) (rest b : ℕ)
     → HasValue x false (rest + b) unit
     → HasValue y true b unit
     → add binary64 x y ≡ round binary64 false rest unit
-unfolding sub neg
 add_negative x (fin true n d) rest b has_x has_y =
     sub_values binary64 unit has_unit x (fin false n d) rest b has_x (refl, has_y.1)
 add_negative _ (fin false _ _) _ _ _ has_y = absurd (cc only has_y.0)
@@ -136,7 +130,6 @@ sub_larger : (x y : Float) (a rest : ℕ)
     → HasValue x false a unit
     → HasValue y false (a + rest) unit
     → sub binary64 x y ≡ round binary64 true rest unit
-unfolding sub add neg sum
 sub_larger (fin false m e) (fin false n d) a rest is_positive has_x has_y =
     let left = m * up e * down d in
     let right = n * up d * down e in
@@ -222,7 +215,7 @@ mod _ (φ : Floats) where
 
   converts :
       (x : ℕ) → x < 2 ^ 63 → from_int binary64 w64 x ≡ to_bits binary64 (round binary64 false x 1)
-  unfolding from_int of_int
+  unfolding from_int
   converts x small = rw (to_ℤ-pos w64 x small) refl
 
   abbrev pub lowered : ℕ → ℕ

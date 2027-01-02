@@ -64,19 +64,19 @@ fn check_in(
     file: &str,
 ) -> Result<(), Error> {
     let mut logic = Files::default();
-    logic.add("Lib.antt", LOGIC, 2);
+    logic.add("Lib.antt", LOGIC, Some(antt_facade::LocationId(2)));
 
     for (name, ty, body) in definitions {
-        module.define(name, ty, body, false, 0);
+        module.define(name, ty, body, false, Some(antt_facade::LocationId(0)));
     }
     let mut files = Files::default();
     files.add(
         "Lib.antt",
         &format!("use Own\nfrom Prim.Native.Nat use ℕ\n{file}\n"),
-        1,
+        Some(antt_facade::LocationId(1)),
     );
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Logic"]), logic);
     project.add_module(&path(&["Own"]), module);
     project.add_files(&path(&["User"]), files);
@@ -97,7 +97,7 @@ fn check_in(
 
 #[test]
 fn data_types_may_be_mutually_recursive() {
-    let of_label = |name| call(own(name), [Term::Local(0)]);
+    let of_label = |name| call(own(name), [Term::Local(antt_facade::LevelIdx(0))]);
     let data = |name, constructors| {
         (
             name,
@@ -106,7 +106,10 @@ fn data_types_may_be_mutually_recursive() {
         )
     };
 
-    let node = arrow(Term::Local(0), arrow(of_label("Forest"), of_label("Tree")));
+    let node = arrow(
+        Term::Local(antt_facade::LevelIdx(0)),
+        arrow(of_label("Forest"), of_label("Tree")),
+    );
     let more = arrow(
         of_label("Tree"),
         arrow(of_label("Forest"), of_label("Forest")),
@@ -133,14 +136,17 @@ fn data_types_may_be_mutually_recursive() {
 
 #[test]
 fn a_snippet_cannot_name_an_unnamed_variable() {
-    let body = Term::lambda("_", Term::snippet("unnamed-variable", 4, 0, ""));
+    let body = Term::lambda(
+        "_",
+        Term::snippet("unnamed-variable", 4, Some(antt_facade::LocationId(0)), ""),
+    );
     let error = check(vec![("f", arrow(native("ℕ"), native("ℕ")), body)], "").unwrap_err();
     assert!(error.message().contains("not in scope"), "{error:?}");
 }
 
 #[test]
 fn a_whole_folder_must_be_readable() {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_folder("Missing", "/missing");
     project.check_whole("Missing");
     assert!(!antt_facade::check(project, "/missing", 1).is_accepted());
@@ -148,7 +154,13 @@ fn a_whole_folder_must_be_readable() {
 
 #[test]
 fn recursion_must_end() {
-    let falsity = || Term::pi("A", Term::Universe(0), Term::Local(0));
+    let falsity = || {
+        Term::pi(
+            "A",
+            Term::Universe(0),
+            Term::Local(antt_facade::LevelIdx(0)),
+        )
+    };
 
     for definitions in [
         vec![("first", falsity(), own("first"))],
@@ -158,7 +170,7 @@ fn recursion_must_end() {
         ],
     ] {
         let error = check(definitions, "").unwrap_err();
-        assert_eq!(error.location_id(), 0, "{error:?}");
+        assert_eq!(error.location_id().unwrap().0, 0, "{error:?}");
     }
 }
 
@@ -180,8 +192,8 @@ fn a_definition_by_cases_may_recur_on_a_part() {
         check(definitions, "")
     };
 
-    with_call(Term::Local(0)).unwrap();
-    with_call(call(own("More"), [Term::Local(0)])).unwrap_err();
+    with_call(Term::Local(antt_facade::LevelIdx(0))).unwrap();
+    with_call(call(own("More"), [Term::Local(antt_facade::LevelIdx(0))])).unwrap_err();
 }
 
 #[test]
@@ -205,7 +217,12 @@ fn a_text_writes_the_level_by_its_name() {
         (
             "Written",
             Term::Universe(0),
-            Term::snippet("Small {l} → Logic.Small {l}", 4, 0, "l"),
+            Term::snippet(
+                "Small {l} → Logic.Small {l}",
+                4,
+                Some(antt_facade::LocationId(0)),
+                "l",
+            ),
         ),
         (
             "Claim",
@@ -247,7 +264,13 @@ fn a_variable_is_the_innermost_of_its_name() {
 fn a_fingerprint_tells_modules_apart() {
     let fingerprint = |number| {
         let mut module = Module::default();
-        module.define("it", native("ℕ"), Term::Number(number), false, 0);
+        module.define(
+            "it",
+            native("ℕ"),
+            Term::Number(number),
+            false,
+            Some(antt_facade::LocationId(0)),
+        );
         [0, 1, 2, 3].map(|index| module.fingerprint().word(index))
     };
 
@@ -265,7 +288,8 @@ fn nodes_in_preorder_make_a_term() {
 
         let ty = Term::RecordType(fields([("a", native("ℕ")), ("b", native("ℕ"))]));
         let file = "same : Path ℕ Own.it.b 2\nsame = λ _. 2";
-        check(vec![("it", ty, preorder.finish())], file)
+        let body = preorder.finish().map_err(|e| format!("{e:?}"))?;
+        check(vec![("it", ty, body)], file).map_err(|e| format!("{e:?}"))
     };
     let nodes = || {
         vec![
@@ -299,19 +323,28 @@ fn an_unnamed_instance_binds_no_variable() {
     let identity = given(Term::pi(
         "A",
         Term::Universe(0),
-        arrow(Term::Local(0), Term::Local(0)),
+        arrow(
+            Term::Local(antt_facade::LevelIdx(0)),
+            Term::Local(antt_facade::LevelIdx(0)),
+        ),
     ));
     let sort = given(Term::pi("A", Term::Universe(0), Term::Universe(0)));
     let definitions = vec![
         (
             "identity",
             identity,
-            Term::lambda("A", Term::lambda("x", Term::Local(1))),
+            Term::lambda(
+                "A",
+                Term::lambda("x", Term::Local(antt_facade::LevelIdx(1))),
+            ),
         ),
         (
             "Holder",
             sort,
-            Term::lambda("A", Term::Declared(fields([("it", Term::Local(0))]))),
+            Term::lambda(
+                "A",
+                Term::Declared(fields([("it", Term::Local(antt_facade::LevelIdx(0)))])),
+            ),
         ),
     ];
 
@@ -323,7 +356,10 @@ fn an_unnamed_instance_binds_no_variable() {
 #[test]
 fn a_declarations_parameters_have_one_name_each() {
     let sort = Term::pi("A", Term::Universe(0), Term::Universe(0));
-    let body = Term::lambda("B", Term::Declared(fields([("it", Term::Local(0))])));
+    let body = Term::lambda(
+        "B",
+        Term::Declared(fields([("it", Term::Local(antt_facade::LevelIdx(0)))])),
+    );
 
     let error = check(vec![("Holder", sort, body)], "").unwrap_err();
     assert!(error.message().contains("lacks"), "{error:?}");
@@ -356,7 +392,10 @@ fn a_hash_covers_the_length() {
 
 #[test]
 fn a_snippet_cannot_call_a_search_by_mistake() {
-    let body = Term::lambda("i", Term::snippet("search i", 4, 0, ""));
+    let body = Term::lambda(
+        "i",
+        Term::snippet("search i", 4, Some(antt_facade::LocationId(0)), ""),
+    );
     let error = check(vec![("f", arrow(native("ℕ"), native("ℕ")), body)], "").unwrap_err();
     assert!(error.message().contains("not in scope"), "{error:?}");
 }
@@ -364,9 +403,15 @@ fn a_snippet_cannot_call_a_search_by_mistake() {
 #[test]
 fn nor_reach_one_by_a_path() {
     for text in ["Prim.search", "package.Prim.search", "«Prim».«search»"] {
-        let body = Term::lambda("i", Term::snippet(text, 4, 0, ""));
+        let body = Term::lambda(
+            "i",
+            Term::snippet(text, 4, Some(antt_facade::LocationId(0)), ""),
+        );
         let error = check(vec![("f", arrow(native("ℕ"), native("ℕ")), body)], "").unwrap_err();
-        assert!(error.message().contains("may not be called here"), "{error:?}");
+        assert!(
+            error.message().contains("may not be called here"),
+            "{error:?}"
+        );
     }
 }
 
@@ -374,16 +419,22 @@ fn nor_reach_one_by_a_path() {
 fn a_global_keeps_the_level_that_it_was_exported_at() {
     let library = |text| {
         let mut files = Files::default();
-        files.add("Lib.antt", text, 1);
+        files.add("Lib.antt", text, Some(antt_facade::LocationId(1)));
         files
     };
 
     let mut module = Module::default();
     module.take_level();
     let setting = Term::global(path(&["Fixed"]), "Setting");
-    module.define("It", Term::Universe(4), setting, false, 0);
+    module.define(
+        "It",
+        Term::Universe(4),
+        setting,
+        false,
+        Some(antt_facade::LocationId(0)),
+    );
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Logic"]), library(LOGIC));
     project.add_files(&path(&["Fixed"]), library("pub from Logic {3} use Setting"));
     project.add_module(&path(&["Own"]), module);
@@ -400,7 +451,7 @@ fn a_withheld_name_means_only_a_variable() {
         module.open(path(&["Logic"]));
         module.withhold(7, "Small");
 
-        let other = Term::snippet("Small {l}", 4, 8, "l");
+        let other = Term::snippet("Small {l}", 4, Some(antt_facade::LocationId(8)), "l");
         check_in(
             module,
             vec![
@@ -411,7 +462,7 @@ fn a_withheld_name_means_only_a_variable() {
         )
     };
 
-    let small = || Term::snippet("Small", 4, 7, "");
+    let small = || Term::snippet("Small", 4, Some(antt_facade::LocationId(7)), "");
     with(Term::Let(
         "Small".to_string(),
         native("ℕ").into(),
@@ -444,7 +495,10 @@ fn a_case_binds_its_constructors_arguments() {
     let both = arrow(native("ℕ"), arrow(native("ℕ"), own("Two")));
     let two = Term::Data(fields([("Neither", own("Two")), ("Both", both)]));
 
-    let second = Term::lambda("x", Term::lambda("y", Term::Local(1)));
+    let second = Term::lambda(
+        "x",
+        Term::lambda("y", Term::Local(antt_facade::LevelIdx(1))),
+    );
     let cases = fields([("Neither", Term::Number(0)), ("Both", second)]);
     let definitions = vec![
         (
@@ -473,13 +527,17 @@ fn a_term_keeps_its_last_node_however_many_it_has() {
     // An application and `second` come before the numbers.
     for nodes in [256, 257, 259, 65_536, 65_537, 65_539] {
         let is_accepted = |claimed| {
-            let second = Term::lambda("x", Term::lambda("y", Term::Local(1)));
+            let second = Term::lambda(
+                "x",
+                Term::lambda("y", Term::Local(antt_facade::LevelIdx(1))),
+            );
             let ty = arrow(native("ℕ"), arrow(native("ℕ"), native("ℕ")));
             let definitions = vec![
                 ("second", ty, second),
                 ("last", native("ℕ"), last_of(0..nodes - 2)),
             ];
-            let file = format!("same : (P : ℕ → Type 0) → P Own.last → P {claimed}\nsame _ it = it");
+            let file =
+                format!("same : (P : ℕ → Type 0) → P Own.last → P {claimed}\nsame _ it = it");
             check(definitions, &file).is_ok()
         };
         assert!(is_accepted(nodes - 3) && !is_accepted(0), "{nodes}");

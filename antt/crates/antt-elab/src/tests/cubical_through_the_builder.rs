@@ -1608,16 +1608,13 @@ fn the_ported_tree_shares_by_import() {
 ; a lemma of the port, used
 (def the-halves-join (◌≡◌ (sup left_half right_half) top)
   left_half-sup-right_half)
-; the operations compute, where the definitions that they are made of are unfolded
-(unfolding (sup left_half right_half BinTree.sup BinTree.reduce BinTree.mk ◌||◌)
-  (def the-join-computes
-    (Path BinTree (proj 0 (sup left_half right_half)) (leaf true)) refl))
-(unfolding (left top left_half rel BinTree.rel BinTree.reduce BinTree.mk)
-  (def the-split-computes
-    (Path BinTree (proj 0 (left top)) (node (leaf true) (leaf false))) refl))
-(unfolding (sup left_half right_half BinTree.sup BinTree.reduce BinTree.mk ◌||◌)
-  (def wrong
-    (Path BinTree (proj 0 (sup left_half right_half)) (leaf false)) refl))
+; the operations compute: the definitions that they are made of unfold everywhere
+(def the-join-computes
+  (Path BinTree (proj 0 (sup left_half right_half)) (leaf true)) refl)
+(def the-split-computes
+  (Path BinTree (proj 0 (left top)) (node (leaf true) (leaf false))) refl)
+(def wrong
+  (Path BinTree (proj 0 (sup left_half right_half)) (leaf false)) refl)
 ",
     );
 }
@@ -1966,9 +1963,8 @@ fn laws_carried_from_unary_to_binary_numbers_by_import() {
 (def commutes (◌≡◌ (◌+ᵇ◌ five nine) (◌+ᵇ◌ nine five)) (+ᵇ_comm five nine))
 (def fast-commutes (◌≡◌ (◌+ᶠ◌ five nine) (◌+ᶠ◌ nine five)) (+ᶠ_comm five nine))
 ; 5 + 9 = 14, by computation, through the unary numbers and on the digits
-(unfolding (◌+ᵇ◌ add_along double from_ℕᵇ sucᵇ to_ℕᵇ ℕ≅Bin ◌+◌)
-  (def fourteen (◌≡◌ (◌+ᵇ◌ five nine) (b2 (b2 (b2 b0)))) refl))
-(unfolding (sucᵇ) (def fast-fourteen (◌≡◌ (◌+ᶠ◌ five nine) (b2 (b2 (b2 b0)))) refl))
+(def fourteen (◌≡◌ (◌+ᵇ◌ five nine) (b2 (b2 (b2 b0)))) refl)
+(def fast-fourteen (◌≡◌ (◌+ᶠ◌ five nine) (b2 (b2 (b2 b0)))) refl)
 ; that the unary numbers are a set, carried to the binary ones
 (def Bin-set (IsSet Bin) (subst IsSet ℕ≡Bin ℕ_set))
 ",

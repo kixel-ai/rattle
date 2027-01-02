@@ -9,7 +9,7 @@ use crate::checksum::Xxh64;
 /// changes. Part of the `kernel` line. (Not for a new key in the reports of the holes line, a new word of an `asked` line, or the word `alone` in a limits line: antt alone reads those, and
 /// the `kernel` line holds the build too, so no build reads another's.)
 /// (37 named two layouts, one after the other. So did 41, within one afternoon. 42: a row of the interface says whether it is an axiom, `"axiom"`. 43: a note of the notes line has its kind. 44: the `--@ warnings` line. 45: the directory behind the items, and its `--@ directory` line. 47: an item of the `--@ warnings` line may have two more entries. 52: the `--@ rests-on` line and the reads that hold it. 53: a module that was not admitted whole has a file, with rows that stand for nothing in the kernel and the `--@ skipped` and `--@ refused` lines. 56: compiled functions are the new compiler of matches'. 62: a word of the `--@ imports-written` line may be a path and a module. 63: a definition's type is written ahead of its body, and the directory says what a definition needs by its statement. 64: the directory lists other modules' types too. 65: a part states what each item rests on, and may leave a body out. 68: a row says whether it is marked `pattern`. 69: so does what a table says of a name. 72: a word of the `--@ imports-written` line may be a path and what it meant among mounts. 73: a derived entry lists `Below.0`. 74: a word of the `--@ imports-written` line may be a child and the library mounted there. 76: or a module that could not be had. 78: a name has `◌` for a hole and no marks of an escape. 80: a `passes` line says whether its row denotes an item or a module. 81: a node's record may be marked as its item's own, and records stand in the order of a walk. 82: a sort's derived entry names `set_by_fields`, `"isSet"`. 83: the interface has no `members`. 84: a derived entry names `discrete_by_fields`, `"discrete"`. 85: a position of a `telescope` may be an instance's, and a row says whether it is marked `instance`. 86: a segment of a name that antt made begins with `@`, and the key `Below.0` is `belows`. 87: the `asked`, `not-had`, `applies` and `covers` lines, and the paths behind a `written` line's `-`. 88: the `tactics` line. 90: `..` under `at` and `taken-at`. 91: `"args:N"` in `determined` is a set of later positions, a bit for each, and a constructor's row has it too. 95: `blocks`, the named blocks of a module. The numbers are given out once each, and a landing never leaves the number at or below what it was.)
-pub const FORMAT: u32 = 98;
+pub const FORMAT: u32 = 99;
 
 /// The first line of a cache entry that says "this module is elaborated from source" (no
 /// artifact could be written for it at this source hash): `--@ antt-source-only <FORMAT>`, then the kernel
@@ -20,7 +20,7 @@ pub const SOURCE_ONLY_MARK: &str = "--@ antt-source-only";
 /// `Header::parse` reads is here, so a reader who holds two objects to one another misses no line. `docs/tooling.md` has the table, and
 /// `crates/antt/tests/cli_print_json.rs` holds the files that antt writes, the table and the page to one another.
 /// Its order is the order of the lines in a file ([`crate::head::Stated::lines`]).
-pub const LINE_KEYS: [(&str, &str); 47] = [
+pub const LINE_KEYS: [(&str, &str); 48] = [
     ("antt-checked", "format"),
     ("seal", "seal"),
     ("antt-source-only", "format"),
@@ -48,6 +48,7 @@ pub const LINE_KEYS: [(&str, &str); 47] = [
     ("asked", "asked"),
     ("declarations", "declarations"),
     ("limits", "made_under"),
+    ("session", "session"),
     ("natives", "natives"),
     ("walked", "walked"),
     ("paths", "paths"),

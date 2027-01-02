@@ -32,7 +32,6 @@ true_and true t = refl
 true_and false t = absurd t
 
 eq_self : (v : Float) → is_nan v ≡ false → eq v v ≡ true
-unfolding eq is_nan
 eq_self (nan _ _ _) e = absurd (true≢false e)
 eq_self (inf true) e = refl
 eq_self (inf false) e = refl
@@ -41,7 +40,7 @@ eq_self (fin false m x) e = true_and _ (Passes-eqb_self _)
 
 pub ne_self :
     (f : Format) (x : ℕ) → is_nan (of_bits f x) ≡ false → compare_floats FloatCond.Ne f x x ≡ false
-unfolding compare_floats ne
+unfolding compare_floats
 ne_self f x e = ap not (eq_self _ e)
 
 pub ne_word : (φ : Floats) (w : Width) (a : ℕ)
@@ -66,7 +65,6 @@ left_false false false n = refl
 
 -- a pattern whose exponent's field is not all ones is no NaN's
 nan_free : (f : Format) (b : ℕ) → (b % top f / hid f ≡ ones f → ⊥) → is_nan (of_bits f b) ≡ false
-unfolding nan_bits
 nan_free f b n = sym (nan_bits_is f b) ∙ left_false _ _ λ t. n (eq_of_Passes-eqb _ _ t)
 
 bool_not : (b : Bool) → Passes (not b) → Passes b → ⊥

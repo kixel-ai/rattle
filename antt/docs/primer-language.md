@@ -790,9 +790,9 @@ A blank in that type is for the text around it to decide, later text too: `(unfo
 It cannot use the result of a recursive call: hand that to a `where` function that holds the form.
 It cannot stand in the parameters of a `mod _` block.
 What else is refused for now: `docs/elaborator/s4-bidirectional-rules.md` §4.15, "Not yet".
-`abbrev f : A` is the exception: such an `f` unfolds everywhere, so on a line its name is idle (a note says that it can go).
+`abbrev f : A` is the exception: such an `f` unfolds everywhere, so its name on a line is refused.
 Mark what a signature has to compute with, like a type-valued function, and little else.
-An abbreviation that has an `unfolding` line of its own unfolds only where all that its line names does, so to name it on a line does something.
+An abbreviation that has an `unfolding` line of its own unfolds only where all that its line names does, so it can be named on a line.
 Who may say `unfolding f`: the module that declares `f` and the modules below it.
 `unfoldable` lets whoever can name `f` say it, so it goes with `pub`: `unfoldable pub f : A`.
 On an `abbrev` that has no `unfolding` line the word is refused.

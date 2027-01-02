@@ -1740,14 +1740,14 @@ impl Loader {
             let parsed = ahead.map(|it| it.lines());
             _ = parsed.as_ref().map(|it| it.wanted(aside, false));
             for (k, half) in all {
+                let table_of = |of: &str| {
+                    let had = tables.views.held().outside.get(of).cloned().flatten();
+                    let opened = || tables.tables.iter().find(|it| it.1.module == of);
+                    had.or_else(|| Some(tables.seen_from_outside(&opened()?.1)))
+                };
                 let exports = match half {
                     Some(mut half) => {
                         half.take_up(parsed.as_ref().and_then(|it| it.take(&k)?));
-                        let table_of = |of: &str| {
-                            let had = tables.views.held().outside.get(of).cloned().flatten();
-                            let opened = || tables.tables.iter().find(|it| it.1.module == of);
-                            had.or_else(|| Some(tables.seen_from_outside(&opened()?.1)))
-                        };
                         (half.with_its_rows(globals, table, scope, index, &table_of, self)?).exports
                     }
                     None if self.parts[&k].it.rows_wait => {
@@ -1757,7 +1757,7 @@ impl Loader {
                     None => {
                         let of = (k, parts.remove(&k).expect("listed above"));
                         let to = (&mut *table, &mut *scope, &mut *index);
-                        self.enter_the_rows_of(of, globals, to, &|_| None)?
+                        self.enter_the_rows_of(of, globals, to, &table_of)?
                     }
                 };
                 tables.views.set_down(k, &exports);

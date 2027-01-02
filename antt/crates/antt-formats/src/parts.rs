@@ -10,7 +10,7 @@ use crate::envelope::{
     FORMAT, as_the_file_states, content_hash, line_end, seal_of, sealed, sha256,
 };
 use crate::hash::Digest;
-use crate::head::{MadeUnder, Row, Stated, line_of_a_row, stands_for_nothing};
+use crate::head::{MadeIn, MadeUnder, Row, Stated, line_of_a_row, stands_for_nothing};
 use crate::reads::encode_reads;
 use index::{Held, Index};
 use serde_json::{Value, json};
@@ -317,6 +317,7 @@ pub struct Home {
     pub name: String,
     pub library: String,
     pub made_under: Vec<MadeUnder>,
+    pub made_in: MadeIn,
     /// the native extensions that it names, and all that it reaches: a body that was left out may rest on them
     pub natives: Vec<String>,
     /// [`Stated::part`]
@@ -439,6 +440,7 @@ pub fn head_of(
     for made in &home.made_under {
         out += &made.line();
     }
+    out += &home.made_in.line();
     out += &format!(
         "--@ natives {}\n--@ walked \n--@ holes []\n--@ axioms {}\n--@ rests-on {}\n",
         home.natives.join(" "),
@@ -568,6 +570,7 @@ pub fn heads_joined(
         name: first.module.clone(),
         library: first.library.clone(),
         made_under: first.made_under.clone(),
+        made_in: first.session.clone().unwrap_or_default(),
         natives: first.natives.clone().unwrap_or_default(),
         not_pub: first.part.unwrap_or_default(),
         interface: first.source == OF_AN_INTERFACE,
@@ -582,6 +585,13 @@ pub fn heads_joined(
         }
         if first.source != header.source {
             return Err("one copy is an interface's, and another is not".into());
+        }
+        let made_in = header.session.as_ref().ok_or("no session line")?;
+        if *made_in != home.made_in {
+            return Err(format!(
+                "{DISAGREE}: two parts of {} were made under other kernels or other added native extensions",
+                home.name
+            ));
         }
         if at > 0 {
             (home.natives).extend(header.natives.iter().flatten().cloned());

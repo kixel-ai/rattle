@@ -635,10 +635,10 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
             "src/G.antt",
             "from l.A use ℕ, suc\nfrom l.A use zero as z0\n\nabbrev pub p : ℕ → ℕ\np = elim [ z0 ↦ z0 | suc zero ↦ z0 ]\n",
         ),
-        // (a note of a kind that a file's report does not name: an idle name on an `unfolding` line)
+        // (a note of a kind that a file's report does not name: an idle entry of a tactic's list)
         (
             "src/H.antt",
-            "pub data 𝔹 : Type 0 where\n  tt : 𝔹\n  ff : 𝔹\n\nabbrev idle : Type 1\nidle = Type 0\n\npub 𝔹-isSet : IsSet 𝔹\nunfolding idle\n𝔹-isSet = hlevel\n",
+            "pub data 𝔹 : Type 0 where\n  tt : 𝔹\n  ff : 𝔹\n\nabbrev idle : Type 1\nidle = Type 0\n\npub 𝔹-isSet : IsSet 𝔹 → IsSet 𝔹\n𝔹-isSet = search idle\n",
         ),
         (
             "src/I.antt",
@@ -755,7 +755,7 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
         .flat_map(|d| list(&d["notes"]))
         .map(|n| n["kind"].as_str().expect("every note has its kind"))
         .collect();
-    assert_eq!(kinds, ["variable-like-a-constructor", "unfolds-nothing"]);
+    assert_eq!(kinds, ["variable-like-a-constructor", "tactic-idle-entry"]);
     let warning = &module(&doc, "l.G")["declaration_reports"][0]["notes"][0];
     assert_eq!(warning["warning"], json!(true), "{warning}");
     let noted = list(&module(&doc, "l.H")["declaration_reports"]).last();

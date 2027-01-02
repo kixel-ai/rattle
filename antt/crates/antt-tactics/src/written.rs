@@ -184,6 +184,8 @@ impl Tc<'_, '_> {
     pub fn item_of(&self, c: ConId) -> Option<antt_tree::Item> {
         let it = self.m.con_ref(c);
         let (data, con) = (self.m.outer_id(it.data.0).1, it.at);
-        (self.looks).row_of(Kernel::Con(antt_tree::ids::Con { data, con }))
+        self.looks
+            .0
+            .row_of(Kernel::Con(antt_tree::ids::Con { data, con }))
     }
 }

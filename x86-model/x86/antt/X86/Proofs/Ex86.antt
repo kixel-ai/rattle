@@ -768,7 +768,7 @@ module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (shared : PAddr
       → Memory.Serve p m i x t
       → Table.set m.buffer i (Table.get t.buffer i) ≡ t.buffer
   unfolding Memory.noteWrites Memory.setPrefetched Memory.enqueue Memory.setBuffer Memory.land
-      Memory.overwrite Memory.addPrefetched Memory.dropRewritten Memory.afterFetch
+      Memory.overwrite Memory.addPrefetched
   served {m} {i} (Memory.Serve.store _ _) = rw (get_set_same m.buffer i)
   served {m} {i} (Memory.Serve.buffered _) = rw (get_set_same m.buffer i)
   served {m} {i} _ = set_get m.buffer i

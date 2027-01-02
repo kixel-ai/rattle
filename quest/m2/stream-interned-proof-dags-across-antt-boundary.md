@@ -33,7 +33,6 @@ Decided 2027-01-01 (maintainer, `/quest-plan` root-cause physics audit): ✅ eli
 ## Related
 
 - [Reduce prover memory footprint and fix GAT/trait-bound proof generation](/quest/m2/prover-memory-scaling-and-gat-proofs.md) - complementary PR `#55` shrinking prover term paths and deduplicating generated contracts inside Rattle
-- [Make the boundary between Rattle and AnTT safe and isolated](/quest/m2/antt-facade-and-host-isolation.md) - sibling PR `#129` hardening `antt-facade` FFI boundaries
 - [Eliminate O(N²) proof-interface re-export, theorem copy, O(L²) mounts, and 27 GiB verdict RAM](/quest/m2/eliminate-quadratic-proof-interfaces-and-verdict-ram.md) - sibling `m2` quest attacking post-elaboration interface and `verdict` RAM bloat
 - [PR #247](https://github.com/kixel-ai/rattle/pull/247) - long-term `m4/zero-rust/` native-Rattle AnTT epic, which directly consumes flat interned DAGs once Rust `antt-facade` is retired
 

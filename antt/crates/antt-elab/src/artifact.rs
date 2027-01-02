@@ -97,6 +97,11 @@
 //!                                       arena of a run that elaborated the module; one line or
 //!                                       several (format 15; the arena since format 31; VALIDITY, below).
 //!                                       `alone`: this budget and no larger one
+//! --@ session [kernel, added]          what decided in the session that made the file (format 99): the name of the
+//!                                       kernel that a host put in the judge's place, a hash of what the host's own
+//!                                       native extensions state (each null if there is none). A run under another
+//!                                       kernel, or with other added extensions, does not use the file, a part
+//!                                       neither. (Not which were enabled: the next line has those that it needs)
 //! --@ natives <name …>                  the native extensions whose module its source names
 //!                                       (format 16; VALIDITY, below); nothing after the key
 //!                                       when there is none
@@ -397,7 +402,7 @@ pub(crate) use antt_formats::envelope::{
     as_the_file_states, has_its_sum, head_of, seal_of, sealed, written,
 };
 use antt_formats::head::OwnLines;
-pub use antt_formats::head::{MadeUnder, ReadsSection, SeenLine, Stated};
+pub use antt_formats::head::{MadeIn, MadeUnder, ReadsSection, SeenLine, Stated};
 pub(crate) use antt_formats::head::{rested_on, stands_for_nothing};
 use antt_formats::rows::{self, AsJson as _, Object, StandsFor};
 use antt_terms::Globals;
@@ -1788,6 +1793,21 @@ impl Header {
         ))
     }
 
+    /// Why a session that states `run` does not use this artifact: another kernel decided, or a host added other native extensions.
+    pub fn not_in(&self, run: &MadeIn) -> Option<String> {
+        let made = self.session.as_ref()?;
+        let by = |it: &MadeIn| it.kernel.clone().unwrap_or_else(|| "the judge".into());
+        if made.kernel != run.kernel {
+            let (made, run) = (by(made), by(run));
+            return Some(format!(
+                "its artifact was made with the kernel `{made}`, and this run has the kernel `{run}`"
+            ));
+        }
+        (made.added != run.added).then(|| {
+            "its artifact was made where a host had added other native extensions to antt's own than this run has".into()
+        })
+    }
+
     /// Whether a cached file's header states holes, read off its first lines without parsing it: a
     /// run without `--allow-holes` goes no further into such a file ([`HOLED_FILE`]).
     pub fn states_holes(bytes: &[u8]) -> bool {
@@ -2418,6 +2438,9 @@ impl Head<'_> {
     pub fn in_part(self) -> bool {
         self.0.in_part()
     }
+    pub fn not_in(self, run: &MadeIn) -> Option<String> {
+        self.0.not_in(run)
+    }
     pub fn not_without(self, enabled: antt_terms::native::NativeSet) -> Option<String> {
         self.0.not_without(enabled)
     }
@@ -2610,6 +2633,7 @@ impl Header {
             items,
             directory,
             made_under,
+            session,
             natives,
             walked,
             unused,
@@ -2860,6 +2884,7 @@ impl Header {
             "declarations": declarations,
             "items": items,
             "made_under": made_under.iter().map(|m| json!({"steps": m.steps, "memory_bytes": m.bytes, "memory_bytes_alone": m.bytes_alone, "arena_nodes": m.nodes})).collect::<Vec<_>>(),
+            "session": session.as_ref().map(|it| json!({"kernel": it.kernel, "added_natives": it.added})),
             "natives": natives,
             "walked": walked,
             "paths": paths,
@@ -3243,6 +3268,8 @@ pub struct ModuleSlice<'a> {
     pub declarations: usize,
     /// the limits that it was elaborated under ([`Stated::made_under`])
     pub made_under: Vec<MadeUnder>,
+    /// [`Stated::session`]
+    pub made_in: MadeIn,
     /// the native extensions whose module its source names ([`Stated::natives`])
     pub natives: Vec<String>,
     /// [`Stated::walked`]
@@ -3368,8 +3395,7 @@ impl std::fmt::Debug for ItemEncoder {
 pub(crate) fn in_name_only<'a>(
     (name, library, source): (&str, &str, &str),
     mut lines: impl Iterator<Item = &'a (String, Option<SeenLine>)>,
-    made_under: &[MadeUnder],
-    natives: &[String],
+    (made_under, made_in, natives): (&[MadeUnder], &MadeIn, &[String]),
 ) -> Result<Written, NotWritten> {
     let (kernel, content) = (kernel_id(), format!("in-name-only-{source}"));
     let mut out = format!(
@@ -3379,6 +3405,7 @@ pub(crate) fn in_name_only<'a>(
         return Err(NotWritten::ImportFromSource(module.clone()));
     }
     made_under.iter().for_each(|it| out += &it.line());
+    out += &made_in.line();
     out += &format!("--@ natives {}\n--@ reads incomplete\n", natives.join(" "));
     out += "--@ exports - -\n--@ notes []\n--@ holes []\n--@ axioms []\n--@ rests-on []\n";
     Ok(Written {
@@ -3555,6 +3582,7 @@ pub fn write(
         imports_written: Some(m.imports_written.to_vec()),
         declarations: m.declarations,
         made_under: m.made_under.clone(),
+        session: Some(m.made_in.clone()),
         natives: Some(m.natives.to_vec()),
         walked: m.walked.to_vec(),
         unused: m.unused.to_vec(),
@@ -4346,6 +4374,7 @@ fn interface(
         Default::default(),
         &format!("{}.", m.name),
         in_part,
+        None,
     )
 }
 
@@ -4625,6 +4654,7 @@ fn derived_answers(g: &Globals, sd: &crate::elab::derived::SortDerived) -> Resul
 /// ([`row_answers`] and its neighbors) is not written: `NotWritten::NotReadBack`, a bug in antt that
 /// a module's check reports on every run. `in_part`: the slice is a module's that says of itself that it was not admitted whole ([`Stated::in_part`]). Of any other slice a row that stands for
 /// nothing in the kernel is not written: `NotWritten::Unadmitted`, with the row's name.
+/// `declared`: what a part states of an operator that it passes on ([`rows::Use::declared`]).
 pub(crate) fn interface_of(
     g: &Globals,
     table: &Table,
@@ -4635,6 +4665,7 @@ pub(crate) fn interface_of(
     origin: crate::span::Origin,
     prefix: &str,
     in_part: bool,
+    declared: Option<DeclaredAs<'_>>,
 ) -> Result<Value, NotWritten> {
     // (what the reader will hold the object to, held here first: a slice that does not pass is
     // not written, and so never refused at a load)
@@ -4728,6 +4759,9 @@ pub(crate) fn interface_of(
         of: table.stable_name(g, i.global).to_string(),
         home: home_of_row(table, i.global, &table.stable_name(g, i.global)),
         fixity: i.fixity.as_ref().map(fixity_row),
+        declared: (declared.filter(|_| crate::fixity::is_operator_name(&i.spelling)))
+            .and_then(|it| it(i.global))
+            .map(|it| it.as_ref().map(fixity_row)),
         public: i.public && seen,
         unfoldable: i.unfold,
         passes: passes(i),
@@ -4773,6 +4807,45 @@ pub(crate) fn interface_of(
         blocks: blocks().map(block).collect(),
     };
     Ok(all.json())
+}
+
+/// [`fixity_at_home`], if the row is another module's and that module's table is at hand.
+pub(crate) type DeclaredAs<'a> = &'a dyn Fn(GlobalId) -> Option<Option<crate::ast::Fixity>>;
+
+/// The fixity that a module gives the operator `global`, by the names that it shows, or by the record's row for a field. `None`: `home`, its table, has no such name, as of a part that is not shown.
+pub(crate) fn fixity_at_home(
+    scope_globals: &GlobalTable,
+    home: &ModuleExports,
+    global: GlobalId,
+) -> Option<Option<crate::ast::Fixity>> {
+    // (no operator stays on a shelf)
+    let shown = (home.blocks().filter(|it| it.1)).map(|it| &**it.0);
+    let names = std::iter::once(home).chain(shown);
+    let mut names = names.flat_map(|it| it.names.not_on_a_shelf());
+    let own = names.find(|it| {
+        it.global == global && it.public && crate::fixity::is_operator_name(&it.spelling)
+    });
+    own.map(|it| it.fixity).or_else(|| {
+        let field = match scope_globals.get(global).kind {
+            GlobalKind::Field { fixity, .. } => Some(fixity),
+            _ => None,
+        };
+        field.filter(|_| !home.hidden.lacks_rows())
+    })
+}
+
+/// Refuses the row `spelling` for the operator `wanted` that stated the fixity `then` of it, if `home`, its module's table, gives it another now.
+pub(crate) fn passed_on_as_declared(
+    (spelling, wanted): (&str, &str),
+    then: Option<crate::ast::Fixity>,
+    (scope_globals, home, global): (&GlobalTable, &ModuleExports, GlobalId),
+) -> Result<(), String> {
+    match fixity_at_home(scope_globals, home, global) {
+        Some(now) if now != then => Err(format!(
+            "it passes `{spelling}` on as an operator of another fixity than {wanted} has now. Make it again from the texts at hand"
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// The file in which a cache keeps built-in modules as they were elaborated. Between a line that names the build and a checksum, each has a line with a key and two lengths, then the interface and the items,
@@ -4901,7 +4974,7 @@ impl BuiltIn {
         let datas: Vec<DataId> = own.datas(g).map(|d| d.id).collect();
         let (exports, origin) = (Some(exports), Default::default());
         let interface = interface_of(
-            g, table, scope, rows, &datas, exports, origin, &prefix, false,
+            g, table, scope, rows, &datas, exports, origin, &prefix, false, None,
         );
         let interface = interface.ok()?.to_string();
         let items = module_items(g, own, &|d| table.out_of_turn(d)).ok()?;
@@ -6173,6 +6246,14 @@ pub(crate) fn enter_tables(
             .ok_or_else(|| {
                 format!("the row `{spelling}` denotes {wanted}, which no row loaded before this module stands for")
             })?;
+        let declared = row.declared.map(|it| it.map(fixity_of));
+        // (one whose module is still to be opened is held to it when it is looked up)
+        if let Some(then) = declared
+            && home.is_none()
+            && let Some(of) = table_of(module_of_row(table, global, &wanted))
+        {
+            passed_on_as_declared((&spelling, &wanted), then, (scope_globals, &of, global))?;
+        }
         let row = Import {
             own: Default::default(),
             spelling,
@@ -6187,6 +6268,7 @@ pub(crate) fn enter_tables(
                 of: (wanted, bytes, FileId(k as u32 + 1)),
                 home: stated,
                 row,
+                declared: declared.map(|it| (it, file)),
                 found: Default::default(),
             }),
             None => all.entry(path).or_default().0.push(row),
@@ -6657,7 +6739,7 @@ mod header_tests {
         };
         let body = blob.unwrap_or_default();
         let mut out = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel {}\n--@ module lib.M\n--@ library lib\n--@ source sha256:00\n--@ content {OWN}\n--@ exports {OWN} {OWN}\n--@ shows 0\n--@ import lib.X {EXP} -\n--@ saw lib.Y - -\n--@ stands 1 0\n--@ reaches Prim lib\n--@ imports-written X\n--@ declarations 1\n--@ limits steps 10000000 bytes 8589934592 nodes 536870912\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n{reads_line}--@ head sha256:ff\n--@ digest sha256:ff\n--@ body {}\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel {}\n--@ module lib.M\n--@ library lib\n--@ source sha256:00\n--@ content {OWN}\n--@ exports {OWN} {OWN}\n--@ shows 0\n--@ import lib.X {EXP} -\n--@ saw lib.Y - -\n--@ stands 1 0\n--@ reaches Prim lib\n--@ session [null,null]\n--@ imports-written X\n--@ declarations 1\n--@ limits steps 10000000 bytes 8589934592 nodes 536870912\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n{reads_line}--@ head sha256:ff\n--@ digest sha256:ff\n--@ body {}\n",
             kernel_id(),
             body.len()
         )
@@ -7016,7 +7098,7 @@ mod header_tests {
     #[test]
     fn the_head_line_seals_all_but_the_interface_line() {
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n"
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n"
         );
         let bytes = sealed(&lines, b"BODY");
         let text = String::from_utf8(bytes.clone()).expect("text");
@@ -7063,7 +7145,7 @@ mod header_tests {
             .chain((24 << 10) - 400..(24 << 10) + 40);
         for padding in lengths {
             let lines = format!(
-                "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source {}\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
+                "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source {}\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
                 "s".repeat(padding)
             );
             // (a body that looks like a head line: the first such line is the one that counts)
@@ -7197,7 +7279,7 @@ mod header_tests {
             ..rd(ReadKind::Body, "M.x")
         }]);
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source s\n--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
             content_hash("w", &list),
             list.len()
         );
@@ -7542,7 +7624,7 @@ mod json_tests {
     fn file_with(more: &str, items: &[u8]) -> Vec<u8> {
         let nothing = encode_reads(&[]);
         let lines = format!(
-            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module l.M\n--@ library l\n--@ source s\n{more}--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 2 nodes 3\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads complete 0 {}\n--@ items 0\n",
+            "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module l.M\n--@ library l\n--@ source s\n{more}--@ content {}\n--@ exports o w\n--@ shows {}\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 2 nodes 3\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads complete 0 {}\n--@ items 0\n",
             content_hash("w", &nothing),
             nothing.len(),
             nothing.len(),
@@ -7699,7 +7781,7 @@ mod json_tests {
             "--@ antt-checked {FORMAT}\n--@ kernel antt-checked-{FORMAT}/1.2.3/src-ab.bid-cd\n--@ module l.M\n--@ library l\n--@ source sha256:src\n--@ content {content}\n\
              --@ exports sha256:pub sha256:all\n--@ shows {}\n--@ import l.A sha256:aa -\n--@ import l.B - sha256:bb\n--@ saw l.C - -\n--@ stands 2 0\n--@ stands 1 2\n\
              --@ written l.A.x =\n--@ written l.A.y - l.F U.y 1:1,0+1\n--@ written l.A.z face.S.z\n--@ passes pub item s l.A.x\n--@ passes own module t l.B\n--@ applies pub module U l.A 2:=\n--@ covers own Q.x\n--@ reaches Prim l\n--@ unowned\n--@ over-parts\n\
-             --@ imports-written A B\n--@ not-had C D..E\n--@ asked means m.x l.x\n--@ asked means-nothing n.x\n--@ asked mounted l.M.c d\n--@ asked written l.x m.x\n--@ asked below l.y d\n--@ asked below-nothing l.z\n--@ asked covered l.y\n--@ asked not-covered l.z\n--@ asked given g\n--@ asked not-given h\n--@ asked some-given\n--@ asked begins a\n--@ asked begins-not b\n--@ declarations 4\n--@ limits steps 1 bytes 2 nodes 3\n--@ limits steps 4 bytes 5 nodes 6\n--@ natives nat char\n\
+             --@ imports-written A B\n--@ not-had C D..E\n--@ asked means m.x l.x\n--@ asked means-nothing n.x\n--@ asked mounted l.M.c d\n--@ asked written l.x m.x\n--@ asked below l.y d\n--@ asked below-nothing l.z\n--@ asked covered l.y\n--@ asked not-covered l.z\n--@ asked given g\n--@ asked not-given h\n--@ asked some-given\n--@ asked begins a\n--@ asked begins-not b\n--@ declarations 4\n--@ limits steps 1 bytes 2 nodes 3\n--@ limits steps 4 bytes 5 nodes 6\n--@ session [\"proved\",\"sha256:added\"]\n--@ natives nat char\n\
              --@ walked l.A 1 2 n l.B 3 4 i\n--@ paths A.x 5 6 w B.y 7 8 p\n--@ unused 9 10\n--@ warnings [[\"CoveredName\",[17,18],\"s\",\"l.A\",[\"x\",\"y\"]],[\"CoveredName\",[19,20],\"Q.s\",\"l.A\",[\"x\"],\"l.Q\",true]]\n--@ tactics [[\"f\",\"Prim.simp\",true,25,26]]\n--@ handles 70 71\n--@ holes {holes}\n--@ axioms {axioms}\n--@ rests-on [[\"l.A\",\"given\"]]\n--@ skipped {skipped}\n--@ refused [\"r\"]\n{notes}\
              --@ interface {{\"globals\":{rows}}}\n--@ reads complete 2 {}\n--@ items 3\n--@ directory 2\n",
             shows.len(),
@@ -7768,6 +7850,7 @@ mod json_tests {
                 {"steps": 1, "memory_bytes": 2, "memory_bytes_alone": false, "arena_nodes": 3},
                 {"steps": 4, "memory_bytes": 5, "memory_bytes_alone": false, "arena_nodes": 6},
             ],
+            "session": {"kernel": "proved", "added_natives": "sha256:added"},
             "natives": ["nat", "char"],
             "walked": [
                 {"module": "l.A", "span": {"bytes": [1, 2]}, "by": "name"},

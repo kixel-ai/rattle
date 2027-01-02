@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use antt_facade::Error;
 use antt_facade::Files;
-use antt_facade::NO_LOCATION;
+
 use antt_facade::Path;
 use antt_facade::Project;
 
@@ -44,7 +44,7 @@ impl Build {
     }
 
     fn check_logic_within(&self, steps: Option<u64>) -> Result<(), Error> {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         steps.into_iter().for_each(|it| project.limit_steps(it));
         project.add_folder("Logic", &self.folder("src"));
         project.check_whole("Logic");
@@ -66,15 +66,15 @@ impl Build {
         below: &[&[u8]],
         text: &str,
     ) -> Result<Vec<u8>, Error> {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         steps.into_iter().for_each(|it| project.limit_steps(it));
         project.add_folder("Logic", &self.folder("src"));
-        project.add_cache(&self.folder("checked"));
+        project.add_cache(&self.folder("checked")).unwrap();
         below.iter().for_each(|it| project.add_interface(it));
 
         let (mut path, mut files) = (Path::default(), Files::default());
         path.push(library);
-        files.add("Lib.antt", text, NO_LOCATION);
+        files.add("Lib.antt", text, None);
         project.add_files(&path, files);
         project.export(&path);
         self.check(project, library)
@@ -85,7 +85,7 @@ impl Build {
 fn refuses_a_folder_that_is_not_as_it_was_hashed() {
     let build = Build::new("hashed");
     let check = |paths: &str, bytes: &[u8], cache: &str| {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_folder("Logic", &build.folder("src"));
         project.hold_folder("Logic", paths, bytes);
         project.check_whole("Logic");

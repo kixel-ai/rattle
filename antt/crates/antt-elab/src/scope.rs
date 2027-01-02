@@ -285,7 +285,7 @@ mod means;
 mod named;
 mod nested;
 mod optable;
-mod shown;
+pub(crate) mod shown;
 pub(crate) mod term_names;
 mod unbound;
 use layers::{Came, Clash, FILE, Frames, HEADER, Hiddens, Lines, Meant, Pendings};
@@ -883,7 +883,7 @@ pub struct Scoper<'a, 't> {
     /// globals of groups not marked `pub`: their rows are for this module and those below it ([`Scoper::exports`])
     private_globals: Set<GlobalId>,
     /// globals of definitions that are marked `unfoldable`, or unfold everywhere ([`Sealing::everywhere`]). Nobody is kept
-    /// from naming one of the latter on a line: the name is idle there, and the elaborator's note says so
+    /// from naming one of the latter on a line: the elaborator refuses the name there, and says why
     unfoldable_globals: Set<GlobalId>,
     /// the definitions that this file has declared, each with what it says of unfolding (`scope/shown.rs`)
     definitions: crate::hash::Map<GlobalId, shown::Declared>,
@@ -1015,8 +1015,8 @@ pub struct Scoper<'a, 't> {
     level_places: TextMap<&'a str, u32>,
     /// [`crate::session::entry::GuestScope::levels`]
     pub(crate) lent_levels: &'a [(crate::names::Name, u32)],
-    /// [`crate::session::entry::GuestScope::tactics_refused`], by their rows
-    pub(crate) tactics_refused: Vec<GlobalId>,
+    /// [`crate::session::entry::GuestScope::tactic_caps`], by their rows
+    pub(crate) restricted_rows: Vec<GlobalId>,
     /// [`Admit::held_as`], for a term that a host hands over
     pub(crate) held_as: Option<AsksTheKernel<'a>>,
     /// the bounds that a `use` line has met, by the parameter's name
@@ -1466,7 +1466,7 @@ impl<'a, 't> Scoper<'a, 't> {
             levels: Vec::new(),
             level_places: TextMap::default(),
             lent_levels: &[],
-            tactics_refused: Vec::new(),
+            restricted_rows: Vec::new(),
             held_as: None,
             bounds_read: Default::default(),
             modules: Vec::new(),

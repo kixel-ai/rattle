@@ -1114,7 +1114,7 @@ fn the_named_files_lines_come_first() {
     let dir = std::env::temp_dir().join(format!("antt-first-{}", common::unique()));
     std::fs::create_dir_all(&dir).expect("a folder");
     common::scratch_project(&dir);
-    let noted = "abbrev pub u : Type 1\nu = Type 0\n\npub v : Type 1\nunfolding u\nv = u\n\nbad : u\nbad = u\n\nabbrev open_level : Type _\nopen_level = ?\n";
+    let noted = "abbrev pub u : Type 1\nu = Type 0\n\npub v : Type 1 → Type 1\nv = search u\n\n\nbad : u\nbad = u\n\nabbrev open_level : Type _\nopen_level = ?\n";
     common::write(dir.join("A.antt"), noted).expect("a module");
     let text = "from scratch.A use v\n\nwrong : v\nwrong = v\n";
     common::write(dir.join("B.antt"), text).expect("a module");
@@ -1133,7 +1133,7 @@ fn the_named_files_lines_come_first() {
     assert!(!said.contains("A.antt:5"), "{said}");
     assert!(said.contains("(in `open_level`)"), "{said}");
     assert!(
-        err.contains("B.antt: note: 1 note(s) or warning(s) in 1"),
+        err.contains("B.antt: note: 2 note(s) or warning(s) in 1"),
         "{err}"
     );
     std::fs::remove_dir_all(dir).expect("removed");

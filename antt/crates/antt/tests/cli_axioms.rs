@@ -421,16 +421,22 @@ fn answers_are_of_the_declaration_that_was_named() {
 }
 
 /// A definition becomes an axiom, and an axiom a definition or a hole, under users that hang on which it is: `simp (e, f)` in another module opens
-/// the calls of an `abbrev f` and refuses an axiom `f`, `rw (e, f)` notes it, and an `unfolding f` line in its own module draws a note at an axiom alone. After each
+/// the calls of an `abbrev f` and refuses an axiom `f`, `rw (e, f)` notes it, and an `unfolding f` line in its own module is refused at an axiom. After each
 /// edit a check from the cache says what a check with no cache says. (To the kernel's hashes some of these edits are nothing: an `abbrev`
 /// that becomes an axiom keeps its interface, and a hole that becomes one keeps its body's hash too. The row says which it is.)
 #[test]
 fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
     let work = Work::new("becomes");
     let low = |f: &str| {
+        // (an `abbrev` has no place on the line)
+        let line = if f.starts_with("abbrev") {
+            ""
+        } else {
+            "unfolding f\n"
+        };
         format!(
             "pub data Two : Type 0 where\n  a : Two\n  b : Two\n\naxiom pub c : Two\n\naxiom pub d : Two\n\n\
-             axiom pub e : Path Two c d\n\n{f}\n\npub k : Two\nunfolding f\nk = f a\n"
+             axiom pub e : Path Two c d\n\n{f}\n\npub k : Two\n{line}k = f a\n"
         )
     };
     work.write(&[
@@ -463,7 +469,7 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
         "unfoldable pub f : Two → Two\nf x = x",
         "pub f : Two → Two\nf = ?",
     );
-    let (mut statuses, mut notes) = (Vec::new(), Vec::new());
+    let (mut statuses, mut lines) = (Vec::new(), Vec::new());
     for (k, f) in [
         abbrev, axiom, abbrev, shut, axiom, hole, axiom, hole, abbrev,
     ]
@@ -486,16 +492,16 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
             assert_eq!(said(&warm), said(&fresh), "{f} {flags:?}");
             if !flags.is_empty() {
                 statuses.push(fresh.status.code());
-                notes.push(
-                    said(&fresh)
-                        .iter()
-                        .any(|l| l.contains("is an axiom, which has no body: on this")),
+                lines.push(
+                    said(&fresh).iter().any(|l| {
+                        l.contains("is an axiom, which has no body, so nothing unfolds it")
+                    }),
                 );
             }
         }
     }
     // (so that the test cannot come to hold nothing: the list refuses the axiom, the hole, and the definition that does not unfold where the user stands;
-    // the note comes at the axiom alone)
+    // the line is refused at the axiom alone)
     let refused: Vec<bool> = statuses.iter().map(|s| *s == Some(1)).collect();
     assert_eq!(
         refused,
@@ -503,7 +509,7 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
         "{statuses:?}"
     );
     assert_eq!(
-        notes,
+        lines,
         [false, true, false, false, true, false, true, false, false]
     );
 }

@@ -14,13 +14,11 @@ from std.Option use some
 from std.Path use ap, refl, ◌≡◌
 
 pub drop_none : (list : List ℕ) → drop 0 list ≡ list
-unfolding drop
 drop_none _ = refl
 
 pub drop_at : (list : List ℕ) (index n : ℕ)
     → get_elem? list index ≡ some n
     → drop index list ≡ n ∷ drop (index + 1) list
-unfolding drop get_elem?
 drop_at [] _ _ e = absurd (grind only e)
 drop_at (_ ∷ _) zero _ e = grind only e
 drop_at (_ ∷ rest) (suc index) n e = grind only (drop_at rest index n e)
@@ -28,7 +26,6 @@ drop_at (_ ∷ rest) (suc index) n e = grind only (drop_at rest index n e)
 pub take_set : (list : List ℕ) (index n : ℕ)
     → index < length list
     → take (index + 1) (set list index n) ≡ take index list ++ [ n ]
-unfolding take set length
 take_set [] _ _ h = absurd (grind only h)
 take_set (_ ∷ _) zero _ _ = refl
 take_set (_ ∷ rest) (suc index) n h = grind only (take_set rest index n (grind only h))

@@ -193,7 +193,6 @@ magnitudes false _ false _ = grind_qf only
 
 one_way :
     (x y : Float) → (is_nan x || is_nan y) ≡ false → OneWay (lt x y) (eq x y) (lt y x) (eq y x)
-unfolding lt eq is_nan
 one_way (nan _ _ _) _ never = absurd (cc only never)
 one_way (inf _) (nan _ _ _) never = absurd (cc only never)
 one_way (inf true) (inf true) _ = grind_qf only

@@ -570,7 +570,7 @@ fn prim_axiom_named_without_an_import_is_reported_as_with_one() {
                 t.native_extensions,
             )
         }
-        let text = "from Prim.Axiom use Lem\n\nabbrev «use» : Type 1\n«use» = Lem {0}\n";
+        let text = "from Prim.Axiom use Lem\n\nabbrev pub «use» : Type 1\n«use» = Lem {0}\n";
         let checked = antt_elab::session::check_file_with(text, opts.clone());
         assert!(checked.stopped.is_none(), "{:?}", checked.stopped);
         let by_text = told(

@@ -217,22 +217,16 @@ fn the_names_are_held_to_what_a_lines_are() {
         "x",
         "named twice after this `unfold`",
     );
-    // (a name that unfolds everywhere already is idle, as on a line: a note, once)
-    let c = run(
-        "x : ℕ\nx = unfold refl in zero\n\ny : ℕ → ℕ\ny zero = zero\ny (suc n) = unfold refl ◌+◌ in (zero + n)\n",
-    );
-    assert_eq!(refused(&c), []);
-    for name in ["x", "y"] {
-        let notes = &c
-            .decls
-            .iter()
-            .find(|d| d.name == name)
-            .expect("reported")
-            .notes;
-        let idle = notes
-            .iter()
-            .filter(|n| format!("{n:?}").contains("on this `unfold … in` the name does nothing"));
-        assert_eq!(idle.count(), 1, "{name}: {notes:?}");
+    // (nor one that unfolds everywhere already, as on a line)
+    for x in [
+        "x : ℕ\nx = unfold refl in zero\n",
+        "x : ℕ → ℕ\nx zero = zero\nx (suc n) = unfold refl ◌+◌ in (zero + n)\n",
+    ] {
+        only(
+            x,
+            "x",
+            "so it unfolds everywhere already: take the name away here",
+        );
     }
 }
 

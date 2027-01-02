@@ -61,7 +61,6 @@ below_one_way true true a b h =
 below_one_way true false a b h = refl
 
 lt_not_eq : (x y : Ieee-Float) → lt x y ≡ true → eq x y ≡ false
-unfolding lt eq
 lt_not_eq (nan _ _ _) y h = refl
 lt_not_eq (inf s) (nan _ _ _) h = refl
 lt_not_eq (inf true) (inf true) h = absurd (true≢false (sym h))
@@ -73,7 +72,6 @@ lt_not_eq (fin s m e) (inf t) h = refl
 lt_not_eq (fin s m e) (fin t n d) h = below_not_level s t _ _ h
 
 lt_one_way : (x y : Ieee-Float) → lt x y ≡ true → lt y x ≡ false
-unfolding lt
 lt_one_way (nan _ _ _) y h = absurd (true≢false (sym h))
 lt_one_way (inf s) (nan _ _ _) h = refl
 lt_one_way (inf true) (inf true) h = refl
@@ -119,12 +117,12 @@ one_of f a b ρ = one_comparison _ _ _
 
 le_is : (f : Float) (a b : Reg) (ρ : Regs)
     → floats FloatCond.Le f a b ρ ≡ (floats FloatCond.Lt f a b ρ || floats FloatCond.Eq f a b ρ)
-unfolding compare_floats le
+unfolding compare_floats
 le_is f a b ρ = refl
 
 ne_is : (f : Float) (a b : Reg) (ρ : Regs)
     → floats FloatCond.Ne f a b ρ ≡ not (floats FloatCond.Eq f a b ρ)
-unfolding compare_floats Ieee-ne
+unfolding compare_floats
 ne_is f a b ρ = refl
 
 four_turned : (L E G l e g u : Bool) → OneOf L E G → by_four G E L g e l u ≡ by_four L E G l e g u

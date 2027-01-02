@@ -155,7 +155,6 @@ all_set : {A : Type 0} (P : A → Type 0) (items : List A) (index : ℕ) (new : 
     → All P items
     → P new
     → All P (set items index new)
-unfolding set
 all_set _ [] _ _ all _ = all
 all_set _ (_ ∷ _) zero _ all it = (it, all.1)
 all_set P (_ ∷ rest) (suc index) new all it = (all.0, all_set P rest index new all.1 it)

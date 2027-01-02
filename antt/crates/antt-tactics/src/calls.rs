@@ -297,7 +297,7 @@ impl Tc<'_, '_> {
             return false;
         };
         let data = self.m.outer_id(self.m.con_ref(c).data.0).1;
-        self.looks.prim().is_some_and(|it| it.id.data == data)
+        self.looks.0.prim().is_some_and(|it| it.id.data == data)
     }
 
     /// What is shown of a head form. A constant at its head, which does not unfold, is treated as a call that can go no further: it is shown

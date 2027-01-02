@@ -3,6 +3,7 @@
 
 //! Replays one term.
 
+use crate::handles::handle;
 use antt_elab::ast::BinderKind;
 use antt_elab::ast::GlobalId;
 use antt_elab::build::ArgPat;
@@ -23,7 +24,6 @@ use antt_elab::plugin::Refusal;
 use antt_elab::scope::GlobalKind;
 use antt_elab::scope::Import;
 use antt_elab::session::entry::GuestUse;
-use antt_elab::span::Handle;
 use antt_elab::span::Span;
 use antt_elab::tactic::Place;
 use antt_elab::tactic::Shape;
@@ -31,6 +31,7 @@ use antt_elab::tactic::shape_with;
 
 use super::Replay;
 use super::UNNAMED;
+use super::citing::Lookup;
 use super::name;
 use crate::HOST;
 use crate::levels::Levels;
@@ -133,13 +134,13 @@ impl<'t> Replay<'_, '_, '_, 't> {
                 let level = self.level(group, level, at)?;
                 Step::Built(group.universe(level, at))
             }
-            Term::Innermost(index) => match self.scope.locals.iter().nth_back(*index) {
+            Term::Innermost(index) => match self.scope.locals.iter().nth_back(index.0 as usize) {
                 Some((_, var)) => Step::Built(group.local(*var, at)),
-                None => return refuse(format!("variable {index} isn't bound")),
+                None => return refuse(format!("variable {} isn't bound", index.0)),
             },
-            Term::Local(level) => match self.scope.locals.get(*level) {
+            Term::Local(level) => match self.scope.locals.get(level.0 as usize) {
                 Some((_, var)) => Step::Built(group.local(*var, at)),
-                None => return refuse(format!("variable {level} isn't bound")),
+                None => return refuse(format!("variable {} isn't bound", level.0)),
             },
             Term::Variable(spelling) => {
                 let wanted = name(spelling, at)?;
@@ -196,8 +197,11 @@ impl<'t> Replay<'_, '_, '_, 't> {
             }
             Term::Pair(..) => Step::Needs(Waiting::First(term.second_child()), first),
             Term::OrElse(..) => match first.head().node() {
-                Term::Global(module, item) if self.find(module, item, at).is_err() => {
-                    Step::Is(term.second_child())
+                Term::Global(module, item) | Term::GlobalAt(module, item, _) => {
+                    match self.lookup(module, item, at)? {
+                        Lookup::NotExported(_) => Step::Is(term.second_child()),
+                        Lookup::Found(..) => Step::Is(first),
+                    }
                 }
                 _ => Step::Is(first),
             },
@@ -369,7 +373,7 @@ impl<'t> Replay<'_, '_, '_, 't> {
             .retain(|(name, _)| name.canonical() != UNNAMED);
 
         self.scope.levels.clear();
-        let at = self.names.place(Handle(snippet.location_id));
+        let at = self.names.place(handle(snippet.location_id));
         for (index, parameter) in self.signature.further.iter().enumerate() {
             let spelling = name(&parameter.name, at)?;
             self.scope.levels.push((spelling, index as u32));
@@ -382,14 +386,14 @@ impl<'t> Replay<'_, '_, '_, 't> {
         let applied = self.apply_imports(group, snippet);
 
         let is_withheld = |item: &mut Import| {
-            let key = (snippet.location_id, item.spelling.clone());
+            let key = (handle(snippet.location_id).0, item.spelling.clone());
             self.module.withheld.contains(&key)
         };
         let withheld = Vec::from_iter(self.scope.globals.extract_if(.., is_withheld));
 
         let (opened, used) = (self.scope.globals.len(), self.scope.uses.clone());
         let imported = applied.and_then(|(lines, all_given)| {
-            self.bring_in(snippet.location_id, &lines)?;
+            self.bring_in(handle(snippet.location_id).0, &lines)?;
             Ok(all_given)
         });
 
@@ -426,8 +430,12 @@ impl<'t> Replay<'_, '_, '_, 't> {
     }
 
     /// Reads an author's text in the present scope.
-    pub(super) fn read(&mut self, group: &mut Group<'t>, snippet: &Snippet) -> Result<Node, Refusal> {
-        let at = self.names.place(Handle(snippet.location_id));
+    pub(super) fn read(
+        &mut self,
+        group: &mut Group<'t>,
+        snippet: &Snippet,
+    ) -> Result<Node, Refusal> {
+        let at = self.names.place(handle(snippet.location_id));
 
         // The checks of a clause's words would read it as two.
         if snippet.text.contains("r#") {

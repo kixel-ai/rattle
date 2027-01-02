@@ -28,12 +28,12 @@ use antt_terms::level::Level;
 use antt_terms::level::LevelParam;
 
 use super::INSTANCE;
-use super::PROVERS;
 use super::Replay;
 use super::citing::fixed_levels;
 use super::name;
 use crate::HOST;
 use crate::check::BUILT_IN;
+use crate::handles::{UNPLACED, handle};
 use crate::import_line;
 use crate::import_line::APPLIED;
 use crate::import_line::Brings;
@@ -41,7 +41,6 @@ use crate::import_line::HOLE;
 use crate::import_line::Line;
 use crate::import_line::parts;
 use crate::project::Path;
-use crate::report::NO_LOCATION;
 use crate::term::Snippet;
 
 /// A variable that has to be bound around a snippet, to the arguments of an import.
@@ -61,7 +60,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         group: &mut Group<'t>,
         snippet: &Snippet,
     ) -> Result<(Applied<'m>, Vec<Given<'t>>), Refusal> {
-        let (imports, id) = (&self.module.authors_imports, snippet.location_id);
+        let (imports, id) = (&self.module.authors_imports, handle(snippet.location_id).0);
         let mut lines = Vec::from_iter(imports.serving(id));
         let has_terms = |(_, line): &(&u32, &Line)| line.terms.is_some();
         if lines.iter().any(has_terms) {
@@ -96,7 +95,11 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
             let variable = Var::generated(&mut self.names, &name(APPLIED, at)?, HOST, at)?;
             let value = value?;
-            all_given.push(Given { variable, value, at });
+            all_given.push(Given {
+                variable,
+                value,
+                at,
+            });
             applied.push((line, variable.gives(parameters), at));
         }
         Ok((applied, all_given))
@@ -112,15 +115,19 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         snippet: u32,
     ) -> Result<(), Refusal> {
         let at = self.names.place(Handle(snippet));
-        let (locals, levels) = (mem::take(&mut self.scope.locals), mem::take(&mut self.scope.levels));
-        self.bring_in(NO_LOCATION, earlier)?;
+        let (locals, levels) = (
+            mem::take(&mut self.scope.locals),
+            mem::take(&mut self.scope.levels),
+        );
+        self.bring_in(UNPLACED.0, earlier)?;
 
         // antt would bind each by a `let` around the application, where it allows none.
         self.scope.instances.clear();
 
         for generic in &line.generics {
             let (word, identity) = generic.split_once('.').unwrap_or((generic, ""));
-            let is_it = |it: &&(Name, Var<'t>)| self.generics.contains(&(it.1, identity.to_string()));
+            let is_it =
+                |it: &&(Name, Var<'t>)| self.generics.contains(&(it.1, identity.to_string()));
             let level = levels.iter().find(|it| it.0.canonical() == generic);
 
             if let Some(level) = level {
@@ -133,10 +140,8 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
             }
         }
 
-        // They would see every hypothesis around the snippet.
-        for tactic in PROVERS {
-            self.scope.tactics_refused.push(name(tactic, at)?);
-        }
+        // Import arguments must not see hypotheses around the snippet.
+        self.scope.tactic_caps = antt_elab::tactic::TacticCaps::NONE;
 
         let module = Import::lent(&name(APPLIED, at)?, parameters, None);
         self.scope.globals.push(module);

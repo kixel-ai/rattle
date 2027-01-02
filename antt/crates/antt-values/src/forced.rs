@@ -82,7 +82,7 @@ impl<'h> Machine<'h> {
             return Forced::default();
         }
         let Some(body) = self.open_body(row, held) else {
-            if self.lacks_its_body(d) {
+            if self.waits_for_its_body(d) {
                 return Forced::default();
             }
             let (count, ty) = (self.levels_of(d), self.type_text(d));

@@ -1314,7 +1314,7 @@ fn the_probes_take_the_same_steps_over_an_import_elaborated_and_loaded(
 /// Wherever antt prints an elaborated module's notes it prints a loaded module's, the same lines:
 /// a directory check that loads a module from the cache prints the notes its cached file kept,
 /// the lines a check that elaborates the module prints, and so does a check of a file that imports
-/// it. (An idle name on an `unfolding` line leaves one note.)
+/// it. (An idle entry of a tactic's list leaves one note.)
 #[test]
 fn a_loaded_modules_notes_are_printed_as_when_it_was_elaborated() {
     let dir = std::env::temp_dir().join(format!("antt-dircache-notes-{}", std::process::id()));
@@ -1323,7 +1323,7 @@ fn a_loaded_modules_notes_are_printed_as_when_it_was_elaborated() {
         ("antt-project.json", r#"{"name":"p"}"#),
         (
             "src/Data/Nat.antt",
-            "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\npub ℕ-isSet : IsSet ℕ\nunfolding idle\nℕ-isSet = hlevel\n",
+            "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\npub ℕ-isSet : IsSet ℕ → IsSet ℕ\nℕ-isSet = search idle\n",
         ),
         (
             "src/Use.antt",
@@ -1366,8 +1366,8 @@ fn a_loaded_modules_notes_are_printed_as_when_it_was_elaborated() {
     // `ℕ-isSet` and `z`)
     assert_eq!(lib_summary(&err, "p"), own(4, 0, 4), "{err}");
     assert!(
-        // (at the idle name: line 9, the eleventh character)
-        matches!(&cold[..], [n] if n.starts_with(":9:11: note: `idle` is an") && n.ends_with("(in `ℕ-isSet`)")),
+        // (at the call: line 9, the eleventh character)
+        matches!(&cold[..], [n] if n.starts_with(":9:11: note: `search` made no use of `idle`") && n.ends_with("(in `ℕ-isSet`)")),
         "{cold:?}"
     );
     let (warm, err) = run(&[project]);

@@ -812,10 +812,6 @@ fn for_each_kind_of_note_that_the_fixtures_draw_there_is_one_that_draws_it() {
             "native/reject/ACallAtAVariableIsNoNumeral.antt",
         ),
         (
-            K::UnfoldsNothing,
-            "surface/accept/axioms/AnAxiomOnAnUnfoldingLineIsIdle.antt",
-        ),
-        (
             K::WaitedFor,
             "surface/accept/holes/InASketchAClauseThatLeavesABlankOpenIsCompiledAsBefore.antt",
         ),

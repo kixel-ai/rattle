@@ -75,7 +75,6 @@ computed-eq (FloatOp.Of FloatUn.Round) g _ y = refl
 computed-eq (FloatOp.Of FloatUn.RoundEven) g _ y = refl
 
 same_but_nan : (y r : Float) → Stands y r → canonicalize y ≡ canonicalize r
-unfolding is_nan
 same_but_nan (nan _ _ _) (nan _ _ _) _ = refl
 same_but_nan _ (nan _ _ _) stands = absurd (cc only stands.nan)
 same_but_nan _ _ stands = ap (λ it. canonicalize it) (stands.number refl)
@@ -131,7 +130,7 @@ compared FloatCond.Le = Compare.le
 
 compared-eq : (condition : FloatCond) (g : Format) (a b : ℕ)
     → compared condition (of_bits g a) (of_bits g b) ≡ compare_floats condition g a b
-unfolding compare_floats ne le
+unfolding compare_floats
 compared-eq FloatCond.Eq g a b = refl
 compared-eq FloatCond.Ne g a b = refl
 compared-eq FloatCond.Lt g a b = refl
@@ -166,7 +165,6 @@ passes true _ = refl
 passes false never = absurd never
 
 rounding : (g : Format) (a : ℕ) (x : Float) → IsResult g (convert_value g a x) (rounded g x)
-unfolding X-rounded
 rounding g a (nan s q p) =
     let is_quiet = converted_nan g a s q p in
     record {

@@ -55,7 +55,6 @@ listed₂ P h v w V W = listed (λ v. P v w) (λ a b c d. listed (P [ a, b, c, d
 
 pub is_found :
     {A : Type 0} (v : List A) (i : ℕ) (x or : A) → get_elem? v i ≡ some x → get_or v i or ≡ x
-unfolding get_elem? get_or
 is_found [] i x or h = grind
 is_found (a ∷ _) zero x or h = grind
 is_found (_ ∷ rest) (suc i) x or h = is_found rest i x or h
@@ -157,7 +156,7 @@ pub binary : (f : Float → Float → Float)
     → length result ≡ 4
     → floats result ≡ zip_with f a b
     → Each λ i. real result i ≡ f (real a i) (real b i)
-unfolding lane get_or zip_with
+unfolding lane zip_with
 binary f same {a} {b} {result} A B R is =
     of_floats result _ (λ i. f (real a i) (real b i)) R is
       (listed₂ (λ a b. Each λ i. get_or (zip_with f a b) i F64.zero ≡ f (real a i) (real b i))
@@ -236,7 +235,7 @@ pub marked : {A : Type 0} (f : A → A → Bool) (or : A) {a b : List A} {bits :
     → tests ≡ zip_with f a b
     → bits ≡ bitmask tests
     → Marks bits λ i. f (get_or a i or) (get_or b i or) ≡ true
-unfolding get_or zip_with
+unfolding zip_with
 marked f or {a} {b} {bits} tests first second tested is =
     let Same : List _ → List _ → ℕ → Type 0 =
       λ a b i. get_or (zip_with f a b) i false ≡ f (get_or a i or) (get_or b i or) in
@@ -271,7 +270,7 @@ picked : (s t u v : Bool) (yes no : List Float)
     → Each λ i.
       real (select_lanes [ s, t, u, v ] yes no) i
       ≡ cond (get_or [ s, t, u, v ] i false) (real yes i) (real no i)
-unfolding lane get_or select_lanes
+unfolding lane select_lanes
 picked s t u v =
     listed₂
       (λ yes no. Each λ i.
@@ -293,7 +292,7 @@ pub selected : (f : Float → Float → Bool)
     → tests ≡ zip_with f a b
     → result ≡ select_lanes tests yes no
     → Each λ i. real result i ≡ cond (f (real a i) (real b i)) (real yes i) (real no i)
-unfolding lane get_or zip_with
+unfolding lane zip_with
 selected f blind {a} {b} {yes} {no} {result} tests A B Y N tested is =
     let test : List Float → List Float → ℕ → Bool = λ a b i. f (real a i) (real b i) in
     let same =
@@ -308,7 +307,7 @@ pub on_words : (f : ℕ → ℕ → ℕ) {a b result : List ℕ}
     → length b ≡ 4
     → result ≡ zip_with f a b
     → Each λ i. word result i ≡ f (word a i) (word b i)
-unfolding word get_or zip_with
+unfolding word zip_with
 on_words f {a} {b} A B is =
     subst (λ r. Each λ i. word r i ≡ f (word a i) (word b i)) (sym is)
       (listed₂ (λ a b. Each λ i. word (zip_with f a b) i ≡ f (word a i) (word b i))

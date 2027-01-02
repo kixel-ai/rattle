@@ -17,14 +17,22 @@ use std::sync::Arc;
 use crate::module::Bytes;
 use crate::module::Definition;
 use crate::module::Module;
-use crate::report::NO_LOCATION;
+use crate::report::{LocationId, UNDEFINED};
+use antt_elab::span::Handle;
+
+/// Only the AnTT wire protocol needs an unplaced handle. Host ids never enter this namespace.
+pub(crate) const UNPLACED: Handle = Handle(1);
+
+pub(crate) fn handle(id: Option<LocationId>) -> Handle {
+    id.map_or(UNPLACED, |id| Handle(id.0))
+}
 
 #[derive(Default)]
 pub(crate) struct Handles {
     /// The location id of each number that is taken.
-    taken: HashMap<u32, u32>,
+    taken: HashMap<u32, LocationId>,
     /// The location id of what an author wrote in a definition, by the definition's number.
-    written: HashMap<u32, u32>,
+    written: HashMap<u32, LocationId>,
 }
 
 impl Handles {
@@ -34,14 +42,17 @@ impl Handles {
         for definition in &mut module.definitions {
             let mut next = start_for(&(path, &definition.name));
             let written = written_in(definition);
-            definition.location_id = self.take(&mut next, definition.location_id);
+            definition.location_id = definition
+                .location_id
+                .map(|id| LocationId(self.take(&mut next, id)));
             if let Some(location_id) = written {
-                self.written.insert(definition.location_id, location_id);
+                self.written
+                    .insert(handle(definition.location_id).0, location_id);
             }
             definition.relocate_snippets(|location_id| {
                 let handle = self.take(&mut next, location_id);
-                moved.entry(location_id).or_default().push(handle);
-                handle
+                moved.entry(location_id.0).or_default().push(handle);
+                LocationId(handle)
             });
         }
 
@@ -53,27 +64,25 @@ impl Handles {
 
         let imports = Arc::make_mut(&mut module.authors_imports);
         imports.relocate(&moved, |location_id, import| {
-            self.take(&mut start_for(&(path, import)), location_id)
+            self.take(&mut start_for(&(path, import)), LocationId(location_id))
         });
     }
 
-    pub(crate) fn location_id(&self, handle: u32) -> u32 {
-        self.taken.get(&handle).copied().unwrap_or(NO_LOCATION)
+    pub(crate) fn location_id(&self, handle: u32) -> Option<LocationId> {
+        self.taken.get(&handle).copied()
     }
 
-    pub(crate) fn written_in(&self, definition: u32) -> Option<u32> {
+    pub(crate) fn written_in(&self, definition: u32) -> Option<LocationId> {
         self.written.get(&definition).copied()
     }
 
     /// Takes the first free number from `next` on.
-    fn take(&mut self, next: &mut u32, location_id: u32) -> u32 {
-        if location_id == NO_LOCATION {
-            return NO_LOCATION;
-        }
+    fn take(&mut self, next: &mut u32, location_id: LocationId) -> u32 {
         loop {
             let handle = *next;
             *next = next.wrapping_add(1);
-            if handle != NO_LOCATION
+            if handle != UNPLACED.0
+                && handle != UNDEFINED.0
                 && let Entry::Vacant(free) = self.taken.entry(handle)
             {
                 free.insert(location_id);
@@ -84,13 +93,15 @@ impl Handles {
 }
 
 /// Its only snippet. If it has several, it is the nearest place itself.
-fn written_in(definition: &Definition) -> Option<u32> {
-    let mut snippets = definition.snippet_ids().filter(|it| *it != NO_LOCATION);
-    match (definition.location_id, snippets.next(), snippets.next()) {
-        (NO_LOCATION, ..) => None,
-        (own, Some(_), Some(_)) => Some(own),
-        (_, only, _) => only,
-    }
+fn written_in(definition: &Definition) -> Option<LocationId> {
+    let own = definition.location_id?;
+    let mut snippets = definition.snippet_ids();
+    let only = snippets.next()?;
+    Some(if snippets.next().is_some() {
+        own
+    } else {
+        LocationId(only)
+    })
 }
 
 fn start_for(names: &impl Hash) -> u32 {

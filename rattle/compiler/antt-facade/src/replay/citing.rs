@@ -36,6 +36,11 @@ use crate::project::Path;
 use crate::report::UNDEFINED;
 use crate::term::Term;
 
+pub(super) enum Lookup {
+    Found(GlobalId, Vec<GlobalId>),
+    NotExported(Refusal),
+}
+
 /// What a cited name stands for, wherever in the module it is.
 pub(super) struct Found<'m> {
     id: GlobalId,
@@ -102,7 +107,11 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         if level.is_blank {
             return Ok(Level::blank());
         }
-        if level.above_further.keys().any(|&index| index >= self.logic()) {
+        if level
+            .above_further
+            .keys()
+            .any(|&index| index >= self.logic())
+        {
             let message = "a compiler bug named a level that this definition doesn't take";
             return Err(Refusal::new(at, message.to_string()));
         }
@@ -415,6 +424,18 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         item: &str,
         at: Span,
     ) -> Result<(GlobalId, Vec<GlobalId>), Refusal> {
+        match self.lookup(module, item, at)? {
+            Lookup::Found(first, ids) => Ok((first, ids)),
+            Lookup::NotExported(error) => Err(error),
+        }
+    }
+
+    pub(super) fn lookup(
+        &mut self,
+        module: &Path,
+        item: &str,
+        at: Span,
+    ) -> Result<Lookup, Refusal> {
         let name = name(item, at)?;
         let ids: Vec<GlobalId> = match self.import_of(module, item) {
             Some(import) => self
@@ -423,14 +444,24 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
                 .iter()
                 .map(|row| row.global)
                 .collect(),
-            None => self.defined.get(item).cloned().unwrap_or_default(),
+            None if *module == self.module.path => {
+                self.defined.get(item).cloned().unwrap_or_default()
+            }
+            None => return Err(Refusal::new(at, format!("no import of `{module}`"))),
         };
 
         let Some(&first) = ids.first() else {
             let message = format!("`{module}` doesn't export `{name}`");
-            return Err(Refusal::new(at, message).with(UNDEFINED));
+            let failure = Refusal::new(at, message).with(UNDEFINED);
+            if let Some(import) = self.import_of(module, item) {
+                if self.filling.takes(import).is_none() {
+                    return Err(Refusal::new(at, format!("couldn't load import `{import}`")));
+                }
+                return Ok(Lookup::NotExported(failure));
+            }
+            return Err(failure);
         };
-        Ok((first, ids))
+        Ok(Lookup::Found(first, ids))
     }
 }
 

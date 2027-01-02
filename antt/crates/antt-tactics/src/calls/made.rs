@@ -69,7 +69,7 @@ impl Tc<'_, '_> {
             return Made::Where;
         }
         let name = self.local_name(d).unwrap_or_else(|| self.name_of(d.0));
-        let coerces = (self.looks.prim()).is_some_and(|it| it.coerced == self.m.outer_id(d.0).1);
+        let coerces = (self.looks.0.prim()).is_some_and(|it| it.coerced == self.m.outer_id(d.0).1);
         if names::names_a_calls_term(name) || coerces && row.is_none() {
             return Made::Step;
         }
@@ -101,7 +101,7 @@ impl Tc<'_, '_> {
         while let Some(t) = todo.pop() {
             if let Node::Data(data, sort, _) = self.m.node(t) {
                 let data = self.m.outer_id(data.0).1;
-                let derived = self.looks.derived(Sort { data, sort });
+                let derived = self.looks.0.derived(Sort { data, sort });
                 if derived.and_then(which) == Some(own) {
                     return true;
                 }

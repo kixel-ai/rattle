@@ -298,8 +298,9 @@ impl<'a, 't> Lowering<'a, 't> {
 
     /// Numbers the declarations in the order in which [`Self::decl`] comes to them.
     fn declare(&mut self, group: &'a Scoped) {
-        let mut todo = vec![group];
-        while let Some(g) = todo.pop() {
+        // (with whether a `mutual` block around it is private: a host can say it of the block alone)
+        let mut todo = vec![(group, false)];
+        while let Some((g, in_a_private_block)) = todo.pop() {
             let d = DeclId::new(self.back.decls.len());
             let first_name = |mut g: &Scoped| loop {
                 g = match &g.kind {
@@ -339,14 +340,15 @@ impl<'a, 't> Lowering<'a, 't> {
                 name: label,
                 origin: name.map_or(Origin::Blank, |it| self.origin(it)),
                 kind: DeclKind::Mutual(List::EMPTY),
-                private: g.private,
+                private: g.private || in_a_private_block,
                 sealing: Sealing::default(),
                 levels: List::EMPTY,
                 bounds: List::EMPTY,
                 slots: 0,
             });
             self.back.decls.push(g);
-            todo.extend(g.below().rev());
+            let private = g.private && matches!(g.kind, ScopedKind::Mutual(_));
+            todo.extend(g.below().rev().map(|it| (it, private)));
         }
         self.members.sort_by_key(|it| it.0);
     }
@@ -1090,6 +1092,7 @@ impl<'a, 't> Lowering<'a, 't> {
             a::Tm::InS(it) => Tm::InS(self.tm(*it)?),
             a::Tm::OutS(it) => Tm::OutS(self.tm(*it)?),
             a::Tm::Tactic {
+                caps,
                 tactic,
                 shape,
                 name_at,
@@ -1098,6 +1101,7 @@ impl<'a, 't> Lowering<'a, 't> {
                 own,
             } => {
                 let call = Call {
+                    caps: *caps,
                     tactic: item(*tactic),
                     shape: *shape,
                     name_at: place(*name_at),

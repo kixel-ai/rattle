@@ -1304,6 +1304,8 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
     for (text, said) in [
         ("search", "`search` is not in scope"),
         ("Prim.search", "may not be called"),
+        ("Prim.simp", "may not be called"),
+        ("Prim.rw", "may not be called"),
         ("other", "may not be called"),
         ("lent", "may not be called"),
         ("first_of (cc, other)", "may not be called"),
@@ -1316,7 +1318,7 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
         let scope = GuestScope {
             uses: vec![GuestUse::new(path, false, GuestBrings::Item { rename })],
             globals: vec![crate::scope::Import::lent(&nm("lent"), search, None)],
-            tactics_refused: vec![nm("search")],
+            tactic_caps: crate::tactic::TacticCaps::new(false, true, true),
             ..GuestScope::default()
         };
         let mut g = h.b.group(&[], &[]);
@@ -1324,6 +1326,32 @@ fn a_tactic_that_is_refused_is_reached_by_no_name() {
         let refused = read.err().map_or(String::new(), |it| it.message.finding());
         assert!(refused.contains(said), "{text}: {refused}");
         assert_eq!(refused.is_empty(), said.is_empty(), "{text}: {refused}");
+    }
+}
+
+/// `search` applies hypotheses and asks `grind`, so a scope that allows a search alone does not allow it.
+#[test]
+fn a_search_needs_all_that_it_may_do_within() {
+    use crate::tactic::TacticCaps;
+    for (caps, allowed) in [
+        (TacticCaps::new(true, false, false), false),
+        (TacticCaps::new(true, true, false), false),
+        (TacticCaps::new(true, false, true), false),
+        (TacticCaps::ALL, true),
+    ] {
+        let mut h = Host::over("Prim.search");
+        let scope = GuestScope {
+            tactic_caps: caps,
+            ..GuestScope::default()
+        };
+        let mut g = h.b.group(&[], &[]);
+        let read = (h.entry).term(&mut h.names, &mut g, Span::new(0, 11), &scope);
+        let refused = read.err().map_or(String::new(), |it| it.message.finding());
+        assert_eq!(
+            !refused.contains("may not be called"),
+            allowed,
+            "{caps:?}: {refused}"
+        );
     }
 }
 
@@ -6490,7 +6518,8 @@ fn a_field_behind_its_record_has_the_records_name_once() {
 #[test]
 fn a_name_behind_unfold_takes_no_parentheses() {
     let text = "unfold plus in plus'";
-    let parts = format!("{PARTS}\npub plus' : ℕ\nplus' = zero\n");
+    let parts = format!("{PARTS}\npub plus' : ℕ\nplus' = zero\n")
+        .replace("abbrev pub plus : ℕ", "unfoldable pub plus : ℕ");
     let mut c = Citing::over(text, &[("lib.P", &parts)], &[]);
     let lines = ["ℕ", "plus", "plus'", "◌plus◌"].map(|name| stated(&format!("lib.P.{name}")));
     c.headed(&[], &lines);

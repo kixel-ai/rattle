@@ -519,6 +519,7 @@ pub(crate) fn resealed(bytes: &[u8], change: impl FnOnce(&mut Vec<Cluster>)) -> 
         name: header.module.clone(),
         library: header.library.clone(),
         made_under: header.made_under.clone(),
+        made_in: header.session.clone().expect("a part states it"),
         natives: Vec::new(),
         not_pub: 0,
         interface: header.source == OF_AN_INTERFACE,
@@ -1503,6 +1504,7 @@ pub(crate) fn parts(
                 Default::default(),
                 &prefix,
                 true,
+                None,
             )
             .map_err(|e| {
                 use crate::artifact::NotWritten as W;
@@ -1578,6 +1580,10 @@ pub(crate) fn parts(
             named.passes.extend((c.passes)((g, table), m, seen));
             let (globals, from) = (c.scope_globals, Default::default());
             let seen = Some(seen);
+            let declared = |row: GlobalId| {
+                let of = module_of(c, Node::Row(row)).filter(|of| *of != m)?;
+                crate::artifact::fixity_at_home(globals, &*(c.table_of)(of)?, row)
+            };
             let mut rows = crate::artifact::interface_of(
                 g,
                 table,
@@ -1588,6 +1594,7 @@ pub(crate) fn parts(
                 from,
                 &prefix,
                 false,
+                Some(&declared),
             )
             .map_err(|_| no_part("the names that it shows cannot be written".into()))?;
             // (not in the order of the `use` lines)

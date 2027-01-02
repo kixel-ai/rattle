@@ -222,7 +222,6 @@ value_of_fields : (f : Format) (exponent fraction : ℕ)
         false
         (field_units (hid f) exponent fraction)
         (2 ^ low f)
-unfolding X-of_fields
 value_of_fields f zero fraction _ =
     let same : fraction * 2 ^ 0 ≡ fraction = omega in
     subst (λ n. HasValue (odd (prec f) false fraction 0 (low f)) false n (2 ^ low f)) same
@@ -233,7 +232,7 @@ value_of_fields f (suc exponent) fraction is_finite =
 pattern_value : (f : Format) (word : ℕ)
     → word < infinity f
     → HasValue (of_bits f word) false (units_of f word) (2 ^ low f)
-unfolding of_bits units_of
+unfolding units_of
 pattern_value f word is_finite =
     let (is_positive, same, has_exponent) = finite_fields f word is_finite in
     let reads : of_bits f word ≡ X-of_fields f false (word / hid f) (word % hid f) =
@@ -392,7 +391,6 @@ mod _ (f : Format) where
   times_half : (x : Float) (n : ℕ)
       → HasValue x false (2 * n) scale
       → mul f x (fin false 1 (negsuc 0)) ≡ round f false n scale
-  unfolding mul
   times_half (fin false m e) n has =
       round_same f false (m * X-up e * 1) (X-down e * 2) n scale (omega only (down_pos e))
         (two-pow-pos (low f)) (omega only has.1)

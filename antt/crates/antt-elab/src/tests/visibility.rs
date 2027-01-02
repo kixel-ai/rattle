@@ -1519,23 +1519,18 @@ fn a_variable_hides_no_definition_on_an_unfolding_line() {
     );
 }
 
-/// An `abbrev` with no line, named on a line, is idle there and no error, whosever it is: to make a definition more
-/// transparent breaks no line that names it. A note says that the name can go.
+/// An `abbrev` with no line, named on a line, is an error, whosever it is: a line says what a body unfolds, and that does.
 #[test]
-fn an_abbreviation_named_on_a_line_is_idle() {
+fn an_abbreviation_named_on_a_line_is_refused() {
     let lib = [(
         "L",
         "pub data ℕ : Type 0 where\n  zero : ℕ\n\nabbrev pub ab : ℕ\nab = zero\n",
     )];
-    let c = run_as(&lib, "M", "from L use ℕ, ab\np : ℕ\nunfolding ab\np = ab\n");
-    assert_eq!(refusal(&c), "");
-    let p = c.decls.iter().find(|d| d.name == "p").expect("a report");
-    let notes: Vec<&str> = p.notes.iter().map(|(_, n)| n.as_str()).collect();
-    assert_eq!(
-        notes,
-        [
-            "`ab` is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere already: on this `unfolding` line the name does nothing and can go"
-        ]
+    refused(
+        &lib,
+        "M",
+        "from L use ℕ, ab\np : ℕ\nunfolding ab\np = ab\n",
+        "`ab` is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere already: take the name away here",
     );
 }
 
@@ -1553,12 +1548,6 @@ fn unfoldable_on_what_unfolds_everywhere_is_refused() {
         &none,
         "M",
         "y : Type 1\ny = Type 0\n\nunfoldable abbrev pub x : Type 1\nunfolding y\nx = y\n",
-    );
-    // (such a one named on a line is idle: `an_abbreviation_named_on_a_line_is_idle`)
-    accepted(
-        &none,
-        "M",
-        "abbrev y : Type 1\ny = Type 0\n\nx : Type 1\nunfolding y\nx = y\n",
     );
 }
 

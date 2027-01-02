@@ -846,7 +846,7 @@ fn order(rig: Rig) {
     rig.write(
         "Base",
         &format!(
-            "{BASE}\nmutual\n  data Tree : Type 0 where\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\nabbrev mutual\n  size : Tree → ℕ\n  size (node f) = suc (sizes f)\n\n  sizes : Forest → ℕ\n  sizes nil = zero\n  sizes (cons t f) = ?\n\ndata B : Type 0 where\n  t : B\n  f : B\n\nabbrev idle : Type 1\nidle = Type 0\n\nB-isSet : IsSet B\nunfolding idle\nB-isSet = hlevel\n\nabbrev last : ℕ\nlast = ?\n"
+            "{BASE}\nmutual\n  data Tree : Type 0 where\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\nabbrev mutual\n  size : Tree → ℕ\n  size (node f) = suc (sizes f)\n\n  sizes : Forest → ℕ\n  sizes nil = zero\n  sizes (cons t f) = ?\n\ndata B : Type 0 where\n  t : B\n  f : B\n\nabbrev idle : Type 1\nidle = Type 0\n\nB-isSet : IsSet B → IsSet B\nB-isSet = search idle\n\nabbrev last : ℕ\nlast = ?\n"
         ),
     );
     for target in [".", "src/Top.antt"] {
@@ -896,7 +896,7 @@ fn dependency(rig: Rig) {
     rig.write(
         "Base",
         &format!(
-            "data B : Type 0 where\n  t : B\n  f : B\n\nabbrev idle : Type 1\nidle = Type 0\n\nB-isSet : IsSet B\nunfolding idle\nB-isSet = hlevel\n\n{BASE}"
+            "data B : Type 0 where\n  t : B\n  f : B\n\nabbrev idle : Type 1\nidle = Type 0\n\nB-isSet : IsSet B → IsSet B\nB-isSet = search idle\n\n{BASE}"
         ),
     );
     std::fs::create_dir_all(rig.project.join("app")).expect("mkdir");
@@ -927,7 +927,9 @@ fn dependency(rig: Rig) {
             );
         } else {
             let told = match target {
-                "." => text(&warm).0.contains("note: `idle` is an `abbrev`"),
+                "." => text(&warm)
+                    .0
+                    .contains("note: `search` made no use of `idle`"),
                 _ => text(&warm).1.contains("note: 1 note(s) or warning(s) in 1"),
             };
             assert!(told, "{target}: {:?}", text(&warm));

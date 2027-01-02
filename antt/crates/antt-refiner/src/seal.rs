@@ -15,7 +15,7 @@ use antt_tree::finding::{
     Thing,
 };
 use antt_tree::ids::{Ref, Table};
-use antt_tree::made::{About, NoteKind, Role};
+use antt_tree::made::{About, Role};
 use antt_tree::names::{Made, segments};
 use antt_tree::rows::{Kernel, Kind};
 use antt_tree::syntax::{self, ArgPat, DeclId, DeclKind, List, Tm as Text, TmId};
@@ -233,8 +233,11 @@ impl El<'_, '_> {
                 }
                 Kernel::Symbol(id) => all.push(self.m.symbol_id(id)),
                 Kernel::Def(id) if row.kind == Kind::Def => {
-                    if row.axiom || !self.looks.stands_by_its_signature(id) {
-                        self.note(at, NoteKind::UnfoldsNothing, vec![item]);
+                    if row.axiom {
+                        return Err(Scope::UnfoldingOfAnAxiom { axiom: item }.at(at));
+                    }
+                    if !self.looks.stands_by_its_signature(id) {
+                        return Err(Scope::UnfoldingOfWhatUnfoldsAnyway { definition: item }.at(at));
                     }
                 }
                 _ => return Err(Scope::UnfoldingOfNoDefinition { item }.at(at)),
@@ -435,7 +438,7 @@ impl El<'_, '_> {
         (all, own): (&[Tm], &[Tm]),
         line: Option<(&[SymId], bool, Tm)>,
     ) -> Res {
-        if self.tree[d].private || self.looks.is_built() {
+        if self.tree[d].private {
             return Ok(());
         }
         let (symbols, for_others) = line.map_or((&[][..], false), |it| (it.0, it.1));
@@ -1696,7 +1699,7 @@ impl El<'_, '_> {
         let (tree, root) = (self.tree, &self.tree[self.tree.root()]);
         let listed = self.looks.refusal_for_a_form().map(|it| it.1);
         let owed = listed.is_some_and(|all| all.iter().all(|&g| self.others_unfold(&[g])))
-            && !(root.private || self.looks.is_built())
+            && !root.private
             && !self.has_a_hole_on_its_line(tree.root());
         *self.lifts.forms.strict.get_or_insert_with(|| {
             let DeclKind::Function { clauses, .. } = root.kind else {

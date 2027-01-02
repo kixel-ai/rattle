@@ -50,14 +50,12 @@ valued_signed : (h : ℕ) (y : Float) (s : Bool) (a c : ℕ)
     → 0 < c
     → HasValue y s a c
     → to_signed h y ≡ part h s (a / c)
-unfolding to_signed
 valued_signed h (nan _ _ _) s a c p v = absurd v
 valued_signed h (inf t) s a c p v = absurd v
 valued_signed h (fin t m e) s a c p v =
     rw (v.0, same_part (m * up e) (down e) a c (down_pos e) p v.1) refl
 
 valued_number : (y : Float) (s : Bool) (a c : ℕ) → HasValue y s a c → is_nan y ≡ false
-unfolding is_nan
 valued_number (nan _ _ _) s a c v = absurd v
 valued_number (inf t) s a c v = absurd v
 valued_number (fin t m e) s a c v = refl
@@ -134,7 +132,6 @@ pub record Casts (x y : Float) : Type 0 where
   pub same_part : (h : ℕ) → to_signed h y ≡ to_signed h x
 
 to_whole_casts : (g : Format) (x : Float) → Passes (fits g x) → Casts x (to_whole toward_zero g x)
-unfolding round_with to_signed is_nan
 to_whole_casts g (nan _ _ _) p = record { same_nan = refl; same_part = λ h. refl }
 to_whole_casts g (inf s) p = record { same_nan = refl; same_part = λ h. refl }
 to_whole_casts g (fin false m e) p =
@@ -166,7 +163,6 @@ sign_of_zero h a q none = by (ltb 0 a) refl
 
 plus_zero_casts :
     (g : Format) (x : Float) → Passes (fits g x) → Casts x (add g x (fin false 0 (pos 0)))
-unfolding add sum to_signed is_nan
 plus_zero_casts g (nan _ _ _) p = record { same_nan = refl; same_part = λ h. refl }
 plus_zero_casts g (inf s) p = record { same_nan = refl; same_part = λ h. refl }
 plus_zero_casts g (fin false m e) p =
@@ -202,13 +198,11 @@ alike φ g w a b c =
     rw (c.same_nan, c.same_part (suc (sign_place w)), c.same_part (sign_place w)) refl
 
 zero_is : (g : Format) → of_bits g 0 ≡ fin false 0 (pos 0)
-unfolding of_bits of_fields odd
 zero_is binary32 = refl
 zero_is binary64 = refl
 
 -- a NaN casts as any other
 any_nan : (h : ℕ) (x y : Float) → is_nan x ≡ true → is_nan y ≡ true → to_signed h x ≡ to_signed h y
-unfolding is_nan to_signed
 any_nan h (nan _ _ _) (nan _ _ _) p q = refl
 any_nan h (nan _ _ _) (inf s) p q = absurd (true≢false (sym q))
 any_nan h (nan _ _ _) (fin s m e) p q = absurd (true≢false (sym q))

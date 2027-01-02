@@ -40,6 +40,7 @@ mod term;
 mod threads;
 
 pub use check::check;
+pub use compute::ComputeError;
 pub use import_line::names_in_import;
 pub use import_line::whole_paths;
 pub use levels::Level;
@@ -53,7 +54,8 @@ pub use outline::given_fields;
 pub use outline::named_paths;
 pub use outline::public_functions;
 pub use outline::public_modules;
-pub use packer::Packer;
+pub use packer::{PackError, Packer};
+pub use term::{DeBruijnIdx, LevelIdx};
 pub use parsed::Parsed;
 pub use parts::Parts;
 pub use positions::arguments;
@@ -64,7 +66,7 @@ pub use project::Path;
 pub use project::Project;
 pub use records::records_length;
 pub use report::Error;
-pub use report::NO_LOCATION;
+pub use report::LocationId;
 pub use report::Report;
 pub use term::Fields;
 pub use term::Preorder;
@@ -77,4 +79,9 @@ const HOST: &str = "the host";
 /// the bytes.
 pub fn has_hash(bytes: &[u8], hash: &str) -> bool {
     antt_elab::artifact::sha256(bytes).strip_prefix("sha256:") == Some(hash)
+}
+
+/// Rattle can borrow a slice but cannot receive Rust's Result over the shim.
+pub fn check_for_rattle(project: Project, cache: &str, threads: usize) -> Report {
+    check(project, cache, threads).require_bytes()
 }

@@ -1479,11 +1479,11 @@ fn a_report_carries_an_imported_modules_diagnostics() {
         ("antt-project.json", "{ \"name\": \"p\" }\n"),
         (
             "src/Low/Nat.antt",
-            "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\npub ℕ-isSet : IsSet ℕ\nunfolding idle\nℕ-isSet = hlevel\n\nabbrev pub two : ℕ\ntwo = suc (suc zero)\n\nabbrev bad : ℕ\nbad = ℕ\n\nabbrev worse : ℕ\nworse = suc bad\n",
+            "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev idle : Type 1\nidle = Type 0\n\npub ℕ-isSet : IsSet ℕ → IsSet ℕ\nℕ-isSet = search idle\n\nabbrev pub two : ℕ\ntwo = suc (suc zero)\n\nabbrev bad : ℕ\nbad = ℕ\n\nabbrev worse : ℕ\nworse = suc bad\n",
         ),
         (
             "src/Low/Noted.antt",
-            "pub data 𝟛 : Type 0 where\n  a : 𝟛\n  b : 𝟛\n  c : 𝟛\n\nabbrev idle : Type 1\nidle = Type 0\n\npub 𝟛-isSet : IsSet 𝟛\nunfolding idle\n𝟛-isSet = hlevel\n",
+            "pub data 𝟛 : Type 0 where\n  a : 𝟛\n  b : 𝟛\n  c : 𝟛\n\nabbrev idle : Type 1\nidle = Type 0\n\npub 𝟛-isSet : IsSet 𝟛 → IsSet 𝟛\n𝟛-isSet = search idle\n",
         ),
         (
             "src/Low/Holes.antt",
@@ -1606,13 +1606,13 @@ fn a_report_carries_an_imported_modules_diagnostics() {
     assert_eq!(errors.len(), 1, "{bad}");
     assert_eq!(errors[0]["kind"], "TypeMismatch");
     in_file(&errors[0]["span"], "src/Low/Nat.antt");
-    assert_eq!(errors[0]["span"]["start"][0], 16, "{bad}");
+    assert_eq!(errors[0]["span"]["start"][0], 15, "{bad}");
     // a declaration skipped because of it keeps its own object, naming what it waits for (the
     // text folds such a cascade into one line)
     let worse = listed(&nat, "worse");
     assert_eq!(worse["status"], "skipped");
     assert_eq!(worse["depends_on_unadmitted"], serde_json::json!(["bad"]));
-    // the note on the idle name is under its declaration, which is admitted
+    // the note on the idle entry is under its declaration, which is admitted
     let data = listed(&nat, "ℕ-isSet");
     assert_eq!(data["status"], "admitted");
     let notes = data["notes"].as_array().expect("notes");
@@ -1621,7 +1621,7 @@ fn a_report_carries_an_imported_modules_diagnostics() {
     assert!(
         notes[0]["message"]
             .as_str()
-            .is_some_and(|m| m.starts_with("`idle` is an `abbrev`")),
+            .is_some_and(|m| m.starts_with("`search` made no use of `idle`")),
         "{data}"
     );
     // an admitted declaration with nothing to say (`two`) is not listed

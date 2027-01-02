@@ -36,20 +36,19 @@ use antt_elab::session::entry::DeclaredKind;
 use antt_elab::session::entry::GuestBrings;
 use antt_elab::session::entry::GuestScope;
 use antt_elab::session::entry::GuestUse;
-use antt_elab::span::Handle;
 use antt_elab::span::Span;
 use antt_terms::store::FixedState;
 
 use self::citing::Found;
 use self::citing::fixed_levels;
 use crate::HOST;
+use crate::handles::{UNPLACED, handle};
 use crate::levels::Signature;
 use crate::library::Roots;
 use crate::module::Definition;
 use crate::module::Module;
 use crate::packed::Subterm;
 use crate::project::Path;
-use crate::report::NO_LOCATION;
 use crate::term::Snippet;
 use crate::term::Term;
 
@@ -61,9 +60,6 @@ const INSTANCE: &str = "this_target";
 
 /// What messages call a variable that is bound by `_`.
 const UNNAMED: &str = "unnamed-variable";
-
-/// The tactics that a snippet can call.
-const PROVERS: [&str; 2] = ["cc", "omega"];
 
 static NO_LEVELS: LazyLock<Signature> = LazyLock::new(Signature::default);
 
@@ -80,7 +76,7 @@ pub(crate) fn replay<'t>(
         filling,
         names,
         scope: GuestScope {
-            tactics_refused: choosing_tactics(),
+            tactic_caps: antt_elab::tactic::TacticCaps::CONTEXT,
             ..GuestScope::default()
         },
         generics: Vec::new(),
@@ -166,7 +162,7 @@ struct Replay<'m, 'e, 's, 't> {
 impl<'m, 't> Replay<'m, '_, '_, 't> {
     /// antt's name for another module.
     fn import(&mut self, module: &Path) -> Result<&'m str, Refusal> {
-        let at = self.names.place(Handle(NO_LOCATION));
+        let at = self.names.place(UNPLACED);
         let found = self.module.imports.get(module).map(String::as_str);
         found.ok_or_else(|| Refusal::new(at, format!("`{module}` can't import itself")))
     }
@@ -174,7 +170,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     fn open(&mut self, module: &Path) -> Result<(), Refusal> {
         let import = self.import(module)?;
         let Some(Ok(exports)) = self.filling.import(import).cloned() else {
-            let at = self.names.place(Handle(NO_LOCATION));
+            let at = self.names.place(UNPLACED);
             return Err(Refusal::new(at, format!("can't import `{module}`")));
         };
 
@@ -186,7 +182,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     }
 
     fn use_module(&mut self, module: &Path) -> Result<(), Refusal> {
-        let at = self.names.place(Handle(NO_LOCATION));
+        let at = self.names.place(UNPLACED);
         let path = module
             .names()
             .iter()
@@ -236,7 +232,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     }
 
     fn declare(&mut self, definition: &'m Definition) -> Result<Declaring<'m, 't>, Refusal> {
-        let at = self.names.place(Handle(definition.location_id));
+        let at = self.names.place(handle(definition.location_id));
         let kind = match definition.body.after_lambdas() {
             Some(Term::Data(_)) => DeclaredKind::Sort,
             Some(Term::Declared(_)) => DeclaredKind::Record,
@@ -282,7 +278,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         definition: &'m Definition,
         names: &Declaring<'m, 't>,
     ) -> Result<Built<'t>, Refusal> {
-        let at = self.names.place(Handle(definition.location_id));
+        let at = self.names.place(handle(definition.location_id));
         let (ty, body) = (definition.ty.tree(), definition.body.tree());
         let (written_type, whole_body) = (ty.root(), body.root());
         let (binders, body) = whole_body.without_lambdas();
@@ -381,7 +377,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     }
 
     fn take_instance(&mut self, module: &Path, item: &str) -> Result<(), Refusal> {
-        let at = self.names.place(Handle(NO_LOCATION));
+        let at = self.names.place(UNPLACED);
         let (class, _) = self.find(module, item, at)?;
 
         let mut header = self.filling.builder().module_group(&[]);
@@ -396,7 +392,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
     /// Starts the module with `mod NAME {𝓁} where`.
     fn take_level(&mut self) -> Result<(), Refusal> {
-        let at = self.names.place(Handle(NO_LOCATION));
+        let at = self.names.place(UNPLACED);
         let spelling = name(LEVEL, at)?;
         let level = self.names.given(&spelling, HOST, at)?;
 
@@ -485,15 +481,4 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
 fn name(spelling: &str, at: Span) -> Result<Name, Refusal> {
     Name::of_canonical(spelling).map_err(|error| error.at(at).into())
-}
-
-/// A snippet can't call these by any name or path, since `search i` would pass for a call and mean
-/// whatever it found. A tactic that antt gains is among them until it is listed here.
-fn choosing_tactics() -> Vec<Name> {
-    let forms = ["cap", "first_of", "V", "vin", "vproj", "in_s", "out_s"];
-
-    antt_elab::session::prim_tactics()
-        .filter(|(name, _)| !forms.contains(name) && !PROVERS.contains(name))
-        .filter_map(|(name, _)| Name::atom(name).ok())
-        .collect()
 }

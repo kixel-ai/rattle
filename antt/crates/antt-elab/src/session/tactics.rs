@@ -14,14 +14,16 @@ use std::cell::RefCell;
 /// The prelude's tactics that may make a last attempt.
 const TRY_AGAIN: [&str; 7] = ["rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega"];
 
+/// A tactic that the group calls, with whether it is one of [`TRY_AGAIN`], and whether it is the prelude's.
+type Called = (
+    Item,
+    Tactic,
+    std::sync::Arc<dyn crate::tactic::Tactic>,
+    [bool; 2],
+);
+
 pub(super) struct Calls<'h> {
-    /// with whether it is one of [`TRY_AGAIN`]
-    rows: Vec<(
-        Item,
-        Tactic,
-        std::sync::Arc<dyn crate::tactic::Tactic>,
-        bool,
-    )>,
+    rows: Vec<Called>,
     /// of each call
     nodes: Vec<TmId>,
     ours: antt_tactics::Tactics<'h>,
@@ -68,6 +70,7 @@ fn row_of(name: &str, code: &dyn crate::tactic::Tactic) -> Option<Tactic> {
     };
     let shapes = Vec::from_iter(code.shapes().iter().enumerate().map(shape));
     Some(Tactic {
+        required: code.required_caps(),
         name: name.into(),
         by_hypotheses: shapes.iter().any(|it| it.only),
         shapes,
@@ -107,7 +110,13 @@ impl<'h> Calls<'h> {
                 let ours = el.table.tactic_identity(number).is_empty();
                 let again = ours && !el.door.holds_calls && TRY_AGAIN.contains(&&*row.name);
                 let code = el.table.tactic(number).clone();
-                rows.extend(row_of(&row.name, &*code).map(|row| (item, row, code, again)));
+                if let Some(mut row) = row_of(&row.name, &*code) {
+                    // Plug-ins cannot grant themselves access to a restricted guest.
+                    if !ours {
+                        row.required = crate::tactic::TacticCaps::ALL;
+                    }
+                    rows.push((item, row, code, [again, ours]));
+                }
             }
         }
         let made = Default::default();
@@ -161,7 +170,7 @@ impl Tactics for Calls<'_> {
     }
 
     fn run(&self, tree: &Tree, call: CallId, task: &Task, around: &mut dyn Around) -> Answer {
-        let (_, row, code, again) =
+        let (_, row, code, [again, ours]) =
             (self.rows.iter().find(|it| it.0 == tree[call].tactic)).expect("a tactic");
         let node = self.nodes[call.ix()];
         let code = antt_tactics::Code {
@@ -171,6 +180,7 @@ impl Tactics for Calls<'_> {
             always_ends: code.always_ends(),
             unread: code.hands_back_its_proof_unread(),
             tries_again: *again,
+            of_the_prelude: *ours,
             run: &|tc, given| code.answer(tc, given),
         };
         let answer = (self.ours).answer((tree, call, tree.at(node)), (row, &code), task, around);

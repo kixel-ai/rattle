@@ -59,6 +59,8 @@ pub struct Stated {
     /// line; empty for a source-only marker, which has no such line (an artifact without one is
     /// refused by [`Stated::parse`])
     pub made_under: Vec<MadeUnder>,
+    /// the kernel and the added native extensions of the session that made the file (`--@ session`, format 99); `None` for a source-only marker
+    pub session: Option<MadeIn>,
     /// the native extensions whose module the source names (`--@ natives`, format 16); `None` for
     /// a source-only marker, which has no such line
     pub natives: Option<Vec<String>>,
@@ -261,6 +263,8 @@ impl Stated {
                         (val.trim().parse()).map_err(|e| format!("bad directory line: {e}"))?
                 }
                 "limits" => h.made_under.push(MadeUnder::parse_line(val)?),
+                "session" if h.session.is_some() => return Err("two session lines".into()),
+                "session" => h.session = Some(MadeIn::parse_line(val)?),
                 "natives" if h.natives.is_some() => return Err("two natives lines".into()),
                 "natives" => {
                     h.natives = Some(val.split_ascii_whitespace().map(String::from).collect())
@@ -389,6 +393,7 @@ impl Stated {
             )),
             Some(_) if let Some(key) = own.lacks() => Err(format!("no {key} line")),
             Some(_) if h.made_under.is_empty() => Err("no limits line".into()),
+            Some(_) if h.session.is_none() => Err("no session line".into()),
             Some(_) if h.natives.is_none() => Err("no natives line".into()),
             Some(_) if h.holes.is_none() => Err("no holes line".into()),
             Some(_) if h.axioms.is_none() => Err("no axioms line".into()),
@@ -439,6 +444,10 @@ impl Stated {
                 "declarations" => Some(self.declarations.to_string()),
                 "limits" => {
                     out.extend(self.made_under.iter().map(|it| it.line()));
+                    None
+                }
+                "session" => {
+                    out.extend(self.session.iter().map(MadeIn::line));
                     None
                 }
                 "natives" => Some(words(&self.natives)),
@@ -732,6 +741,30 @@ impl SeenLine {
             module: module.to_string(),
             tables,
         })
+    }
+}
+
+/// What decided in the session that made a file, as its `--@ session` line states it. A file serves only sessions with the same.
+/// (Which extensions were enabled is not here: a file needs just those on its `--@ natives` line, and has the same bytes whatever else was enabled.)
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MadeIn {
+    /// the name of the kernel that a host put in the judge's place; `None`: the judge
+    pub kernel: Option<String>,
+    /// a hash of what the host's own native extensions state, enabled or not; `None`: it added none
+    pub added: Option<String>,
+}
+
+impl MadeIn {
+    /// The `--@ session` line that states this, with its line end.
+    pub fn line(&self) -> String {
+        let MadeIn { kernel, added } = self;
+        format!("--@ session {}\n", serde_json::json!([kernel, added]))
+    }
+
+    fn parse_line(val: &str) -> Result<MadeIn, String> {
+        let (kernel, added) =
+            serde_json::from_str(val).map_err(|e| format!("bad session line: {e}"))?;
+        Ok(MadeIn { kernel, added })
     }
 }
 

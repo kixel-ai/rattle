@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::PoisonError;
 
+use crate::report::LocationId;
 use crate::term::Fields;
 use crate::term::Preorder;
 use crate::term::Snippet;
@@ -89,7 +90,7 @@ impl Packed {
         for node in self.preorder() {
             term.push(node.clone());
         }
-        term.finish()
+        term.finish().expect("packer checked arity")
     }
 
     pub(crate) fn tree(&self) -> Tree<'_> {
@@ -105,12 +106,12 @@ impl Packed {
     /// Gives each snippet another location id, and returns them.
     pub(crate) fn relocate_snippets(
         &mut self,
-        mut relocate: impl FnMut(u32) -> u32,
+        mut relocate: impl FnMut(LocationId) -> LocationId,
     ) -> Vec<Snippet> {
         let mut moved = Vec::new();
         for node in &mut self.nodes {
             if let Term::Snippet(snippet) = &**node {
-                let location_id = relocate(snippet.location_id);
+                let location_id = snippet.location_id.map(&mut relocate);
                 let snippet = Snippet {
                     location_id,
                     ..snippet.clone()
@@ -140,7 +141,7 @@ impl Packed {
     }
 
     /// In the order of its nodes.
-    pub(crate) fn snippet_ids(&self) -> impl Iterator<Item = u32> {
+    pub(crate) fn snippet_ids(&self) -> impl Iterator<Item = Option<LocationId>> {
         self.nodes.iter().filter_map(|node| match &**node {
             Term::Snippet(it) => Some(it.location_id),
             _ => None,
@@ -156,11 +157,9 @@ impl Packed {
         (0..self.order.len()).map(|position| self.node_at(position))
     }
 
-    /// It is `Term::Missing` past the last node.
     fn node_at(&self, position: usize) -> &Term {
-        static MISSING: Term = Term::Missing;
-        let index = self.order.get(position);
-        index.map_or(&MISSING, |index| &self.nodes[index as usize])
+        let index = self.order.get(position).expect("packer checked arity");
+        &self.nodes[index as usize]
     }
 }
 
@@ -172,13 +171,10 @@ pub(crate) struct Tree<'a> {
 }
 
 impl Tree<'_> {
-    /// It is `Term::Missing` if some nodes are left over.
     pub(crate) fn root(&self) -> Subterm<'_> {
-        let count = self.ends.len();
-        let is_whole = self.ends.first() == Some(&count);
         Subterm {
             tree: self,
-            start: if is_whole { 0 } else { count },
+            start: 0,
         }
     }
 }
@@ -190,7 +186,7 @@ pub(crate) struct Subterm<'a> {
 }
 
 impl<'a> Subterm<'a> {
-    /// Without its children. It is `Term::Missing` past the last node.
+    /// Without its children.
     pub(crate) fn node(self) -> &'a Term {
         self.tree.packed.node_at(self.start)
     }
@@ -211,7 +207,7 @@ impl<'a> Subterm<'a> {
     }
 
     /// Its children, under the names of its node's fields.
-    pub(crate) fn fields(self, Fields(names): &'a Fields) -> Named<'a> {
+    pub(crate) fn fields(self, Fields(names, _): &'a Fields) -> Named<'a> {
         let next = self.first_child();
         Named { names, next }
     }

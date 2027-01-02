@@ -69,13 +69,11 @@ joined_is_read (n ∷ next ∷ later) small = inr (segment_text n, joined (next 
     segment_is_read n small.0, λ e. cc only e, joined_is_read (next ∷ later) small.1)
 
 small_front : (count : ℕ) (segments : List ℕ) → AreSmall segments → AreSmall (take count segments)
-unfolding take
 small_front zero _ _ = tt
 small_front (suc _) [] _ = tt
 small_front (suc count) (_ ∷ later) small = (small.0, small_front count later small.1)
 
 small_back : (count : ℕ) (segments : List ℕ) → AreSmall segments → AreSmall (drop count segments)
-unfolding drop
 small_back zero _ small = small
 small_back (suc _) [] _ = tt
 small_back (suc count) (_ ∷ later) small = small_back count later small.1
@@ -83,7 +81,7 @@ small_back (suc count) (_ ∷ later) small = small_back count later small.1
 zeros_lead : (segments : List ℕ)
     → let count = leading_zeros segments in
       count ≤ length segments × (segments ≡ replicate count 0 ++ drop count segments)
-unfolding replicate drop
+unfolding replicate
 zeros_lead [] = (grind, refl)
 zeros_lead (zero ∷ later) = (grind only (zeros_lead later).0, cc only (zeros_lead later).1)
 zeros_lead (suc _ ∷ _) = (grind, grind)
@@ -92,7 +90,7 @@ pub zeros_inside : (segments : List ℕ)
     → let run = longest_zeros segments in
       run.0 + run.1 ≤ length segments
       × (segments ≡ take run.0 segments ++ replicate run.1 0 ++ drop (run.0 + run.1) segments)
-unfolding take drop replicate
+unfolding replicate
 zeros_inside [] = (grind, refl)
 zeros_inside (n ∷ later) =
     let other = longest_zeros later in

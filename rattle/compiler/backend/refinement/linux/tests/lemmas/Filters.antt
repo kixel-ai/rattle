@@ -21,7 +21,7 @@ from RattleLanguage.Options use all, any, bind, find, is_some
 from RattleLanguage.Value use Pointer
 from RattleLinux.Proofs use call_table
 from RattleLinux.SystemCalls use
-    Entry, allowed, has_command, has_no_address, has_report_form, lacks_address, same_name
+    Entry, allowed, has_command, is_special, has_report_form, wants_special, same_name
 from X86.Base.Bits use ofNat, toNat
 from X86User.Abi.Elf use File
 from X86User.Abi.Sysno use Sysno, decode, number, numbers
@@ -72,7 +72,7 @@ in_the_rest test (_ ∷ front) rest holds = grind_qf only (in_the_rest test fron
 
 abbrev suits : (n : ℕ) (args : List U64) → Entry → Bool
 suits n args it =
-    (not (has_no_address it) || lacks_address n (map toNat args))
+    (not (is_special it) || wants_special n (map toNat args))
     && has_command it (low_halves args)
 
 report_or_listed : (n : ℕ) (args : List U64) {name : String}

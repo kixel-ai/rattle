@@ -1,0 +1,29 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What only Linux's threads have.
+
+use crate::io::{self, ErrorKind};
+use crate::net::socket::done;
+use crate::os::linux;
+
+/// This thread, and each one that it starts later, then runs only on these processors. Those that don't exist or
+/// that a control group forbids are ignored, and it is an error if no other is left. A number from 8192 up, which is
+/// more than Linux can have, is always an error.
+///
+/// A thread can keep others from a processor that they share, so no promise that a program ends survives this. No
+/// total function can call it.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn set_affinity(processors: &[usize]) -> io::Result<()> {
+    // It has room for 8192 processors, as in `available_parallelism`.
+    let mut mask: [u8; 1024] = [0; 1024];
+    for processor in processors {
+        match mask.get_mut(*processor / 8) {
+            Some(byte) => *byte |= 1 << (*processor % 8),
+            None => return Err(io::Error::from(ErrorKind::InvalidInput)),
+        }
+    }
+    done(linux::sched_setaffinity(0, 1024, Some(&mask)))
+}

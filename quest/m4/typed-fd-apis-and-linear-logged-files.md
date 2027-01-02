@@ -28,7 +28,6 @@ Decided 2026-12-28 (afk, /quest-afk), confirmed 2026-12-29 (maintainer, `/quest-
 
 ## Required
 
-- [Expose Linux QUIC/TCP socket options, CPU affinity and netlink route dumps in std](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - open PR `#37` edits `std/src/os/linux.rt` and `generate-linux.sh`
 - [Add narrow modeled external-child std::process::Command](/quest/m4/std-process-command.md) - open PR `#36` edits `std/src/os/linux.rt` and `generate-linux.sh`
 
 ## Related

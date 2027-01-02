@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What Linux says about the network's interfaces, addresses and routes, over a socket of `NETLINK_ROUTE`.
+//!
+//! Such a socket can also change the network, if the program may administer it. No safe code outside this module
+//! gets its descriptor, and the module sends only requests that read.
+
+mod message;
+
+pub use message::{Interface, InterfaceAddress, NextHop, Prefix, Route, RouteKind};
+
+use crate::io::{self, Error, message as static_message};
+use crate::net::socket::Socket;
+use crate::os::fd::OwnedFd;
+use crate::os::linux;
+use crate::vec;
+use crate::vec::Vec;
+use message::Progress;
+
+const AF_NETLINK: u32 = 16;
+
+/// `SOCK_RAW | SOCK_CLOEXEC`
+const RAW: u32 = 0x8_0003;
+
+/// Linux puts at most 32 KiB of an answer into a datagram, unless a single message is longer.
+const DATAGRAM_BYTES: usize = 0x1_0000;
+
+/// The network's interfaces, in the caller's network namespace. If the interfaces change during the call, it may
+/// give an error of kind `Interrupted`, after which the caller can try again.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn interfaces() -> io::Result<Vec<Interface>> {
+    message::interfaces(ask(message::GET_INTERFACES)?.as_slice()).ok_or(malformed())
+}
+
+/// The addresses of the network's interfaces. If they change during the call, it may give an error of kind
+/// `Interrupted`, as `interfaces` does.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn interface_addresses() -> io::Result<Vec<InterfaceAddress>> {
+    message::addresses(ask(message::GET_ADDRESSES)?.as_slice()).ok_or(malformed())
+}
+
+/// The routes of IPv4 and IPv6 in every table, without those that Linux cached. If they change during the call,
+/// it may give an error of kind `Interrupted`, as `interfaces` does.
+#[partial]
+#[never_panics]
+#[unconfined]
+pub fn routes() -> io::Result<Vec<Route>> {
+    message::routes(ask(message::GET_ROUTES)?.as_slice()).ok_or(malformed())
+}
+
+/// The messages of a whole answer.
+#[partial]
+#[never_panics]
+#[unconfined]
+fn ask(kind: u16) -> io::Result<Vec<u8>> {
+    let socket = Socket(OwnedFd::from_answer(linux::socket_netlink_route(AF_NETLINK, RAW, 0))?);
+    socket.write(&message::request(kind))?;
+
+    let mut buffer = vec![0; DATAGRAM_BYTES];
+    let mut answer = Vec::new();
+    loop {
+        let (size, sender) = match socket.receive(buffer.as_mut_slice(), false) {
+            Ok(received) => received,
+            Err(error) => {
+                error.unless_interrupted()?;
+                continue;
+            }
+        };
+        // Another program may send to this socket, if it may administer the network.
+        if !message::is_from_linux(sender.as_slice()) {
+            continue;
+        }
+
+        let datagram = match buffer.as_slice().get(..size) {
+            Some(datagram) if size < DATAGRAM_BYTES => datagram,
+            _ => return Err(malformed()),
+        };
+        match message::progress(datagram).ok_or(malformed())? {
+            Progress::Continues => answer.extend_from_slice(datagram),
+            Progress::Ends => {
+                answer.extend_from_slice(datagram);
+                return Ok(answer);
+            }
+            Progress::Changed => {
+                return Err(Error::with_message(static_message!(Interrupted, "the network changed while it was read")));
+            }
+            Progress::Refused(code) => return Err(Error::from_raw_os_error(code)),
+        }
+    }
+}
+
+fn malformed() -> Error {
+    Error::with_message(static_message!(InvalidData, "malformed answer from netlink"))
+}

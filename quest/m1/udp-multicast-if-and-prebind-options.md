@@ -40,10 +40,6 @@ Decided 2027-01-01 (triage, `/quest-import` `#255`): ✅ plan as an `[M]` `m1` q
 
 - [#255](https://github.com/kixel-ai/rattle/issues/255)
 
-## Required
-
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - PR `#37` modifies `Calls.antt`, `Rows.antt`, `SysCalls.antt`, `runtime/src/calls.rt`, `linux.rt`, `Wrappers.antt`, and `Table.antt` and bumps the backend row limit to 360
-
 ## Related
 
 - [PR `#263` (`unify-linux-udp-sockopts-on-sockref`)](https://github.com/kixel-ai/rattle/pull/263) - sibling `m1` UDP sockopt quest touching `udp.rt`, `socket/options.rt`, and `Allows.antt`

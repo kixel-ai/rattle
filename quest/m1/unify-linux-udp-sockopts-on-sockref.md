@@ -26,10 +26,6 @@ Decided 2027-01-02 (orchestrator, `/quest-plan` 2027-01-02 audit, superseding PR
   - Migrate `udp_offload()` in [`rattle/tests/library/net/options.rt`](/rattle/tests/library/net/options.rt#L25-L56) (or move it into PR `#37`'s `linux_options.rt`) to call `SockRef::from(&sender)` / `SockRef::from(&receiver)` with `MtuDiscovery`, verifying both loopback GSO/GRO/TOS/PKTINFO/MTU tests and `//tests/programs/linux/options:options_test`.
   - Run `quest test --tier pr` and `quest test --tier gate` (`//library/std`, `//tests/library/net/...`) with zero compiler rebuild and zero new axioms.
 
-## Required
-
-- [Expose Linux QUIC/TCP socket options, CPU affinity, and netlink route dumps in std](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - introduces `std::os::linux::net::SockRef<'a>` and `MtuDiscovery` (PR `#37`)
-
 ## Related
 
 - [#252](https://github.com/kixel-ai/rattle/issues/252) - macOS and Windows UDP metadata/offload primitives benefit from keeping `std::net::UdpSocket` cross-platform

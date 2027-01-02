@@ -1,0 +1,314 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The options of a socket that only Linux has. The logic allows each one as a call of its own.
+
+use crate::fmt::Debug;
+use crate::io::{self, Error, message};
+use crate::net::socket::done;
+use crate::os::fd::{AsFd, AsRawFd, BorrowedFd};
+use crate::os::linux;
+
+const SOL_SOCKET: u32 = 1;
+const SO_NO_CHECK: u32 = 11;
+const SO_ACCEPTCONN: u32 = 30;
+const SO_TIMESTAMPNS: u32 = 35;
+const SO_BUSY_POLL: u32 = 46;
+const SO_INCOMING_CPU: u32 = 49;
+
+const SOL_TCP: u32 = 6;
+const TCP_NOTSENT_LOWAT: u32 = 25;
+
+const SOL_IP: u32 = 0;
+const IP_RECVERR: u32 = 11;
+
+const SOL_IPV6: u32 = 41;
+const IPV6_MTU_DISCOVER: u32 = 23;
+const IPV6_RECVERR: u32 = 25;
+const IPV6_RECVPKTINFO: u32 = 49;
+const IPV6_DONTFRAG: u32 = 62;
+const IPV6_RECVTCLASS: u32 = 66;
+
+/// `SO_INCOMING_CPU` before any packet has come.
+const NO_PROCESSOR: u32 = 0xffff_ffff;
+
+/// Whether a socket finds the path's MTU, and whether its packets may be longer. These are Linux's `IP_PMTUDISC_*`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MtuDiscovery {
+    /// Never set "don't fragment".
+    Dont,
+    /// Fragment a packet that is longer than the path's MTU. Otherwise set "don't fragment".
+    Want,
+    /// Always set "don't fragment", and refuse a longer packet.
+    Do,
+    /// Always set "don't fragment", and ignore the path's MTU.
+    Probe,
+    /// Send no packet above the interface's MTU, ignore the path's, and never set "don't fragment".
+    Interface,
+    /// As `Interface`, but fragment a longer packet.
+    Omit,
+}
+
+impl MtuDiscovery {
+    fn number(self) -> u32 {
+        match self {
+            MtuDiscovery::Dont => 0,
+            MtuDiscovery::Want => 1,
+            MtuDiscovery::Do => 2,
+            MtuDiscovery::Probe => 3,
+            MtuDiscovery::Interface => 4,
+            MtuDiscovery::Omit => 5,
+        }
+    }
+
+    fn from_number(number: u32) -> Option<MtuDiscovery> {
+        match number {
+            0 => Some(MtuDiscovery::Dont),
+            1 => Some(MtuDiscovery::Want),
+            2 => Some(MtuDiscovery::Do),
+            3 => Some(MtuDiscovery::Probe),
+            4 => Some(MtuDiscovery::Interface),
+            5 => Some(MtuDiscovery::Omit),
+            _ => None,
+        }
+    }
+}
+
+/// A socket that is borrowed to read or set its options, as in `SockRef::from(&socket)`. An option that the
+/// socket's family or protocol lacks gives an error.
+#[derive(Clone, Copy)]
+pub struct SockRef<'a>(BorrowedFd<'a>);
+
+impl<'a, S: AsFd> From<&'a S> for SockRef<'a> {
+    fn from(socket: &'a S) -> SockRef<'a> {
+        SockRef(socket.as_fd())
+    }
+}
+
+impl SockRef<'_> {
+    fn descriptor(&self) -> u32 {
+        self.0.as_raw_fd().cast_unsigned()
+    }
+
+    // ---- Any socket
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn recv_timestamp_ns(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_timestampns(self.descriptor(), SOL_SOCKET, SO_TIMESTAMPNS, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// Each packet then comes with the time that it was received, in nanoseconds, as a control message.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_recv_timestamp_ns(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_timestampns(self.descriptor(), SOL_SOCKET, SO_TIMESTAMPNS, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn no_check(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_no_check(self.descriptor(), SOL_SOCKET, SO_NO_CHECK, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// UDP over IPv4 then sends no checksum.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_no_check(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_no_check(self.descriptor(), SOL_SOCKET, SO_NO_CHECK, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    /// Whether it listens for connections.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn is_listener(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_acceptconn(self.descriptor(), SOL_SOCKET, SO_ACCEPTCONN, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn busy_poll(&self) -> io::Result<u32> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_busy_poll(self.descriptor(), SOL_SOCKET, SO_BUSY_POLL, &mut value, &mut size))?;
+        Ok(number(value))
+    }
+
+    /// For how many microseconds a blocking receive may poll the device while there is no data. Raising it needs
+    /// `CAP_NET_ADMIN`.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_busy_poll(&self, micros: u32) -> io::Result<()> {
+        done(linux::setsockopt_busy_poll(self.descriptor(), SOL_SOCKET, SO_BUSY_POLL, Some(&micros.to_le_bytes()), 4))
+    }
+
+    /// The processor that handled the last packet, or the one that was set. `None` if there is neither.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn incoming_cpu(&self) -> io::Result<Option<u32>> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_incoming_cpu(self.descriptor(), SOL_SOCKET, SO_INCOMING_CPU, &mut value, &mut size))?;
+        Ok(Some(number(value)).filter(|processor| *processor != NO_PROCESSOR))
+    }
+
+    /// Among sockets that share a port, Linux then prefers this one for the packets that this processor handles.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_incoming_cpu(&self, processor: u32) -> io::Result<()> {
+        done(linux::setsockopt_incoming_cpu(self.descriptor(), SOL_SOCKET, SO_INCOMING_CPU, Some(&processor.to_le_bytes()), 4))
+    }
+
+    // ---- TCP
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn tcp_notsent_lowat(&self) -> io::Result<u32> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_notsent_lowat(self.descriptor(), SOL_TCP, TCP_NOTSENT_LOWAT, &mut value, &mut size))?;
+        Ok(number(value))
+    }
+
+    /// The socket then counts as writable only while fewer unsent bytes than this are queued.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_tcp_notsent_lowat(&self, size: u32) -> io::Result<()> {
+        done(linux::setsockopt_notsent_lowat(self.descriptor(), SOL_TCP, TCP_NOTSENT_LOWAT, Some(&size.to_le_bytes()), 4))
+    }
+
+    // ---- IPv4
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn recv_err_v4(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ip_recverr(self.descriptor(), SOL_IP, IP_RECVERR, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// Errors from the network, as in ICMP, are then queued with their details.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_recv_err_v4(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ip_recverr(self.descriptor(), SOL_IP, IP_RECVERR, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    // ---- IPv6
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn recv_err_v6(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ipv6_recverr(self.descriptor(), SOL_IPV6, IPV6_RECVERR, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// Errors from the network, as in ICMPv6, are then queued with their details.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_recv_err_v6(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ipv6_recverr(self.descriptor(), SOL_IPV6, IPV6_RECVERR, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn recv_tclass_v6(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ipv6_recvtclass(self.descriptor(), SOL_IPV6, IPV6_RECVTCLASS, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// Each packet then comes with its traffic class, whose low two bits are its ECN mark, as a control message.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_recv_tclass_v6(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ipv6_recvtclass(self.descriptor(), SOL_IPV6, IPV6_RECVTCLASS, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn recv_pktinfo_v6(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ipv6_recvpktinfo(self.descriptor(), SOL_IPV6, IPV6_RECVPKTINFO, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// Each packet then comes with its destination and its interface, as a control message.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_recv_pktinfo_v6(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ipv6_recvpktinfo(self.descriptor(), SOL_IPV6, IPV6_RECVPKTINFO, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn dont_fragment_v6(&self) -> io::Result<bool> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ipv6_dontfrag(self.descriptor(), SOL_IPV6, IPV6_DONTFRAG, &mut value, &mut size))?;
+        Ok(number(value) != 0)
+    }
+
+    /// A datagram that is too long for the path then gives an error, where it would be fragmented.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_dont_fragment_v6(&self, is_on: bool) -> io::Result<()> {
+        done(linux::setsockopt_ipv6_dontfrag(self.descriptor(), SOL_IPV6, IPV6_DONTFRAG, Some(&(is_on as u32).to_le_bytes()), 4))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn mtu_discover_v6(&self) -> io::Result<MtuDiscovery> {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        done(linux::getsockopt_ipv6_mtu_discover(self.descriptor(), SOL_IPV6, IPV6_MTU_DISCOVER, &mut value, &mut size))?;
+        MtuDiscovery::from_number(number(value)).ok_or(Error::with_message(message!(InvalidData, "unknown MTU discovery")))
+    }
+
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_mtu_discover_v6(&self, discovery: MtuDiscovery) -> io::Result<()> {
+        done(linux::setsockopt_ipv6_mtu_discover(self.descriptor(), SOL_IPV6, IPV6_MTU_DISCOVER, Some(&discovery.number().to_le_bytes()), 4))
+    }
+}
+
+fn number(value: [u8; 128]) -> u32 {
+    u32::from_le_bytes([value[0], value[1], value[2], value[3]])
+}

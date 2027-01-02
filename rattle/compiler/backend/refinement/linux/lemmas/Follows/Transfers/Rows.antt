@@ -34,7 +34,8 @@ from Rattle.linux.specs.Lemmas.Operands use
     Operand, arguments_of, as_passed, as_resolved, by_nulls, counts_by, find_transfer, for_pairs,
     for_rows, has_its_address, has_its_forms, has_own_name, has_two_rows, if_passed, if_valid,
     is_apart, is_commanded, is_lendable, itself, kind_in, may_ask, operands_from, operands_of,
-    resolved, rooms_of, same_member, span, transfer_with, wide, with_command, with_tail
+    resolved, rooms_of, same_member, span, transfer_with, was_addressed, wide, with_command,
+    with_tail
 from Rattle.linux.specs.Observe use received_in, takes_list
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Options use all, any, find, is_some, only_if
@@ -137,6 +138,9 @@ ServesWith pins setup slot id registers service program =
 abbrev pub Serves : Setup → (slot : ℕ) → ThreadId → Registers → Service → M U64 → Type 0
 Serves = ServesWith []
 
+without_middle : (a b c : Bool) → a && (b && c) ≡ true → a && c ≡ true
+without_middle _ _ _ holds = grind_qf only holds
+
 mod _ (word : ℕ → U64) where
   abbrev six_words : List U64
   six_words = map word [ 0, 1, 2, 3, 4, 5 ]
@@ -153,8 +157,12 @@ mod _ (word : ℕ → U64) where
   abbrev has_its_command : Row → Bool
   has_its_command row = is_commanded (map low_half six_words) row
 
+  abbrev suits_params : Row → Bool
+  suits_params row = has_its_command row && all_fit (tests_for row) six_words
+
+  -- Two rows may share a command. Then a null address or a socket's family decides.
   abbrev pub is_covered : Row → Bool
-  is_covered row = has_its_command row && all_fit (tests_for row) six_words
+  is_covered row = has_its_address row (map toNat six_words) && suits_params row
 
   abbrev has_its_mark : Row → Bool
   has_its_mark row =
@@ -325,14 +333,18 @@ mod _ (word : ℕ → U64) where
           let each_way = λ (it : Row). by_nulls toNat (agrees it) (as_passed toNat it word bytes) in
           let if_two = λ (it : Row) (holds : Bool). not (has_two_rows it.number) || holds in
           let test =
-            λ (it : Row). if_two it (each_way it) || not (all_fit (tests_for it) six_words) in
+            λ (it : Row).
+              if_two it (each_way it)
+              || not (has_its_address it (map toNat six_words) && all_fit (tests_for it) six_words)
+          in
           for_rows member (λ it. agrees it (operands_for bytes it))
             (λ it. if_two it (agrees it (operands_for bytes it))) refl
           ∙ ap (if_two row) (sym (as_resolved toNat (agrees row) (as_passed toNat row word bytes)))
           ∙ if_passed {holds = if_two row (each_way row)}
               (for_pairs test member refl
-                (grind_qf only tt, grind_qf only tt, grind_qf only tt, grind_qf only tt))
-              ((and_right (has_its_command row) _ covered).1)
+                (grind_qf only tt, grind_qf only tt, grind_qf only tt, grind_qf only tt,
+                  grind_qf only tt, grind_qf only tt))
+              (without_middle _ (has_its_command row) _ covered)
 
       has_name :
           call_name (Sysno.number (call_for row)) (map number_in (operands_for bytes row))
@@ -343,7 +355,9 @@ mod _ (word : ℕ → U64) where
           ∙ has_own_name (arguments row) (arguments row) member shows_address (
               for_rows member (λ it. has_command (it.name, it.call) (arguments it)) has_its_command
                 refl
-              ∙ (both_true _ (all_fit (tests_for row) six_words) covered).0)
+              ∙ (both_true _ (all_fit (tests_for row) six_words)
+                    ((and_right (has_its_address row (map toNat six_words)) (suits_params row)
+                      covered).1)).0)
 
       is_row : IsRow row found word (words_for found) bytes (operands_for bytes row)
       unfolding call_table
@@ -639,7 +653,7 @@ mod _ (word : ℕ → U64) where
       || is_enough (with_tail (command_index row.call) low_halves (command_of row.name ++ rest)) row
 
   one_suffices : (rest : List ℕ) (n k : ℕ)
-      → n < 20 × k < 15
+      → n < 24 × k < 15
       → all
           (λ it. is_tested it && is_fixed rest it)
           (Lists.take 1 (Lists.drop k (past_chunks n rows)))
@@ -647,7 +661,7 @@ mod _ (word : ℕ → U64) where
   unfolding Sysno.decode Sysno.numbers
   one_suffices _
         (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (
-          suc (suc _))))))))))))))))))))
+          suc (suc (suc (suc (suc (suc _))))))))))))))))))))))))
         _ never =
       absurd (omega only never.0)
   one_suffices _ _
@@ -664,7 +678,7 @@ mod _ (word : ℕ → U64) where
           with_command (command_index row.call) (command_of row.name) low_halves starts in
         let test = λ (it : Row). is_tested it && is_fixed rest it in
         let both = of_member test rows member (
-          by_chunks test 20 rows refl λ n early.
+          by_chunks test 24 rows refl λ n early.
             one_by_one test 15 (past_chunks n rows)
               λ k inside. one_suffices rest n k (early, inside)) in
         was_enough row (
@@ -713,10 +727,13 @@ mod _ {row : Row} (member : row ∈ rows) where
       → may_ask row (λ i. toNat (word i)) ≡ true
       → (is_covered word row ≡ true)
         × (is_some (guard_for word row) ≡ true → Option.get_or (guard_for word row) false ≡ true)
-  was_allowed word =
-      was_tested (may_ask row λ i. toNat (word i)) (has_its_command word row) (pass_test word row)
-        (suit_linux word (low_halves word) row) (all_fit (tests_for row) (six_words word))
-        (guard_for word row) (in_parts word member) (test_suffices word member)
+  was_allowed word passes =
+      let is_addressed = was_addressed (λ i. toNat (word i)) member passes in
+      let (suits, meets_guard) =
+        was_tested (may_ask row λ i. toNat (word i)) (has_its_command word row) (pass_test word row)
+          (suit_linux word (low_halves word) row) (all_fit (tests_for row) (six_words word))
+          (guard_for word row) (in_parts word member) (test_suffices word member) passes in
+      (λ i. is_addressed i && suits i, meets_guard)
 
   is_ordinary : (word : ℕ → U64)
       → is_special (call_for row) ≡ false
@@ -725,11 +742,13 @@ mod _ {row : Row} (member : row ∈ rows) where
   unfolding Sysno.decode Sysno.numbers
   is_ordinary word is_plain covered =
       let if_plain =
-        λ (it : Row) (test : Bool). cond test (is_covered word it && true) (is_usual word it) in
+        λ (it : Row) (test : Bool). cond test (suits_params word it && true) (is_usual word it) in
       ap (if_plain row) (sym is_plain)
       ∙ for_rows member (λ it. if_plain it (is_special (call_for it)))
-          (λ it. is_covered word it && true) refl
-      ∙ ap (◌&& true) covered
+          (λ it. suits_params word it && true) refl
+      ∙ ap (◌&& true)
+          ((and_right (has_its_address row (map toNat (six_words word))) (suits_params word row)
+            covered).1)
 
   pub serves_row :
       (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (context : UserRegs)

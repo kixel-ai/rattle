@@ -1,0 +1,34 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What a network of its own has, which is only the loopback.
+
+#![dialect(Rust)]
+
+use std::io;
+use std::os::linux::net::{interface_addresses, interfaces, routes};
+
+fn show() -> io::Result<()> {
+    for it in interfaces()? {
+        let address = it.hardware_address.as_slice();
+        println!("{} {:?} {} {} {:?} {address:?}", it.index, it.name, it.is_up(), it.is_loopback(), it.mtu);
+    }
+    for it in interface_addresses()? {
+        println!("{} {}/{}", it.interface, it.address, it.prefix_length);
+    }
+    // Whether the main table has any depends on the kernel, and this is the local one.
+    for it in routes()?.iter().filter(|it| it.table == 255) {
+        let (to, from) = (it.destination, it.source);
+        print!("{:?} {}/{} {}/{}", it.kind, to.address, to.length, from.address, from.length);
+        print!(" {:?}", it.preferred_source);
+        for hop in it.next_hops.as_slice() {
+            print!(" {} {:?}", hop.interface, hop.gateway);
+        }
+        println!();
+    }
+    Ok(())
+}
+
+fn main() {
+    println!("{:?}", show());
+}

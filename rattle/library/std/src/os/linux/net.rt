@@ -1,7 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What only Linux's sockets have.
+//! What only Linux's sockets have, and what Linux says about the network.
+
+mod netlink;
+mod options;
 
 use crate::fmt::Debug;
 use crate::io::{self, Error, ErrorKind};
@@ -9,6 +12,9 @@ use crate::os::fd::{AsFd, AsRawFd, checked};
 use crate::os::linux;
 use crate::vec::Vec;
 
+pub use netlink::{Interface, InterfaceAddress, NextHop, Prefix, Route, RouteKind};
+pub use netlink::{interface_addresses, interfaces, routes};
+pub use options::{MtuDiscovery, SockRef};
 pub use crate::os::unix::net::address::SocketAddrExt;
 
 /// The most instructions that Linux takes, its `BPF_MAXINSNS`.

@@ -1,0 +1,66 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+use std::io;
+use std::net::{TcpListener, UdpSocket};
+use std::os::linux::net::{MtuDiscovery, SockRef};
+
+/// Prints an option before and after it is set.
+macro_rules! change {
+    ($socket:ident, $get:ident, $set:ident, $value:expr) => {{
+        let before = $socket.$get()?;
+        $socket.$set($value)?;
+        println!("{before:?} {:?}", $socket.$get()?);
+    }};
+}
+
+fn of_any_socket() -> io::Result<()> {
+    let socket = UdpSocket::bind("0.0.0.0:0")?;
+    let options = SockRef::from(&socket);
+    change!(options, recv_timestamp_ns, set_recv_timestamp_ns, true);
+    change!(options, no_check, set_no_check, true);
+    change!(options, incoming_cpu, set_incoming_cpu, 0);
+    change!(options, recv_err_v4, set_recv_err_v4, true);
+    // Raising it needs a privilege, and the system's settings decide its start.
+    options.set_busy_poll(0)?;
+    println!("{} {}", options.busy_poll()?, options.is_listener()?);
+    println!("{}", options.tcp_notsent_lowat().is_err());
+    println!("{}", options.set_recv_tclass_v6(true).is_err());
+    Ok(())
+}
+
+fn of_ipv6() -> io::Result<()> {
+    let socket = UdpSocket::bind("[::]:0")?;
+    let options = SockRef::from(&socket);
+    change!(options, recv_err_v6, set_recv_err_v6, true);
+    change!(options, recv_tclass_v6, set_recv_tclass_v6, true);
+    change!(options, recv_pktinfo_v6, set_recv_pktinfo_v6, true);
+    change!(options, dont_fragment_v6, set_dont_fragment_v6, true);
+    for discovery in [
+        MtuDiscovery::Dont,
+        MtuDiscovery::Want,
+        MtuDiscovery::Do,
+        MtuDiscovery::Probe,
+        MtuDiscovery::Interface,
+        MtuDiscovery::Omit,
+    ] {
+        change!(options, mtu_discover_v6, set_mtu_discover_v6, discovery);
+    }
+    Ok(())
+}
+
+fn of_tcp() -> io::Result<()> {
+    let listener = TcpListener::bind("0.0.0.0:0")?;
+    let options = SockRef::from(&listener);
+    change!(options, tcp_notsent_lowat, set_tcp_notsent_lowat, 0x2_0000);
+    println!("{}", options.is_listener()?);
+    Ok(())
+}
+
+fn main() {
+    println!("{:?}", of_any_socket());
+    println!("{:?}", of_ipv6());
+    println!("{:?}", of_tcp());
+}

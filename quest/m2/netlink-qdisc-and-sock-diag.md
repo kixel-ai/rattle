@@ -39,10 +39,6 @@ Decided 2027-01-01 (triage, `/quest-import` `#250`): ✅ plan as an `[M]` `m2` q
 
 - [#250](https://github.com/kixel-ai/rattle/issues/250)
 
-## Required
-
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - PR `#37` introduces `socket_netlink_route`, `is_route_socket`, and `std::os::linux::net::netlink`
-
 ## Related
 
 - [Add read-only NETLINK_ROUTE multicast watcher in std::os::linux::net](/quest/m1/netlink-route-multicast-watcher.md) - sibling netlink quest modifying `netlink.rt` and `netlink/message.rt`

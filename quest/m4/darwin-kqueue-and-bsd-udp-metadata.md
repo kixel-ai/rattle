@@ -28,7 +28,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#236`/`#241`/`#252`): ✅ split
     - Explicit typed filter constructors for `EVFILT_READ`, `EVFILT_WRITE`, `EVFILT_TIMER`, `EVFILT_USER`, `EVFILT_VNODE` (for file/cert watch without `inotify`), and `EVFILT_SIGNAL`, reusing the signal-mask / single-thread-before-spawn discipline established in [`/quest/m2/cross-platform-std-env-and-portable-ctrl-c.md`](/quest/m2/cross-platform-std-env-and-portable-ctrl-c.md).
 
 - **3. Proved BSD UDP metadata & `cmsg` encoding/decoding (`std::os::darwin::net` / `std::net`):**
-  - Align socket-option helper signatures with the unified `std::net` / [`rattle/library/std/src/net/socket/options.rt`](/rattle/library/std/src/net/socket/options.rt) and [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) surface (`set_reuse_port`, `set_recv_tos`, `set_recv_tclass`, `set_pktinfo`, `set_ipv6_pktinfo`, `set_dont_frag`, `set_ipv6_dont_frag`) so `kuic-sock` and `moq` avoid divergent per-OS call sites.
+  - Align socket-option helper signatures with the unified `std::net` / [`rattle/library/std/src/net/socket/options.rt`](/rattle/library/std/src/net/socket/options.rt) and [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](https://github.com/kixel-ai/rattle/pull/37) surface (`set_reuse_port`, `set_recv_tos`, `set_recv_tclass`, `set_pktinfo`, `set_ipv6_pktinfo`, `set_dont_frag`, `set_ipv6_dont_frag`) so `kuic-sock` and `moq` avoid divergent per-OS call sites.
   - **Encode exact Darwin ABI differences in both code and target-scoped AnTT specs (do NOT copy Linux layouts):**
     - Darwin `cmsghdr` alignment uses 4-byte **`__DARWIN_ALIGN32`** (`(len + 3) & !3`), **not** Linux's 8-byte `CMSG_ALIGN` (`(len + 7) & !7`), and `cmsg_len` is `socklen_t` (`u32`, 4 bytes) rather than Linux's `usize` (8 bytes).
     - Darwin `IP_RECVTOS` delivers a **`u8`** (1-byte) ancillary payload in `recvmsg` cmsg while `setsockopt(IPPROTO_IP, IP_RECVTOS)` takes an **`i32`** (4-byte) enable flag, and `IPV6_TCLASS` / `IP_PKTINFO` / `IPV6_PKTINFO` use Darwin's exact `in_pktinfo` / `in6_pktinfo` field layouts and `IPPROTO_*` constants (`IP_RECVTOS = 27`, `IP_PKTINFO = 26`, `IP_DONTFRAG = 28`, `IPV6_RECVTCLASS = 35`, `IPV6_TCLASS = 36`, `IPV6_RECVPKTINFO = 61`, `IPV6_PKTINFO = 46`, `IPV6_DONTFRAG = 62`, `SO_REUSEPORT = 0x0200`).
@@ -47,7 +47,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#236`/`#241`/`#252`): ✅ split
 ## Related
 
 - [#252](https://github.com/kixel-ai/rattle/issues/252) - Part 1 of `#252` (Darwin `kqueue` + BSD UDP metadata; closed by `/quest/m4/windows-overlapped-iocp-and-dir-watch.md`)
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - align BSD UDP metadata helper signatures with Linux's `std::net` socket-option surface
+- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](https://github.com/kixel-ai/rattle/pull/37) - align BSD UDP metadata helper signatures with Linux's `std::net` socket-option surface
 
 ## Hosts
 

@@ -79,7 +79,7 @@ six_words word = map word [ 0, 1, 2, 3, 4, 5 ]
 
 -- Linux treats these calls apart, and passes them on as they are if the test holds.
 abbrev pub guard_of : Sysno → (low whole : ℕ → ℕ) → Option Bool
-guard_of Sysno.socket low _ = some (is_family (low 0))
+guard_of Sysno.socket low _ = some (is_family (low 0) || eqb (low 0) 16)
 guard_of Sysno.socketpair low _ = some (is_family (low 0))
 guard_of Sysno.accept4 _ whole = some (not (eqb (whole 1) 0) || eqb (whole 2) 0)
 guard_of Sysno.recvfrom _ whole =

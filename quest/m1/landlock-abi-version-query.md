@@ -40,10 +40,6 @@ Decided 2027-01-01 (triage, `/quest-import` `#244`): ✅ add a dedicated non-des
 
 - [#244](https://github.com/kixel-ai/rattle/issues/244)
 
-## Required
-
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - PR `#37` introduces `wants_special` dispatch in `SystemCalls.antt`, bumps backend row limits, and regenerates `Calls.antt`, `linux.rt`, `Wrappers.antt`, and `SysCalls.antt`
-
 ## Hosts
 
 - linux

@@ -39,10 +39,6 @@ Decided 2027-01-01 (triage, `/quest-import` `#248`): ✅ plan as a pure `library
 
 - [#248](https://github.com/kixel-ai/rattle/issues/248)
 
-## Required
-
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - PR `#37` introduces `pub(crate)` `socket_netlink_route` and the initial `std::os::linux::net::netlink` dump helpers
-
 ## Related
 
 - [Extend read-only AF_NETLINK helpers with RTM_GETQDISC and NETLINK_SOCK_DIAG](/quest/m2/netlink-qdisc-and-sock-diag.md) - sibling netlink extension touching `netlink.rt` and `netlink/message.rt`

@@ -30,7 +30,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#236`/`#241`/`#252`): ✅ separ
 - **3. Proved `std::os::windows::net` synchronous `WSAPoll`, `WSASendMsg`/`WSARecvMsg`, and UDP offload wrappers:**
   - Expose safe, proved `WSAPoll` wrapper (`WsaPollFd`, `POLLRDNORM`/`POLLWRNORM`/`POLLERR`/`POLLHUP`/`POLLNVAL`, non-negative/infinite timeout handling, and Winsock error decoding via `WSAGetLastError` returned in the modeled syscall reply).
   - Expose safe, proved non-overlapped `send_msg` / `recv_msg` wrappers encoding/decoding Windows `WSACMSGHDR` control messages (matching Windows's `WSA_CMSG_ALIGN` 8-byte alignment on `x86_64-windows`, `cmsg_len: usize`, `cmsg_level: i32`, `cmsg_type: i32`, `IN_PKTINFO`, `IN6_PKTINFO`, `IP_ECN` / `IPV6_ECN` `i32` payloads, and `UDP_COALESCED_INFO` `u32` segment size for GRO reads).
-  - Expose typed UDP offload and metadata option helpers (`set_udp_send_msg_size` / GSO, `set_udp_recv_max_coalesced_size` / GRO, `set_ip_ecn`, `set_ipv6_ecn`, `set_ip_pktinfo`, `set_ipv6_pktinfo`, `set_ip_dontfragment`), aligning helper names and ergonomics with `std::net` / [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) so `kuic-sock` and `moq` share a clean cross-OS pattern.
+  - Expose typed UDP offload and metadata option helpers (`set_udp_send_msg_size` / GSO, `set_udp_recv_max_coalesced_size` / GRO, `set_ip_ecn`, `set_ipv6_ecn`, `set_ip_pktinfo`, `set_ipv6_pktinfo`, `set_ip_dontfragment`), aligning helper names and ergonomics with `std::net` / [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](https://github.com/kixel-ai/rattle/pull/37) so `kuic-sock` and `moq` share a clean cross-OS pattern.
 
 - **4. Companion `snek` hosted Windows shim & verification:**
   - Document the exact synchronous Winsock2 hosted MIR syscall ABI (`WSAStartup` init, `wsa_socket`/`bind`/`getsockname`/`closesocket`, internal `WSAIoctl` lookup of `WSASendMsg`/`WSARecvMsg`, `WSAPoll`, vetted `setsockopt`/`getsockopt`, `CloseHandle`, and raw Winsock error-code reporting) and open/link the companion `kixel-ai/snek` issue so `mir2llvm`'s hosted Windows runtime executes real loopback UDP GSO/GRO, ECN/PKTINFO cmsg, and `WSAPoll` tests on `x86_64-windows`.
@@ -45,7 +45,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#236`/`#241`/`#252`): ✅ separ
 ## Related
 
 - [#252](https://github.com/kixel-ai/rattle/issues/252) - Part 2 of `#252` (synchronous Winsock2 + UDP offload; closed by `/quest/m4/windows-overlapped-iocp-and-dir-watch.md`)
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - align Windows UDP offload/metadata helper signatures with Linux's `std::net` socket-option surface
+- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](https://github.com/kixel-ai/rattle/pull/37) - align Windows UDP offload/metadata helper signatures with Linux's `std::net` socket-option surface
 - [Add proved Windows overlapped IOCP and ReadDirectoryChangesW wrappers](/quest/m4/windows-overlapped-iocp-and-dir-watch.md) - Part 3 of `#252`, extending `rattle/logic/windows/` and `std::os::windows` with async IOCP and directory watching
 
 ## Hosts

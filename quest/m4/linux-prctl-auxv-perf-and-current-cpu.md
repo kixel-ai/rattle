@@ -12,7 +12,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#242`): ✅ narrow `#242` to an
 
 - **1. Inventory of `#242` items (settled scope vs already-covered vs rejected):**
   - **Already on `main`:** `getcpu` is already vetted and exposed at [`rattle/logic/linux/calls/src/Calls.antt:188`](/rattle/logic/linux/calls/src/Calls.antt#L188) and [`rattle/library/std/src/os/linux.rt:2714-2729`](/rattle/library/std/src/os/linux.rt#L2714-L2729); only the typed wrapper `std::os::linux::thread::current_cpu()` is missing.
-  - **Already in PR `#37`:** `sched_setaffinity` and `std::os::linux::thread::set_affinity(&[usize])` are delivered by [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md).
+  - **Already in PR `#37`:** `sched_setaffinity` and `std::os::linux::thread::set_affinity(&[usize])` are delivered by [`/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md`](https://github.com/kixel-ai/rattle/pull/37).
   - **Covered by `#237`/`#251`:** child process-group isolation (`setpgid`) and group teardown (`kill_group`) are delivered by [`/quest/m4/std-process-command-extensions.md`](/quest/m4/std-process-command-extensions.md).
   - **Rejected from `std::os::linux` (stays in `swole`'s `[foreign]` host layer):** `perf_event_open` + `PERF_EVENT_IOC_*`, `MAP_SHARED` `mmap`/`munmap`, `unshare`, `mount`, `mount_setattr`, `ioctl(SIOCSIFFLAGS)`, and raw `waitid(WNOWAIT)`.
   - **In scope (`x86-model` status):**
@@ -44,10 +44,6 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#242`): ✅ narrow `#242` to an
 ## Closes
 
 - [#242](https://github.com/kixel-ai/rattle/issues/242)
-
-## Required
-
-- [Expose already-modeled Linux QUIC/TCP sockopts, sched_setaffinity, and AF_NETLINK](/quest/m1/linux-quic-tcp-sockopts-affinity-netlink.md) - PR `#37` creates `rattle/library/std/src/os/linux/thread.rt` (for `sched_setaffinity`) and regenerates `Calls.antt`, `linux.rt`, `Wrappers.antt`, and `SysCalls.antt`
 
 ## Related
 

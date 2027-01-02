@@ -44,9 +44,9 @@ from Rattle.linux.specs.Lemmas.Follows.Vdso.Call use wp_clock
 from Rattle.linux.specs.Lemmas.Listed use find_indirect, has_known_flags, list_service
 from Rattle.linux.specs.Lemmas.Names use HasName, has_list_name, row_is_no_report
 from Rattle.linux.specs.Lemmas.Operands use
-    Operand, as_passed, as_resolved, by_nulls, by_some_row, for_rows, has_its_name, has_own_name,
-    is_apart, is_clear, is_transfer_of, itself, may_ask, same_member, service_for, was_addressed,
-    was_asked
+    Operand, as_passed, as_resolved, by_nulls, by_some_row, for_pairs, for_rows, has_its_name,
+    has_own_name, if_passed, is_apart, is_clear, is_transfer_of, itself, may_ask, same_member,
+    service_for, was_addressed, was_asked
 from Rattle.linux.specs.Lemmas.Services use
     IsCallOf, advice_is_its_call, argument_register, filter_service, has_settings, is_filter,
     is_probe, list_services, numbered_service, own_services, probe_service, register, row_service,
@@ -523,26 +523,37 @@ suits_filter {row} member context service serves =
       for_rows member (λ it. starts it && passes it) (λ it. may_ask it word) refl
       ∙ (was_asked row word service serves).0 in
     let is_other =
-      λ (it : Row). not (List.any [ 41, 53, 270, 271, 281, 302, 441 ] (eqb it.number)) in
+      λ (it : Row). not (List.any [ 53, 270, 271, 281, 302, 441 ] (eqb it.number)) in
     let usual = λ (it : Row). is_usual_use (call_for it) (syscallArgs context) in
     let unless_block = λ (it : Row). cond {A = Bool} (eqb it.number 14) (eqb (word 2) 0) in
+    -- The filter takes the sockets of both names.
+    let unless_socket =
+      λ (it : Row) (others : Bool). cond (eqb it.number 41) (usual it) others in
     let operands = λ (it : Row). as_passed itself it word λ _. 0 in
+    let did_pass =
+      as_resolved itself (numbers_pass row) (operands row)
+      ∙ (and_right (is_apart row word) _ ((and_right (starts row) (passes row) both).1)).1 in
+    let socket_test = λ (it : Row).
+      unless_socket it true || not (by_nulls itself (numbers_pass it) (operands it)) in
     let each_way = λ (it : Row) (test : List (Operand ℕ) → Bool).
       is_other it || by_nulls itself test (operands it) in
     (has_own_name lows (map toNat (syscallArgs context)) member
         (was_addressed word member (was_asked row word service serves).0)
         ((both_true (starts row) (passes row) both).0),
-      for_rows member usual (λ it. unless_block it (is_other it || usual it)) refl
-        ∙ ap (unless_block row) (
+      for_rows member usual
+          (λ it. unless_socket it (unless_block it (is_other it || usual it))) refl
+        ∙ ap (unless_socket row) (ap (unless_block row) (
             ap (is_other row ||◌) (sym (as_resolved itself (λ _. usual row) (operands row)))
             ∙ for_rows member (λ it. each_way it λ _. usual it)
                 (λ it. each_way it (numbers_pass it)) refl
-            ∙ ap (is_other row ||◌) (
-                as_resolved itself (numbers_pass row) (operands row)
-                ∙ (and_right (is_apart row word) _
-                    ((and_right (starts row) (passes row) both).1)).1)
+            ∙ ap (is_other row ||◌) did_pass
             ∙ or-true (is_other row))
-        ∙ takes_no_old_mask word member (was_asked row word service serves).0)
+          ∙ takes_no_old_mask word member (was_asked row word service serves).0)
+        ∙ if_passed {holds = unless_socket row true}
+            (for_pairs socket_test member refl
+              (grind_qf only tt, grind_qf only tt, grind_qf only tt, grind_qf only tt,
+                grind_qf only tt, grind_qf only tt))
+            did_pass)
 
 is_call_of_probe : {registers : Registers} {context : UserRegs} (service : Service)
     → IsContext registers context

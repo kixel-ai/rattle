@@ -121,6 +121,7 @@ pub data SysCall : Type 0 where
   sys_shutdown : SysCall
   sys_bind : SysCall
   sys_connect : SysCall
+  sys_socket_netlink_route : SysCall
   sys_socket : SysCall
   sys_socketpair : SysCall
   sys_accept : SysCall
@@ -178,6 +179,7 @@ pub data SysCall : Type 0 where
   sys_landlock_add_rule_net_port : SysCall
   sys_setsid : SysCall
   sys_setpriority : SysCall
+  sys_sched_setaffinity : SysCall
   sys_clock_settime : SysCall
   sys_settimeofday : SysCall
   sys_adjtimex : SysCall
@@ -256,6 +258,17 @@ pub data SysCall : Type 0 where
   sys_setsockopt_ipv6_add_membership : SysCall
   sys_setsockopt_ipv6_drop_membership : SysCall
   sys_setsockopt_ipv6_v6only : SysCall
+  sys_setsockopt_timestampns : SysCall
+  sys_setsockopt_no_check : SysCall
+  sys_setsockopt_busy_poll : SysCall
+  sys_setsockopt_incoming_cpu : SysCall
+  sys_setsockopt_notsent_lowat : SysCall
+  sys_setsockopt_ip_recverr : SysCall
+  sys_setsockopt_ipv6_mtu_discover : SysCall
+  sys_setsockopt_ipv6_recverr : SysCall
+  sys_setsockopt_ipv6_recvpktinfo : SysCall
+  sys_setsockopt_ipv6_dontfrag : SysCall
+  sys_setsockopt_ipv6_recvtclass : SysCall
   sys_setsockopt_linger : SysCall
   sys_getsockopt_reuseaddr : SysCall
   sys_getsockopt_type : SysCall
@@ -290,6 +303,18 @@ pub data SysCall : Type 0 where
   sys_getsockopt_ipv6_multicast_hops : SysCall
   sys_getsockopt_ipv6_multicast_loop : SysCall
   sys_getsockopt_ipv6_v6only : SysCall
+  sys_getsockopt_timestampns : SysCall
+  sys_getsockopt_no_check : SysCall
+  sys_getsockopt_acceptconn : SysCall
+  sys_getsockopt_busy_poll : SysCall
+  sys_getsockopt_incoming_cpu : SysCall
+  sys_getsockopt_notsent_lowat : SysCall
+  sys_getsockopt_ip_recverr : SysCall
+  sys_getsockopt_ipv6_mtu_discover : SysCall
+  sys_getsockopt_ipv6_recverr : SysCall
+  sys_getsockopt_ipv6_recvpktinfo : SysCall
+  sys_getsockopt_ipv6_dontfrag : SysCall
+  sys_getsockopt_ipv6_recvtclass : SysCall
   sys_nanosleep : SysCall
   sys_clock_nanosleep : SysCall
   sys_poll : SysCall
@@ -435,6 +460,7 @@ syscall_name sys_listen = "listen"
 syscall_name sys_shutdown = "shutdown"
 syscall_name sys_bind = "bind"
 syscall_name sys_connect = "connect"
+syscall_name sys_socket_netlink_route = "socket_netlink_route"
 syscall_name sys_socket = "socket"
 syscall_name sys_socketpair = "socketpair"
 syscall_name sys_accept = "accept"
@@ -492,6 +518,7 @@ syscall_name sys_landlock_add_rule_path_beneath = "landlock_add_rule_path_beneat
 syscall_name sys_landlock_add_rule_net_port = "landlock_add_rule_net_port"
 syscall_name sys_setsid = "setsid"
 syscall_name sys_setpriority = "setpriority"
+syscall_name sys_sched_setaffinity = "sched_setaffinity"
 syscall_name sys_clock_settime = "clock_settime"
 syscall_name sys_settimeofday = "settimeofday"
 syscall_name sys_adjtimex = "adjtimex"
@@ -570,6 +597,17 @@ syscall_name sys_setsockopt_ipv6_multicast_loop = "setsockopt_ipv6_multicast_loo
 syscall_name sys_setsockopt_ipv6_add_membership = "setsockopt_ipv6_add_membership"
 syscall_name sys_setsockopt_ipv6_drop_membership = "setsockopt_ipv6_drop_membership"
 syscall_name sys_setsockopt_ipv6_v6only = "setsockopt_ipv6_v6only"
+syscall_name sys_setsockopt_timestampns = "setsockopt_timestampns"
+syscall_name sys_setsockopt_no_check = "setsockopt_no_check"
+syscall_name sys_setsockopt_busy_poll = "setsockopt_busy_poll"
+syscall_name sys_setsockopt_incoming_cpu = "setsockopt_incoming_cpu"
+syscall_name sys_setsockopt_notsent_lowat = "setsockopt_notsent_lowat"
+syscall_name sys_setsockopt_ip_recverr = "setsockopt_ip_recverr"
+syscall_name sys_setsockopt_ipv6_mtu_discover = "setsockopt_ipv6_mtu_discover"
+syscall_name sys_setsockopt_ipv6_recverr = "setsockopt_ipv6_recverr"
+syscall_name sys_setsockopt_ipv6_recvpktinfo = "setsockopt_ipv6_recvpktinfo"
+syscall_name sys_setsockopt_ipv6_dontfrag = "setsockopt_ipv6_dontfrag"
+syscall_name sys_setsockopt_ipv6_recvtclass = "setsockopt_ipv6_recvtclass"
 syscall_name sys_setsockopt_linger = "setsockopt_linger"
 syscall_name sys_getsockopt_reuseaddr = "getsockopt_reuseaddr"
 syscall_name sys_getsockopt_type = "getsockopt_type"
@@ -604,6 +642,18 @@ syscall_name sys_getsockopt_ipv6_unicast_hops = "getsockopt_ipv6_unicast_hops"
 syscall_name sys_getsockopt_ipv6_multicast_hops = "getsockopt_ipv6_multicast_hops"
 syscall_name sys_getsockopt_ipv6_multicast_loop = "getsockopt_ipv6_multicast_loop"
 syscall_name sys_getsockopt_ipv6_v6only = "getsockopt_ipv6_v6only"
+syscall_name sys_getsockopt_timestampns = "getsockopt_timestampns"
+syscall_name sys_getsockopt_no_check = "getsockopt_no_check"
+syscall_name sys_getsockopt_acceptconn = "getsockopt_acceptconn"
+syscall_name sys_getsockopt_busy_poll = "getsockopt_busy_poll"
+syscall_name sys_getsockopt_incoming_cpu = "getsockopt_incoming_cpu"
+syscall_name sys_getsockopt_notsent_lowat = "getsockopt_notsent_lowat"
+syscall_name sys_getsockopt_ip_recverr = "getsockopt_ip_recverr"
+syscall_name sys_getsockopt_ipv6_mtu_discover = "getsockopt_ipv6_mtu_discover"
+syscall_name sys_getsockopt_ipv6_recverr = "getsockopt_ipv6_recverr"
+syscall_name sys_getsockopt_ipv6_recvpktinfo = "getsockopt_ipv6_recvpktinfo"
+syscall_name sys_getsockopt_ipv6_dontfrag = "getsockopt_ipv6_dontfrag"
+syscall_name sys_getsockopt_ipv6_recvtclass = "getsockopt_ipv6_recvtclass"
 syscall_name sys_nanosleep = "nanosleep"
 syscall_name sys_clock_nanosleep = "clock_nanosleep"
 syscall_name sys_poll = "poll"
@@ -652,49 +702,59 @@ syscalls = [ sys_read, sys_write, sys_open, sys_openat, sys_openat2, sys_lseek, 
     sys_inotify_rm_watch, sys_timerfd_create, sys_timerfd_gettime, sys_epoll_wait,
     sys_timerfd_settime, sys_epoll_ctl_add, sys_epoll_ctl_del, sys_epoll_ctl_mod,
     sys_rt_sigprocmask_block, sys_signalfd4, sys_listen, sys_shutdown, sys_bind, sys_connect,
-    sys_socket, sys_socketpair, sys_accept, sys_accept4_no_address, sys_accept4,
-    sys_recvfrom_no_address, sys_recvfrom, sys_sendto, sys_getsockname, sys_getpeername, sys_time,
-    sys_getrandom, sys_uname, sys_clock_gettime, sys_clock_getres, sys_gettimeofday, sys_getcpu,
-    sys_getrusage, sys_times, sys_getuid, sys_geteuid, sys_getgid, sys_getegid, sys_getresuid,
-    sys_getresgid, sys_capget, sys_lsm_list_modules, sys_lsm_get_self_attr, sys_statmount,
-    sys_listmount, sys_getgroups, sys_getpid, sys_gettid, sys_getppid, sys_getpgrp, sys_getpgid,
-    sys_getsid, sys_getpriority, sys_ioprio_get, sys_sched_getparam, sys_sched_getscheduler,
-    sys_sched_getattr, sys_sched_getaffinity, sys_sched_rr_get_interval, sys_sched_get_priority_max,
-    sys_sched_get_priority_min, sys_kcmp_file, sys_syslog_read_all, sys_syslog_size_buffer,
-    sys_quotactl_get_user, sys_quotactl_fd_get_user, sys_landlock_restrict_self, sys_capset,
+    sys_socket_netlink_route, sys_socket, sys_socketpair, sys_accept, sys_accept4_no_address,
+    sys_accept4, sys_recvfrom_no_address, sys_recvfrom, sys_sendto, sys_getsockname,
+    sys_getpeername, sys_time, sys_getrandom, sys_uname, sys_clock_gettime, sys_clock_getres,
+    sys_gettimeofday, sys_getcpu, sys_getrusage, sys_times, sys_getuid, sys_geteuid, sys_getgid,
+    sys_getegid, sys_getresuid, sys_getresgid, sys_capget, sys_lsm_list_modules,
+    sys_lsm_get_self_attr, sys_statmount, sys_listmount, sys_getgroups, sys_getpid, sys_gettid,
+    sys_getppid, sys_getpgrp, sys_getpgid, sys_getsid, sys_getpriority, sys_ioprio_get,
+    sys_sched_getparam, sys_sched_getscheduler, sys_sched_getattr, sys_sched_getaffinity,
+    sys_sched_rr_get_interval, sys_sched_get_priority_max, sys_sched_get_priority_min,
+    sys_kcmp_file, sys_syslog_read_all, sys_syslog_size_buffer, sys_quotactl_get_user,
+    sys_quotactl_fd_get_user, sys_landlock_restrict_self, sys_capset,
     sys_landlock_add_rule_path_beneath, sys_landlock_add_rule_net_port, sys_setsid, sys_setpriority,
-    sys_clock_settime, sys_settimeofday, sys_adjtimex, sys_clock_adjtime, sys_sethostname,
-    sys_setdomainname, sys_semop, sys_semtimedop, sys_msgget, sys_msgsnd, sys_msgrcv, sys_mq_unlink,
-    sys_mq_timedsend, sys_mq_timedreceive, sys_mq_getsetattr, sys_semctl_rmid, sys_semctl_stat,
-    sys_semctl_getval, sys_semctl_setval, sys_msgctl_rmid, sys_msgctl_stat, sys_mq_open,
-    sys_keyctl_get_keyring_id, sys_keyctl_read, sys_flock, sys_fcntl_dupfd, sys_fcntl_getfd,
-    sys_fcntl_setfd, sys_fcntl_getfl, sys_fcntl_getlk, sys_fcntl_setlk, sys_fcntl_setlkw,
-    sys_fcntl_ofd_getlk, sys_fcntl_ofd_setlk, sys_fcntl_ofd_setlkw, sys_fcntl_dupfd_cloexec,
-    sys_fcntl_setpipe_sz, sys_fcntl_getpipe_sz, sys_fcntl_add_seals, sys_fcntl_get_seals,
-    sys_ioctl_tcgets, sys_ioctl_tiocgwinsz, sys_ioctl_fionread, sys_ioctl_tiocoutq,
-    sys_ioctl_fionbio, sys_ioctl_ficlone, sys_setsockopt_reuseaddr, sys_setsockopt_broadcast,
-    sys_setsockopt_keepalive, sys_setsockopt_rcvtimeo, sys_setsockopt_sndtimeo,
-    sys_setsockopt_nodelay, sys_setsockopt_sndbuf, sys_setsockopt_rcvbuf, sys_setsockopt_reuseport,
-    sys_setsockopt_keepidle, sys_setsockopt_keepintvl, sys_setsockopt_keepcnt,
-    sys_setsockopt_quickack, sys_setsockopt_user_timeout, sys_setsockopt_rto_max_ms,
-    sys_setsockopt_rto_min_us, sys_setsockopt_udp_segment, sys_setsockopt_udp_gro,
-    sys_setsockopt_ip_recvtos, sys_setsockopt_ip_pktinfo, sys_setsockopt_ip_mtu_discover,
-    sys_setsockopt_ip_ttl, sys_setsockopt_ip_multicast_ttl, sys_setsockopt_ip_multicast_loop,
+    sys_sched_setaffinity, sys_clock_settime, sys_settimeofday, sys_adjtimex, sys_clock_adjtime,
+    sys_sethostname, sys_setdomainname, sys_semop, sys_semtimedop, sys_msgget, sys_msgsnd,
+    sys_msgrcv, sys_mq_unlink, sys_mq_timedsend, sys_mq_timedreceive, sys_mq_getsetattr,
+    sys_semctl_rmid, sys_semctl_stat, sys_semctl_getval, sys_semctl_setval, sys_msgctl_rmid,
+    sys_msgctl_stat, sys_mq_open, sys_keyctl_get_keyring_id, sys_keyctl_read, sys_flock,
+    sys_fcntl_dupfd, sys_fcntl_getfd, sys_fcntl_setfd, sys_fcntl_getfl, sys_fcntl_getlk,
+    sys_fcntl_setlk, sys_fcntl_setlkw, sys_fcntl_ofd_getlk, sys_fcntl_ofd_setlk,
+    sys_fcntl_ofd_setlkw, sys_fcntl_dupfd_cloexec, sys_fcntl_setpipe_sz, sys_fcntl_getpipe_sz,
+    sys_fcntl_add_seals, sys_fcntl_get_seals, sys_ioctl_tcgets, sys_ioctl_tiocgwinsz,
+    sys_ioctl_fionread, sys_ioctl_tiocoutq, sys_ioctl_fionbio, sys_ioctl_ficlone,
+    sys_setsockopt_reuseaddr, sys_setsockopt_broadcast, sys_setsockopt_keepalive,
+    sys_setsockopt_rcvtimeo, sys_setsockopt_sndtimeo, sys_setsockopt_nodelay, sys_setsockopt_sndbuf,
+    sys_setsockopt_rcvbuf, sys_setsockopt_reuseport, sys_setsockopt_keepidle,
+    sys_setsockopt_keepintvl, sys_setsockopt_keepcnt, sys_setsockopt_quickack,
+    sys_setsockopt_user_timeout, sys_setsockopt_rto_max_ms, sys_setsockopt_rto_min_us,
+    sys_setsockopt_udp_segment, sys_setsockopt_udp_gro, sys_setsockopt_ip_recvtos,
+    sys_setsockopt_ip_pktinfo, sys_setsockopt_ip_mtu_discover, sys_setsockopt_ip_ttl,
+    sys_setsockopt_ip_multicast_ttl, sys_setsockopt_ip_multicast_loop,
     sys_setsockopt_ip_add_membership, sys_setsockopt_ip_drop_membership,
     sys_setsockopt_ipv6_unicast_hops, sys_setsockopt_ipv6_multicast_hops,
     sys_setsockopt_ipv6_multicast_loop, sys_setsockopt_ipv6_add_membership,
-    sys_setsockopt_ipv6_drop_membership, sys_setsockopt_ipv6_v6only, sys_setsockopt_linger,
-    sys_getsockopt_reuseaddr, sys_getsockopt_type, sys_getsockopt_error, sys_getsockopt_broadcast,
-    sys_getsockopt_keepalive, sys_getsockopt_peercred, sys_getsockopt_rcvtimeo,
-    sys_getsockopt_sndtimeo, sys_getsockopt_nodelay, sys_getsockopt_sndbuf, sys_getsockopt_rcvbuf,
-    sys_getsockopt_linger, sys_getsockopt_reuseport, sys_getsockopt_keepidle,
-    sys_getsockopt_keepintvl, sys_getsockopt_keepcnt, sys_getsockopt_tcp_info,
-    sys_getsockopt_quickack, sys_getsockopt_user_timeout, sys_getsockopt_rto_max_ms,
-    sys_getsockopt_rto_min_us, sys_getsockopt_udp_segment, sys_getsockopt_udp_gro,
-    sys_getsockopt_ip_recvtos, sys_getsockopt_ip_pktinfo, sys_getsockopt_ip_mtu_discover,
-    sys_getsockopt_ip_ttl, sys_getsockopt_ip_multicast_ttl, sys_getsockopt_ip_multicast_loop,
+    sys_setsockopt_ipv6_drop_membership, sys_setsockopt_ipv6_v6only, sys_setsockopt_timestampns,
+    sys_setsockopt_no_check, sys_setsockopt_busy_poll, sys_setsockopt_incoming_cpu,
+    sys_setsockopt_notsent_lowat, sys_setsockopt_ip_recverr, sys_setsockopt_ipv6_mtu_discover,
+    sys_setsockopt_ipv6_recverr, sys_setsockopt_ipv6_recvpktinfo, sys_setsockopt_ipv6_dontfrag,
+    sys_setsockopt_ipv6_recvtclass, sys_setsockopt_linger, sys_getsockopt_reuseaddr,
+    sys_getsockopt_type, sys_getsockopt_error, sys_getsockopt_broadcast, sys_getsockopt_keepalive,
+    sys_getsockopt_peercred, sys_getsockopt_rcvtimeo, sys_getsockopt_sndtimeo,
+    sys_getsockopt_nodelay, sys_getsockopt_sndbuf, sys_getsockopt_rcvbuf, sys_getsockopt_linger,
+    sys_getsockopt_reuseport, sys_getsockopt_keepidle, sys_getsockopt_keepintvl,
+    sys_getsockopt_keepcnt, sys_getsockopt_tcp_info, sys_getsockopt_quickack,
+    sys_getsockopt_user_timeout, sys_getsockopt_rto_max_ms, sys_getsockopt_rto_min_us,
+    sys_getsockopt_udp_segment, sys_getsockopt_udp_gro, sys_getsockopt_ip_recvtos,
+    sys_getsockopt_ip_pktinfo, sys_getsockopt_ip_mtu_discover, sys_getsockopt_ip_ttl,
+    sys_getsockopt_ip_multicast_ttl, sys_getsockopt_ip_multicast_loop,
     sys_getsockopt_ipv6_unicast_hops, sys_getsockopt_ipv6_multicast_hops,
-    sys_getsockopt_ipv6_multicast_loop, sys_getsockopt_ipv6_v6only, sys_nanosleep,
+    sys_getsockopt_ipv6_multicast_loop, sys_getsockopt_ipv6_v6only, sys_getsockopt_timestampns,
+    sys_getsockopt_no_check, sys_getsockopt_acceptconn, sys_getsockopt_busy_poll,
+    sys_getsockopt_incoming_cpu, sys_getsockopt_notsent_lowat, sys_getsockopt_ip_recverr,
+    sys_getsockopt_ipv6_mtu_discover, sys_getsockopt_ipv6_recverr, sys_getsockopt_ipv6_recvpktinfo,
+    sys_getsockopt_ipv6_dontfrag, sys_getsockopt_ipv6_recvtclass, sys_nanosleep,
     sys_clock_nanosleep, sys_poll, sys_ppoll, sys_select, sys_pselect6, sys_epoll_pwait,
     sys_epoll_pwait2, sys_prlimit64, sys_prctl_get_dumpable, sys_prctl_set_dumpable,
     sys_prctl_get_name, sys_prctl_set_name, sys_prctl_set_no_new_privs, sys_prctl_get_no_new_privs,

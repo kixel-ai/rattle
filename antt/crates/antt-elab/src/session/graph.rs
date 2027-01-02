@@ -711,12 +711,21 @@ impl DepGraph {
         true
     }
 
-    /// Whether an edge has failed as a cycle, or leads to the named module, from which all were reached.
+    /// An edge back to the named module closes a cycle only from a
+    /// dependency of that module, or from what an edge led to that was
+    /// dropped for that cycle. A public child can be a separate root.
     pub(super) fn has_met_a_cycle(&self) -> bool {
         let named = self.named.as_ref().and_then(|it| self.index.get(it));
-        (self.mods.iter().flat_map(|m| &m.edges)).any(|(_, _, to)| match to {
-            Ok(j) => named == Some(j),
-            Err(why) => matches!(**why, WhyNot::Cycle { .. }),
+        let mut reached = None;
+        let mut begins = || {
+            let from = named.into_iter().chain(&self.dropped);
+            self.reached_by_any(from.copied().collect())
+        };
+        self.mods.iter().enumerate().any(|(k, m)| {
+            m.edges.iter().any(|(_, _, to)| match to {
+                Ok(j) => named == Some(j) && reached.get_or_insert_with(&mut begins)[k],
+                Err(why) => matches!(**why, WhyNot::Cycle { .. }),
+            })
         })
     }
 
@@ -1329,17 +1338,17 @@ impl DepGraph {
     /// For each module, whether it is in the session for nothing: a dropped edge ([`DepGraph::dropped`]) leads to it, and
     /// none of `roots` is it or reaches it over the edges that are left. It was loaded for a path that a checked file stated or an earlier reading took, or that closes a cycle. Nothing
     /// rests on it, so its report counts for no verdict, and is listed apart ([`LibraryChecked::opened_for_nothing`]).
-    pub(super) fn here_for_nothing(&self, roots: Vec<usize>) -> Vec<bool> {
-        let reached_from = |mut todo: Vec<usize>| {
-            let mut met = vec![false; self.mods.len()];
-            while let Some(k) = todo.pop() {
-                if !std::mem::replace(&mut met[k], true) {
-                    todo.extend(self.imports(k));
-                }
-            }
-            met
-        };
-        let (idle, wanted) = (reached_from(self.dropped.clone()), reached_from(roots));
+    pub(super) fn here_for_nothing(&self, mut roots: Vec<usize>) -> Vec<bool> {
+        roots.extend(
+            self.whole
+                .children
+                .keys()
+                .filter_map(|name| self.index.get(name).copied()),
+        );
+        let (idle, wanted) = (
+            self.reached_by_any(self.dropped.clone()),
+            self.reached_by_any(roots),
+        );
         (idle.into_iter().zip(wanted))
             .map(|(idle, wanted)| idle && !wanted)
             .collect()
@@ -1347,6 +1356,9 @@ impl DepGraph {
 
     /// `Err` if two modules have one number ([`UnfoldRanks`]): then the schedule has ordered their definitions. And if one has the greatest height: it may stand below its import.
     pub(super) fn no_two_tie(&self) -> Result<(), SessionRefused> {
+        if let Some(why) = &self.whole.failed {
+            return Err(SessionRefused::NotApart(why.clone()));
+        }
         let mut all = Vec::from_iter(self.ranks.iter().flatten().zip(&self.mods));
         all.sort_unstable_by_key(|(rank, m)| (**rank, &m.text.name));
         if let Some((_, m)) = all
@@ -1366,11 +1378,14 @@ impl DepGraph {
     }
 
     /// The texts of the modules that are not `idle`. And of their libraries, and of those in which these are mounted: the root, and each text whose header was read.
+    /// Of a plug-in's library only the texts of one that every step is handed (`everywhere`): a step's own is told by its output, which an edit of a proof is not
+    /// to move, and what a plug-in builds can be divided otherwise in each step. The flag: whether none is left out.
     pub(super) fn texts_read(
         &self,
         idle: &[bool],
+        everywhere: &std::collections::BTreeSet<String>,
         resolve: &mut Resolve<'_>,
-    ) -> crate::interface::Texts {
+    ) -> (crate::interface::Texts, bool) {
         use antt_text::show::first_name;
         let count = || (self.mods.iter().zip(idle)).filter_map(|(m, idle)| (!idle).then_some(m));
         let met = count().map(|m| first_name(&m.text.name));
@@ -1384,11 +1399,21 @@ impl DepGraph {
         let texts = texts.map(|m| (&*m.text.name, Some(m.text.source_hash())));
         let mut all = std::collections::BTreeMap::from_iter(met.iter().map(|it| (*it, None)));
         all.extend(headers.chain(texts));
+        let asked = all.len();
+        all.retain(|it, _| {
+            plugins.of_module(it).is_none()
+                || everywhere.contains(first_name(it))
+                    && resolve.read(it).is_ok_and(|text| !text.is_built())
+        });
+        let is_all = all.len() == asked;
         let listed = |(it, hash): (&str, Option<_>)| {
-            let hash = hash.or_else(|| Some(resolve.read(it).ok()?.source_hash()));
+            let hash = hash.or_else(|| {
+                let name = resolve.named_whole(it).ok()?;
+                Some(resolve.read(&name).ok()?.source_hash())
+            });
             Some((it.into(), tree::as_listed(it, hash, resolve)?))
         };
-        all.into_iter().filter_map(listed).collect()
+        (all.into_iter().filter_map(listed).collect(), is_all)
     }
 
     /// The modules whose names begin with `prefix`, which ends in a dot: those under a module's name.
@@ -2159,8 +2184,12 @@ impl DepGraph {
 
     /// Per module, whether `k` reaches it through imports; `k` itself is reached.
     pub(super) fn reaches(&self, k: usize) -> Vec<bool> {
+        self.reached_by_any(vec![k])
+    }
+
+    /// Per module, whether one of `todo` is it or reaches it through imports.
+    fn reached_by_any(&self, mut todo: Vec<usize>) -> Vec<bool> {
         let mut reached = vec![false; self.mods.len()];
-        let mut todo = vec![k];
         while let Some(i) = todo.pop() {
             if !std::mem::replace(&mut reached[i], true) {
                 todo.extend(self.imports(i));
@@ -2481,6 +2510,7 @@ impl DepGraph {
             refused_late: Vec::new(),
             shown_above: Ok(Default::default()),
             shown_through: Default::default(),
+            whole: Default::default(),
             asked_for: Default::default(),
             unopened: Vec::new(),
             met_for_opening: Default::default(),
@@ -2543,7 +2573,8 @@ impl DepGraph {
         self.entry_begins_by_lines = marks.len();
         self.entry_begins = marks;
         // (what the text names by a path is known once it is read: [`DepGraph::go_by_the_entrys_paths`])
-        self.add_edges(begins, entry, resolve, cache);
+        self.tree.entry_header(entry, header);
+        self.add_edges(begins, entry, true, resolve, cache);
     }
 
     /// The modules that the paths of `header`, the header of the module `from`, begin with ([`tree::Tree::find`]): each
@@ -2678,6 +2709,10 @@ impl DepGraph {
         self.back_to_entry = back_to_entry;
         if self.laid_out_from.is_some() {
             self.cut_by_names(first_new, index);
+        } else if self.admitted_upto == 0 && !resolve.plugins().is_empty() {
+            // A host may observe an import refusal and try another path.
+            // The first traversal must cut the same edge as a late visit.
+            self.cut_by_names(0, index);
         }
         if loaded.is_empty() {
             return;
@@ -2807,12 +2842,11 @@ impl DepGraph {
                 }
             }
         }
-        let mut new = Vec::from_iter(first..self.mods.len());
+        let new = first..self.mods.len();
         let lines = |m: &DepModule| m.edges[..m.written].iter().any(|it| closed(it).is_some());
-        if !new.iter().any(|&k| lines(&self.mods[k])) {
+        if !new.clone().any(|k| lines(&self.mods[k])) {
             return;
         }
-        new.sort_by_key(|&k| &self.mods[k].text.name);
         let mut all = Vec::new();
         for k in new {
             let m = &mut self.mods[k];
@@ -2823,6 +2857,9 @@ impl DepGraph {
                 }
             }
         }
+        // A plug-in's stated imports need not be enumerated in source order.
+        // Keep the edges in place for diagnostics, but decide by both names.
+        all.sort_by_key(|&(k, _, d)| (&self.mods[k].text.name, &self.mods[d].text.name));
         for (k, at, d) in all {
             let cycle = self.way_to(d, k, false).map(|way| {
                 let on = Vec::from_iter(way.iter().map(|&j| self.mods[j].text.name.clone()));
@@ -3053,7 +3090,7 @@ impl DepGraph {
                 )
             })
             .collect();
-        self.add_edges(named, entry, resolve, cache);
+        self.add_edges(named, entry, false, resolve, cache);
     }
 
     /// Load the modules `begins` ([`DepGraph::begun_with`]) and record them as the edges of the entry file, the module
@@ -3062,6 +3099,7 @@ impl DepGraph {
         &mut self,
         begins: Vec<(Link, Span, Result<(), WhyNot>)>,
         entry: &str,
+        has_header: bool,
         resolve: &mut Resolve<'_>,
         cache: Option<&Cache>,
     ) {
@@ -3082,6 +3120,22 @@ impl DepGraph {
             self.entry_edges.push((name, at, r.map_err(Box::new)));
         }
         self.entry_written = self.entry_edges.len();
+        // Only a public row exposes the target's children. For a host
+        // without a header, start at the imported tables' public rows.
+        // A plain import of a parent does not import its other children.
+        let roots = if has_header {
+            vec![entry.to_string()]
+        } else {
+            self.entry_imports()
+                .into_iter()
+                .map(|k| self.mods[k].text.name.clone())
+                .collect()
+        };
+        // Public children are separate roots. The entry does not import
+        // them and one of them can import the entry without a cycle.
+        let back_to_entry = self.back_to_entry;
+        self.follow_exports(roots, &mut index, &mut Way::default(), resolve, cache);
+        self.back_to_entry = back_to_entry;
         self.settle_the_mentions(Some(entry), &mut index, &mut stack, resolve, cache);
         self.index = index;
         self.tree.forget_texts();
@@ -3126,7 +3180,7 @@ impl DepGraph {
         }
         let mut index = ByName::new();
         let mut stack = Way::default();
-        let loaded = roots
+        let loaded: Vec<_> = roots
             .iter()
             .map(|name| {
                 (g.listed(name, as_written, resolve)).map_err(WhyNot::whole)?;
@@ -3136,6 +3190,18 @@ impl DepGraph {
                 }
             })
             .collect();
+        let mut faces = Vec::from_iter(
+            loaded
+                .iter()
+                .flatten()
+                .map(|&k| g.mods[k].text.name.clone()),
+        );
+        faces.extend(
+            g.front
+                .iter()
+                .flat_map(|(front, _)| front.roots_not_asked()),
+        );
+        g.follow_exports(faces, &mut index, &mut stack, resolve, cache);
         g.take_in_lower([also, fetched], &mut index, &mut stack, resolve, cache);
         g.settle_the_mentions(None, &mut index, &mut stack, resolve, cache);
         g.bring_the_lists_together(&mut index, &mut stack, resolve, cache);
@@ -3146,6 +3212,115 @@ impl DepGraph {
         g.for_visits.iter().for_each(fetched::ForVisits::forgets);
         _ = resolve.kept().map(Kept::let_go_of_what_was_read_ahead);
         (g, loaded)
+    }
+
+    fn exports_of(&mut self, name: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
+        if let Some((front, _)) = &self.front
+            && let Some(modules) = front.whole_exports(name)
+        {
+            return modules;
+        }
+        self.tree.whole_modules(name, resolve)
+    }
+
+    fn public_children(&mut self, name: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
+        let mounts = resolve.mounts(name);
+        let children = self.tree.children_of(name, resolve).unwrap_or_default();
+        children
+            .iter()
+            .filter(|c| c.public)
+            .map(|c| {
+                let child = format!("{name}.{}", c.name);
+                mounts.child(&child).map_or(child, |it| it.1.clone())
+            })
+            .collect()
+    }
+
+    /// An entry opened with import lines has no header yet. Remember the
+    /// public children of the modules it actually loaded, without importing
+    /// any siblings. Only a later whole export requires those children.
+    pub(super) fn remember_children(
+        &mut self,
+        modules: &[ModuleReport],
+        resolve: &mut Resolve<'_>,
+    ) {
+        for module in modules {
+            if !self.whole.children.contains_key(&module.name) {
+                let children = self.public_children(&module.name, resolve);
+                self.whole.children.insert(module.name.clone(), children);
+            }
+        }
+    }
+
+    /// A whole-module export makes its public children available without an
+    /// import edge to each child. Visit those children as separate roots: a
+    /// child is allowed to import its parent, so inventing an edge would make
+    /// a cycle. Follow aliases in the children too, even for a standing root.
+    fn follow_exports(
+        &mut self,
+        roots: Vec<String>,
+        index: &mut ByName,
+        stack: &mut Way,
+        resolve: &mut Resolve<'_>,
+        cache: Option<&Cache>,
+    ) {
+        let mut todo = Vec::new();
+        let mut not_carried: crate::hash::TextSet<String> = Default::default();
+        // (these keep their reports by the record: a visit would only open them again)
+        let stand: crate::hash::TextSet<String> = (self.front.iter())
+            .flat_map(|(front, _)| front.roots_not_asked())
+            .collect();
+        for root in roots {
+            if self.entry.as_ref() != Some(&root) && resolve.named_whole(&root).is_err() {
+                continue;
+            }
+            let passes = self.exports_of(&root, resolve);
+            if !passes.is_empty() {
+                todo.extend(passes.iter().cloned());
+                self.whole.aliases.insert(root, passes);
+            }
+        }
+        while let Some(name) = todo.pop() {
+            if is_builtin_module(&name) || self.whole.children.contains_key(&name) {
+                continue;
+            }
+            if self.entry.as_ref() == Some(&name) {
+                continue;
+            }
+            let Ok(known) = resolve.named_whole(&name) else {
+                continue;
+            };
+            let children = self.public_children(&name, resolve);
+            // A row may denote a named block in its parent file. For a
+            // lower step use the same rule as take_what_is_shown: a
+            // directory or a stopped child need not have its own part.
+            if !stand.contains(&known)
+                && let Err(why) = self.visit_named(&known, index, stack, resolve, cache)
+                && (resolve.no_module(&known).is_none()
+                    || (resolve.plugins().lack(&name)
+                        && (self.tree.part(&name).is_some()
+                            || (children.is_empty() && !not_carried.contains(&name)))))
+            {
+                self.whole.failed = Some(format!(
+                    "cannot check the public exports of {name}: {}",
+                    why.words()
+                ));
+                return;
+            }
+            if self.tree.stands_as_a_part(&name).is_some() {
+                not_carried.extend(
+                    children
+                        .iter()
+                        .filter(|it| self.tree.part(it).is_none())
+                        .cloned(),
+                );
+            }
+            todo.extend(children.iter().cloned());
+            self.whole.children.insert(name.clone(), children);
+            let passes = self.exports_of(&name, resolve);
+            todo.extend(passes.iter().cloned());
+            self.whole.aliases.insert(name, passes);
+        }
     }
 
     /// The lower modules that a check which carries shows to the steps above ([`crate::carried`]) enter the graph, and are noted with what is shown of each. Or why one that is to be

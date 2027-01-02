@@ -152,8 +152,7 @@ fn usage_text(registry: NativeRegistry) -> String {
          recorded there, neither elaborated nor checked by the kernel in this run, and so is any unchanged declaration group installed from the cache's records (the\n\
          checked file's own, or a re-elaborated module's). So the INTEGRITY of the cache directory (artifacts and record packs: nobody but antt wrote them) is part of what the verdict rests on; the summary line and `antt report`'s \"trust\" say what was taken so.\n\
          --no-cache: antt uses no cache directory: it reads and writes nothing there, and elaborates and checks everything in this run.\n\
-         the cache directory: $ANTT_CACHE_DIR if it is an absolute path, else $XDG_CACHE_HOME/antt, else ~/.cache/antt. Any number of antt processes may use one directory at the same time: every file that holds results is written\n\
-         whole under a temporary name and then renamed into place, and carries checksums, against which whatever a process uses of the file is checked first, so a process never uses a half-written or damaged file (it redoes the work that file would have saved). So parallel checks, agents working side by side, and several containers that mount the one directory can all use it, and nothing needs setting to allow it. They save each other work only if they run the same antt executable or copies of it (antt goes by the build id the linker wrote into the file). Different executables sharing a directory get right results but save nothing: each ignores what the other wrote and replaces it with its own, so each redoes its work after the other has run; give each its own directory with $ANTT_CACHE_DIR. Do not copy the directory to give each process of one executable its own: a copy gains nothing and takes that much more disk. A file in the directory is named after its\n\
+         the cache directory: $ANTT_CACHE_DIR if it is an absolute path, else $XDG_CACHE_HOME/antt, else ~/.cache/antt. Give concurrent checks separate cache directories. A check locks its output directory exclusively and lower directories for reading. It refuses the session if a lock is unavailable or old step artifacts cannot be moved aside. Each file is written under a temporary name and renamed into place. Only runs of the same executable (or copies with the same build id) can reuse cached files. A file in the directory is named after its\n\
          module, <library>.<module>.oantt (a module whose name has over 128 bytes: long/<sha256 of its name>.oantt), wherever the module's source lies, so a copy of a project at another path finds what was cached for the first. The directory holds one file a module (and a second, in the folder without-holes, if runs with and without --allow-holes make different files): two trees whose texts of a module differ each redo that module, and what rests on it, after the other has run; give each its own directory. Whoever can write to the directory is taken at their word about what each\n\
          source file elaborates to (the kernel items antt builds from its text) and about whether that is well typed (with --no-cache nothing is taken from the directory). So share a directory only among users (or agents) whose results you would accept without checking them yourself.\n\
          verdicts: `antt report`'s \"verdict\" is accepted | accepted:with-axioms | accepted:with-holes | rejected:user | rejected:elaborator-bug | out-of-memory | out-of-stack | memory-limit | step-limit | body-not-handed | no-module. accepted:with-axioms means that nothing is refused or has a hole, and that what was checked declares an axiom (`axiom f : T`, a name with a type and no definition, which nothing proves) or rests on one: `antt check` ends with a line for each such axiom, and the report lists them under \"axioms\". Each must be named in the project file's list \"axioms\" or by --allow-axioms, or the verdict is rejected:user. An imported module's axiom that nothing checked rests on does not count; the report has it under \"axioms_reached\". In a check of a whole project, the axioms of a dependency outside the project's folder count only where the project's own libraries rest on them. rejected:elaborator-bug means that, apart from refusals at a limit (below), the only errors were internal errors in antt (error kind Internal) and no other declaration has an error, hole or undetermined implicit of its own: that is a bug in antt, not a mistake in the file, so nothing in the file needs correcting because of it (an edit may still work around the bug until it is fixed); report it to REPORT_BUGS_TO. `antt check` prints a line saying the same. out-of-memory, out-of-stack, memory-limit and step-limit mean that nothing was found wrong, and that some declaration could not be checked within a limit, or needs a module that has no checked file because its check nearly met one: this run's memory (the term arena's or the machine's), the checking thread's stack, what one task may hold (--memory-limit), the steps that one task may take (--step-limit); where several were met, the first of these. They say nothing about the text but that checking it takes more. body-not-handed means that nothing was found wrong, and that a declaration has to unfold a definition whose body an interface file leaves out (--interfaces, --recheck-links). To check that declaration, give antt the library's sources in place of that file. no-module means that the file is no module of a library, so nothing of it was checked; of a project, that a library (exit status 2) or a file (1) was not checked and nothing else is refused. exit status: 0 accepted (also with axioms; with holes, under --allow-holes); 1 refused: rejected:user; 2 called incorrectly: usage, a file that cannot be read, no-module; 3 could not tell: the four limits' verdicts, body-not-handed and rejected:elaborator-bug. About no-module: antt checks a file only under an antt-project.json, in its folder or above, that reaches a library whose src holds it. For a scratch file, put one beside it that holds {\"name\": \"scratch\", \"src\": \".\"}\n\
@@ -1911,7 +1910,9 @@ fn interface_output(path: &str, record: bool) -> std::io::Result<()> {
                 .is_ok_and(|v| {
                     v["root"].is_string()
                         && v["wrote"].as_str().is_some_and(|sum| {
-                            sum.len() == 64 && sum.bytes().all(|b| b.is_ascii_hexdigit())
+                            sum.len() >= 64
+                                && sum.len().is_multiple_of(2)
+                                && sum.bytes().all(|b| b.is_ascii_hexdigit())
                         })
                         && v["read"].is_array()
                         && v["checked"].is_array()
@@ -2000,36 +2001,9 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     say_the_interfaces(&session.table);
     let met = session.table.interfaces().expect("it wrote one");
     let record = antt_elab::interface::record(&root, &bytes, met);
-    // Stage both before replacing either, and check again after the project run.
-    // Only clean up files we created. A pre-existing temporary name is not ours.
-    let mut staged = Vec::new();
-    let mut write = || {
-        for (path, data) in [(&record_at[..], &record), (to, &bytes)] {
-            for number in 0u64.. {
-                let new = format!("{path}.{}.{number}.new", std::process::id());
-                match std::fs::File::create_new(&new) {
-                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                    opened => {
-                        let mut file = opened?;
-                        staged.push((new, path));
-                        std::io::Write::write_all(&mut file, data)?;
-                        break;
-                    }
-                }
-            }
-        }
-        check()?;
-        for (new, path) in &staged {
-            std::fs::rename(new, path)?;
-        }
-        Ok::<_, std::io::Error>(())
-    };
-    match write() {
+    match antt_elab::interface::publish_checked(std::path::Path::new(to), &bytes, &record, check) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            for (new, _) in staged {
-                let _ = std::fs::remove_file(new);
-            }
             say(format_args!("antt: {to}: {e}"));
             ExitCode::from(CALLED_INCORRECTLY)
         }
@@ -5265,10 +5239,61 @@ fn fillings_text(a: &antt_elab::fillings::Answer, file: &str, src: &str) -> Stri
     out
 }
 
+/// The first of `<dir>/lsp/0`, `<dir>/lsp/1`, … that no running server has, and what keeps it this server's: a lock that ends with
+/// the process. So servers never wait for each other, and one that starts later finds what an earlier one cached.
+fn lsp_cache(dir: &std::path::Path) -> std::io::Result<(std::path::PathBuf, std::fs::File)> {
+    let all = dir.join("lsp");
+    std::fs::create_dir_all(&all)?;
+    for number in 0u32.. {
+        let slot = (std::fs::File::options()
+            .write(true)
+            .create(true)
+            .truncate(false))
+        .open(all.join(format!("{number}.lock")))?;
+        match slot.try_lock() {
+            Ok(()) => return Ok((all.join(number.to_string()), slot)),
+            Err(std::fs::TryLockError::WouldBlock) => {}
+            Err(std::fs::TryLockError::Error(e)) => return Err(e),
+        }
+    }
+    unreachable!("fewer servers run than there are numbers")
+}
+
+#[cfg(test)]
+mod lsp_cache_tests {
+    #[test]
+    fn each_running_server_has_a_folder_of_its_own() {
+        let dir = std::env::temp_dir().join(format!("antt-lsp-slots-{}", std::process::id()));
+        let take = || super::lsp_cache(&dir).expect("a slot");
+        let (first, held) = take();
+        let (second, _also) = take();
+        assert_ne!(first, second);
+        drop(held);
+        assert_eq!(take().0, first);
+        std::fs::remove_dir_all(&dir).expect("removed");
+    }
+}
+
 /// `antt lsp`: the language server over stdio until the editor says `exit` (docs/tooling.md).
 /// Runs on the kernel's large stack like every other command, since analyzing a document
 /// checks it.
 fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
+    // The server analyzes edits in the background while a command in the
+    // same project, or another window's server, can be checking too.
+    let (cache, _slot) = match cache_opt(false, None).map(|mut cache| {
+        let (dir, slot) = lsp_cache(&cache.dir)?;
+        cache.dir = dir;
+        Ok::<_, std::io::Error>((cache, slot))
+    }) {
+        Some(Ok((cache, slot))) => (Some(cache), Some(slot)),
+        Some(Err(e)) => {
+            say(format_args!(
+                "antt lsp: no cache directory for this server, so it runs without the cache: {e}"
+            ));
+            (None, None)
+        }
+        None => (None, None),
+    };
     on_kernel_stack(move |stack| {
         // the server's threads for checking documents, made once for the editor session; this
         // thread's stack budget, so a document too deep for it is a diagnostic, not a dead server
@@ -5276,7 +5301,7 @@ fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
         // (no extension of its own, and the registry: each document's project file says which are enabled for it)
         let surface = antt_elab::ide::Surface::on_stack(stack)
             .past_holes()
-            .with_cache(cache_opt(false, None))
+            .with_cache(cache)
             .holding(antt_elab::session::Held::new(true).into())
             .with_natives(NativeSet::none_of(registry))
             .with_kernel(kernel);

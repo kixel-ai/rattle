@@ -4,7 +4,7 @@
 
 Close the highest-severity compiler and AnTT soundness bugs uncovered and fixed in community forks after `3237c1496`: unchecked contract patterns (`KD-007`/`KD-008`), named-impl lifetime leakage into associated types (dangling references), `DerefMove` outside the library, `builtin #` trailing tokens, 13+ field tuple `Default`, open F-class row `N3` (host native extension shadowing AnTT built-in names), and the open AnTT elaborator reading/scoping rows closed in community forks (`E172`, `E190`, `E214`, `E269`, `E278`, `E281`, `E288`, `E302`, `R89`, `R101`, `R111`, `R131`, plus `rattlelang/rattle#144`'s `E307` glob-field shadowing case), each backed by negative regression tests and full compiler/library re-proving.
 
-Non-goals: duplicating the open `F`-class cache bugs (`C93`, `C104`, `C117`, `C125`) owned by [`/quest/m2/antt-cache-soundness.md`](/quest/m2/antt-cache-soundness.md) or `E291`/`C116`/`E273` and `E280`'s own hidden/refused-operator fallback case owned by [`/quest/m2/antt-elaborator-axiom-soundness.md`](/quest/m2/antt-elaborator-axiom-soundness.md), or changing Rust-dialect (`.rs`) behavior.
+Non-goals: duplicating the open `F`-class cache bugs (`C93`, `C104`, `C117`, `C125`) owned by [the cache soundness fixes](https://github.com/kixel-ai/rattle/pull/45) or `E291`/`C116`/`E273` and `E280`'s own hidden/refused-operator fallback case owned by [`/quest/m2/antt-elaborator-axiom-soundness.md`](/quest/m2/antt-elaborator-axiom-soundness.md), or changing Rust-dialect (`.rs`) behavior.
 
 ## Plan
 
@@ -29,7 +29,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ close community-identified c
 
 ## Related
 
-- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - sibling `m2` cache soundness quest
+- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](https://github.com/kixel-ai/rattle/pull/45) - sibling `m2` cache soundness quest
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - sibling `m2` axiom/elaborator soundness quest
 
 ## Hosts

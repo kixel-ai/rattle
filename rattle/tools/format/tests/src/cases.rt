@@ -44,6 +44,14 @@ fn a_bound_in_parentheses_is_no_list() {
 }
 
 #[test]
+fn keeps_a_closures_hints_as_written() {
+    assert_layout(
+        "fn f() { g(#[ cold ]   #[inline( always )]  | z | z, #[inline]move||1); h(| |2); }",
+        "fn f() {\n    g(#[ cold ]   #[inline( always )]  |z| z, #[inline]move || 1);\n    h(|| 2);\n}\n",
+    );
+}
+
+#[test]
 fn puts_no_comma_after_an_assigned_rest() {
     let text =
         "fn f() {\n    S {\n        first_field,\n        second_field,\n        ..\n    } = s;\n}\n";

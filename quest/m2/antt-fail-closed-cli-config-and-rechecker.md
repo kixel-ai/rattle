@@ -35,10 +35,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make `antt-core`, `antt` CLI cache/exi
   - Update [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md), [`antt/docs/tooling.md`](/antt/docs/tooling.md), and [`antt/docs/what-accepted-says.md`](/antt/docs/what-accepted-says.md).
   - Run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`) on Linux and macOS (`aarch64-darwin` verifying `antt-core --kernel new` `census()`).
 
-## Related
-
-- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens cache locking and link records
-
 ## Hosts
 
 - linux

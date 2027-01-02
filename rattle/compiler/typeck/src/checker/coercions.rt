@@ -324,11 +324,18 @@ impl Checker<'_> {
         requires { HasTy self.now.cx ty }
     {
         self.dyn_argument(ty).is_some()
-            && !matches!(
-                self.lang_of(ty),
-                Some(LangItem::RefDyn | LangItem::MutDyn | LangItem::PinDyn)
-            )
+            && !self.is_dyn_reference(ty)
             && self.candidate(LangItem::FromSized, ty).is_some()
+    }
+
+    /// Whether it is a `&dyn`, a `&mut dyn` or a `&pin mut dyn`.
+    pub(super) fn is_dyn_reference(&self, ty: Ty) -> bool
+        requires { HasTy self.now.cx ty }
+    {
+        matches!(
+            self.lang_of(ty),
+            Some(LangItem::RefDyn | LangItem::MutDyn | LangItem::PinDyn)
+        )
     }
 
     /// `FromArray::from_array(expr)`, if its type's first argument is an array.

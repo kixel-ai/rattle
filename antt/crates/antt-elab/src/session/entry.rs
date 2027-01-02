@@ -664,11 +664,14 @@ pub struct Entry<'t> {
     /// ([`Entry::term`]): what the cached file of a module that its plug-in fills is held to ([`fill`])
     asked: crate::scope::Asked,
     imported: Vec<ModuleReport>,
+    whole: super::rests::Whole,
     /// a node for each module that the import lines loaded, directly or through another, and for each that was begun: which modules there are, for whoever asks which of them
     /// declares an item ([`crate::elab::Table::module_of`]). `None` in an entry that a plug-in fills inside a file's check: there the table has what lies around the module
     nodes: Option<std::sync::Arc<crate::elab::around::Nodes>>,
     /// [`Finished::opened_for_nothing`]
     opened_for_nothing: Vec<ModuleReport>,
+    /// Items of its imports can still be read from the cache's directories, so no other check may write there until the entry ends.
+    _locks: super::below::Locks,
     /// the module's table so far: the names its submitted groups declared, private ones marked `public: false`,
     /// record fields left out, each with the fixity its group declared for it
     /// ([`crate::scope::Scoper::exports`] for a module made this way)
@@ -1155,6 +1158,7 @@ impl<'t> Entry<'t> {
         let mut scope_globals = GlobalTable::default();
         let (
             opts,
+            locks,
             Prelude {
                 globals,
                 mut table,
@@ -1221,9 +1225,15 @@ impl<'t> Entry<'t> {
         let accepted = opts.axioms.clone();
         let loaded = std::sync::Arc::clone(&graph.nodes);
         table.in_an_entry_over(std::sync::Arc::clone(&loaded));
+        let mut modules = modules;
+        locks.report_paths(&mut modules);
         let idle = graph.here_for_nothing(graph.entry_imports());
-        let (opened_for_nothing, modules): (Vec<ModuleReport>, Vec<ModuleReport>) =
+        let (opened_for_nothing, mut modules): (Vec<ModuleReport>, Vec<ModuleReport>) =
             (modules.into_iter()).partition(|m| graph.index.get(&m.name).is_some_and(|&k| idle[k]));
+        graph.whole.tables(&modules, &graph.nodes);
+        graph.whole.settle(&mut modules, &opts);
+        graph.remember_children(&modules, resolve);
+        super::checks::sources_stayed(&table, resolve).map_err(OpenError::Refused)?;
         let available = graph.entry_available(module, &done, &builtins);
         let imports: Vec<(ImportLine, crate::scope::Loaded)> = (imports.iter())
             .map(|i| {
@@ -1289,8 +1299,10 @@ impl<'t> Entry<'t> {
             at_rows: 0,
             asked: Default::default(),
             imported: modules,
+            whole: graph.whole,
             nodes: Some(loaded),
             opened_for_nothing,
+            _locks: locks,
             exports: Vec::new(),
             sealed: Default::default(),
             stack,
@@ -4522,7 +4534,8 @@ impl<'t> Entry<'t> {
 
     /// End the module: its declarations settled and ordered by place as a file's are, with the
     /// text `names` is over, so that what prints a file's report prints this one. (`stopped` is set
-    /// only if a name was asked of a part that may lack it, or of a module that was not had: a front end that stops reading its file says so itself.)
+    /// if a name was asked of a part that may lack it, or a required module was not had. This includes
+    /// a public child of a module passed on whole. A front end that stops reading its file says so itself.)
     pub fn finish(mut self, names: &NameTable<'_, 't>) -> Finished {
         self.admit.lists_all_that_was_caught();
         let stopped = self.admit.asked_in_vain(&self.asked.taken());
@@ -4539,6 +4552,22 @@ impl<'t> Entry<'t> {
             let own = |of: &str| begun.iter().any(|m| m == of);
             rests_on = (self.admit).axioms_under_its_own(from.1, &own, &passed_on);
         }
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the host's own table, for the axioms of its answer: an entry saves no checked file"
+        )]
+        let passes = exports.modules_passed_on_whole();
+        self.whole.add(&self.imported, &passes, &mut rests_on);
+        let stopped = stopped.or_else(|| {
+            let child = self.whole.missing_child(&passes)?;
+            Some(ElabError::of(
+                Span::default(),
+                crate::matter::scope::Finding::ModuleCouldNotBeLoaded {
+                    module: super::found::module(&child),
+                    why: super::found::said_by_the_loader("include this public child in the entry's imports to pass on its parent whole"),
+                },
+            ))
+        });
         super::audit_what_came_on_trust(&self.admit.globals, &self.admit.table);
         let (all, from) = (&self.admit.decls, &self.reports_from);
         let upto = from.iter().skip(1).copied().chain([all.len()]);
@@ -5142,8 +5171,10 @@ pub(super) fn fill(
             at_rows: 0,
             asked: Default::default(),
             imported: Vec::new(),
+            whole: Default::default(),
             nodes: None,
             opened_for_nothing: Vec::new(),
+            _locks: Default::default(),
             exports: Vec::new(),
             sealed: Default::default(),
             stack,

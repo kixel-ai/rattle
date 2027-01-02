@@ -36,12 +36,12 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, mono, same, ◌⨾◌
 from RattleSpecs.Proofs.SepQuantifiers use give
 from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Spec {𝓁} use AreGranted, Export, Trees
-from RattleStatements.Goal {𝓁} use AreMet, InheritedGoal, MayRoam, within_size
+from RattleStatements.Goal {𝓁} use AreMet, InheritedBodyGoal, InheritedGoal, MayRoam, within_size
 from RattleStatements.Mode {𝓁} use deepened
 from RattleStatements.Proofs.Calls {𝓁} use as_bounds, first_triple
 from RattleStatements.Proofs.Floors {𝓁} use same_floor
 from RattleStatements.Proofs.Goals {𝓁} use
-    GoalAt, budget_for, cycle_at, offers_of, partial_at, partial_budget, ranked_at
+    GoalAt, budget_for, cycle_at, offers_of, partial_at, partial_budget, ranked_at, with_bound
 from RattleTriples.Permissions use Permissions
 from std.Bool use false, true
 from std.List use List, [], ◌∷◌
@@ -181,18 +181,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → (bodies : ℕ → Option Function) → MeetUse bodies G.markers callees default
       → (reach : Reach)
       → BodyMeets bodies G.markers f.id (offers_of f size reach) (own_rank reach callees)
-  meets_inherited _ _ f size goal G callees hold bodies met reach generic_args has =
+  meets_inherited uses default f size proof G callees hold bodies met reach generic_args has =
+      let proved = with_bound f size (InheritedBodyGoal uses default f size) proof in
+      let goal = proved.1 in
       let callee : Callee = record { id = f.id; generic_args = generic_args } in
       let first = first_of_offer G f size reach (own_rank reach callees) callee has in
       let found = goal G (partial_budget (λ _. true) callees first.1) first.0 bodies met in
       let mir = found.0 in
-      let at_rank : GoalAt mir f G callees size = λ wanted witnesses n m room deep g bounds roams.
+      let at_rank : GoalAt mir f G callees size = (proved.0, λ wanted witnesses n m room deep g bounds roams.
         let it = f.at_generics S.declarations g in
         let row =
           row_at (within_size f size n g it.callable) wanted (record witnesses { measure = m }) in
         let again = goal G (budget_for callees wanted witnesses n m room deep) g bodies met in
         subst (λ body. Implements body it.generic_args row)
-          (ap (or_else mir) (sym again.1 ∙ found.1)) (again.2 hold bounds roams) in
+          (ap (or_else mir) (sym again.1 ∙ found.1)) (again.2 hold bounds roams)) in
       let specs = λ (r : Reach). offers_of f size r S.declarations G.markers (own_rank r callees) in
       subst (λ body. FoundHasSpec body generic_args ((specs reach).export callee has)) (sym found.1)
         ((elim reach

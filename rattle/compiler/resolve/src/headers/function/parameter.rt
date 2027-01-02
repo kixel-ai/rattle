@@ -36,6 +36,24 @@ fn is_tracked(definitions: &Definitions, entry: &Declared<'_>, written: Function
             || trait_behind(definitions.items(), entry.home.owner).is_none())
 }
 
+/// Native Rattle must reject placements for which `#[track_caller]` cannot add its location
+/// parameter. Rust dialect files retain Rust's compatibility behavior and leave those attributes
+/// inert, so the caller gates this check on the module's dialect.
+pub(super) fn check_track_caller(
+    definitions: &Definitions,
+    entry: &Declared<'_>,
+    written: Function<'_>,
+) -> Outcome<()>
+    requires { IfSome entry.now.home.owner (HasItem definitions.now.items) }
+{
+    if let Some(mark) = attributes::find(entry.item.attributes(), "track_caller")
+        && !is_tracked(definitions, entry, written)
+    {
+        return Err((mark.name().span(), Error::MisplacedAttribute));
+    }
+    Ok(())
+}
+
 /// Every later pass takes a last `Location` for the parameter that nobody writes.
 pub(super) fn check_last_parameter(item: &Item, written: Function<'_>) -> Outcome<()> {
     let table = item.table();

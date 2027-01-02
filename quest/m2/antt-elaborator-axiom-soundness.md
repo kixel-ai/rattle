@@ -4,7 +4,7 @@
 
 Close the open `F` (false-statement) elaborator soundness bugs documented in [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md#L18-L25) (`E291`, `E280`, `C116`, `E273`) with rejection fixtures and unit tests, so unreadable modules, hidden/refused operators, and non-deterministic tactic/implicit inference inside or beneath allowed axioms fail closed instead of silently changing meaning.
 
-Non-goals: rewriting AnTT's general tactic heuristics outside axiom/statement positions, or closing cache-layer `F` bugs (owned by [`/quest/m2/antt-cache-soundness.md`](/quest/m2/antt-cache-soundness.md)).
+Non-goals: rewriting AnTT's general tactic heuristics outside axiom/statement positions, or closing cache-layer `F` bugs (owned by [the cache soundness fixes](https://github.com/kixel-ai/rattle/pull/45)).
 
 ## Plan
 

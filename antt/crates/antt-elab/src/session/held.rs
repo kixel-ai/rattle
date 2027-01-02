@@ -58,6 +58,8 @@ pub(super) struct More {
     /// whether files may change between two texts
     pub watches: bool,
     pub built_in: RefCell<Map<Site, String>>,
+    /// A held session has one writable cache and no lower directories (loads_by).
+    pub locks: RefCell<below::Locks>,
     /// how many nodes the arena had when the first text was handed over
     nodes: Cell<Option<usize>>,
 }
@@ -88,8 +90,24 @@ impl More {
         let seen = told.for_the_editor.take()?;
         let made = of_the_root(made, module).for_the_editor(&told.text.borrow(), seen);
         let serves = nodes <= 2 * first && made.all_caught().is_empty();
+        // All writes, including background saves, have finished before
+        // handover. An idle editor must not own the cache between texts.
+        drop(self.locks.take());
         self.made.send(Made::Apart(made)).ok()?;
-        let (src, (opts, kept, gather)) = serves.then(|| self.asks.recv().ok())??;
+        let (src, (mut opts, kept, gather)) = serves.then(|| self.asks.recv().ok())??;
+        // If another check has taken the cache, the path has changed or a
+        // step has published parts, leave this session and open afresh.
+        let locks = below::lock_folders(&mut opts).ok()?;
+        let dir = &opts.cache.as_ref()?.dir;
+        if dir != &all.cache.as_ref()?.dir
+            || !matches!(
+                dir.join(below::CARRIED).symlink_metadata(),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound
+            )
+        {
+            return None;
+        }
+        self.locks.replace(locks);
         told.text.replace(Arc::clone(&src));
         told.kept.set(kept);
         told.gather.set(gather);
@@ -232,6 +250,7 @@ impl Held {
                 may: false.into(),
                 watches,
                 built_in: Default::default(),
+                locks: Default::default(),
                 nodes: None.into(),
             };
             let check = || {

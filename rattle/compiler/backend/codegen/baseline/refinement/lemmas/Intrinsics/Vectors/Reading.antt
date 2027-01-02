@@ -217,7 +217,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           let (n, same) = long_operand ready.frame source value is_read is in
           run_load_long at to ready Rax Rdx source _ n loads (refl, refl) (is_read ∙ ap some same)
             λ flags facts. assuming λ _ words.
-              rest _ (record { keeps = refl; keeps_rdi = refl })
+              rest _ (record { keeps = refl; keeps_rdi = refl; keeps_r8 = refl })
                 (subst⁻¹
                   (λ own. HoldsIn this h.shared own (word_bytes (word n 0 + 2 ^ 64 * word n 1)))
                   same
@@ -225,7 +225,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                       (words.register Rax, words.register Rdx)).1
                     (facts.0, (refl, refl)))))
         λ _ loads. run_load_scalar at to ready Rax source value loads is_read λ low represents.
-          rest _ (record { keeps = refl; keeps_rdi = refl })
+          rest _ (record { keeps = refl; keeps_rdi = refl; keeps_r8 = refl })
             (holds_of_word this h.shared value low (s.register Rdx) represents)
 
   mod _ {local : Local} (it : Seen this locals local) (index : ℕ) (value : Value)
@@ -251,7 +251,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             run_put_address at _ Rsi (local_address this.plan Rsi local) code.rest.first (
               go code.rest.rest.first tt tt refl (
                 go code.rest.rest.rest tt tt refl (
-                  rest _ (record { keeps = refl; keeps_rdi = refl })
+                  rest _ (record { keeps = refl; keeps_rdi = refl; keeps_r8 = refl })
                     (rw (is_start, is_offset) (omega only limits)))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
@@ -283,6 +283,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (record {
                 keeps = later.keeps ∙ near.keeps;
                 keeps_rdi = later.keeps_rdi ∙ near.keeps_rdi;
+                keeps_r8 = later.keeps_r8 ∙ near.keeps_r8;
               })
               holds
 
@@ -315,4 +316,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             run_load_lane at to {s = set_register Rcx lane s} ready it lane value is_there refl
               loads.code.rest
               λ t near holds.
-                rest t (record { keeps = near.keeps; keeps_rdi = near.keeps_rdi }) holds)
+                rest t
+                  (record {
+                    keeps = near.keeps;
+                    keeps_rdi = near.keeps_rdi;
+                    keeps_r8 = near.keeps_r8;
+                  })
+                  holds)

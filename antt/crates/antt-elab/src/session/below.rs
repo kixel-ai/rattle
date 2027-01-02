@@ -727,6 +727,97 @@ pub(crate) fn overlap(cache: Option<&Cache>, below: &[Below]) -> Option<String> 
 /// ([`crate::carried`]): a part of the module `M` lies there where `M`'s checked file would lie in a cache of that folder.
 pub(crate) const CARRIED: &str = "carried";
 
+/// Keep canonical paths for I/O, but report files under the names the host
+/// supplied. Rattle checks these paths against its list of trusted modules.
+#[derive(Default)]
+pub(super) struct Locks {
+    held: Vec<crate::atomic_write::Locked>,
+    names: Vec<(std::path::PathBuf, std::path::PathBuf)>,
+}
+
+impl Locks {
+    pub(super) fn report_paths(&self, modules: &mut [super::ModuleReport]) {
+        for path in modules
+            .iter_mut()
+            .filter_map(|m| m.checked_file_at.as_mut())
+        {
+            if let Some(original) = self.names.iter().find_map(|(real, original)| {
+                path.strip_prefix(real).ok().map(|tail| original.join(tail))
+            }) {
+                *path = original;
+            }
+        }
+    }
+}
+
+/// Lock the directory itself, so aliases meet the same lock and a killed run leaves
+/// no lock file. Take the locks before asking whether a directory is a step's:
+/// during its writer's turn even a step temporarily looks like a plain cache.
+pub(super) fn lock_folders(opts: &mut super::CheckOptions) -> Result<Locks, String> {
+    let mut locks = Locks::default();
+    let mut lock = |dir: &mut std::path::PathBuf, write: bool| {
+        let path = if dir.as_os_str().is_empty() {
+            std::path::Path::new(".")
+        } else {
+            &**dir
+        };
+        let way_on = match write {
+            true => ". Set `ANTT_CACHE_DIR` to a folder that can be written, or pass `--no-cache`",
+            false => "",
+        };
+        let bad = |e| {
+            format!(
+                "cannot lock cache directory {}: {e}{way_on}",
+                path.display()
+            )
+        };
+        if write {
+            std::fs::create_dir_all(path).map_err(bad)?;
+        }
+        // Resolve a host's link once. Neither the lock nor any subsequent open
+        // follows it if the host retargets it during the check.
+        let real = match path.canonicalize() {
+            Err(e) if !write && e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            other => other.map_err(bad)?,
+        };
+        let file = std::fs::File::open(&real).map_err(bad)?;
+        let locked = if write {
+            crate::atomic_write::Locked::alone(file)
+        } else {
+            crate::atomic_write::Locked::shared(file)
+        };
+        match locked {
+            Ok(file) => locks.held.push(file),
+            Err(std::fs::TryLockError::WouldBlock) => {
+                return Err(format!(
+                    "another check is using cache directory {}",
+                    real.display()
+                ));
+            }
+            Err(std::fs::TryLockError::Error(e)) => return Err(bad(e)),
+        }
+        if real != *dir {
+            locks
+                .names
+                .push((real.clone(), std::mem::replace(dir, real)));
+        }
+        Ok(true)
+    };
+    if let Some(cache) = &mut opts.cache {
+        lock(&mut cache.dir, true)?;
+    }
+    // Never read a directory that appeared after we tried to lock it.
+    for mut b in std::mem::take(&mut opts.cache_below) {
+        if b.archive.is_some() || lock(&mut b.dir, false)? {
+            opts.cache_below.push(b);
+        }
+    }
+    locks
+        .names
+        .sort_by_key(|(real, _)| std::cmp::Reverse(real.components().count()));
+    Ok(locks)
+}
+
 /// A name in `dir` that no other check uses, for a folder of parts that is coming or going. A check that is killed can leave one behind; nothing reads it.
 fn beside_the_parts(dir: &std::path::Path, which: &str) -> std::path::PathBuf {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
@@ -737,11 +828,15 @@ fn beside_the_parts(dir: &std::path::Path, which: &str) -> std::path::PathBuf {
 /// Takes the folder of parts out of `dir` by one rename, so that its sum never lies over only some of its files.
 pub(crate) fn remove_the_parts(dir: &std::path::Path) -> std::io::Result<()> {
     let old = beside_the_parts(dir, "old");
-    match std::fs::rename(dir.join(CARRIED), &old) {
-        Ok(()) => std::fs::remove_dir_all(old),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e),
-    }
+    let parts = dir.join(CARRIED);
+    // Some read-only mounts return EROFS on rename even for a missing
+    // source. Check while holding the lock. A dangling link still counts.
+    match parts.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    std::fs::rename(parts, &old)?;
+    std::fs::remove_dir_all(old)
 }
 
 /// Puts a step's folder of parts into `dir`, whole or not at all, in place of whatever lies there. `write` is given a directory of its own, and fills the folder of parts in that.
@@ -751,6 +846,7 @@ pub(crate) fn put_the_parts(
     write: impl FnOnce(&std::path::Path) -> Result<(), String>,
 ) -> Result<(), String> {
     let (new, folder) = (beside_the_parts(dir, "new"), dir.join(CARRIED));
+    std::fs::create_dir(&new).map_err(|e| format!("{}: {e}", new.display()))?;
     let put = write(&new).and_then(|()| {
         (remove_the_parts(dir).and_then(|()| std::fs::rename(new.join(CARRIED), &folder)))
             .map_err(|e| format!("{}: {e}", folder.display()))
@@ -1205,6 +1301,7 @@ mod tests {
     fn a_folder_of_parts_is_one_checks_alone() {
         let dir = std::env::temp_dir().join(format!("antt-one-folder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).expect("the cache");
         let put = |dir: &std::path::Path, file: &str| {
             let folder = dir.join(super::CARRIED);
             std::fs::create_dir_all(&folder).expect("a folder");

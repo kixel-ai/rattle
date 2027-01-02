@@ -28,6 +28,12 @@ pub fn antt_program() -> &'static str {
     &PROGRAM
 }
 
+/// One writer at a time for tests that share the libraries' cache within this executable.
+pub fn cache_writer() -> std::sync::MutexGuard<'static, ()> {
+    static CACHE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    CACHE.lock().expect("cache available")
+}
+
 /// The Python that runs antt's tools: the one that `PYTHON3` names, as under Bazel, or else the one on the path.
 pub fn python3() -> String {
     std::env::var("PYTHON3").map_or_else(|_| "python3".to_string(), |path| whole(&path))

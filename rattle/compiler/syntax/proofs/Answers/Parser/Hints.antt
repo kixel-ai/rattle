@@ -9,11 +9,12 @@ use Rattle.goal_lemmas.specs.Loops as loops
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 use Rattle.syntax.crate.needs {𝓁} as goal
 from Rattle.syntax.crate.proofs.Tags {𝓁} use same_kinds
-from Rattle.syntax.specs.Hints use after_hint, at_hinted_call, hints_len
-from Rattle.syntax.specs.Internal.Steps use skip_hints
+from Rattle.syntax.specs.Hints use after_hint, at_hinted_call, closure_hints_len, hints_len
+from Rattle.syntax.specs.Internal.Steps use closure_hints, skip_hints
 from Rattle.syntax.specs.Lemmas.Hints use after_bracket_step, after_hints_step
 from Rattle.syntax.specs.Lookahead use at_word, same_kind, second_is
 from std.Path use refl
+from std.Path use ◌≡◌
 
 pub parser-hints-after_hints-returns-then-not-skip_hint-clause-rest :
     goal.parser-hints-after_hints-returns-then-not-skip_hint-clause-rest-goal
@@ -100,3 +101,8 @@ pub parser-hints-skip_hints-returns : goal.parser-hints-skip_hints-returns-goal
 unfolding skip_hints hints_len
 parser-hints-skip_hints-returns known =
     bridge.but known.args.parser.new (simp known.end-parser ((grind_qf, grind), refl))
+
+pub parser-hints-closure_hints-returns : goal.parser-hints-closure_hints-returns-goal
+unfolding closure_hints closure_hints_len hints_len
+parser-hints-closure_hints-returns known =
+    grind

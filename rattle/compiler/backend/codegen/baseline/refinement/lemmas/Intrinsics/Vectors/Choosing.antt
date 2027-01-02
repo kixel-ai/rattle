@@ -34,7 +34,7 @@ from RattleDenotation.Context use Action, gives, has_type
 from RattleDenotation.Denotation use run_action
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use as_all_ones, as_index, in_lane, is_active, read_lane_as
-from RattleIntegers.Integer use pos
+from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Options use bind
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
@@ -88,13 +88,13 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) where
           (DescribedIn this shared.tables) shared.memory own (pos n) _).1
         (does_fit, number_fits own n)
 
-  typed_fits : (own : IntTy) (n : ℕ) (ty : Ty)
-      → has_type (the_context this) (int own (pos n)) ty ≡ true
-      → fits own (pos n) ≡ true
+  pub typed_fits : (own : IntTy) (n : ℤ) (ty : Ty)
+      → has_type (the_context this) (int own n) ty ≡ true
+      → fits own n ≡ true
   typed_fits own n ty is_typed =
       let (layout, bytes, has_layout, encodes) =
-        has_encoding (the_context this) ty (int own (pos n)) is_typed in
-      encoded_int_fits (the_declarations this) own (pos n) layout 0 bytes has_layout encodes
+        has_encoding (the_context this) ty (int own n) is_typed in
+      encoded_int_fits (the_declarations this) own n layout 0 bytes has_layout encodes
 
 pub typed_lane :
     {linked : Linked} (this : Activation linked) (locals : Locals) (count lane : ℕ)
@@ -178,7 +178,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             go code.rest tt tt refl (
               rest _ h _ ready λ it is_typed.
                 holds_number this h.shared own lane
-                  (typed_fits this h.shared own lane it is_typed))))
+                  (typed_fits this h.shared own (pos lane) it is_typed))))
       by_type _ = no_action next
 
   pub bools_yield : (mask : Mask)

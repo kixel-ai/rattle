@@ -5,8 +5,9 @@
 
 use base::Name;
 use descriptions::type_after;
+use statements::{bare, constant_names};
 use std::collections::BTreeSet;
-use types::{Head, HeadRef, ItemKind, Items, LangItem, TypeRef};
+use types::{Head, HeadRef, Items, LangItem, TypeRef};
 
 const SEPARATORS: &str = " \t\r\n()[]{}⦃⦄,;|";
 
@@ -17,7 +18,7 @@ pub(super) fn misreading(clauses: &[String], parameters: &[Name], items: &Items)
     for text in clauses {
         for pattern in &patterns_in(text) {
             for word in pattern.split(|it: char| SEPARATORS.contains(it)) {
-                if constants.contains(word) {
+                if constants.contains(&Name::new(word)) {
                     return Some(format!(
                         "`{word}` in its contract isn't the constant of that name"
                     ));
@@ -88,18 +89,6 @@ fn patterns_in(text: &str) -> Vec<String> {
     patterns
 }
 
-/// Every crate's count, since a `use` may bring any.
-#[never_panics]
-fn constant_names(items: &Items) -> BTreeSet<&str> {
-    let mut names = BTreeSet::new();
-    for item in items.all() {
-        if let ItemKind::Const(_) | ItemKind::Static(_) | ItemKind::ThreadLocal(_) = item.kind() {
-            names.insert(bare(item.name()));
-        }
-    }
-    names
-}
-
 #[never_panics]
 fn imitates_a_parameter(word: &str, parameters: &[Name]) -> bool {
     word != "result"
@@ -131,11 +120,6 @@ fn passes_for_a_letter(character: char) -> bool {
         && character.is_alphabetic()
         && !matches!(character, '\u{2100}'..='\u{214f}')
         && !"ΓΔΠΣΦΨΩβδεζθλμξπσφψ𝓁".contains(character)
-}
-
-#[never_panics]
-fn bare(name: &str) -> &str {
-    name.strip_prefix("r#").unwrap_or(name)
 }
 
 /// A soft hyphen, combining marks, and those that only join, direct or select.

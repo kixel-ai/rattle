@@ -30,13 +30,17 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     pub(super) fn collect_fixities(&mut self, d: DeclId) -> SResult<()> {
+        self.collect_fixities_in(d, None)
+    }
+
+    fn collect_fixities_in(&mut self, d: DeclId, mutual_pend: Option<usize>) -> SResult<()> {
         let cst = self.cst;
         match cst.decl(self.unwrap_private(d).1) {
-            cst::Decl::Fixity(f) => self.add_fixity(f),
+            cst::Decl::Fixity(f) => self.add_fixity_in(f, mutual_pend),
             cst::Decl::Data(dd) => {
                 for c in &dd.cons.items {
                     if let cst::ConDecl::Fixity(f) = c {
-                        self.add_fixity(f)?;
+                        self.add_fixity_in(f, mutual_pend)?;
                     }
                 }
                 Ok(())
@@ -49,6 +53,10 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     pub(super) fn add_fixity(&mut self, f: &cst::Fixity) -> SResult<()> {
+        self.add_fixity_in(f, None)
+    }
+
+    fn add_fixity_in(&mut self, f: &cst::Fixity, mutual_pend: Option<usize>) -> SResult<()> {
         let level = match self.toks.kind(f.level) {
             TokKind::Numeral(n) => n,
             _ => unreachable!("the parser admits only a numeral as a fixity level"),
@@ -82,6 +90,20 @@ impl<'a, 't> Scoper<'a, 't> {
                     }
                 });
             }
+            // (A line in a `mutual` block names what that block or the one around it declares. For an operator that a `use` line brought,
+            // it would be dropped. Whether a line further below brings the name, the end of the block around tells.)
+            if let Some(pend) = mutual_pend
+                && !self.pending[pend..].iter().any(|p| p.name == name)
+            {
+                if self.brought_late(&name) {
+                    return self.finds_cold(self.span(n), |s| {
+                        crate::matter::scope::Finding::FixityOfWhatIsNotDeclaredHere {
+                            name: s.named_at(n),
+                        }
+                    });
+                }
+                self.fixed_from_a_mutual.push(n);
+            }
             let fixity = Fixity {
                 assoc: f.assoc,
                 level,
@@ -109,16 +131,18 @@ impl<'a, 't> Scoper<'a, 't> {
     /// At the end of a block, every fixity declared in it names something declared in it or a
     /// parameter of the `module _` whose body it is (spec §3.1; s2 refinement (6)). A fixity
     /// naming an ENCLOSING module's parameter was refused when written (`add_fixity`); record
-    /// bodies check their field fixities themselves (`record_decl`).
+    /// bodies check their field fixities themselves (`record_decl`). For a line in a `mutual` block, an operator that a `use` line brings
+    /// isn't declared in the block around.
     pub(super) fn check_fixities_bound(&self) -> SResult<()> {
         let frame = self.frames.last().expect("a frame");
         let mut fixities: Vec<(&String, &(Fixity, TokIx))> = frame.fixities.sorted().collect();
         fixities.sort_by_key(|(_, (_, t))| *t);
         for (name, (_, tok)) in fixities {
-            let declared = frame.names.contains_key(name)
-                || self.pending.named(name).next().is_some()
-                || self.brought_late(name)
-                || self.is_no_line(*tok);
+            let declared = !self.is_brought_past_a_mutual(name, *tok)
+                && (frame.names.contains_key(name)
+                    || self.pending.named(name).next().is_some()
+                    || self.brought_late(name)
+                    || self.is_no_line(*tok));
             let param = self.locals[frame.locals_base..]
                 .iter()
                 .any(|l| l.op_fixity && l.name.as_deref() == Some(name));
@@ -131,6 +155,12 @@ impl<'a, 't> Scoper<'a, 't> {
             }
         }
         Ok(())
+    }
+
+    /// Whether the fixity line at `tok` stands in a `mutual` block, and a `use` line of the block around brings its `name`. (The name may be in the
+    /// frame too: a line that applies a module makes a definition.)
+    fn is_brought_past_a_mutual(&self, name: &str, tok: TokIx) -> bool {
+        self.fixed_from_a_mutual.contains(&tok) && self.brought_late(name)
     }
 
     /// Whether a fixity stands at `tok` for no line: a constructor has it from those with which it shares its name.
@@ -397,7 +427,9 @@ impl<'a, 't> Scoper<'a, 't> {
                 || !top.operators.contains(name)
                     && (top.names.contains_key(name) || self.brought_late(name))
         };
-        let left = (top.fixities.sorted()).filter(|it| whole && !dies(it.0));
+        let refused =
+            |it: &(&String, &(Fixity, TokIx))| self.is_brought_past_a_mutual(it.0, it.1.1);
+        let left = (top.fixities.sorted()).filter(|it| whole && (refused(it) || !dies(it.0)));
         let mut left = Vec::from_iter(left.map(|it| (*it.1, top.operators.contains(it.0))));
         left.sort_by_key(|it| it.0.1);
         self.frames.pop(&mut self.ops);
@@ -1355,7 +1387,12 @@ impl<'a, 't> Scoper<'a, 't> {
                 let told = (fields.as_ref()).map(|all| (self.span(line.last), first(all)));
                 grp!(self).last_line().ahead = told;
                 let fields = fields.into_iter().flatten();
-                let lent = fields.filter(|f| self.may_be_lent(&f.labels.concat(), words));
+                // (nor a name that the file declares and a glob would bring: above the declaration it is not in scope)
+                let covers = |name: &str| self.declared_over_a_glob.contains(name);
+                let lent = fields.filter(|f| {
+                    let name = f.labels.concat();
+                    !covers(&name) && self.may_be_lent(&name, words)
+                });
                 let lent: Vec<_> = lent.collect();
                 for field in lent {
                     let name = field.labels.concat();
@@ -1415,16 +1452,13 @@ impl<'a, 't> Scoper<'a, 't> {
         self.is_named(word) || self.ops_at(self.locals.len()).is_part(word)
     }
 
-    /// Whether something in scope, or being declared, is called `word`.
+    /// Whether something in scope, or being declared, is called `word`, or a line or a declaration further down takes it, so that it is refused here.
     fn is_named(&self, word: &str) -> bool {
-        let hidden = || {
-            (self.frames.below(word)).is_some_and(|by| self.frames[by.2].block.is_some())
-                && (self.frames.lines()).all(|it| it.imports.denotes(word).is_none())
-        };
         self.lookup_local(word).is_some()
             || self.lookup_pending(word).is_some()
             || self.hidden.why(word).is_some()
-            || (self.frames.means(word)).is_some_and(|it| !it.own || !hidden())
+            || self.frames.means(word).is_some()
+            || self.covered_below(word).is_some()
             || self.level_index(word).is_some()
     }
 
@@ -1785,7 +1819,12 @@ impl<'a, 't> Scoper<'a, 't> {
             }
         }
         let was = std::mem::replace(&mut self.in_mutual, true);
-        let members = self.block_members(decls, &mut Defer(admit));
+        let members = (|| -> SResult<Vec<Scoped>> {
+            for &d in decls {
+                self.collect_fixities_in(d, Some(pend))?;
+            }
+            self.block_members(decls, &mut Defer(admit))
+        })();
         self.in_mutual = was;
         self.truncate_pending(pend);
         let members = members?;
@@ -1801,14 +1840,15 @@ impl<'a, 't> Scoper<'a, 't> {
         Ok(wrapper.into_scoped())
     }
 
-    /// `block` without the freshness checks that `mutual` already made for its signatures/sorts.
+    /// `block` without the freshness checks that `mutual` already made for its signatures/sorts
+    /// and without re-collecting fixities that `mutual` already validated and collected.
     fn block_members(
         &mut self,
         decls: &'a [DeclId],
         admit: &mut dyn Admit,
     ) -> SResult<Vec<Scoped>> {
         let was = std::mem::replace(&mut self.skip_fresh, true);
-        let r = self.block(decls, admit);
+        let r = self.block_decls(decls, admit, false);
         self.skip_fresh = was;
         r
     }

@@ -281,6 +281,293 @@ fn rejects_a_macros_variable_in_a_pattern() {
 }
 
 #[test]
+fn rejects_a_value_that_a_pattern_would_bind() {
+    let specs = "pub LIMIT : ℕ\nLIMIT = 2\n
+pub data Few : Type 0 where\n  none : Few\n  some : ℕ → Few\n  both : Few → Few → Few\n
+pub few : Few\nfew = both none (some 7)";
+    let matching = |pattern: &str| {
+        let text = format!("elim specs.few [ specs.none ↦ 0 | {pattern} ↦ 1 | _ ↦ 2 ]");
+        check_beside(specs, &text)
+    };
+
+    let names = [
+        "n", "_", "N", "Limit", "limit_2", "n1", "_LIMIT", "0<n", "1≤n", "2n", "3rd", "n'", "N'", "N₂", "is-even",
+        "n-is-2nd",
+    ];
+    for name in names {
+        matching(&format!("specs.some {name}")).unwrap();
+        matching(&format!("specs.both _ (specs.some {name})")).unwrap();
+    }
+    let constants = [
+        "LIMIT", "«LIMIT»", "MAX_2", "-LIMIT", "LIMIT'", "LIMIT₂", "ÉTAT", "MAX-LEN", "u8::MAX", "types::LIMIT",
+        "Color::Red",
+    ];
+    let literals = [
+        "1u8", "-1", "-1i8", "2f64", "1e5", "'a'", "-0x80", "-0xFF", "-0b101", "-0o17", "-b'a'", "-1_000",
+    ];
+    let operations = ["n+1", "n-1", "n*2", "x∷rest"];
+    for name in constants.into_iter().chain(literals).chain(operations) {
+        for pattern in [
+            format!("specs.some {name}"),
+            format!("specs.both _ (specs.some {name})"),
+        ] {
+            let error = matching(&pattern).unwrap_err();
+            assert!(error.message().contains("match anything"), "{error:?}");
+        }
+    }
+
+    // A constructor's own field can be named beside its induction hypothesis.
+    let counting = |field: &str, hypothesis: &str| {
+        let text = format!("elim specs.LIMIT [ specs.ℕ.zero ↦ 0 | specs.ℕ.suc ({field} → {hypothesis}) ↦ 1 ]");
+        check_beside(specs, &text)
+    };
+    counting("n", "IH").unwrap();
+    let error = counting("LIMIT", "h").unwrap_err();
+    assert!(error.message().contains("match anything"), "{error:?}");
+
+    // Outside a pattern they are what they seem, or antt refuses them.
+    check_beside(specs, "elim specs.few [ specs.some n ↦ specs.LIMIT | _ ↦ 1 ]").unwrap();
+    for numeral in ["7", "0xFF", "b'a'"] {
+        let error = matching(&format!("specs.some {numeral}")).unwrap_err();
+        assert!(!error.message().contains("match anything"), "{error:?}");
+    }
+}
+
+#[test]
+fn rejects_a_value_that_a_let_would_bind() {
+    let specs = "pub LIMIT : ℕ\nLIMIT = 2\n
+pub record Pair : Type 0 where\n  pub first : ℕ\n  pub second : ℕ\n
+pub pair : Pair\npair = record { first = 1 ; second = 2 }";
+    let taking = |pattern: &str| {
+        let text = format!("let record {{ first = {pattern} ; second = n }} = specs.pair in specs.LIMIT");
+        check_beside(specs, &text)
+    };
+
+    for name in ["m", "_", "M", "Limit", "0<n", "n'"] {
+        taking(name).unwrap();
+    }
+    for name in ["LIMIT", "Hue::Warm", "1u8", "-1", "'a'", "n+1"] {
+        let error = taking(name).unwrap_err();
+        assert!(error.message().contains("match anything"), "{error:?}");
+    }
+
+    // The same patterns after a `λ` and before a `←`, and a macro's `$name`.
+    let specs = &format!("{specs}\n
+pub on : (Pair → ℕ) → ℕ\non f = f pair\n
+pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p");
+    for (name, is_good) in [("m", true), ("LIMIT", false), ("n+1", false), ("1u8", false)] {
+        let pattern = format!("record {{ first = {name} ; second = n }}");
+        for text in [
+            format!("specs.on (λ {pattern}. 1)"),
+            format!("specs.on (λ ({pattern} : specs.Pair). 1)"),
+            format!("let ◌>>=◌ : specs.Pair → (specs.Pair → specs.ℕ) → specs.ℕ = specs.bind in do {pattern} ← specs.pair ; 1"),
+        ] {
+            match check_beside(specs, &text) {
+                Ok(_) => assert!(is_good, "{text}"),
+                Err(error) => assert!(!is_good && error.message().contains("match anything"), "{text}: {error:?}"),
+            }
+        }
+    }
+    let error = taking("$it").unwrap_err();
+    assert!(error.message().contains("match anything"), "{error:?}");
+    check_beside(specs, "let $it : specs.ℕ = 1 in $it").unwrap();
+
+    // A name after `let` is no pattern, even in capitals, and nor is a field's.
+    check_beside(specs, "let LIMIT = specs.LIMIT in LIMIT").unwrap();
+}
+
+/// Checks a clause of a crate whose `types` has these constants, each a number. It lacks the others.
+fn check_with_constants(constants: &[&str], others: &str, text: &str) -> Result<Vec<u8>, Error> {
+    let (types, specs) = (path(&["Host", "types"]), path(&["Host", "specs"]));
+    let mut files = Files::default();
+    let lines = "pub from Prim.Native.Nat use ℕ\n
+pub data Few : Type 0 where\n  none : Few\n  some : ℕ → Few\n
+pub few : Few\nfew = some 7\n
+pub record Pair : Type 0 where\n  pub first : ℕ\n  pub second : ℕ\n
+pub pair : Pair\npair = record { first = 1 ; second = 2 }\n
+pub on : (Pair → ℕ) → ℕ\non f = f pair\n
+pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p\n";
+    files.add("Lib.antt", lines, NO_LOCATION);
+
+    let number = || Term::global(specs.clone(), "ℕ");
+    let mut values = Module::default();
+    for constant in constants {
+        values.define(constant, number(), Term::Number(5), false, NO_LOCATION);
+    }
+
+    let mut module = Module::default();
+    module.use_module(types.clone());
+    module.use_module(specs.clone());
+    module.define("it", number(), Term::snippet(text, 0, CLAIM, ""), false, NO_LOCATION);
+
+    let mut project = Project::default();
+    project.add_files(&specs, files);
+    project.add_module(&types, values);
+    project.add_module_beside(&path(&["Host", "claims"]), module, others);
+    check(project, "claims")
+}
+
+/// Clauses that seem to compare a number with `name`.
+fn comparisons_with(name: &str) -> [String; 4] {
+    let pair = format!("record {{ first = {name} ; second = _ }}");
+    [
+        format!("elim specs.few [ specs.some {name} ↦ 1 | _ ↦ 0 ]"),
+        format!("let {pair} = specs.pair in 1"),
+        format!("specs.on (λ {pair}. 1)"),
+        format!(
+            "let ◌>>=◌ : specs.Pair → (specs.Pair → specs.ℕ) → specs.ℕ = specs.bind in do {pair} ← specs.pair ; 1"
+        ),
+    ]
+}
+
+#[test]
+fn rejects_the_name_of_a_constant_however_it_is_spelled() {
+    // The names of the constants, and one that is spelled like each of them.
+    for (constant, name, other) in [
+        ("N", "N", "M"),
+        ("limit", "limit", "limits"),
+        ("Limit", "Limit", "Limits"),
+        ("window-N", "N", "M"),
+        ("Point-head", "Point-head", "head"),
+    ] {
+        for text in comparisons_with(name) {
+            let error = check_with_constants(&[constant], "", &text).expect_err(&text);
+            assert!(error.message().contains("match anything"), "{text}: {error:?}");
+            assert_eq!(error.location_id(), CLAIM, "{text}: {error:?}");
+            check_with_constants(&[], "", &text).unwrap();
+        }
+        for text in comparisons_with(other) {
+            check_with_constants(&[constant], "", &text).unwrap();
+        }
+    }
+
+    // It may be used beside a pattern, and what a pattern binds may be compared with it.
+    let text = "elim specs.few [ specs.some n ↦ types.N | _ ↦ 0 ]";
+    check_with_constants(&["N"], "", text).unwrap();
+}
+
+/// The cache has seen each clause without the constant.
+#[test]
+fn rejects_the_name_of_a_constant_that_types_lacks() {
+    for name in ["N", "limit", "window-N", "window-limit", "été"] {
+        for text in comparisons_with(name) {
+            check_with_constants(&[], "other n limits window", &text).unwrap();
+            let error = check_with_constants(&[], &format!("other {name}"), &text).expect_err(&text);
+            assert!(error.message().contains("match anything"), "{text}: {error:?}");
+            assert_eq!(error.location_id(), CLAIM, "{text}: {error:?}");
+        }
+    }
+    let quoted = "elim specs.few [ specs.some «limit» ↦ 1 | _ ↦ 0 ]";
+    let error = check_with_constants(&[], "limit", quoted).expect_err(quoted);
+    assert!(error.message().contains("match anything"), "{error:?}");
+
+    // No pattern binds the name in these.
+    for text in [
+        "let limit : specs.ℕ = 1 in limit",
+        "elim specs.few [ specs.some n ↦ n | _ ↦ 0 ] {- limit -}",
+        "elim specs.few [ specs.some limit′ ↦ 1 | _ ↦ 0 ]",
+    ] {
+        check_with_constants(&[], "limit", text).unwrap();
+    }
+}
+
+fn check_cases(is_open: bool, imported: &str, cases: &str) -> Result<Vec<u8>, Error> {
+    let text = format!("λ code. elim code [ {cases} ]");
+    check_size(is_open, imported, Term::snippet(&text, 0, CLAIM, ""))
+}
+
+/// Checks a function from a `Code` to a number, with the module of its type opened, or with some items imported.
+fn check_size(is_open: bool, imported: &str, body: Term) -> Result<Vec<u8>, Error> {
+    let specs = path(&["Host", "specs"]);
+    let text = "pub from Prim.Native.Nat use ℕ\n
+pub LIMIT : ℕ\nLIMIT = 2\n
+pub record Pair : Type 0 where\n  pub EAX : ℕ\n  pub EBX : ℕ\n
+infixr 20 ◌AND◌\npub data Code : Type 0 where\n  ADD MOV Op::SUB : Code\n  ◌AND◌ : Code → Code → Code\n  HAS : Pair → Code\n  NUM : ℕ → Code\n
+pattern abbrev pub FIRST : Code\nFIRST = ADD\n";
+    let mut files = Files::default();
+    files.add("Lib.antt", text, NO_LOCATION);
+
+    let mut module = Module::default();
+    if is_open {
+        module.open(specs.clone());
+    } else {
+        module.use_module(specs.clone());
+    }
+    let global = |name| Term::global(specs.clone(), name);
+    let ty = Term::pi("code", global("Code"), global("ℕ"));
+    module.define("size", ty, body, false, NO_LOCATION);
+    if !imported.is_empty() {
+        let line = format!("from Host.specs use {imported}");
+        module.import_line(CLAIM, &line, "", NO_LOCATION);
+    }
+
+    let mut project = Project::default();
+    project.add_files(&specs, files);
+    project.add_module(&path(&["Host", "claims"]), module);
+    check(project, "claims")
+}
+
+#[test]
+fn accepts_what_a_pattern_matches_in_capitals() {
+    check_cases(false, "", "specs.ADD ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(false, "ADD, MOV", "ADD ↦ 1 | MOV ↦ 2 | _ ↦ 3").unwrap();
+    check_cases(false, "", "specs.Op::SUB ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(false, "FIRST", "FIRST ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(false, "◌AND◌", "a AND b ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(true, "", "ADD ↦ 1 | MOV ↦ 2 | _ ↦ 3").unwrap();
+    check_cases(true, "", "Op::SUB ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(true, "", "FIRST ↦ 1 | _ ↦ 2").unwrap();
+    check_cases(true, "", "(a AND b) AND _ ↦ 1 | _ ↦ 2").unwrap();
+
+    // A field's name binds nothing.
+    let cases = "specs.HAS (record { EAX = a ; EBX = b }) ↦ a | _ ↦ 2";
+    check_cases(false, "", cases).unwrap();
+}
+
+#[test]
+fn accepts_a_generated_pattern_in_capitals() {
+    let mut cases = Fields::default();
+    let text = "elim specs.ADD [ specs.ADD ↦ LEN | _ ↦ 1 ]";
+    cases.push("ADD", Term::Number(0));
+    cases.push("MOV", Term::Number(1));
+    cases.push("Op::SUB", Term::Number(1));
+    cases.push("◌AND◌", Term::lambda("ONE", Term::lambda("TWO", Term::Number(2))));
+    cases.push("HAS", Term::lambda("PAIR", Term::Number(3)));
+    cases.push("NUM", Term::lambda("LEN", Term::snippet(text, 0, CLAIM, "")));
+
+    let body = Term::cases(path(&["Host", "specs"]), cases);
+    check_size(false, "", body).unwrap();
+}
+
+#[test]
+fn rejects_a_value_in_a_pattern_though_it_is_in_scope() {
+    for body in ["1", "LIMIT"] {
+        let cases = format!("specs.NUM LIMIT ↦ {body} | _ ↦ 3");
+        let error = check_cases(false, "LIMIT", &cases).unwrap_err();
+        assert!(error.message().contains("match anything"), "{error:?}");
+        assert_eq!(error.location_id(), CLAIM);
+    }
+
+    // It would match `MOV` and all others.
+    let error = check_cases(false, "", "specs.ADD ↦ 1 | MOV ↦ 2").unwrap_err();
+    assert!(error.message().contains("write a variant's path"), "{error:?}");
+}
+
+/// An import may give a constant any name, and a pattern still can't compare with it.
+#[test]
+fn rejects_an_imported_name_in_a_pattern() {
+    for (imported, name) in [("LIMIT as k", "k"), ("LIMIT as limit", "limit"), ("ADD, LIMIT as n", "n")] {
+        let cases = format!("specs.NUM {name} ↦ 1 | _ ↦ 3");
+        let error = check_cases(false, imported, &cases).expect_err(&cases);
+        assert!(error.message().contains("match anything"), "{error:?}");
+        assert_eq!(error.location_id(), CLAIM);
+    }
+
+    // It may stand beside a pattern.
+    check_cases(false, "LIMIT as k", "specs.NUM n ↦ k | _ ↦ 3").unwrap();
+}
+
+#[test]
 fn rejects_such_a_pattern_in_text_that_never_names_the_module() {
     let mut text = "pub data Side : Type 0 where\n  up : Side\n  flip : Side → Side\n".to_string();
     text += "pattern abbrev pub upright : Side\nupright = up\n";

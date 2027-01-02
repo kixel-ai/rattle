@@ -12,8 +12,8 @@ ghost { from RattleLemmas.Results use IfOk };
 
 use crate::import::Import;
 use crate::send::{
-    Locations, Sent, add_imports, add_location, by_file, into_raw_module, raw_module, raw_path,
-    read_error, withhold, without_definitions,
+    Locations, Sent, add_imports, add_location, by_file, into_raw_module, joined, raw_module,
+    raw_path, read_error, withhold, without_definitions,
 };
 use crate::{Definition, Error, Location, Mentions, Module, facade};
 use base::{ItemPath, Name};
@@ -172,6 +172,8 @@ pub struct Project {
     /// The facade gets them only when the check begins.
     axioms: Vec<String>,
     withheld: Vec<(Location, Vec<Name>)>,
+    /// With blanks between them.
+    constants: String,
     large_locations: Locations,
     imports: Vec<Import>,
     /// See [`Project::follow_earlier_split`].
@@ -227,6 +229,7 @@ impl Project {
             libraries: Vec::new(),
             axioms: Vec::new(),
             withheld: Vec::new(),
+            constants: String::new(),
             large_locations: Locations::new(FIRST_LARGE_ID),
             imports: Vec::new(),
             earlier_moves: Vec::new(),
@@ -498,6 +501,15 @@ impl Project {
         self.withheld.append(&mut names);
     }
 
+    /// Refuses each pattern that binds one of these names, in every snippet. They are constants', so it would
+    /// seem to compare with one, and would match anything.
+    pub fn refuse_in_patterns<level l>(&mut self, constants: &BTreeSet<Name>)
+        logic l
+        ensures { (libraries_of {l}) self.new ≡ (libraries_of {l}) self.old }
+    {
+        self.constants = joined(constants);
+    }
+
     /// Each serves its snippets in every generated module after the library that it names.
     pub fn import<level l>(&mut self, mut imports: Vec<Import>)
         logic l
@@ -680,6 +692,7 @@ impl Project {
             libraries,
             axioms,
             withheld,
+            constants,
             mut large_locations,
             imports,
             earlier_moves: _,
@@ -715,13 +728,13 @@ impl Project {
                     };
                     withhold(&mut sent, &locations, first, &withheld);
                     add_imports(&mut sent, &mut locations, first, &imports);
-                    facade::add_module(&mut raw, &path, sent)
+                    facade::add_module(&mut raw, &path, sent, &constants)
                 }
                 Source::Large(large) => {
                     let LargeModule { raw: mut module } = large;
                     withhold(&mut module, &large_locations, 0, &withheld);
                     add_imports(&mut module, &mut large_locations, 0, &imports);
-                    facade::add_module(&mut raw, &path, module)
+                    facade::add_module(&mut raw, &path, module, &constants)
                 }
                 Source::Redirect(_) => {}
             }

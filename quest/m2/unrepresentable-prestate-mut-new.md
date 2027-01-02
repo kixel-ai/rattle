@@ -27,7 +27,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ split `&mut T` / `&pin mut T` contract
 
 ## Related
 
-- [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling contract-soundness quest (PR `#46`)
 - [Reject vacuous equality on opaque interior-mutable and identityless types](/quest/m2/opaque-contract-values.md) - sibling type-level contract anti-misuse quest
 - https://github.com/kixel-ai/rattle/pull/52 - complementary opt-in weak-contract linter
 

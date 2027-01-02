@@ -56,10 +56,14 @@ impl Unchecked {
                 scalars::state_for_specs(it.in_specs(), headers, &mut stated.values);
             }
         }
+        let constants = headers.constant_names();
         if !known.iter().any(
             |it|
                 panics_only_if { AnttMayPanic }
-            { it.are_of(krate, stated, validation, pool) && headers.valued.are_shown_in(it) },
+            {
+                it.are_of(krate, stated, validation, &constants, pool)
+                    && headers.valued.are_shown_in(it)
+            },
         ) {
             return Err(vec![Error::StaleContracts]);
         }

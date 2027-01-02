@@ -244,11 +244,23 @@ fn a_variable_is_the_innermost_of_its_name() {
 }
 
 #[test]
+fn a_fingerprint_has_the_constants_that_a_snippet_names() {
+    let fingerprint = |constants: &str| {
+        let mut module = Module::default();
+        module.define("it", Term::Universe(0), Term::snippet("f limit N", 0, 0, ""), false, 0);
+        module.fingerprint(constants).word(0)
+    };
+    assert_eq!(fingerprint(""), fingerprint("other limits"));
+    assert_ne!(fingerprint(""), fingerprint("limit"));
+    assert_ne!(fingerprint("limit"), fingerprint("limit N"));
+}
+
+#[test]
 fn a_fingerprint_tells_modules_apart() {
     let fingerprint = |number| {
         let mut module = Module::default();
         module.define("it", native("ℕ"), Term::Number(number), false, 0);
-        [0, 1, 2, 3].map(|index| module.fingerprint().word(index))
+        [0, 1, 2, 3].map(|index| module.fingerprint("").word(index))
     };
 
     assert_eq!(fingerprint(1), fingerprint(1));

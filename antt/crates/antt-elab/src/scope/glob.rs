@@ -92,6 +92,8 @@ impl Brought {
 struct Named {
     /// what the file declares, and the items that its leaves bring, by their spellings
     items: TextSet<String>,
+    /// what the file declares alone
+    declared: TextSet<String>,
     /// the file's child modules, which cover an item of their characters too
     children: TextSet<Unmarked<'static>>,
     /// what covers a module: what the file declares, its child modules, and the modules that its leaves bring
@@ -230,6 +232,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let children: TextSet<Unmarked<'static>> = (self.declared_children().map(|c| c.kept()))
             .chain(self.given_children.iter().cloned())
             .collect();
+        let alone = declared.iter().map(|name| name.to_string()).collect();
         let items = (declared.iter().map(|name| name.to_string()))
             .chain(self.header().used.iter().map(|row| row.spelling.clone()))
             .chain(self.refused_leaves.iter().map(|leaf| leaf.1.clone()))
@@ -249,6 +252,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let brought = self.header().used_modules.iter().map(view_of).collect();
         Named {
             items,
+            declared: alone,
             children,
             modules,
             brought,
@@ -321,6 +325,9 @@ impl<'a, 't> Scoper<'a, 't> {
         for same in names.filter(|same| !is_made(&same[0])) {
             let spelling = &same[0].spelling;
             _ = self.some_given_child(|child| takes_the_name(spelling, child));
+            if named.declared.contains(spelling) {
+                self.declared_over_a_glob.insert(spelling.clone());
+            }
             // (a child covers an item of its name: [`takes_the_name`])
             match named.items.contains(spelling) || named.children.contains(&Unmarked::of(spelling))
             {
@@ -458,17 +465,6 @@ impl<'a, 't> Scoper<'a, 't> {
             if row.unfold {
                 self.may_unfold.insert(row.global);
             }
-            // one thing by two globs is one row, with the marks of both
-            if (self.header().imports.held_against(spelling)).any(|m| m.global == row.global)
-                && self.header().imports.passes(spelling, row.global) == passes
-            {
-                let mine = |r: &&mut Import| r.global == row.global && r.spelling == spelling;
-                for mine in self.frames.lines_mut(HEADER).used.iter_mut().filter(mine) {
-                    mine.public |= glob.public;
-                    mine.unfold |= unfold;
-                }
-                continue;
-            }
             let joining = Import {
                 spelling: spelling.to_string(),
                 global: row.global,
@@ -484,6 +480,19 @@ impl<'a, 't> Scoper<'a, 't> {
             )]
             let said = self.globals.looks().as_its_table_says();
             let data_type_of = |g: GlobalId| said.data_type_of(g);
+            let clash = self.header().imports.clash(&joining, &data_type_of);
+            // one thing by two globs is one row, with the marks of both (unless their fixities clash, E172)
+            if clash.is_none()
+                && (self.header().imports.held_against(spelling)).any(|m| m.global == row.global)
+                && self.header().imports.passes(spelling, row.global) == joining.passes
+            {
+                let mine = |r: &&mut Import| r.global == row.global && r.spelling == spelling;
+                for mine in self.frames.lines_mut(HEADER).used.iter_mut().filter(mine) {
+                    mine.public |= glob.public;
+                    mine.unfold |= unfold;
+                }
+                continue;
+            }
             // (Nothing but an earlier glob has brought this spelling. Only constructors share one, and only where the order of the lines decides
             // nothing between them: [`Imports::clash`].)
             let both_constructors = |m: &layers::Member| {
@@ -494,24 +503,31 @@ impl<'a, 't> Scoper<'a, 't> {
                 .imports
                 .held_against(spelling)
                 .all(both_constructors)
-                || self
-                    .header()
-                    .imports
-                    .clash(&joining, &data_type_of)
-                    .is_some()
+                || clash.is_some()
             {
                 let name = crate::names::shown(&spelling);
                 let first = came_by
                     .get(spelling)
                     .cloned()
                     .unwrap_or_else(|| glob.path());
+                let message = if matches!(
+                    clash,
+                    Some((earlier, layers::Clash::Fixity(_))) if earlier == row.global
+                ) {
+                    format!(
+                        "`{name}` comes by two globs with two fixities: the glob of `{first}` and that of `{}` bring it differently. Name the one that is meant, which covers both: `",
+                        glob.path()
+                    )
+                } else {
+                    format!(
+                        "`{name}` comes by two globs and means two things: the glob of `{first}` brings one and that of `{}` another. Name the one that is meant, which covers both: `",
+                        glob.path()
+                    )
+                };
                 return self.err(
                     glob.at,
                     crate::m![
-                        format!(
-                            "`{name}` comes by two globs and means two things: the glob of `{first}` brings one and that of `{}` another. Name the one that is meant, which covers both: `",
-                            glob.path()
-                        ),
+                        message,
                         crate::message::Import::of(&table.module, spelling)
                             .by_the_path(&glob.spelled()),
                         "`"
@@ -525,6 +541,9 @@ impl<'a, 't> Scoper<'a, 't> {
         }
         came_by
             .entry(spelling.to_string())
+            .or_insert_with(|| glob.path());
+        self.glob_items
+            .entry(Unmarked::of(spelling).characters().to_string())
             .or_insert_with(|| glob.path());
         self.settle_what_is_shared(spelling, glob.at, HEADER);
         Ok(())
@@ -603,6 +622,9 @@ impl<'a, 't> Scoper<'a, 't> {
             let (name, table) = (&row.spelling, &row.table);
             self.enter_a_module((name, glob.at), table, Arc::clone(table), glob.public);
             self.has_brought(Brought::module(row));
+            self.glob_modules
+                .entry(row.spelling.characters().to_string())
+                .or_insert_with(|| glob.path());
         }
         came_by.insert(spelling.to_string(), glob.path());
         Ok(())
@@ -615,13 +637,12 @@ impl<'a, 't> Scoper<'a, 't> {
         if !self.read_as_libraries.contains(&Unmarked::of(spelling)) {
             return Ok(());
         }
-        self.err(
+        self.finds(
             glob.at,
-            format!(
-                "the glob of `{path}` brings `{name}`, which is the first name of a `use` line of this file, where it means the library `{name}`. What a glob brings is nearer than a library, so it would cover that one: begin that line's path with `package.{name}`",
-                path = glob.path(),
-                name = crate::names::shown(&spelling)
-            ),
+            crate::matter::scope::Finding::GlobCoversALibrary {
+                glob: Self::as_it_is_kept(&glob.path()),
+                name: Self::as_it_is_kept(&crate::names::shown(spelling)),
+            },
         )
     }
 

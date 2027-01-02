@@ -550,7 +550,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `first` is a library that the text may name. With no list of them, a plug-in's root counts where a `*` brings a field of that name.
-    fn is_a_library(&self, first: &str, by_a_star: bool) -> bool {
+    pub(super) fn is_a_library(&self, first: &str, by_a_star: bool) -> bool {
         match &self.libraries {
             Some(all) => all.iter().any(|it| it == first),
             None => by_a_star && self.plugins.of_root(first).is_some(),
@@ -684,6 +684,37 @@ impl<'a, 't> Scoper<'a, 't> {
                 Step::NoModule
             }
             None => Step::NoModule,
+        }
+    }
+
+    /// Whether the dotted `name`, which ends in `x`, means a member of an item, and that is another thing than one of the rows `x` of `table`: the table of the module that shares the item's
+    /// spelling ([`Self::covers`]). All of them count, since a module may have several constructors of one spelling.
+    pub(super) fn is_a_member_that_covers(
+        &self,
+        name: Dotted<'_>,
+        (table, x): (&ModuleExports, &str),
+    ) -> bool {
+        let covers = |item: GlobalId| {
+            let rows = self.asked.named(table, x);
+            rows.iter().any(|row| self.covers(item, row))
+        };
+        let names: Vec<&str> = name.names.split('.').collect();
+        // (Not by the walk, which would count the line that brings the item as used.)
+        if names.len() == 2 {
+            return match self.head(name.rooted, &names, false) {
+                Head::Shared(item, _) | Head::At(At::Type(item), _) => covers(item),
+                _ => false,
+            };
+        }
+        match self.path_begins(name) {
+            Begins::Modules(at, rest) => rest
+                .split_once('.')
+                .is_some_and(|(item, _)| self.asked.named(&at, item).iter().any(|it| covers(it.global))),
+            // (behind the whole name of the file's own module, where a named block shares the item's spelling)
+            Begins::Own(rest) => rest.split_once('.').is_some_and(|(item, _)| {
+                matches!(self.frames.of_the_module(item), Some((_, Visible::Global(g))) if covers(*g))
+            }),
+            _ => false,
         }
     }
 
@@ -913,7 +944,11 @@ impl<'a, 't> Scoper<'a, 't> {
                 {
                     (name, taken) = (first_name(&below).to_string(), 1 + more);
                     self.asked.asks_for(&name);
+                    let from = table;
                     table = self.held(&name).and_then(Result::ok).map(Arc::clone);
+                    if let Some(from) = &from {
+                        table = table.map(|it| self.behind_the_terms_of(from, it));
+                    }
                     route = name.clone();
                 }
                 while taken + 1 < names.len() {

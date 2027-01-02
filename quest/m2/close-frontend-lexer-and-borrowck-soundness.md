@@ -31,10 +31,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ bundle the remaining self-contained fr
   - Update [`rattle/docs/THREAT_MODEL_DETAILS.md`](/rattle/docs/THREAT_MODEL_DETAILS.md).
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`) plus `rattle/library/core..std`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
 
-## Related
-
-- [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` frontend/AnTT soundness quest (PR `#46`)
-
 ## Hosts
 
 - linux

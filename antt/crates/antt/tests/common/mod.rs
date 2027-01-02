@@ -39,6 +39,11 @@ pub fn python3() -> String {
     std::env::var("PYTHON3").map_or_else(|_| "python3".to_string(), |path| whole(&path))
 }
 
+/// What antt printed, as text.
+pub fn said(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
 /// The end of a scratch folder's name, which no other call in this process gets: the process id, the clock, and a count. (The clock is not enough: a program's tests run as threads of
 /// one process, and two of them have been seen to get one folder by it.)
 pub fn unique() -> String {

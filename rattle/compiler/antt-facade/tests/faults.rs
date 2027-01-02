@@ -75,7 +75,7 @@ fn check(project: Project, test: &str) -> Report {
 fn fingerprint(define: impl FnOnce(&mut Module)) -> u64 {
     let mut module = Module::default();
     define(&mut module);
-    module.fingerprint().word(0)
+    module.fingerprint("").word(0)
 }
 
 #[test]

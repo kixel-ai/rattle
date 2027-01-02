@@ -142,6 +142,39 @@ echo "${rules/'result ≡ $n'/'elim (Some result) [ Some $n ↦ ⊤ | _ ↦ ⊥ 
 fails step contracts
 grep -q "match anything" "$work/errors"
 
+# A pattern with a constant's name would match anything too. `types` has few private constants, and only scalars, and
+# a use may bring a constant out of its module. Takes that name, and then the constant.
+binds() {
+  echo "$2 fn f(a: u8) requires { elim (Some a) [ Some $1 ↦ ⊤ | _ ↦ ⊥ ] } {} fn main() {}" > "$work/main.rt"
+  if ! fails step theorem || ! grep -qF "\`$1\` would match anything in a pattern" "$work/errors"; then
+    echo "expected a refusal of $1 with: $2"
+    cat "$work/errors"
+    exit 1
+  fi
+}
+for name in N limit; do
+  binds $name "const $name: u8 = 1;"
+  binds $name "pub const $name: u8 = 1;"
+  binds $name "static $name: u8 = 1;"
+  binds $name "const $name: [u8; 2] = [1, 2];"
+  binds $name "struct S { n: u8 } const $name: S = S { n: 1 };"
+  binds $name "mod m { pub const $name: u8 = 1; } use m::$name;"
+  binds m-$name "mod m { pub const $name: u8 = 1; }"
+done
+binds move 'const r#move: u8 = 1;'
+binds l 'mod m { pub const limit: u8 = 1; } use m::limit as l;'
+binds l 'pub const LIMIT: u8 = 1; ghost { from Rattle.app.types use LIMIT as l };'
+binds type 'mod m { pub static limit: [u8; 1] = [1]; } mod n { pub use super::m::limit as r#type; } use n::*;'
+
+# Other names bind a variable, and a constant that no clause names leaves the contracts as they are. One that gets a
+# pattern's name doesn't.
+echo 'pub fn f(a: u8) requires { elim (Some a) [ Some n ↦ n ≡ a | _ ↦ ⊥ ] } {} fn main() {}' > "$work/main.rt"
+step contracts
+echo 'const limit: u8 = 1;' >> "$work/main.rt"
+step theorem --contracts "$work/contracts"
+echo 'const n: u8 = 1;' >> "$work/main.rt"
+refused "out of date"
+
 # Erasing a doc comment leaves each argument with its contract.
 echo "${rules/'$n:literal) => {'/'#[$doc:meta] $n:literal) => { #[$doc]'} m!(/** Seven. */ 7);" > "$work/main.rt"
 step expand

@@ -267,6 +267,13 @@ impl Project {
         });
     }
 
+    /// Adds a library of one generated module, of a crate that has these constants. See
+    /// [`Module::refuse_in_patterns`].
+    pub fn add_module_beside(&mut self, path: &Path, mut module: Module, constants: &str) {
+        module.refuse_in_patterns(constants);
+        self.add_module(path, module);
+    }
+
     /// Adds a library of one generated module.
     pub fn add_module(&mut self, path: &Path, mut module: Module) {
         if !module.passes_on_only_names() {

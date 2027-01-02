@@ -9,7 +9,7 @@ ghost { from Rattle.antt.specs.Term use term_of };
 ghost { from std.List use map };
 
 use crate::import::Import;
-use crate::send::{Locations, Sent, add_imports, raw_module, without_definitions};
+use crate::send::{Locations, Sent, add_imports, joined, raw_module, without_definitions};
 use crate::{Location, Signature, SubtermsMut, Term, facade};
 use base::{ItemPath, Name};
 use limits::DEFINITIONS_PER_TASK;
@@ -102,13 +102,18 @@ fn cited(term: &mut Term) -> Option<(&mut ItemPath, &Name)> {
     }
 }
 
-fn words_of(mut raw: facade::Module, mut locations: Locations, imports: &[Import]) -> Vec<u64>
+fn words_of(
+    mut raw: facade::Module,
+    mut locations: Locations,
+    imports: &[Import],
+    constants: &str,
+) -> Vec<u64>
     total_if { bounds-end }
     panics_only_if { AnttMayPanic }
 {
     add_imports(&mut raw, &mut locations, 0, imports);
 
-    let fingerprint = facade::fingerprint(&raw);
+    let fingerprint = facade::fingerprint(&raw, constants);
     let mut words = Vec::new();
     for index in 0..4 {
         words.push(facade::fingerprint_word(&fingerprint, index));
@@ -162,8 +167,8 @@ impl Module {
     /// Lets every snippet write `c.item` for an item of the module `a.b.c`. No item comes into scope.
     ///
     /// So in a pattern, an item without its `c.` is a variable and matches anything. That is usually
-    /// refused for a constructor or a `pattern abbrev`, but not for a renamed constructor or a
-    /// plain definition.
+    /// refused for a constructor or a `pattern abbrev`. A renamed constructor or a plain definition is
+    /// refused only if its name is in capitals.
     pub fn use_module<level l>(&mut self, module: ItemPath)
         logic l
         ensures { (definitions_of {l}) self.new ≡ (definitions_of {l}) self.old }
@@ -249,18 +254,24 @@ impl Module {
     {
         let mut locations = Locations::new(0);
         let raw = raw_module(&mut locations, self);
-        words_of(raw, locations, imports)
+        words_of(raw, locations, imports, "")
     }
 
-    /// The same words, which the pool helps to compute.
+    /// The same words, which the pool helps to compute. They also cover those of the constants' names that a
+    /// snippet has as a word. See [`crate::Project::refuse_in_patterns`].
     #[partial]
-    pub fn fingerprint_on(&self, imports: &[Import], pool: &Pool) -> Vec<u64>
+    pub fn fingerprint_on(
+        &self,
+        imports: &[Import],
+        constants: &BTreeSet<Name>,
+        pool: &Pool,
+    ) -> Vec<u64>
         panics_only_if { AnttMayPanic }
     {
         let (mut locations, mut raw) = (Locations::new(0), without_definitions(self));
         let sent = Sent::new(&raw, self.definitions(), pool);
         sent.add_to(&mut raw, &mut locations);
-        words_of(raw, locations, imports)
+        words_of(raw, locations, imports, &joined(constants))
     }
 
     /// [`Definition::follow_moves`] for each definition.

@@ -5,10 +5,12 @@
 
 mod citing;
 mod importing;
+mod matching;
 mod terms;
 
 use std::collections::BTreeMap;
 use std::collections::HashMap;
+use std::mem;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -92,6 +94,7 @@ pub(crate) fn replay<'t>(
         block: None,
         signature: &NO_LEVELS,
         numbers: BTreeMap::new(),
+        texts_with_patterns: Vec::new(),
     };
 
     if module.has_level && !module.has_no_line {
@@ -161,6 +164,8 @@ struct Replay<'m, 'e, 's, 't> {
     signature: &'m Signature,
     /// The variables for its levels' numbers, which no index counts.
     numbers: BTreeMap<u32, Var<'t>>,
+    /// Where the authors' text lies that may have a pattern, of what the group has so far, and its location id.
+    texts_with_patterns: Vec<(Span, u32)>,
 }
 
 impl<'m, 't> Replay<'m, '_, '_, 't> {
@@ -214,7 +219,13 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
             .map(|names| (names.own.0, names.name()))
             .collect();
 
-        let minted = match self.block(cycle, &declared) {
+        self.texts_with_patterns.clear();
+        let block = self.block(cycle, &declared).and_then(|built| {
+            let texts = mem::take(&mut self.texts_with_patterns);
+            self.check_matches(&built, &texts)?;
+            Ok(built)
+        });
+        let minted = match block {
             Ok(built) => self.filling.submit_ahead(&self.names, &built).minted,
             Err(refusal) => {
                 let names = declared.iter().flat_map(Declaring::all);

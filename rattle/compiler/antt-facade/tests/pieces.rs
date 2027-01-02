@@ -354,6 +354,32 @@ fn a_piece_withholds_what_its_module_does() {
     assert_eq!(with("seven").unwrap_err().location_id(), COUNT + 9);
 }
 
+/// A constant that one piece names leaves the others as they were.
+#[test]
+fn a_piece_refuses_in_patterns_what_its_module_does() {
+    let with = |constants: &str| {
+        let text = "let record { seven = it } = Lower.r in it";
+        let mut module = large(|index| Some(Term::snippet(text, 0, COUNT + index, "")));
+        module.use_module(path(&["Lower"]));
+
+        let mut fields = Fields::default();
+        fields.push("seven", natural());
+        let mut value = Fields::default();
+        value.push("seven", Term::Number(7));
+        let (mut lower, cite) = (Module::default(), |item| Term::global(path(&["Lower"]), item));
+        lower.define("R", Term::Universe(0), Term::Declared(fields), false, FILE);
+        lower.define("r", cite("R"), Term::Record(value), false, FILE);
+        let mut project = Project::default();
+        project.add_module(&path(&["Lower"]), lower);
+        project.add_module_beside(&path(&["Own"]), module, constants);
+        check(project, "constants")
+    };
+
+    with("other").unwrap();
+    let error = with("other it").unwrap_err();
+    assert!(error.message().contains("match anything"), "{error:?}");
+}
+
 /// With plain numbers, the piece for the bound 1000 would have the name of the first for the bound 100.
 #[test]
 fn no_piece_takes_the_place_of_another() {

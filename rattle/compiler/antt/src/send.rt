@@ -14,7 +14,7 @@ use base::{ItemPath, Name, checked};
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{concat, cuts};
 use pool::Pool;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The facade's location ids count through `all`, from `first`.
 #[derive(Drop)]
@@ -223,6 +223,16 @@ pub fn withhold(raw: &mut facade::Module, locations: &Locations, first: usize, w
             }
         }
     }
+}
+
+/// The names, with blanks between them.
+pub fn joined(names: &BTreeSet<Name>) -> String {
+    let mut text = String::new();
+    for name in names {
+        text.push_str(name.as_str());
+        text.push(' ');
+    }
+    text
 }
 
 /// The module's own locations start at the index `first`.

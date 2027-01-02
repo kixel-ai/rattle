@@ -23,7 +23,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ introduce an inhabited nominal `Opaque
 
 ## Related
 
-- [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` contract-soundness quest (PR `#46`)
 - [Make &mut .new unrepresentable in pre-state contracts by splitting pre/post value types](/quest/m2/unrepresentable-prestate-mut-new.md) - sibling type-level contract anti-misuse quest
 - https://github.com/kixel-ai/rattle/pull/52 - complementary opt-in weak-contract linter
 

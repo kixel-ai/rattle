@@ -298,6 +298,29 @@ fn a_field_of_a_damaged_type_blames_its_interface() {
     assert!(matches!(errors.first(), Some(it) if it.error == resolve::Error::DamagedInterface));
 }
 
+/// A private module's names can't reach another crate.
+#[test]
+fn lists_what_each_module_calls_an_item() {
+    let low = library(
+        "pub const limit: u8 = 1; pub const other: u8 = 2; pub use limit as most;
+         mod hidden { pub use crate::limit as secret; }",
+    );
+    let text = "use a::most as top; use a::other as second; mod m { pub use a::*; } use m::most as highest;";
+    let user = accepted("b", text, &[core(), low]);
+    let mut names = Vec::new();
+    for (name, item) in user.item_names() {
+        if item == id("a::limit") {
+            names.push(name.as_str());
+        }
+    }
+    for name in ["limit", "most", "top", "highest"] {
+        assert!(names.contains(&name), "{name}");
+    }
+    for name in ["other", "second", "secret"] {
+        assert!(!names.contains(&name), "{name}");
+    }
+}
+
 /// As a file has it, which gives it a checksum.
 fn std_with(text: &str) -> Interface {
     let interface = Interface::new(&accepted("std", text, &[core()]), &pool::Pool::new(1));

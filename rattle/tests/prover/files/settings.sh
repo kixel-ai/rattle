@@ -115,7 +115,7 @@ foreign() {
 refused 'missing' foreign 'app::*'
 refused 'missing' foreign 'app::abs::*' app::ntohl
 refused 'missing' foreign app::abs::htonl app::ntohl
-refused 'no `--axiom` allows that' foreign app
+refused 'write `app::*`' foreign app
 refused 'no `--axiom` allows that' foreign 'app::abs::*' 'app::ntohl::*'
 refused "\`--axiom app::ntohl::*\` doesn't match" foreign 'app::*' 'app::ntohl::*'
 refused "\`--axiom app::gone\` doesn't match" foreign 'app::*' app::gone

@@ -291,6 +291,9 @@ def _hosted_binary_impl(ctx):
 
 def _check_axioms(ctx):
     """Foreign code can run with no import, as a constructor does."""
+    for path in ctx.attr.axioms:
+        if "::" not in path and "." not in path:
+            fail("`axioms` has `%s`, which names no import: write `%s::*` for all of a crate's, or one's path" % (path, path))
     listed = ctx.attr.foreign_crates + [path.partition("::")[0] for path in ctx.attr.axioms]
     if not ctx.attr.links_own:
         listed.append(crate_name(ctx))

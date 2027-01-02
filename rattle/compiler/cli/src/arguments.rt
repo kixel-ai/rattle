@@ -773,6 +773,9 @@ impl<'a> Arguments<'a> {
             "--axiom" if has_name(&self.axioms, value) || has_name(&self.logic_axioms, value) =>
                 return Err(format!("error: duplicate `--axiom {value}`")),
             "--axiom" if value.contains(".") => self.logic_axioms.push(value),
+            "--axiom" if !value.contains("::") => return Err(format!(
+                "error: `--axiom {value}` names no import: write `{value}::*` for all of a crate's, or one's path"
+            )),
             "--axiom" => self.axioms.push(value),
             "--logic" => self.logic.push(value),
             "--logic-hashes" => self.logic_hashes = Some(value),

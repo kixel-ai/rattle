@@ -493,7 +493,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     std::mem::forget((bodies, mir, batches, session));
     let (proved, _) = proved?;
     disk::warn(&shown)?;
-    if is_testless {
+    if is_testless && !arguments.is_trial {
         disk::write(arguments.output, &no_tests())?;
         return Ok(warnings);
     }

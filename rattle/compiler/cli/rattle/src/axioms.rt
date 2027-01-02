@@ -45,7 +45,7 @@ fn name_of(import: &Import) -> &str {
 #[never_panics]
 fn allows(path: &str, name: &str) -> bool {
     let Some(parent) = path.strip_suffix("::*") else {
-        return path.contains("::") && name == path;
+        return name == path;
     };
     matches!(name.strip_prefix(parent), Some(rest) if rest.starts_with("::"))
 }

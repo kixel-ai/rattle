@@ -1012,7 +1012,7 @@ fn linked_module_syntax_error_preserves_kind_location_and_valid_header() {
     assert_eq!(grandchild["verdict"], "accepted");
 
     // A syntax error in the linked parent's header itself also omits source words.
-    room.write("parent_src", "PRIVATE_MARKER !\n");
+    room.write("parent_src", "use PRIVATE_MARKER !\n");
     let (status, said) = antt(&room.0, &["check", "q/src/Parent/GrandChild.antt"]);
     assert_eq!(status, Some(2), "{said}");
     assert!(!said.contains("PRIVATE_MARKER"), "{said}");

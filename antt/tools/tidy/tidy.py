@@ -25,7 +25,6 @@ import re
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -335,8 +334,8 @@ def reports(files):
     for folder in LIBRARIES.values():
         if sum(f.is_relative_to(folder) for f in files) > 1:
             antt("check", folder)  # fills the cache
-    with ThreadPoolExecutor(8) as pool:
-        return list(pool.map(lambda f: json.loads(antt("report", f).stdout), files))
+    # Each report writes to the same cache primed above.
+    return [json.loads(antt("report", f).stdout) for f in files]
 
 
 def kernels(files):

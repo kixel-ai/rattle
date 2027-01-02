@@ -35,7 +35,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ turn PR `#77` and PR `#80`'s
 
 ## Required
 
-- [Close AnTT cache soundness bugs (atomic writes, input verification, transitive axiom reporting)](/quest/m2/antt-cache-soundness.md) - open PR `#45` hardens `interface.rs` and cache checks; land before adding native zstd framing
 - [Fix AnTT deserialization, security, symlink, and x86-run hardening bugs](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens interface deserialization bounds; land before adding bounded zstd decompression
 
 ## Related

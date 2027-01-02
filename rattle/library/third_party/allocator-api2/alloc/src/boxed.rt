@@ -173,20 +173,21 @@ impl<T, A: Allocator> Box<T, A> {
 
 impl<T: Clone + Drop> Box<T> {
     /// As `clone`, but it gives an error if there is no memory for the box. The value's own `clone` may still abort.
+    /// It takes no `self`, so that a box of a `File` keeps the `try_clone` of the file.
     #[inline]
-    pub fn try_clone(&self) -> Result<Box<T>, AllocError>
-        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone self.now copy }
+    pub fn try_clone(boxed: &Box<T>) -> Result<Box<T>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone boxed.now copy }
     {
-        self.try_clone_in(Global)
+        Box::try_clone_in(boxed, Global)
     }
 }
 
 impl<T: Clone + Drop, A: Allocator> Box<T, A> {
     /// The same, in an allocator that may be another. If that has no room, it drops both the clone and the allocator.
-    pub fn try_clone_in<B: Allocator + Drop>(&self, alloc: B) -> Result<Box<T, B>, AllocError>
-        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone self.now copy }
+    pub fn try_clone_in<B: Allocator + Drop>(boxed: &Box<T, A>, alloc: B) -> Result<Box<T, B>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone boxed.now copy }
     {
-        match Box::try_new_in(T::clone(&**self), alloc) {
+        match Box::try_new_in(T::clone(&**boxed), alloc) {
             Ok(copy) => Ok(copy),
             Err(_) => Err(AllocError),
         }

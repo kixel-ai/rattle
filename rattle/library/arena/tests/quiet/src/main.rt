@@ -46,7 +46,7 @@ fn grow_local(numbers: &mut Vec<u8, &arena::local::Bump>) -> bool
 /// The arena has less room than the copy takes.
 fn refuses_copy(bump: &Bump) -> bool {
     let Ok(one) = Box::try_new([7u8; 100]) else { return false };
-    one.try_clone_in(bump).is_err() && one.try_clone().is_ok()
+    Box::try_clone_in(&one, bump).is_err() && Box::try_clone(&one).is_ok()
 }
 
 fn local() -> bool {

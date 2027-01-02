@@ -32,8 +32,8 @@ pub fn hash_owner<H: Hasher>(it: Owner, state: &mut H) {
 
 fn boxed() -> Option<bool> {
     let one = Box::try_new(7u8).ok()?;
-    let other = one.try_clone().ok()?;
-    let third = other.try_clone_in(Global).ok()?;
+    let other = Box::try_clone(&one).ok()?;
+    let third = Box::try_clone_in(&other, Global).ok()?;
     Some(one == other && *third == 7)
 }
 

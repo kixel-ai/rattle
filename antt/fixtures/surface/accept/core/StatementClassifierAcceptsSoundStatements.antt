@@ -1,0 +1,74 @@
+-- expect: accept
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- Positive tests for the statement classifier: computed indexed propositional families,
+-- mutual plain h-sets, propositional truncations, and stuck eliminators whose branches are all statements.
+
+data Bool : Type 0 where
+  false : Bool
+  true : Bool
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+data List (A : Type 0) : Type 0 where
+  nil : List A
+  cons : A → List A → List A
+
+data IsZero : ℕ → Type 0 where
+  is-zero : IsZero zero
+
+-- Computed predicate reducing through `elim` to an indexed propositional family (`at_sight` fix).
+abbrev CheckZero : Bool → ℕ → Type 0
+CheckZero true n = IsZero n
+CheckZero false _ = Unit {0}
+
+computed-indexed-family : (n : ℕ) → CheckZero true n → CheckZero true n
+computed-indexed-family n h = assumption
+
+-- Mutual plain 0-dim data types whose non-recursive fields are all sets are h-sets.
+mutual
+  data Val : Type 0 where
+    v-nat : ℕ → Val
+    v-list : Vals → Val
+
+  data Vals : Type 0 where
+    vs-nil : Vals
+    vs-cons : Val → Vals → Vals
+
+mutual-plain-set : (x y : Val) → Path Val x y → Path Val x y
+mutual-plain-set x y p = assumption
+
+-- 1-dimensional propositional truncation is a statement.
+prop-trunc : ∥ ℕ ∥₁ → ∥ ℕ ∥₁
+prop-trunc x = assumption
+
+-- Stuck non-recursive `elim` with extra arguments (`Char.IsScalar` shape).
+abbrev BothTrue : Bool → Bool → Type 0
+BothTrue true true = Unit {0}
+BothTrue true false = ⊥
+BothTrue false _ = ⊥
+
+stuck-elim-nonrec-extra : (a b : Bool) → BothTrue a b → BothTrue a b
+stuck-elim-nonrec-extra a b h = assumption
+
+-- Stuck recursive `elim` whose branches are all statements (`All` shape).
+abbrev AllZero : List ℕ → Type 0
+AllZero nil = Unit {0}
+AllZero (cons n xs) = IsZero n × AllZero xs
+
+stuck-elim-recursive : (xs : List ℕ) → AllZero xs → AllZero xs
+stuck-elim-recursive xs h = assumption
+
+-- Stuck recursive `elim` with higher-order recursive field (`rec.doms = 1`, `IsThreadless` shape).
+data Tree : Type 0 where
+  leaf : ℕ → Tree
+  branch : (Bool → Tree) → Tree
+
+abbrev AllTree : Tree → Type 0
+AllTree (leaf n) = IsZero n
+AllTree (branch f) = (b : Bool) → AllTree (f b)
+
+stuck-elim-higher-order : (t : Tree) → AllTree t → AllTree t
+stuck-elim-higher-order t h = assumption

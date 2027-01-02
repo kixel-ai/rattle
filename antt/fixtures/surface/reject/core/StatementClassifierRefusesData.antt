@@ -1,0 +1,55 @@
+-- expect: reject [TacticRefused] stuck-elim-with-data-branch
+-- message: the goal may carry data
+-- also: [TacticRefused] stuck-elim-recursive-extra-arg
+-- also: [TacticRefused] mutual-plain-with-nonset-sort
+-- also: [TacticRefused] sealed-type-path
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- Negative tests for the statement classifier: every rule must stay fail-closed.
+
+data Bool : Type 0 where
+  false : Bool
+  true : Bool
+
+abbrev not : Bool → Bool
+not true = false
+not false = true
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+-- A stuck `elim` where one branch returns data (`ℕ`) must be refused.
+abbrev Pick : Bool → Type 0
+Pick true = Unit {0}
+Pick false = ℕ
+
+stuck-elim-with-data-branch : (b : Bool) → Pick b → Pick b
+stuck-elim-with-data-branch b x = assumption
+
+-- A recursive `elim` with fixed extra arguments can flip to a data branch (`Flip 1 true = ℕ`).
+abbrev Flip : ℕ → Bool → Type 0
+Flip zero true = Unit {0}
+Flip zero false = ℕ
+Flip (suc n) b = Flip n (not b)
+
+stuck-elim-recursive-extra-arg : (n : ℕ) → Flip (suc n) true → Flip (suc n) true
+stuck-elim-recursive-extra-arg n x = assumption
+
+-- A mutual plain data type whose reachable sibling sort holds an unconstrained type variable is NOT a set.
+mutual
+  data Good (A : Type 0) : Type 0 where
+    mk-good : Bad A → Good A
+
+  data Bad (A : Type 0) : Type 0 where
+    mk-bad : A → Bad A
+
+mutual-plain-with-nonset-sort : (A : Type 0) (x y : Good A) → Path (Good A) x y → Path (Good A) x y
+mutual-plain-with-nonset-sort A x y p = assumption
+
+-- A sealed (`unfoldable`, not `abbrev`) type remains opaque and refused, like native `ℤ`.
+unfoldable Sealed : Type 0
+Sealed = ℕ
+
+sealed-type-path : (x y : Sealed) → Path Sealed x y → Path Sealed x y
+sealed-type-path x y p = assumption

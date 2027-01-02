@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Skips the attributes that say nothing of what a program means.
+//! Reads hints, retaining the ones on closures for code generation.
 
 ghost { from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES };
 ghost {
@@ -10,7 +10,7 @@ ghost {
     at_lint, at_mark, at_prefix, at_real_name, at_stray, at_tool
 };
 ghost { from Rattle.syntax.specs.Internal.State use Parses, passes };
-ghost { from Rattle.syntax.specs.Internal.Steps use hints, skip_hints };
+ghost { from Rattle.syntax.specs.Internal.Steps use closure_hints, hints, skip_hints };
 ghost { from Rattle.syntax.specs.Lookahead use at_word, second_is };
 ghost { from RattleLemmas.Tests use if◌then◌else◌ };
 
@@ -36,6 +36,15 @@ pub(super) fn skip_hints(parser: &mut Parser<'_>, is_closure: bool, inner_only: 
     let end = after_hints(&parser.tokens, is_closure, inner_only);
     let len = parser.tokens.unread().saturating_sub(end.unread());
     parser.tokens.advance(len);
+}
+
+/// Keep the exact input pieces so macro tokens retain their boundaries.
+pub(super) fn closure_hints(parser: &mut Parser<'_>)
+    ensures { Parses closure_hints parser.old parser.new }
+{
+    let end = after_hints(&parser.tokens, true, false);
+    let len = parser.tokens.unread().saturating_sub(end.unread());
+    parser.keep_as(Pound, len);
 }
 
 pub(super) fn at_hinted_call(parser: &Parser<'_>) -> bool

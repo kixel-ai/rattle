@@ -254,6 +254,7 @@ partial_mark = "#" ⇒ is true ~ "[" <· token (at_word (codes "partial")) ~ "]"
 unfoldable pub closure : (structs : Bool) → Rule (Ast Sort.expr)
 closure structs =
     is Ast.closure
+      · hints true
       · partial_mark
       · flag "move"
       · ("||" ⇒ is Ast.nil ∣ just ~ "|" · list (hinted pattern_parameter) "|")
@@ -273,10 +274,7 @@ keyword_expr structs =
     ∣ when (next "async" and closure_is_second)
         (is Ast.async_closure <· any_token · closure structs)
     ∣ "async" ⇒ is Ast.async · flag "move" · clauses · block
-    ∣ when (next "#")
-        (
-          hints true >>= λ _.
-            when (next "|" or next "||" or next "move" or next "#") (closure structs) ∣ fail)
+    ∣ when (next "#") (closure structs)
     ∣ fail
 
 unfoldable pub primary : (structs : Bool) → Rule (Ast Sort.expr)

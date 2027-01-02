@@ -718,6 +718,8 @@ pub struct Kept {
     /// while texts are kept: what stood at a path when it was first looked at
     paths: Map<std::path::PathBuf, Option<std::fs::FileType>>,
     pub(super) looked: crate::project::Looked,
+    /// During a name query, the source before the synthetic ruleset was appended.
+    pub(super) query_source: Option<(String, std::sync::Arc<str>)>,
     /// by the library that a path is written in, then by the path: what it names
     /// ([`crate::session::ProjectModules`]'s `resolve`)
     named: Map<usize, Map<String, Named>>,
@@ -1571,12 +1573,21 @@ impl Tree {
             .collect()
     }
 
-    /// The modules that the `pub` rows of the module `module` denote, or whose named blocks they may.
-    pub(super) fn passed_on_by(&mut self, module: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
+    /// Whole modules passed on by public rows, including aliases brought through globs.
+    pub(super) fn whole_modules(&mut self, module: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
         let rows = self.rows_of(module, resolve).ok().flatten();
         let rows = rows.iter().flat_map(|rows| rows.sorted());
-        let mut all =
-            Vec::from_iter(rows.filter_map(|(_, (of, public))| of.clone().filter(|_| *public)));
+        rows.filter_map(|(_, (of, public))| of.clone().filter(|_| *public))
+            .collect()
+    }
+
+    pub(super) fn entry_header(&mut self, name: &str, header: Header) {
+        self.headers.insert(name.to_string(), header.into());
+    }
+
+    /// The modules that the `pub` rows of the module `module` denote, or whose named blocks they may.
+    pub(super) fn passed_on_by(&mut self, module: &str, resolve: &mut Resolve<'_>) -> Vec<String> {
+        let mut all = self.whole_modules(module, resolve);
         // (no header shows a named block: a line or a glob that ends short of its last name may lead to one, also through further such lines)
         let named = |d: &_| matches!(d, crate::cst::Decl::Module { name: Some(_), .. });
         let short = |it: &(&UsePath, Found)| {

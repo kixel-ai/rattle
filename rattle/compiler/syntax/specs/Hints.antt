@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- A hint is an attribute that says nothing of what a program means, such as `#[allow(unused)]`.
--- Where no other attribute may stand, the grammar reads hints and leaves them out of the tree.
+-- A closure keeps the hints as one input, including any optimization attributes.
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.Input use Input, size
@@ -86,6 +86,9 @@ after_hints (suc limit) is_closure inner_only input = elim (after_hint is_closur
 
 unfoldable pub hints_len : (is_closure inner_only : Bool) → Input → ℕ
 hints_len is_closure inner_only input = size input - size (after_hints MAX_FILE_BYTES is_closure inner_only input)
+
+abbrev pub closure_hints_len : Input → ℕ
+closure_hints_len = hints_len true false
 
 abbrev pub at_call : Test
 at_call = at Identifier and (second "!" or second "::") and non (at_word (codes "macro_rules"))

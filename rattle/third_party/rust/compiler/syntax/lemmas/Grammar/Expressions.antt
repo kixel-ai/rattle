@@ -19,7 +19,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Calculus use
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Compound use called, close, marked, with_next
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Loops use chained
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Single use
-    absent, fail, nothing, skip, skip_byte, skip_hints
+    absent, closure_hints, fail, nothing, skip, skip_byte, skip_hints
 from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
     Agrees, Extends, Fitting, Grows, Mark, Rule, by_fitting, element_of
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use Context, as_a, as_a_block, as_an_expr, as_many
@@ -635,7 +635,8 @@ partial_mark_steps =
 
 abbrev closure_steps : (structs : Bool) → Rule
 closure_steps structs = node Form.Closure (
-    partial_mark_steps
+    closure_hints
+    >> partial_mark_steps
     >> optional_token Move
     >> closure_parameter_list
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
@@ -665,10 +666,6 @@ closure structs =
     called (M.closure structs) as_an_expr (G.closure structs) (closure_agrees structs)
       (one_of Sort.expr) (closure_makes structs)
 
-abbrev pub hinted_closure : (structs : Bool) → Rule
-hinted_closure structs =
-    skip_hints true false >> (at Or or at OrOr or at Move or at Pound ⇒ closure structs ∣ fail)
-
 abbrev keyword_expression_steps : (structs : Bool) → Rule
 keyword_expression_steps structs =
     at Return ⇒ node Form.Return (skip >> optional_operand ASSIGNMENT true)
@@ -681,7 +678,7 @@ keyword_expression_steps structs =
     ∣ at Let ⇒ node Form.Let (skip >> pattern >> expect Eq >> binary COMPARISON structs)
     ∣ at Async and closure_is_second ⇒ node Form.AsyncClosure (skip >> closure structs)
     ∣ at Async ⇒ node Form.Async (skip >> optional_token Move >> clause_list >> block)
-    ∣ at Pound ⇒ hinted_closure structs
+    ∣ at Pound ⇒ closure structs
     ∣ fail
 
 keyword_expression_gives :

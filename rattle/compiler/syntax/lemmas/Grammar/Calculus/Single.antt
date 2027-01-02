@@ -3,10 +3,11 @@
 
 -- The steps that run no other rule: they fail, report, skip text or push one leaf.
 from Prim.Native.Nat use ℕ
-from Rattle.syntax.specs.Hints use hints_len
-from Rattle.syntax.specs.Input use Input, past
+from Rattle.syntax.specs.Hints use closure_hints_len, hints_len
+from Rattle.syntax.specs.Input use Input, joined, past, take_bytes
 from Rattle.syntax.specs.Internal.Entries use is_spelled
-from Rattle.syntax.specs.Internal.Meaning use leaf_of, make_tree
+from Rattle.syntax.specs.Internal.Meaning use any_tree, leaf_of, make_tree
+from Rattle.syntax.specs.Internal.Tree use Tree
 from Rattle.syntax.specs.Internal.State use good
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Lemmas.Grammar.Building use EndIsNoToken, built, end_is_no_token, one_more
@@ -15,7 +16,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use Ends
 from Rattle.syntax.specs.Lemmas.Spelling use Knows, past_spelled
 from Rattle.syntax.specs.Lookahead use token_len
-from Rattle.syntax.types use End, form-Form as Form
+from Rattle.syntax.types use End, Pound, form-Form as Form
 from std.Bool use Bool, false, true
 from std.List use [], append_assoc, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌≡◌
@@ -203,6 +204,44 @@ keeping len Known known = record {
   is_sound = keeping_sound len;
   Fits = keeping_fits len Known known;
   is_fit = keeping_builds len Known known;
+}
+
+abbrev pub hints_leaf : Input → Tree
+hints_leaf text =
+    let bytes = take_bytes (closure_hints_len text) text in
+    any_tree Form.Token Pound (joined bytes) bytes []
+
+abbrev pub closure_hints_needs : Condition
+closure_hints_needs cx acc text ok bad =
+    ok (acc ++ [ hints_leaf text ]) (past (closure_hints_len text) text)
+
+pub closure_hints_sound : IsSound (λ mark. S.closure_hints) closure_hints_needs
+unfolding leaf_of
+closure_hints_sound = (λ _ _ _ errors. errors,
+    λ cx base acc text ok bad.
+      let pushed = [ hints_leaf text ] in
+      let rest = past (closure_hints_len text) text in
+      Ends.well (acc ++ pushed) rest (ap (good rest) (sym (append_assoc base acc pushed))))
+
+abbrev pub closure_hints_fits : FitCondition
+closure_hints_fits acc text ok =
+    ok (acc ++ [ hints_leaf text ]) (past (closure_hints_len text) text)
+
+pub closure_hints_builds : IsFit (λ mark. S.closure_hints) closure_hints_fits
+unfolding leaf_of
+closure_hints_builds cx base ok state it =
+    built (past_spelled (closure_hints_len state.rest) state.rest it.spelled)
+      (it.pushed ++ [ hints_leaf state.rest ])
+      (one_more base it.pushed [ hints_leaf state.rest ] it.above)
+      it.unless_failed
+
+abbrev pub closure_hints : Rule
+closure_hints = record {
+  steps = λ mark. S.closure_hints;
+  Needs = closure_hints_needs;
+  is_sound = closure_hints_sound;
+  Fits = closure_hints_fits;
+  is_fit = closure_hints_builds;
 }
 
 abbrev pub skip_hints_needs : (is_closure inner_only : Bool) → Condition

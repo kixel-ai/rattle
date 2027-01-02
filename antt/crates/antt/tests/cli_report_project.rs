@@ -1333,12 +1333,28 @@ fn a_file_that_cannot_be_loaded_when_it_is_wanted() {
     );
 }
 
-/// A cache that cannot be written: the verdict stands, and the document says that nothing was saved, of the run and of each module.
+/// Without a lockable directory there is no check to report.
+#[test]
+fn a_cache_that_cannot_be_locked_prevents_a_report() {
+    let p = Project::new("unlocked", ONE_LIBRARY);
+    p.write(&[("src/A.antt", NAT)]);
+    std::fs::write(p.0.join("cache"), "a file where the folder should be").expect("a file");
+    let said = p.antt(&["report", "-j", "1", "."]);
+    assert_eq!(said.code, Some(2), "{}", said.stderr);
+    assert!(
+        said.stderr.contains("cannot lock cache directory"),
+        "{}",
+        said.stderr
+    );
+    assert!(said.stdout.is_empty());
+}
+
+/// The cache can be locked, but this module's file cannot be published.
 #[test]
 fn a_cache_that_cannot_be_written_is_told() {
     let p = Project::new("unwritable", ONE_LIBRARY);
     p.write(&[("src/A.antt", NAT)]);
-    std::fs::write(p.0.join("cache"), "a file where the folder should be").expect("a file");
+    std::fs::create_dir_all(p.0.join("cache/l.A.oantt")).unwrap();
     let said = p.antt(&["report", "-j", "1", "."]);
     let doc = said.doc();
     assert_eq!(said.code, Some(0), "{doc}");

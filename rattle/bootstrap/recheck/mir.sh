@@ -11,8 +11,10 @@ compiler=$(realpath "$1")
 cd "$(dirname "$0")/../.."
 source bootstrap/steps.sh
 
+know_crates "$2"
+listed=$(crates "$2")
 words=() folders=()
-for crate in $(crates "$2"); do
+for crate in $listed; do
   words+=("$(name "$crate")=$(root "$crate")$(for below in $(dependencies "$crate"); do printf ,%s "$(name "$below")"; done)")
   folders+=("$(dirname "$(root "$crate")")")
 done

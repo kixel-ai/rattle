@@ -1,12 +1,23 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Download build/rattle first, or run ./bootstrap.sh, as README.md says.
+config_setting(
+    name = "allow_stale",
+    flag_values = {"//bazel:allow_stale_rattle": "true"},
+)
+
 genrule(
     name = "bootstrapped",
-    srcs = ["build/rattle"],
+    srcs = ["build/rattle"] + select({
+        ":allow_stale": [],
+        "//conditions:default": ["//compiler/cli:source_hash"],
+    }),
     outs = ["rattle"],
-    cmd = "cp $< $@",
+    cmd = select({
+        ":allow_stale": "cp $< $@",
+        "//conditions:default": "$(location //bazel:check_compiler.sh) $(location build/rattle) $(location //compiler/cli:source_hash) $@",
+    }),
+    tools = ["//bazel:check_compiler.sh"],
     executable = True,
     visibility = ["//visibility:public"],
 )

@@ -5,7 +5,7 @@
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.AnttText use antt_len
-from Rattle.syntax.specs.Hints use hints_len
+from Rattle.syntax.specs.Hints use closure_hints_len, hints_len
 from Rattle.syntax.specs.Input use Input, braced_len, front, group_len, past, size, take_bytes
 from Rattle.syntax.specs.Internal.Meaning use leaf_of, parent
 from Rattle.syntax.specs.Internal.Tree use Tree
@@ -132,10 +132,16 @@ expect kind = after kind nothing ∣ fail
 abbrev pub push : Tree → State → State
 push tree state = record state { stack = state.stack ++ [ tree ] }
 
+abbrev pub keep_as : (kind : TokenKind) (len : ℕ) → Rule
+keep_as kind len deeper state =
+    push (leaf_of Form.Token kind (take_bytes len state.rest)) (advance len state)
+
 unfoldable pub keep_bytes : (len : ℕ) → Rule
-keep_bytes len deeper state =
-    push (leaf_of Form.Token (next_token state.rest) (take_bytes len state.rest))
-      (advance len state)
+keep_bytes len deeper state = keep_as (next_token state.rest) len deeper state
+
+-- With no hints, the token is empty. It has the same kind even then, whatever comes next.
+abbrev pub closure_hints : Rule
+closure_hints deeper state = keep_as Pound (closure_hints_len state.rest) deeper state
 
 unfoldable pub keep : Rule
 keep deeper state = keep_bytes (token_len state.rest) deeper state

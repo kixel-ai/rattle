@@ -276,16 +276,12 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
     contracts = _run_crate_step(ctx, "contracts", interfaces, codegen_interfaces, direct, _antt_files(ctx, "--antt", "specs", specs), passed + specs, [layouts, passed_on, records])
 
     # The contracts and typing steps are for other crates to share, so a program skips both. Its theorem
-    # checks its contracts, and its verdict checks its types. A crate with its tests does the same.
+    # checks its contracts, and its verdict checks its types.
     options = selection(ctx) + _antt_files(ctx, "--antt", "proofs", proofs)
     if not is_shared:
         alone = options + if_io_tests(ctx, interfaces) + _antt_files(ctx, "--spec", "specs", specs)
         theorem = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct, alone, passed + specs + proofs)
         linked = theorem
-
-        # A harness reads the contracts, so its verdict needs a theorem that has their records.
-        if ctx.attr.keeps_tests:
-            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs, extension = "linked-theorem")
     else:
         options += ["--sliced"] if ctx.attr.sliced else []
         untyped = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs)
@@ -302,7 +298,7 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
     return ProofInfo(
         all_contracts = depset([contracts], transitive = [dep.all_contracts for dep in deps]),
         all_records = depset([records], transitive = [dep.all_records for dep in deps]),
-        checks = depset([theorem] if ctx.attr.proves_on_build else [], transitive = [it.checks for it in deps + tests]),
+        checks = depset([theorem], transitive = [it.checks for it in deps + tests]),
         contracts = contracts,
         is_sliced = ctx.attr.sliced,
         passed_on = passed_on,

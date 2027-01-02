@@ -151,7 +151,7 @@ def foreign(path, code):
 
 
 def scan(paths):
-    entries, counts, declarations = [], Counter(), {}
+    entries, declarations = [], {}
     for path in paths:
         if path.startswith(("antt/bench/", "antt/docs/", "antt/fixtures/", "antt/tools/")):
             continue
@@ -179,26 +179,18 @@ def scan(paths):
             code = "".join(clean(path, text, antt=True))
             declarations[path] = re.findall(r'(?<![\w.-])axiom\s+(?:pub\s+)?(«[^»]+»|[^\s:{]+)', code)
         else:
-            if fixture:
-                folder = "/".join(path.rsplit("/", 1)[0].split("/", 3)[:3])
             if path.endswith(".rs"):
-                if fixture:
-                    counts[f"rust-source-files {folder}"] += 1
-                else:
-                    entries.append(f"rust-source {path}")
+                entries.append(f"rust-source {path}")
             if "dialect" not in text and (fixture or ("extern" not in text and "opaque_pointer" not in text)):
                 continue
             code = "".join(clean(path, text))
             if re.search(r"#\s*!\s*\[\s*dialect\s*\(\s*Rust\s*\)\s*\]", code):
-                if fixture:
-                    counts[f"rust-dialect-files {folder}"] += 1
-                else:
-                    entries.append(f"rust-dialect {path}")
+                entries.append(f"rust-dialect {path}")
             if not fixture:
                 for _ in re.finditer(r"#\s*\[\s*opaque_pointer\s*\]", code):
                     entries.append(f"opaque-pointer {path}")
                 entries.extend(foreign(path, code))
-    return entries, counts, declarations
+    return entries, declarations
 
 
 def sources(fast):
@@ -213,14 +205,11 @@ def sources(fast):
     # Stripe the file list to spread large proofs across processes. On the
     # Linux dev host 8/16/32 readers took 198/148/178 ms for 228 MB.
     workers = min(os.cpu_count() or 1, 16, len(paths))
-    counts, declarations = Counter(), {}
+    declarations = {}
     with ProcessPoolExecutor(workers) as pool:
-        for entries, groups, names in pool.map(scan, (paths[i::workers] for i in range(workers))):
+        for entries, names in pool.map(scan, (paths[i::workers] for i in range(workers))):
             yield from entries
-            counts.update(groups)
             declarations.update(names)
-    for group, count in counts.items():
-        yield f"{group} {count}"
     for path, names in declarations.items():
         for name in names:
             yield f"antt-axiom {path} {name}"

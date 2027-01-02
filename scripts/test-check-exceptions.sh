@@ -73,13 +73,15 @@ rm "$pkg/antt-project.json"
 mkdir -p rattle/{tests/{library,dialect,ffi,errors/dialect},examples/demo}
 touch rattle/tests/{dialect,ffi,errors/dialect}/ignored.rs
 echo '#![dialect(Rust)]' > rattle/tests/library/first.rt
-refuses '+rust-dialect-files rattle/tests/library 1' --fast
+refuses '+rust-dialect rattle/tests/library/first.rt' --fast
 touch rattle/examples/demo/first.rs
-refuses '+rust-source-files rattle/examples/demo 1' --fast
+refuses '+rust-source rattle/examples/demo/first.rs' --fast
 "$check" --write
-cp rattle/tests/library/{first,second}.rt
-refuses '+rust-dialect-files rattle/tests/library 2' --fast
-rm rattle/tests/library/second.rt
+# One more and one fewer are two changes.
+mv rattle/tests/library/{first,second}.rt
+refuses '+rust-dialect rattle/tests/library/second.rt' --fast
+grep -Fxq -- '-rust-dialect rattle/tests/library/first.rt' log
+mv rattle/tests/library/{second,first}.rt
 cat >> rattle/logic/BUILD.bazel <<'BUILD'
 load("//bazel:antt.bzl", "antt_library")
 antt_library(name = "logic", axioms = ["Prim.Axiom.lem"])

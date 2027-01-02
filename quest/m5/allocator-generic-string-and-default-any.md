@@ -24,7 +24,7 @@ Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ split PR `#34`'s r
 ## Related
 
 - [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m5/allocator-generic-maps-and-sets.md) - parallel `[M]` sibling split from PR `#34`'s rollover
-- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md) - sibling `Any` / `downcast` proof quest in `m4`
+- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md) - sibling `Any` / `downcast` proof quest in `m3`
 
 ## Hosts
 

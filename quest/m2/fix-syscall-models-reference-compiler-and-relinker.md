@@ -35,7 +35,7 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ fix the
 
 - [Lower core::sync::atomic bitwise and min/max fetches directly to MIR atomic RMWs](/quest/m2/direct-atomic-rmws.md) - owns `fetch_*` intrinsics in `reference/src/Encoding/Lang.antt` and Stage-1 `bootstrap/backend/src/Statements/Atomics.antt`
 - [Add frontend/backend and x86-model differential oracles plus automated recheck.sh KERNEL=both](/quest/m2/frontend-backend-differential-oracles-and-recheck.md) - sibling `m2` differential-oracle quest
-- [Fix stdlib net/DNS, fs/env, fmt::Printer/TLS/panic_any, and cBPF socket bugs](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - companion `m4` stdlib audit quest (fixes `attach_reuseport_cbpf` and `AttributeHeader`/`FilterHeader` 32-bit sizes)
+- [Fix stdlib net/DNS, fs/env, fmt::Printer/TLS/panic_any, and cBPF socket bugs, and tighten Condvar and extend contracts](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - companion `m4` stdlib audit quest (fixes `attach_reuseport_cbpf` and `AttributeHeader`/`FilterHeader` 32-bit sizes)
 
 ## Hosts
 

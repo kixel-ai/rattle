@@ -76,7 +76,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import` `#211`): ✅ create one cohesi
 - [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - open [PR `#135`](https://github.com/kixel-ai/rattle/pull/135) edits `rw_lock/guards.rt`, `mutex.rt`, and `Concurrency/{RwLock,Sync}` proofs (merge-conflict hotspot)
 - [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - sibling `m1` `std/specs/Allows.antt` fallible-contract quest
 - [Tighten std specs/Allows.antt calls_named entries to only_calls_named and fallible_calls_named](/quest/m2/tighten-std-allows-calls-named.md) - disjoint `std/specs/Allows.antt` syscall tightening quest (covers `sync::futex::wait_timeout` and `sync::mutex::condvar::timed`)
-- [Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, dead test, and headers](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - sibling `m4` `Condvar` `Allows.antt` follow-up (`sync::mutex::condvar::timed`)
+- [Fix stdlib net/DNS, fs/env, fmt::Printer/TLS/panic_any, and cBPF socket bugs, and tighten Condvar and extend contracts](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - sibling `m4` `Condvar` `Allows.antt` follow-up (`sync::mutex::condvar::timed`)
 - [moq-dev/metrics#90](https://github.com/moq-dev/metrics/pull/90) - downstream `LockedBlockCache` / `HOLDS_LOCKS` workaround motivating this quest
 
 ## Hosts

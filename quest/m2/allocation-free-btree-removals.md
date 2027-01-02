@@ -35,7 +35,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan` `#109`): ✅ give B-tree removal r
 
 ## Related
 
-- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m5/allocator-generic-maps-and-sets.md) - downstream `m4` quest threading `A: Allocator` through `BTreeMap`/`BTreeSet`
+- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m5/allocator-generic-maps-and-sets.md) - downstream `m5` quest threading `A: Allocator` through `BTreeMap`/`BTreeSet`
 
 ## Hosts
 

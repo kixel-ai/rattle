@@ -26,7 +26,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ split linear `LeveledMutexGuard` from 
 ## Related
 
 - [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - merged PR `#32` added `Condvar::wait_timeout` on `MutexGuard`
-- [Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, and headers](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - sibling `m4` `Condvar` follow-up
+- [Fix stdlib net/DNS, fs/env, fmt::Printer/TLS/panic_any, and cBPF socket bugs, and tighten Condvar and extend contracts](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - sibling `m4` `Condvar` follow-up
 
 ## Hosts
 

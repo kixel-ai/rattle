@@ -10,13 +10,16 @@ use crate::clauses::{all_of, limit_of, named_clause, plain_clauses, spec_beside}
 use crate::entry::is_main;
 use crate::functions::{Function, Role, beside};
 use crate::names::{Named, list, logic};
+use crate::scope::Scope;
 use crate::stating::Stated;
 use crate::summary::bounds_word;
 use crate::terms::Selection;
-use crate::traits::generic_methods::is_generic_method;
+use crate::traits::generic_methods::{is_generic_method, leaves_out_own_bounds};
 use crate::traits::summary_name;
 use crate::{Error, Summary, closures};
 use antt::Term;
+use base::Name;
+use types::OwnerRef;
 
 impl<'w, 'a> Function<'w, 'a> {
     /// `f-total_if T .. this-call x ..`. Each impl gives its own for a trait's method.
@@ -166,7 +169,7 @@ impl<'w, 'a> Function<'w, 'a> {
                     "effects_with"
                 };
                 let (member, claims) = self.terms.member_and_claims(witness, keyword)?;
-                let this_call = Term::Variable(base::Name::new("this-call"));
+                let this_call = Term::Variable(Name::new("this-call"));
                 let mut claim = logic(head).apply(member).apply(this_call).apply(claims);
                 if keyword != "total_if" {
                     claim = claim.apply(self.terms.effects_of_own_bounds(witness)?);
@@ -339,9 +342,42 @@ impl<'w, 'a> Function<'w, 'a> {
         };
         let own = match closure {
             Some(limit) => limit,
+            None if leaves_out_own_bounds(self.header) => self.adding_own_bounds(
+                &binders, &values, this_call,
+            )?,
             None => self.at_own_variables("allows-as-written", &binders, &values),
         };
         Ok(values.lambdas(logic("in_both").apply(own).apply(others)))
+    }
+
+    /// The limit of an impl's generic method leaves out that method's own bounds, and this adds them.
+    fn adding_own_bounds(
+        &mut self,
+        binders: &Named,
+        values: &Named,
+        this_call: usize,
+    ) -> Result<Term, Error> {
+        let mut limit = self.library.cite(self.written.item, "allows-as-written");
+        for variable in 0..binders.len().saturating_add(values.len()) {
+            limit = limit.apply(if variable == this_call {
+                Term::Variable(Name::new("any-call"))
+            } else {
+                Term::Local(variable)
+            });
+        }
+        let first = match self.header.owner() {
+            OwnerRef::Impl(owner) => Scope::new(owner.item())?.assumed().len(),
+            _ => 0,
+        };
+        let panics = self.of_bounds_from(first, "MayPanic", this_call)?;
+        let does = self.of_bounds_from(first, "MayDo", this_call)?;
+        Ok(
+            logic("or_by_own")
+                .apply(Term::lambda("any-call", limit))
+                .apply(Term::Local(this_call))
+                .apply(panics)
+                .apply(does),
+        )
     }
 
     /// It panics only on this condition. With an allowance, it otherwise does only that and what its bounds do.
@@ -529,8 +565,17 @@ impl<'w, 'a> Function<'w, 'a> {
     }
 
     fn of_each_bound(&mut self, part: &str, this_call: usize) -> Result<Term, Error> {
+        self.of_bounds_from(0, part, this_call)
+    }
+
+    fn of_bounds_from(
+        &mut self,
+        first: usize,
+        part: &str,
+        this_call: usize,
+    ) -> Result<Term, Error> {
         let mut each = Vec::new();
-        for witness in self.terms.callable_bounds() {
+        for witness in self.terms.callable_bounds().into_iter().skip(first) {
             if !self.terms.is_marker(&witness)? {
                 let name = summary_name(part, &self.terms.unassumed_of(&witness));
                 let claim = self.terms.cite_trait(&witness, &name)?;

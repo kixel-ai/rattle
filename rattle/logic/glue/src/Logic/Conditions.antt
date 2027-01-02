@@ -10,7 +10,7 @@ from RattleDescriptions.Mode {𝓁} use Effects, is_a_panic
 from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
 from RattleGenerated.Logic.Conditions {𝓁} use
     DoesWithOwn, EndsWithOwn, IfMarked, OrByOwn, PanicsWithOwn, by_itself, by_own, effects_with,
-    with_effects, with_limit, with_listing, with_mark, without_mark
+    or_by_own, with_effects, with_limit, with_listing, with_mark, without_mark
 from RattleLanguage.Syntax use user_abort
 pub from RattleOwnership.Name {𝓁} use SmallPredicate
 from std.Bool use Bool, cond, false, true
@@ -50,7 +50,7 @@ unless_it_panics {Panics} {Fewer} {Does} {Less} {Own} is_other =
 
 panics_by_either :
     (effects : ThisCall → Effects) (this : ThisCall) (own : List (Type 𝓁)) (does : List Effects)
-    → effects_with (with_effects effects) this own does panic
+    → or_by_own effects this own does panic
     → effects this panic ⊎ AnyOf own
 panics_by_either _ _ [] _ cause = inl cause
 panics_by_either _ _ (_ ∷ _) _ cause = elim cause [ by_itself it ↦ inl it | by_own it ↦ inr it ]
@@ -59,7 +59,7 @@ does_by_either :
     (effects : ThisCall → Effects) (this : ThisCall) (own : List (Type 𝓁)) (does : List Effects)
     (operation : Builtin)
     → is_a_panic operation ≡ false
-    → effects_with (with_effects effects) this own does operation
+    → or_by_own effects this own does operation
     → effects this operation ⊎ any_among does operation
 does_by_either _ _ [] _ _ _ cause = inl cause
 does_by_either _ _ (first ∷ rest) does operation is_other cause = elim cause [
@@ -83,9 +83,12 @@ panics_with_own without_mark _ _ _ cause = inl cause
 panics_with_own (with_mark bounds) own _ this cause = any_of_both (bounds this) (own this) cause
 panics_with_own (with_listing _ _ marks) own does this cause =
     panics_with_own marks own does this cause
-panics_with_own (with_limit _ marks) own does this cause =
-    elim (panics_with_own marks own does this cause.1) [
-      | inl it ↦ inl (cause.0, it)
+panics_with_own (with_limit limit marks) own does this cause =
+    elim (panics_by_either limit this (own this) (does this) cause.0) [
+      | inl within ↦ elim (panics_with_own marks own does this cause.1) [
+        | inl it ↦ inl (within, it)
+        | inr it ↦ inr it
+      ]
       | inr it ↦ inr it
     ]
 panics_with_own (with_effects effects) own does this cause =
@@ -104,9 +107,12 @@ does_with_own (with_listing _ bounds _) _ does this operation is_other =
         | inr it ↦ inr it
       ]
     ]
-does_with_own (with_limit _ marks) own does this operation is_other = λ cause.
-    elim (does_with_own marks own does this operation is_other cause.1) [
-      | inl it ↦ inl (cause.0, it)
+does_with_own (with_limit limit marks) own does this operation is_other = λ cause.
+    elim (does_by_either limit this (own this) (does this) operation is_other cause.0) [
+      | inl within ↦ elim (does_with_own marks own does this operation is_other cause.1) [
+        | inl it ↦ inl (within, it)
+        | inr it ↦ inr it
+      ]
       | inr it ↦ inr it
     ]
 does_with_own (with_effects effects) own does this operation is_other =

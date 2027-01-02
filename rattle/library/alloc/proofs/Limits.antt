@@ -1,0 +1,211 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Comparing and hashing what a vector or box owns does only what its elements' methods do.
+from RattleGenerated.Prelude use ThisTarget
+mod Limits {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.alloc.crate.needs {𝓁} as needs
+use Rattle.core.contracts {𝓁} as core
+from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_at
+from Rattle.core.specs.Lemmas.Written use impossible
+from RattleDescriptions.Calls use panic
+from RattleDescriptions.Mode {𝓁} use DoesNoMore, Effects, in_both, keeping_to, no_more
+from RattleGenerated.Logic.Conditions {𝓁} use by_itself, by_own
+from RattleStatements.Proofs.Allowances {𝓁} use
+    IsOther, is_kept_to, nothing_more, panic_or_other, was_kept_to
+from native.List use drop_of_length-le
+from std.Logic use inl, inr, ◌⊎◌
+
+-- A function's limit, and then what its bounds do.
+within_both : {limit bounds : Effects} {condition : Type 𝓁} (callee : Effects)
+    → (callee panic → limit panic × condition)
+    → ((operation : _) → IsOther operation → callee operation → limit operation × bounds operation)
+    → DoesNoMore callee (in_both limit (keeping_to no_more bounds condition))
+within_both {limit} {bounds} {condition} callee panics others operation _ =
+    panic_or_other (λ o. callee o → in_both limit (keeping_to no_more bounds condition) o) panics
+      (λ o is_other does.
+        let (within, bound) = others o is_other does in (within, is_kept_to is_other (inr bound)))
+      operation
+
+-- The same for a callee that itself does only what its bounds do.
+bounded_within_both : {limit bounds given : Effects} {condition cause : Type 𝓁}
+    → (cause → limit panic × condition)
+    → ((operation : _) → IsOther operation → given operation → limit operation × bounds operation)
+    → DoesNoMore
+        (keeping_to no_more given cause)
+        (in_both limit (keeping_to no_more bounds condition))
+bounded_within_both {limit} {bounds} {given} {condition} {cause} panics others operation _ =
+    panic_or_other
+      (λ o.
+        keeping_to no_more given cause o → in_both limit (keeping_to no_more bounds condition) o)
+      panics
+      (λ o is_other does. elim (was_kept_to is_other does) [
+        | inl more ↦ absurd (nothing_more o more)
+        | inr does ↦
+            let (within, bound) = others o is_other does in
+            (within, is_kept_to is_other (inr bound))
+      ])
+      operation
+
+pub boxed-impl-PartialEq-for-Box-T-A-eq-eq-allowed :
+    needs.boxed-impl-PartialEq-for-Box-T-A-eq-eq-allowed-goal
+boxed-impl-PartialEq-for-Box-T-A-eq-eq-allowed _ _ =
+    within_both _ (λ cause. ((_, (_, cause)), inl (inl (_, (_, cause)))))
+      λ _ _ cause. ((_, (_, cause)), inl (inl (_, (_, cause))))
+
+pub boxed-impl-PartialOrd-for-Box-T-A-partial_cmp-partial_cmp-allowed :
+    needs.boxed-impl-PartialOrd-for-Box-T-A-partial_cmp-partial_cmp-allowed-goal
+boxed-impl-PartialOrd-for-Box-T-A-partial_cmp-partial_cmp-allowed _ _ =
+    within_both _ (λ cause. ((_, (_, cause)), inr (inl (inl (_, (_, cause))))))
+      λ _ _ cause. ((_, (_, cause)), inr (inl (inl (_, (_, cause)))))
+
+pub boxed-impl-Ord-for-Box-T-A-cmp-cmp-allowed :
+    needs.boxed-impl-Ord-for-Box-T-A-cmp-cmp-allowed-goal
+boxed-impl-Ord-for-Box-T-A-cmp-cmp-allowed _ _ =
+    within_both _ (λ cause. ((_, (_, cause)), inr (inr (inr (inr (inl (inl (_, (_, cause)))))))))
+      λ _ _ cause. ((_, (_, cause)), inr (inr (inr (inr (inl (inl (_, (_, cause))))))))
+
+pub boxed-impl-Hash-for-Box-T-A-hash-hash-ends :
+    needs.boxed-impl-Hash-for-Box-T-A-hash-hash-ends-goal
+boxed-impl-Hash-for-Box-T-A-hash-hash-ends g before ends =
+    core.hash-Hash-hash-ends_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash g.H.Value g.H-Hasher
+      before.at-deref-self-ends.this-call (ends.1.1.0.0, ends.1.1.1.1)
+
+pub boxed-impl-Hash-for-Box-T-A-hash-hash-allowed :
+    needs.boxed-impl-Hash-for-Box-T-A-hash-hash-allowed-goal
+boxed-impl-Hash-for-Box-T-A-hash-hash-allowed g known =
+    within_both _
+      (λ cause.
+        elim (core.hash-Hash-hash-panics_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash g.H.Value
+          g.H-Hasher known.this-call cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inl it))))
+            | inr it ↦ (by_own it, inr (inr (inr (inr it))))
+          ])
+      λ o other cause.
+        elim (core.hash-Hash-hash-does_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash g.H.Value
+          g.H-Hasher known.this-call o other.no_panic cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inl it))))
+            | inr it ↦ (by_own (is_kept_to other it), inr (inr (inr (inr it))))
+          ]
+
+pub vec-impl-PartialEq-for-Vec-T-A-eq-eq-allowed :
+    needs.vec-impl-PartialEq-for-Vec-T-A-eq-eq-allowed-goal
+vec-impl-PartialEq-for-Vec-T-A-eq-eq-allowed _ _ =
+    bounded_within_both
+      (λ cause. elim cause [
+        | inl (inl it) ↦ (it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr never ↦ impossible never
+      ])
+      λ _ _ cause. elim cause [
+        | inl (inl it) ↦ (it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr never ↦ impossible never
+      ]
+
+pub vec-impl-PartialOrd-for-Vec-T-A-partial_cmp-partial_cmp-allowed :
+    needs.vec-impl-PartialOrd-for-Vec-T-A-partial_cmp-partial_cmp-allowed-goal
+vec-impl-PartialOrd-for-Vec-T-A-partial_cmp-partial_cmp-allowed _ _ =
+    bounded_within_both
+      (λ cause. elim cause [
+        | inl (inl it) ↦ (inl it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr (inl (inl it)) ↦ (inr it, inr (inl (inl it)))
+        | inr (inl (inr never)) ↦ impossible never
+        | inr (inr never) ↦ impossible never
+      ])
+      λ _ _ cause. elim cause [
+        | inl (inl it) ↦ (inl it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr (inl (inl it)) ↦ (inr it, inr (inl (inl it)))
+        | inr (inl (inr never)) ↦ impossible never
+        | inr (inr never) ↦ impossible never
+      ]
+
+-- `T: Ord` comes with `PartialEq` twice, from both of its supertraits.
+pub vec-impl-Ord-for-Vec-T-A-cmp-cmp-allowed : needs.vec-impl-Ord-for-Vec-T-A-cmp-cmp-allowed-goal
+vec-impl-Ord-for-Vec-T-A-cmp-cmp-allowed _ _ =
+    bounded_within_both
+      (λ cause. elim cause [
+        | inl (inl it) ↦ (inl it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr (inl never) ↦ impossible never
+        | inr (inr (inl (inl it))) ↦ (inl it, inl (inl it))
+        | inr (inr (inl (inr never))) ↦ impossible never
+        | inr (inr (inr (inl (inl it)))) ↦ (inr (inl it), inr (inr (inr (inl (inl it)))))
+        | inr (inr (inr (inl (inr never)))) ↦ impossible never
+        | inr (inr (inr (inr (inl (inl it))))) ↦
+            (inr (inr it), inr (inr (inr (inr (inl (inl it))))))
+        | inr (inr (inr (inr (inl (inr never))))) ↦ impossible never
+        | inr (inr (inr (inr (inr never)))) ↦ impossible never
+      ])
+      λ _ _ cause. elim cause [
+        | inl (inl it) ↦ (inl it, inl (inl it))
+        | inl (inr never) ↦ impossible never
+        | inr (inl never) ↦ impossible never
+        | inr (inr (inl (inl it))) ↦ (inl it, inl (inl it))
+        | inr (inr (inl (inr never))) ↦ impossible never
+        | inr (inr (inr (inl (inl it)))) ↦ (inr (inl it), inr (inr (inr (inl (inl it)))))
+        | inr (inr (inr (inl (inr never)))) ↦ impossible never
+        | inr (inr (inr (inr (inl (inl it))))) ↦
+            (inr (inr it), inr (inr (inr (inr (inl (inl it))))))
+        | inr (inr (inr (inr (inl (inr never))))) ↦ impossible never
+        | inr (inr (inr (inr (inr never)))) ↦ impossible never
+      ]
+
+-- `write_usize` is the eighth of `Hasher`'s methods.
+pub vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed-goal
+vec-impl-Hash-for-Vec-T-A-hash-write_usize-allowed _ _ =
+    within_both _
+      (λ cause.
+        let own = inl (inr (inr (inr (inr (inr (inr (inr (inl (_, (_, cause)))))))))) in
+        (by_own own, inr (inr (inr (inr own)))))
+      λ _ other cause.
+        let own = inl (inr (inr (inr (inr (inr (inr (inr (inl (_, (_, cause)))))))))) in
+        (by_own (is_kept_to other own), inr (inr (inr (inr own))))
+
+pub vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends-goal
+vec-impl-Hash-for-Vec-T-A-hash-hash_slice-ends g before ends =
+    core.hash-Hash-hash_slice-ends_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash g.H.Value
+      g.H-Hasher before.this-call (ends.1.1.0.1.0, ends.1.1.1.1)
+
+pub vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed :
+    needs.vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed-goal
+vec-impl-Hash-for-Vec-T-A-hash-hash_slice-allowed g known =
+    within_both _
+      (λ cause.
+        elim (core.hash-Hash-hash_slice-panics_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash
+          g.H.Value g.H-Hasher known.this-call cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inr (inl it)))))
+            | inr it ↦ (by_own it, inr (inr (inr (inr it))))
+          ])
+      λ o other cause.
+        elim (core.hash-Hash-hash_slice-does_with_own g.T.Value g.T-PartialEq g.T-Eq g.T-Hash
+          g.H.Value g.H-Hasher known.this-call o other.no_panic cause) [
+            | inl it ↦ (by_itself it, inr (inr (inl (inr (inl it)))))
+            | inr it ↦ (by_own (is_kept_to other it), inr (inr (inr (inr it))))
+          ]
+
+-- ---- Hashing several, one by one
+
+pub boxed-impl-Hash-for-Box-T-A-hash_slice-loop-index-preserved :
+    needs.boxed-impl-Hash-for-Box-T-A-hash_slice-loop-index-preserved-goal
+boxed-impl-Hash-for-Box-T-A-hash_slice-loop-index-preserved _ it =
+    grind (drop_at it.args.items.now it.loop-index.index it.element-items.is)
+
+pub boxed-impl-Hash-for-Box-T-A-hash_slice-returns :
+    needs.boxed-impl-Hash-for-Box-T-A-hash_slice-returns-goal
+boxed-impl-Hash-for-Box-T-A-hash_slice-returns _ it =
+    grind (drop_of_length-le it.args.items.now {i = it.loop-index.index} omega)
+
+pub vec-impl-Hash-for-Vec-T-A-hash_slice-loop-index-preserved :
+    needs.vec-impl-Hash-for-Vec-T-A-hash_slice-loop-index-preserved-goal
+vec-impl-Hash-for-Vec-T-A-hash_slice-loop-index-preserved _ it =
+    grind (drop_at it.args.items.now it.loop-index.index it.element-items.is)
+
+pub vec-impl-Hash-for-Vec-T-A-hash_slice-returns :
+    needs.vec-impl-Hash-for-Vec-T-A-hash_slice-returns-goal
+vec-impl-Hash-for-Vec-T-A-hash_slice-returns _ it =
+    grind (drop_of_length-le it.args.items.now {i = it.loop-index.index} omega)

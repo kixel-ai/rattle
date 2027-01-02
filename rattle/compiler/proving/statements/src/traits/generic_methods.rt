@@ -22,6 +22,17 @@ pub fn is_generic_method(method: FunctionRef<'_>) -> bool {
     generics.parameters().len() > generics.inherited() as usize
 }
 
+/// Whether its `limited_to` says only what it does apart from its own bounds. An impl's has to, since its member
+/// can't name those.
+pub(crate) fn leaves_out_own_bounds(method: FunctionRef<'_>) -> bool {
+    let is_of_trait = matches!(method.owner(), OwnerRef::Impl(it) if it.trait_of().is_some());
+    let inherited = method.item().generics().inherited() as usize;
+    is_of_trait
+        && method.item().parameters().into_iter().skip(inherited).any(|parameter| {
+            matches!(parameter, ParameterRef::Witness(bound) if !bound.of.get().is_marker())
+        })
+}
+
 /// The generic methods that an impl may mark as total or as never panicking. Each has two members.
 pub fn markable_methods<'a>(of: TraitRef<'a>) -> Vec<FunctionRef<'a>> {
     let mut markable = Vec::new();

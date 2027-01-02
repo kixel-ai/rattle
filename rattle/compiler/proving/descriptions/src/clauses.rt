@@ -16,6 +16,7 @@ use crate::clauses::triples::is_one_rule;
 use crate::contents::{by_contents, by_fields};
 use crate::futures::is_of_future;
 use crate::generics::Generics;
+use crate::generics::picked::is_generic_method;
 use crate::terms::{fields, is_of_closure, lambdas, list, opening, record, variable, word};
 use crate::{Error, Written};
 use antt::Term;
@@ -463,7 +464,7 @@ impl<'a> Clauses<'a> {
             return Ok(self.within_allowance(kind, beside::read_spec(kind, values, spec)));
         }
 
-        let guarantee = self.with_limit(kind, limits, values);
+        let guarantee = self.with_limit(generics, kind, limits, values)?;
         if !self.names_bounds(kind) {
             return Ok(guarantee);
         }
@@ -471,21 +472,36 @@ impl<'a> Clauses<'a> {
         Ok(Term::let_in("these-bounds", bounds, guarantee))
     }
 
-    fn with_limit(&self, kind: &str, limits: Term, values: Term) -> Term {
+    fn with_limit(
+        &self,
+        generics: &mut Generics<'a>,
+        kind: &str,
+        limits: Term,
+        values: Term,
+    ) -> Result<Term, Error> {
         // A trait's limit is what it demands, so a default body adds nothing to it.
         if kind == "allows"
             && !matches!(self.function.owner(), OwnerRef::Trait(..))
             && let Some((_, text)) = self.texts(LIMIT).pop()
         {
             let text = lambdas(&["_", "_", "_", "limited_to", "this-clauses"], text);
-            let limit = word("limit_in")
+            let mut limit = word("limit_in")
                 .apply(limits)
                 .apply(text)
                 .apply(word("refl"));
-            let others = self.without_limit(kind, values);
-            return word("narrowed").apply(self.of_ghosts(limit)).apply(others);
+            if !is_impl_of_generic(self.function) {
+                let others = self.without_limit(kind, values);
+                return Ok(word("narrowed").apply(self.of_ghosts(limit)).apply(others));
+            }
+            limit = word("adding_own_bounds")
+                .apply(variable("these-parameters"))
+                .apply(generics.methods_of_own_bounds()?)
+                .apply(limit);
+            let others = self.without_limit(kind, variable("these-parameters"));
+            let narrowed = word("narrowed").apply(self.of_ghosts(limit)).apply(others);
+            return Ok(Term::let_in("these-parameters", values, narrowed));
         }
-        self.without_limit(kind, values)
+        Ok(self.without_limit(kind, values))
     }
 
     fn without_limit(&self, kind: &str, values: Term) -> Term {
@@ -595,6 +611,12 @@ impl<'a> Clauses<'a> {
     fn ghost_names(&self) -> Vec<&'a str> {
         self.texts("ghost").iter().map(|(name, _)| *name).collect()
     }
+}
+
+/// Whether it is a trait's generic method in an impl. Its limit leaves out its own bounds.
+fn is_impl_of_generic(function: FunctionRef<'_>) -> bool {
+    matches!(function.owner(), OwnerRef::Impl(it) if it.trait_of().is_some())
+        && is_generic_method(function.item())
 }
 
 /// A guarantee's clause, its name for what a mark would say, and that name's meaning.

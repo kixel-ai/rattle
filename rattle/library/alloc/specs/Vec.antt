@@ -18,6 +18,7 @@ pub from Rattle.core.specs.Sequences.Slice use HasAt, reverse, set
 from Rattle.core.specs.Unsafe.Span use IsSpan
 from RattleDescriptions.Calls use ThisCall, panic
 from RattleDescriptions.Mode use Effects, at_some, fallible_allocations, keeping_to, no_more, ◌∪◌
+from RattleGenerated.Logic.Conditions use IfMarked, effects_with
 from RattleGenerated.Prelude.Allowed use runs_out_of_heap
 from RattleLanguage.Target use address_space
 pub from RattleLanguage.Target use address_space
@@ -300,6 +301,14 @@ mod _ ⦃D : Declarations⦄ where
             ⋆ shared_contents T (meet κ (life_of A)) z.0 (unlisted m);
     pinned = none;
   }
+
+-- What a method that compares elements may do. The allocator has no part in it.
+abbrev pub comparing {𝓁} : {One Other : Type 0} (does : One → Other → Effects {𝓁}) → Effects {𝓁}
+comparing does = at_some _ λ one. at_some _ (does one)
+
+-- What hashing elements may do. The hasher's own effects are added to it.
+abbrev pub hashing {𝓁} : IfMarked {𝓁} → ThisCall → Effects {𝓁}
+hashing does call = effects_with does call [] []
 
 -- The infallible zeroed_vec method of Zeroable is never called by these constructors.
 abbrev pub zeroing {𝓁} : Effects {𝓁} → Effects {𝓁}

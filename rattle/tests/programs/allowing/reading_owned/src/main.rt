@@ -1,0 +1,253 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What reads, compares and hashes owned values doesn't touch their allocator, so it is under `no_more`.
+
+use std::borrow::Borrow;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::hash::{Hash, Hasher};
+
+#[derive(PartialEq, Eq, PartialOrd, Ord, Drop)]
+pub enum Tree {
+    Nothing,
+    Names(Vec<String>),
+    Name(Box<String>),
+    Rows(Vec<Vec<u8>>),
+    Cells { cells: Vec<Box<u8>>, row: Option<Vec<u8>> },
+}
+
+#[derive(PartialEq, Eq, Hash, Drop)]
+pub struct Owner {
+    pub bytes: Vec<u8>,
+    pub names: Vec<String>,
+    pub one: Box<u8>,
+    pub slice: Box<[u8]>,
+    pub text: Box<str>,
+    pub queue: VecDeque<u8>,
+    pub map: BTreeMap<u32, u8>,
+    pub set: BTreeSet<u32>,
+}
+
+pub fn eq_vecs<T: PartialEq>(left: &Vec<T>, right: &Vec<T>) -> bool {
+    left == right
+}
+
+pub fn hash_it<T: Hash, H: Hasher>(it: &T, state: &mut H) {
+    it.hash(state);
+}
+
+pub fn hash_owner<H: Hasher>(it: &Owner, state: &mut H) {
+    it.hash(state);
+    hash_it(&it.bytes, state);
+    hash_it(&it.one, state);
+}
+
+pub fn through_box(it: &mut Box<u8>) -> u8 {
+    **it = 3;
+    *it.as_mut() = 4;
+    let borrowed: &u8 = Borrow::<&u8>::borrow(&*it);
+    let first = *borrowed;
+    first & **it & *it.as_ref()
+}
+
+pub fn write_at(items: &mut Vec<u8>) {
+    if items.len() > 0 {
+        items[0] = 5;
+    }
+}
+
+pub fn read_map(map: &mut BTreeMap<u32, u8>) -> u8 {
+    if let Some(it) = map.get_mut(&1) {
+        *it = 1;
+    }
+    for (_, value) in map.iter_mut() {
+        *value |= 2;
+    }
+    for (_, value) in map.range_mut(1..3) {
+        *value |= 4;
+    }
+    for value in map.values_mut() {
+        *value |= 8;
+    }
+    let mut all = 0;
+    for (_, value) in map.iter() {
+        all |= *value;
+    }
+    for value in map.values() {
+        all |= *value;
+    }
+    for (_, value) in map.range(1..3) {
+        all |= *value;
+    }
+    for (_, value) in &*map {
+        all |= *value;
+    }
+    for key in map.keys() {
+        if *key == 0 {
+            return 0;
+        }
+    }
+    if map.first_key_value().is_none() || map.last_key_value().is_none() {
+        return 0;
+    }
+    all
+}
+
+pub fn read_set(set: &BTreeSet<u32>) -> u32 {
+    let mut all = 0;
+    for key in set.iter() {
+        all |= *key;
+    }
+    for key in set.range(1..3) {
+        all |= *key;
+    }
+    for key in set {
+        all |= *key;
+    }
+    if set.first().is_none() || set.last().is_none() {
+        0
+    } else {
+        all
+    }
+}
+
+pub fn edit_queue(queue: &mut VecDeque<u8>) -> u8 {
+    if let Some(it) = queue.front_mut() {
+        *it |= 1;
+    }
+    if let Some(it) = queue.back_mut() {
+        *it |= 1;
+    }
+    if let Some(it) = queue.get_mut(1) {
+        *it |= 1;
+    }
+    for it in queue.iter_mut() {
+        *it |= 2;
+    }
+    if queue.len() > 3 {
+        queue.swap(0, 1);
+    }
+    let _ = queue.remove(1);
+    let _ = queue.swap_remove_front(1);
+    let _ = queue.swap_remove_back(1);
+    queue.truncate(4);
+    let (front, back) = queue.as_slices();
+    let mut all = 0;
+    if front.len() + back.len() != queue.len() {
+        return 0;
+    }
+    for it in queue.iter() {
+        all |= *it;
+    }
+    if queue.front().is_none() || queue.back().is_none() || queue.get(0).is_none() {
+        0
+    } else {
+        all
+    }
+}
+
+/// Dropping one of these gives memory back, and that isn't under `no_more`.
+mod making {
+    use super::{Owner, Tree, edit_queue, eq_vecs, read_map, read_set, through_box, write_at};
+    use std::collections::{BTreeMap, BTreeSet, VecDeque};
+    use std::hash::hash_one;
+
+    fn bytes(last: u8) -> Option<Vec<u8>> {
+        let mut made = Vec::new();
+        made.try_push(1).ok()?;
+        made.try_push(last).ok()?;
+        Some(made)
+    }
+
+    fn queue() -> Option<VecDeque<u8>> {
+        let mut made = VecDeque::try_with_capacity(6).ok()?;
+        for it in 0..6 {
+            made.try_push_front(it).ok()?;
+        }
+        Some(made)
+    }
+
+    fn map() -> Option<BTreeMap<u32, u8>> {
+        let mut made = BTreeMap::new();
+        for key in 1..40 {
+            if made.try_put(key, 0).is_err() {
+                return None;
+            }
+        }
+        Some(made)
+    }
+
+    fn set() -> Option<BTreeSet<u32>> {
+        let mut made = BTreeSet::new();
+        for key in 1..4 {
+            if made.try_put(key).is_err() {
+                return None;
+            }
+        }
+        Some(made)
+    }
+
+    fn compared() -> Option<bool> {
+        let low = Tree::Rows({
+            let mut rows = Vec::new();
+            rows.try_push(bytes(2)?).ok()?;
+            rows
+        });
+        let high = Tree::Cells {
+            cells: Vec::new(),
+            row: Some(bytes(3)?),
+        };
+        Some(
+            low < high
+                && low != high
+                && low == low
+                && eq_vecs(&bytes(2)?, &bytes(2)?)
+                && bytes(2)? < bytes(3)?,
+        )
+    }
+
+    fn owner() -> Option<Owner> {
+        Some(Owner {
+            bytes: bytes(2)?,
+            names: Vec::new(),
+            one: Box::try_new(7).ok()?,
+            slice: bytes(4)?.into_boxed_slice(),
+            text: Box::from("text"),
+            queue: queue()?,
+            map: map()?,
+            set: set()?,
+        })
+    }
+
+    pub fn run() -> Option<u8> {
+        if !compared()? {
+            return Some(1);
+        }
+        let mut one = owner()?;
+        if one != owner()? || hash_one(&one) != hash_one(&owner()?) {
+            return Some(2);
+        }
+        if through_box(&mut one.one) != 4 {
+            return Some(3);
+        }
+        write_at(&mut one.bytes);
+        if one.bytes.as_slice() != &[5, 2] {
+            return Some(4);
+        }
+        if read_map(&mut one.map) != 15 {
+            return Some(5);
+        }
+        if read_set(&one.set) != 3 {
+            return Some(6);
+        }
+        if edit_queue(&mut one.queue) != 7 {
+            return Some(7);
+        }
+        Some(0)
+    }
+}
+
+#[unconfined]
+fn main() -> u8 {
+    making::run().unwrap_or(99)
+}

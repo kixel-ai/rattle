@@ -12,7 +12,7 @@ use core::ops::{Deref, DerefMove, DerefMut};
 use core::option::ToTarget;
 use core::ptr::NonNull;
 use core::slice::{Iter, IterMut};
-use crate::alloc::{Allocator, Global, allocate_one, out_of_memory};
+use crate::alloc::{AllocError, Allocator, Global, allocate_one, out_of_memory};
 use crate::intrinsics::{self, align_of, size_of};
 use crate::object::BoxDyn;
 use crate::vec::IntoIter;
@@ -43,6 +43,14 @@ impl<T> Box<T> {
         let place = allocate_one::<T>();
         unsafe { intrinsics::store(intrinsics::retype(place), value) };
         Box(place, Global)
+    }
+
+    /// The value comes back if there is no memory.
+    #[inline]
+    pub fn try_new(value: T) -> Result<Box<T>, T>
+        ensures { (result ≡ Ok value) ⊎ (result ≡ Err value) }
+    {
+        Box::try_new_in(value, Global)
     }
 
     /// It asks for `Drop`, as `mem::forget` does.
@@ -121,6 +129,7 @@ impl<T, A: Allocator> Box<T, A> {
         total_if { ⊤ }
         panics_only_if { ⊥ }
         spec defaults { record { ends = λ _. tt; panics = λ cause. absurd cause } }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         let place = boxed.0;
         intrinsics::forget(boxed);
@@ -146,6 +155,7 @@ impl<T, A: Allocator> Box<T, A> {
     where
         A: 'a,
         ensures { result.now ≡ self.now }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         &**self
     }
@@ -155,8 +165,32 @@ impl<T, A: Allocator> Box<T, A> {
         A: 'a,
         ensures value { result.old ≡ self.old }
         ensures writes_back { self.new ≡ result.new }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
         &mut **self
+    }
+}
+
+impl<T: Clone + Drop> Box<T> {
+    /// As `clone`, but it gives an error if there is no memory for the box. The value's own `clone` may still abort.
+    /// It takes no `self`, so that a box of a `File` keeps the `try_clone` of the file.
+    #[inline]
+    pub fn try_clone(boxed: &Box<T>) -> Result<Box<T>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone boxed.now copy }
+    {
+        Box::try_clone_in(boxed, Global)
+    }
+}
+
+impl<T: Clone + Drop, A: Allocator> Box<T, A> {
+    /// The same, in an allocator that may be another. If that has no room, it drops both the clone and the allocator.
+    pub fn try_clone_in<B: Allocator + Drop>(boxed: &Box<T, A>, alloc: B) -> Result<Box<T, B>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → T-Clone.is_clone boxed.now copy }
+    {
+        match Box::try_new_in(T::clone(&**boxed), alloc) {
+            Ok(copy) => Ok(copy),
+            Err(_) => Err(AllocError),
+        }
     }
 }
 
@@ -178,7 +212,9 @@ impl<T, A: Allocator> Deref for Box<T, A> {
     ghost deref_gives = { λ it target. target ≡ it };
 
     #[inline]
-    fn deref(&self) -> &T {
+    fn deref(&self) -> &T
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
         // This is `self.0`, the first field, with no lookup of `A`'s layout.
         unsafe { intrinsics::load(intrinsics::retype(self)) }
     }
@@ -189,7 +225,9 @@ impl<T, A: Allocator> DerefMut for Box<T, A> {
     ghost writes_back = { λ _ value after. after ≡ value };
 
     #[inline]
-    fn deref_mut(&mut self) -> &mut T {
+    fn deref_mut(&mut self) -> &mut T
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
         unsafe { intrinsics::load(intrinsics::retype(self)) }
     }
 }
@@ -240,8 +278,22 @@ impl<T> From<T> for Box<T> {
 impl<T: Hash, A: Allocator> Hash for Box<T, A> {
     ghost hash = { T-Hash.hash };
 
-    fn hash<H: Hasher>(&self, state: &mut H) {
+    fn hash<H: Hasher>(&self, state: &mut H)
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash-allows call) this-clauses run }
+    {
         T::hash(&**self, state);
+    }
+
+    /// The trait's default body counts `A` among what this may do, and it never uses it.
+    fn hash_slice<H: Hasher>(items: &[Self], state: &mut H)
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash-allows call) this-clauses run }
+    {
+        let len = items.len();
+        let mut index = 0;
+        while index < len {
+            Self::hash(&items[index], state);
+            index += 1;
+        }
     }
 }
 
@@ -307,7 +359,14 @@ unsafe impl<level m, #[may_dangle] T: Drop<m>, A: Allocator + Drop> Drop<m> for 
 }
 
 impl<T: PartialEq, A: Allocator> PartialEq for Box<T, A> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bool
+        spec {
+            λ run. limited_to
+              (λ call _ _.
+                specs.vec.comparing (T-PartialEq.eq-allows call))
+              this-clauses run
+        }
+    {
         T::eq(&**self, &**other)
     }
 }
@@ -315,13 +374,22 @@ impl<T: PartialEq, A: Allocator> PartialEq for Box<T, A> {
 impl<T: Eq, A: Allocator> Eq for Box<T, A> {}
 
 impl<T: PartialOrd, A: Allocator> PartialOrd for Box<T, A> {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering>
+        spec {
+            λ run. limited_to
+              (λ call _ _.
+                specs.vec.comparing (T-PartialOrd.partial_cmp-allows call))
+              this-clauses run
+        }
+    {
         T::partial_cmp(&**self, &**other)
     }
 }
 
 impl<T: Ord, A: Allocator> Ord for Box<T, A> {
-    fn cmp(&self, other: &Self) -> Ordering {
+    fn cmp(&self, other: &Self) -> Ordering
+        spec { λ run. limited_to (λ call _ _. specs.vec.comparing (T-Ord.cmp-allows call)) this-clauses run }
+    {
         T::cmp(&**self, &**other)
     }
 }

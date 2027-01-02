@@ -105,6 +105,8 @@ pub struct Generics<'a> {
     binders: Vec<(String, Binder<'a>)>,
     /// How many of those come from the item's trait or impl.
     inherited: usize,
+    /// The same for `asked`.
+    inherited_asked: usize,
     /// While a family's bounds are assumed, each is named after its type.
     family_name: Option<String>,
     /// The positions of those that a header leaves out.
@@ -245,6 +247,7 @@ impl<'a> Generics<'a> {
             bounds: Vec::new(),
             binders: Vec::new(),
             inherited: 0,
+            inherited_asked: 0,
             family_name: None,
             passed_over: Vec::new(),
             prefix: "",
@@ -312,6 +315,7 @@ impl<'a> Generics<'a> {
         self.own.values.push(value.clone());
         if index < item.generics().inherited() as usize {
             self.inherited = self.binders.len();
+            self.inherited_asked = self.asked.len();
         }
         Ok(value)
     }
@@ -513,8 +517,17 @@ impl<'a> Generics<'a> {
 
     /// The list of each bound's methods.
     pub fn methods_of_bounds(&mut self) -> Result<Term, Error> {
+        self.methods_of_bounds_from(0)
+    }
+
+    /// The same, without those of the item's trait or impl.
+    pub fn methods_of_own_bounds(&mut self) -> Result<Term, Error> {
+        self.methods_of_bounds_from(self.inherited_asked)
+    }
+
+    fn methods_of_bounds_from(&mut self, first: usize) -> Result<Term, Error> {
         let mut each = Vec::new();
-        for (arguments, witness) in &self.asked {
+        for (arguments, witness) in self.asked.iter().skip(first) {
             let bound = self.values.of_trait(arguments, witness, "")?;
             each.push(call(
                 word("marked_methods"),

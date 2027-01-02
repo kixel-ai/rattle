@@ -58,7 +58,8 @@ fn streaming(host: &str) -> io::Result<()> {
     println!("timed out: {:?} {}", client.read(&mut buffer), start.elapsed() >= Duration::from_millis(20));
     client.set_read_timeout(None)?;
 
-    let mut copy = server.try_clone()?;
+    // (a box leaves the method to what it holds)
+    let mut copy = Box::new(server.try_clone()?).try_clone()?;
     drop(server);
     copy.write_all(b"from a clone")?;
     drop(copy);

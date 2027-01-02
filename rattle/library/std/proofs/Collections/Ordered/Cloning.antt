@@ -19,6 +19,7 @@ from Rattle.std.specs.Collections.Nodes.Balance use IsEven
 from Rattle.std.specs.Collections.Nodes use Node, in_order, node, shape_of
 from native.List use length, take
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
+from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 same_keys : {K V : Type 0} (R : Relation (K × V)) (originals clones : List (K × V))
@@ -94,6 +95,14 @@ collections-btree_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-valid _ i
       same_keys _ it.fields_of-self.root.all it.duplicate.result.all it.duplicate.ensures.clones
         λ x y parts. exact x.0 y.0 parts.0 in
     keeps_keys it.args.self.now _ (grind same) grind
+
+pub collections-btree_map-cloning-impl-RawMap-K-V-2-try_duplicate-returns-clause-valid :
+    needs.collections-btree_map-cloning-impl-RawMap-K-V-2-try_duplicate-returns-clause-valid-goal
+collections-btree_map-cloning-impl-RawMap-K-V-2-try_duplicate-returns-clause-valid _ it copy is exact =
+    let same =
+      same_keys _ it.fields_of-self.root.all it.in-Some.field-0.all
+        (it.try_duplicate-root.ensures.clones _ it.in-Some.is) λ x y parts. exact x.0 y.0 parts.0 in
+    keeps_keys it.args.self.now copy (grind (same, is)) (grind is)
 
 pub collections-btree_map-cloning-duplicate-returns-then-is_empty-clause-shape :
     needs.collections-btree_map-cloning-duplicate-returns-then-is_empty-clause-shape-goal
@@ -196,3 +205,53 @@ collections-btree_map-cloning-duplicate_inner-returns-then-index-count-clause-cl
     rw (own.is, it.push.ensures.value) (
       all_clones (IsEntryClone g.K-Clone.is_clone g.V-Clone.is_clone) own.entries was.entries own.children _
         (rw entries at was.invariant.2) (rw children at below))
+
+pub collections-btree_map-cloning-try_duplicate-try_duplicate-smaller :
+    needs.collections-btree_map-cloning-try_duplicate-try_duplicate-smaller-goal
+collections-btree_map-cloning-try_duplicate-try_duplicate-smaller _ it _ =
+    grind (is_smaller it.fields_of-node.children it.loop-index.index it.element-originals.value grind)
+
+pub collections-btree_map-cloning-try_duplicate-loop-index-preserved :
+    needs.collections-btree_map-cloning-try_duplicate-loop-index-preserved-goal
+collections-btree_map-cloning-try_duplicate-loop-index-preserved _ it =
+    let was = it.loop-index in
+    let child = it.in_ok-try_duplicate.field-0 in
+    let is_child = it.in_ok-try_duplicate.is in
+    let (shapes, below) =
+      with_child _ _ was.children was.index _ child it.element-originals.is
+        (it.try_duplicate.ensures.shape _ is_child) (it.try_duplicate.ensures.clones _ is_child)
+        was.invariant.0 was.invariant.1 in
+    let next : it.index.result ≡ suc was.index = omega in
+    let pushed : it.borrow-try_push.new ≡ was.children ++ [ child ] =
+      elim it.try_push.ensures.value [
+        | inl it ↦ it.1
+        | inr failed ↦ absurd (grind (failed.0, it.ok.ensures.value, it.in_ok-ok.is))
+      ] in
+    rw (next, pushed) (shapes, below, grind)
+
+pub collections-btree_map-cloning-try_duplicate-returns-clause-shape :
+    needs.collections-btree_map-cloning-try_duplicate-returns-clause-shape-goal
+collections-btree_map-cloning-try_duplicate-returns-clause-shape _ it copy is =
+    let own = it.fields_of-node in
+    let was = it.loop-index in
+    let entries = it.in_ok-entries in
+    let all : take was.index it.as_slice-originals.result.now ≡ own.children =
+      grind (takes_all own.children was.index) in
+    let made : copy ≡ node entries.field-0 was.children = grind is in
+    rw (made, own.is) (
+      same_shape entries.field-0 own.entries was.children own.children
+        (as_many_clones _ own.entries _ (it.try_duplicate-entries.ensures.value _ entries.is))
+        (was.invariant.0 ∙ ap (map shape_of) all))
+
+pub collections-btree_map-cloning-try_duplicate-returns-clause-clones :
+    needs.collections-btree_map-cloning-try_duplicate-returns-clause-clones-goal
+collections-btree_map-cloning-try_duplicate-returns-clause-clones g it copy is =
+    let own = it.fields_of-node in
+    let was = it.loop-index in
+    let entries = it.in_ok-entries in
+    let all : take was.index it.as_slice-originals.result.now ≡ own.children =
+      grind (takes_all own.children was.index) in
+    let made : copy ≡ node entries.field-0 was.children = grind is in
+    rw (made, own.is) (
+      all_clones (IsEntryClone g.K-Clone.is_clone g.V-Clone.is_clone) own.entries entries.field-0 own.children _
+        (it.try_duplicate-entries.ensures.value _ entries.is) (rw all at was.invariant.1))

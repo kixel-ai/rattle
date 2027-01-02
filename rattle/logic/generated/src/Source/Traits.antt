@@ -13,6 +13,7 @@ from RattleDescriptions.Function {𝓁} use
 from RattleDescriptions.Mode {𝓁} use
     Allowance, Effects, any_effects, at_any_time, keeping_to, no_effects, panics_only_if, throughout
 from RattleGenerated.Logic.Claims {𝓁} use AllOf, AnyOf, any_among
+from RattleGenerated.Logic.Conditions {𝓁} use or_by_own
 from RattleGenerated.Logic.Constants {𝓁} use holding_value, with_wide_words
 from RattleGenerated.Logic.Specs {𝓁} use
     BoundRule, LimitText, Rule, as_rule, change_by, guessed_limit, limit_text
@@ -534,6 +535,14 @@ MayDo call methods operation = AnyOf (
       (λ (it : Method).
         at_some_arguments (values_of it.signature.parameters) (it.allows call) operation)
       methods)
+
+-- The limit of an impl's generic method leaves out that method's own bounds, and this adds them.
+abbrev pub adding_own_bounds : (parameters : List (Type 0)) (own : List (List Method))
+    → Limit parameters → Limit parameters
+adding_own_bounds [] own limit = λ call.
+    or_by_own limit call (map (λ methods. MayDo call methods panic) own) (map (MayDo call) own)
+adding_own_bounds (_ ∷ rest) own limit =
+    λ call x. adding_own_bounds rest own (λ it. limit it x) call
 
 abbrev pub combined : {A : Type (𝓁 + 1)} (parameters : List (Type 0))
     → (A → A → A)

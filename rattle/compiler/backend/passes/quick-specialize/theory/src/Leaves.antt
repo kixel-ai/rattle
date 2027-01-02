@@ -5,12 +5,13 @@
 
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Intrinsic, Local, Mask, Operand, Rvalue, Statement, TermIndex, Ty,
-    VectorOp, align_from, all_ones_if, assign, atomic_load, atomic_store, binary, bit_cast,
-    black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, copy, deref,
-    each_lane, fetch, first_lanes, fold, from_array, from_table, function, function_pointer,
-    get_lane, indirect, indirect_c, intrinsic, is_same, known, lane_indices, load, method, mul_add,
-    operand, reinterpret, repeat, rounding_cast, saturating_cast, set_bits, set_lane, sha256_rounds,
-    sha256_schedule, shuffle, shuffle_by, size_from, static_pointer, swap, swizzle, table_part,
+    VectorOp, align_from, all_ones_if, assign, atomic_load, atomic_store, avg_round, binary,
+    bit_cast, black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, copy,
+    deref, dot_pairs, each_lane, fetch, first_lanes, fold, from_array, from_table, function,
+    function_pointer, get_lane, indirect, indirect_c, intrinsic, is_same, known, lane_indices, load,
+    method, mul_add, operand, reinterpret, repeat, rounding_cast, rounding_shr, saturating_cast,
+    saturating_narrow, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by,
+    simd_widening_mul, size_from, static_pointer, sum_abs_diff, swap, swizzle, table_part,
     table_pointer, thread_local_pointer, to_array, to_bitmask, to_bools, top_bits, transmute,
     true_lanes, truncating_cast, unaligned, unary, unit, vector, wide
 from RattleTables.Table use gather
@@ -152,6 +153,12 @@ vector_parts (to_array a) = some (parts (to_array gap) [ a ] [])
 vector_parts (reinterpret a) = some (parts (reinterpret gap) [ a ] [])
 vector_parts (sha256_rounds a b) = some (parts (sha256_rounds gap gap) [ a, b ] [])
 vector_parts (sha256_schedule a) = some (parts (sha256_schedule gap) [ a ] [])
+vector_parts (avg_round a b) = some (parts (avg_round gap gap) [ a, b ] [])
+vector_parts (saturating_narrow a) = some (parts (saturating_narrow gap) [ a ] [])
+vector_parts (rounding_shr a b) = some (parts (rounding_shr gap gap) [ a, b ] [])
+vector_parts (dot_pairs a b) = some (parts (dot_pairs gap gap) [ a, b ] [])
+vector_parts (sum_abs_diff a b) = some (parts (sum_abs_diff gap gap) [ a, b ] [])
+vector_parts (simd_widening_mul a b) = some (parts (simd_widening_mul gap gap) [ a, b ] [])
 vector_parts _ = none
 
 abbrev pub leaf_parts : Statement → Option (Parts Statement)

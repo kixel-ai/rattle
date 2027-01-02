@@ -11,7 +11,7 @@ use expansion::Constant;
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{Job, concat, into_pieces, run_all};
 use pool::Pool;
-use statements::{Library, logic};
+use statements::{Library, Question, logic};
 
 #[never_panics]
 pub fn bind_in(source: &Crate<'_>, module: &mut Module) {
@@ -25,7 +25,15 @@ pub fn bind_in(source: &Crate<'_>, module: &mut Module) {
     }
 }
 
-/// The same, with the pool's help.
+/// A question about a private contract has a copy of its clauses.
+#[never_panics]
+pub fn bind_in_questions(source: &Crate<'_>, questions: &mut Vec<Question>) {
+    for question in questions.iter_mut() {
+        bind_in(source, &mut question.module);
+    }
+}
+
+/// As `bind_in`, with the pool's help.
 #[never_panics]
 pub fn bind_on(source: &Crate<'_>, module: &mut Module, pool: &Pool) {
     if !source.has_bindings() {

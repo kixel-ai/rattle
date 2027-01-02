@@ -81,3 +81,21 @@ def _notes_test(enabled):
 
 with_notes_test = _notes_test(True)
 without_notes_test = _notes_test(False)
+
+def _runs_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    found = [action.mnemonic for action in analysistest.target_actions(env)]
+    for step in ctx.attr.steps:
+        asserts.true(env, step in found, "missing " + step)
+    return analysistest.end(env)
+
+# Checks that the target itself runs these steps.
+runs_test = analysistest.make(_runs_test_impl, attrs = {"steps": attr.string_list()})
+
+def _refused_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    asserts.expect_failure(env, ctx.attr.message)
+    return analysistest.end(env)
+
+# Checks that the target's analysis fails with this message.
+refused_test = analysistest.make(_refused_test_impl, attrs = {"message": attr.string()}, expect_failure = True)

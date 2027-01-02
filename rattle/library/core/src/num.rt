@@ -37,6 +37,7 @@ pub use nonzero::{
 pub(crate) use unsigned::logarithms::ten_to;
 pub use wrappers::{Saturating, Wrapping};
 use crate::intrinsics;
+use crate::num::casts::FloatCast;
 
 /// The number doesn't fit the other type.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -53,10 +54,10 @@ impl TryFromIntError {
 impl f64 {
     /// The nearest float. Outside the dialect, `as` takes only an integer that needs no rounding.
     #[inline]
-    pub fn rounded_from(number: i64) -> f64
-        ensures { result ≡ specs.f64.rounded number }
+    pub const fn rounded_from<T: FloatCast<f64>>(number: T) -> f64
+        ensures { T-FloatCast.cast_gives number result }
     {
-        intrinsics::rounding_cast(number)
+        number.cast()
     }
 
     #[inline]
@@ -92,6 +93,16 @@ impl f64 {
         ensures { result ≡ specs.f64.from_bits bits }
     {
         intrinsics::bit_cast(bits)
+    }
+}
+
+impl f32 {
+    /// The nearest float.
+    #[inline]
+    pub const fn rounded_from<T: FloatCast<f32>>(number: T) -> f32
+        ensures { T-FloatCast.cast_gives number result }
+    {
+        number.cast()
     }
 }
 

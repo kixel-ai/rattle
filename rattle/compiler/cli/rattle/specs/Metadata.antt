@@ -1,0 +1,90 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Open disjoint places at entry. Even in loops and branches no statement can replace
+-- a parameter, and every access stays within one of those places. A body can also read through
+-- shared references, which `Answers.Separation` keeps apart from each mutable one.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌, ◌<◌
+from Rattle.mir.types use rvalue-Projection as Projection
+from RattleLanguage.Layout.Shapes use Field, Shape
+from RattleLanguage.Proofs.Usable.Checks use field_fits
+from native.List use get_elem?
+from std.Bool use Bool, false, true
+from std.List use List, [], ◌∷◌
+from std.Option use some as Some
+from std.Path use ◌≡◌
+from RattleLanguage.Syntax use
+    Place, Rvalue, Statement, assign, binary, block, cast, copy, deref, element_of, exit,
+    extract, field_of, further, load, loop, operand, return, store, switch, unaligned, unary
+
+abbrev pub Direct : ℕ → Place → Type 0
+Direct count (deref (copy i) _) = i < count
+Direct count (field_of place _ _) = Direct count place
+Direct count (element_of place _) = Direct count place
+Direct count (unaligned place) = Direct count place
+Direct _ _ = ⊥
+
+-- The form of an element of a slice argument. Its pointer is a local that isn't a parameter,
+-- since the slice is an aggregate. Its offset is modular, so the form says nothing of the bounds.
+abbrev pub Element : ℕ → Place → Type 0
+Element count (further (deref (copy i) _) _) = count ≤ i
+Element _ _ = ⊥
+
+-- The scan for bounds lists the statements that access an element within a slice argument.
+abbrev pub Accessed : ℕ → (listed : Bool) → Place → Type 0
+Accessed count true place = Element count place
+Accessed count false place = Direct count place
+
+abbrev pub Read : ℕ → (listed : Bool) → Rvalue → Type 0
+Read count listed (load place) = Accessed count listed place
+Read _ _ (operand _) = Unit
+Read _ _ (unary _ _ _) = Unit
+Read _ _ (binary _ _ _ _) = Unit
+Read _ _ (cast _ _ _) = Unit
+Read _ _ (extract _ _ _) = Unit
+Read _ _ _ = ⊥
+
+abbrev pub Allowed : ℕ → (listed : Bool) → Statement → Type 0
+Allowed count listed (store place _) = Accessed count listed place
+Allowed count listed (assign i value) = count ≤ i × Read count listed value
+Allowed _ _ (return _) = Unit
+Allowed _ _ (Statement.cond _ _ _) = Unit
+Allowed _ _ (switch _ _) = Unit
+Allowed _ _ (loop _) = Unit
+Allowed _ _ (block _) = Unit
+Allowed _ _ (exit _) = Unit
+Allowed _ _ _ = ⊥
+
+abbrev pub Listed : (elements : List ℕ) (at : ℕ) → Type 0
+Listed elements at = (i : ℕ) × (get_elem? elements i ≡ Some at)
+
+-- The statements in preorder, the first of which has the number `at`.
+abbrev pub Confined : (count : ℕ) (elements : List ℕ) (at : ℕ) → List Statement → Type 0
+Confined _ _ _ [] = Unit
+Confined count elements at (first ∷ rest) =
+    ((listed : Bool) × (listed ≡ true → Listed elements at) × Allowed count listed first)
+    × Confined count elements (at + 1) rest
+
+-- with_field only succeeds for a field of the layout, including array element selection.
+-- In particular a syntactically similar modular offset cannot be part of this chain.
+abbrev pub Subobject : List Projection → Type 0
+Subobject [] = Unit
+Subobject (Projection.Further _ ∷ _) = ⊥
+Subobject (Projection.Field _ _ ∷ rest) = Subobject rest
+Subobject (Projection.Element _ ∷ rest) = Subobject rest
+Subobject (Projection.Unaligned ∷ rest) = Subobject rest
+
+-- Quantify over all layout choices and all successful indices. At every step the whole
+-- selected object still fits. Neither the variant nor an array index needs to be constant.
+abbrev pub Inside : List Projection → (size start width : ℕ) → Type 0
+Inside [] size start width = start + width ≤ size
+Inside (Projection.Unaligned ∷ rest) size start width = Inside rest size start width
+Inside (Projection.Further _ ∷ _) _ _ _ = ⊥
+Inside (_ ∷ rest) size start width =
+    (shape : Shape) (field : Field)
+    → shape.size ≡ width
+    → field_fits shape field ≡ true
+    → Inside rest size (start + field.offset) field.layout.size
+
+abbrev pub Within : List Projection → Type 0
+Within path = (size : ℕ) → Inside path size 0 size

@@ -89,6 +89,22 @@ _interpreter_test = rule(
     test = True,
 )
 
+def _library_inputs_impl(ctx):
+    proof = ctx.attr._std[ProofInfo]
+    files = [part.passed_on for part in proof.library.values()]
+    for crate in [ctx.attr._core[CrateInfo], ctx.attr._std[CrateInfo]]:
+        files.extend([crate.interface, crate.codegen_interface])
+    return [DefaultInfo(files = depset(files, transitive = [proof.all_contracts, proof.theorems]))]
+
+library_inputs = rule(
+    doc = "The inputs to prove and link a test program that imports core and std.",
+    implementation = _library_inputs_impl,
+    attrs = {
+        "_core": attr.label(default = "//library/core"),
+        "_std": attr.label(default = "//library/std"),
+    },
+)
+
 def interpreter_test(name, seed = None, **kwargs):
     """Runs the program's MIR with an optional u64 seed and simulated IO failures (unreliable = True)."""
     # Bazel integer attributes have only 32 bits.
@@ -179,7 +195,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
 
 def joined_test(name, status = 0, **kwargs):
     """Joins a library to an image that has a foreign `main`. NAME_test runs that, as for a program."""
-    rattle_join(name = name, **kwargs)
+    rattle_join(name = name, proved = False, **kwargs)
     _run_test(name = name + "_test", program = name, status = status, size = "small", tags = ["runs_program"])
 
 def _imports_test_impl(ctx):

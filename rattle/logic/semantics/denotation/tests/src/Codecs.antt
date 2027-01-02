@@ -1,0 +1,68 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Which lanes a codec's step combines. The language's tests say what it computes from them.
+
+from Prim.Native.Nat use ℕ
+from RattleDenotation.Context use Action, Context
+from RattleDenotation.Vectors use plan_for
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from RattleLanguage.Options use traverse
+from RattleLanguage.Syntax use
+    IntTy, Local, Ty, VectorOp, copy, dot_pairs, i16, i32, int, saturating_narrow, simd,
+    simd_widening_mul, sum_abs_diff, u64, u8
+from RattleLanguage.Target use x86_64
+from RattleLanguage.Types use scalar, simd_of
+from RattleLanguage.Value use Value, aggregate, int, to_values
+from RattleLanguageTests.Layouts use declarations
+from RattleTrees.Node use ret
+from native.List use get_elem?, length
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+abbrev plain : Context
+plain = record { declarations = declarations x86_64; environment = [] }
+
+abbrev lanes_of : IntTy → List ℤ → Value
+lanes_of ty numbers =
+    aggregate (simd_of (scalar (int ty)) (length numbers)) 0 (to_values (map (int ty) numbers))
+
+abbrev vectors : Local → Option Value
+vectors = get_elem? [ lanes_of i16 [ pos 1, pos 2, pos 3, pos 4 ],
+    lanes_of i16 [ pos 10, pos 20, pos 30, negsuc 39 ],
+    lanes_of u8 [ pos 0, pos 0, pos 0, pos 0, pos 0, pos 0, pos 0, pos 0, pos 1, pos 2, pos 3,
+      pos 4, pos 5, pos 6, pos 7, pos 8 ],
+    lanes_of u8 [ pos 1, pos 0, pos 0, pos 0, pos 0, pos 0, pos 0, pos 9, pos 0, pos 0, pos 0,
+      pos 0, pos 0, pos 0, pos 0, pos 9 ] ]
+
+abbrev given : Option Action → Option ℤ
+given (some (ret (int _ n))) = some n
+given _ = none
+
+abbrev made : (lane : IntTy) (count : ℕ) → VectorOp → Option (List ℤ)
+made lane count operation = elim (plan_for plain vectors (simd (int lane) count) 0 operation) [
+  | some plan ↦ traverse given plan.lanes
+  | none ↦ none
+]
+
+pairs_are_neighbours : made i32 2 (dot_pairs (copy 0) (copy 1)) ≡ some [ pos 50, negsuc 69 ]
+pairs_are_neighbours = refl
+
+each_distance_has_its_own_eight :
+    made u64 2 (sum_abs_diff (copy 2) (copy 3)) ≡ some [ pos 10, pos 29 ]
+each_distance_has_its_own_eight = refl
+
+products_are_lane_by_lane :
+    made i32 4 (simd_widening_mul (copy 0) (copy 1)) ≡ some [ pos 10, pos 40, pos 90, negsuc 159 ]
+products_are_lane_by_lane = refl
+
+-- Every lane faults unless the counts agree.
+no_lane_is_left_over :
+    map (λ count. made i32 count (dot_pairs (copy 0) (copy 1))) [ 1, 4 ] ≡ [ none, none ]
+no_lane_is_left_over = refl
+
+narrowing_keeps_the_count :
+    map (λ count. made u8 count (saturating_narrow (copy 1))) [ 4, 2 ]
+    ≡ [ some [ pos 10, pos 20, pos 30, pos 0 ], none ]
+narrowing_keeps_the_count = refl

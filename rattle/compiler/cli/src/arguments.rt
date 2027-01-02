@@ -9,7 +9,7 @@ use runtime::RuntimeConfig;
 use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
-use std::path::{Component, PathBuf};
+use std::path::{PathBuf, RefPath};
 
 pub const USAGE: &str = "\
 usage: rattle STEP --crate-name NAME --output FILE [OPTION]... INPUT...
@@ -881,63 +881,64 @@ struct ResolvedPath {
 
 impl ResolvedPath {
     fn is_same(&self, other: &ResolvedPath) -> bool {
-        self.path == other.path
+        (!self.path.as_path().as_os_str().as_bytes().is_empty() && self.path == other.path)
             || matches!((self.file, other.file), (Some(a), Some(b)) if a == b)
     }
 
     /// Whether `self` is `folder` itself or lies inside `folder`.
     fn is_within(&self, folder: &ResolvedPath) -> bool {
-        self.is_same(folder) || self.path.as_path().starts_with(folder.path.as_path())
+        !folder.path.as_path().as_os_str().as_bytes().is_empty()
+            && (self.is_same(folder) || self.path.as_path().starts_with(folder.path.as_path()))
     }
 }
 
+/// Linux's own limit for one path.
+const MAX_LINKS: u32 = 40;
+
+fn push_reversed(pending: &mut Vec<OsString>, path: RefPath<'_>) {
+    for name in path.iter().rev() {
+        if name.as_bytes() != ".".as_bytes() {
+            pending.push(name.to_os_string());
+        }
+    }
+}
+
+/// Resolves relative segments and symbolic links (including dangling targets) to a canonical path,
+/// plus the filesystem identity when the target exists.
 #[unconfined]
 fn resolve_path(raw: &str) -> ResolvedPath {
-    let file = fs::metadata(raw).ok().map(|it| (it.dev(), it.ino()));
-    let path = match fs::canonicalize(raw) {
-        Ok(real) => real,
-        Err(_) => resolve_missing(raw),
-    };
-    ResolvedPath { path, file }
-}
-
-/// Resolves the longest existing ancestor and appends the remaining components lexically.
-#[unconfined]
-fn resolve_missing(raw: &str) -> PathBuf {
-    let mut base = match std::path::absolute(raw) {
-        Ok(path) => path,
-        Err(_) => PathBuf::from(raw),
-    };
-    let mut tail: Vec<OsString> = Vec::new();
-    let mut resolved = PathBuf::new();
-    let mut found = false;
-    'ancestors: loop {
-        let last = match base.as_path().components().next_back() {
-            Some(Component::Normal(name)) => name.to_os_string(),
-            Some(Component::ParentDir) => OsString::from(".."),
-            _ => break,
+    if raw.is_empty() {
+        return ResolvedPath {
+            path: PathBuf::new(),
+            file: None,
         };
-        if !base.pop() {
-            break;
-        }
-        tail.push(last);
-        if let Ok(real) = fs::canonicalize(&base) {
-            resolved = real;
-            found = true;
-            break;
-        }
     }
-    if !found {
-        resolved = base;
-    }
-    while let Some(part) = tail.pop() {
-        if part.as_os_str().as_bytes() == "..".as_bytes() {
+    let file = fs::metadata(raw).ok().map(|it| (it.dev(), it.ino()));
+    let path = RefPath::new(raw);
+    let mut resolved = if path.is_absolute() {
+        PathBuf::new()
+    } else {
+        std::env::current_dir().unwrap_or_else(|_| PathBuf::new())
+    };
+    let mut pending: Vec<OsString> = Vec::new();
+    let mut links: u32 = 0;
+    push_reversed(&mut pending, path);
+    'parts: while let Some(name) = pending.pop() {
+        if name.as_os_str().as_bytes() == "..".as_bytes() {
             resolved.pop();
-        } else {
-            resolved.push(part);
+            continue;
+        }
+        resolved.push(name);
+        if links < MAX_LINKS
+            && fs::symlink_metadata(&resolved).is_ok_and(|it| it.is_symlink())
+            && let Ok(target) = fs::read_link(&resolved)
+        {
+            links += 1;
+            resolved.pop();
+            push_reversed(&mut pending, target.as_path());
         }
     }
-    resolved
+    ResolvedPath { path: resolved, file }
 }
 
 #[unconfined]
@@ -1092,6 +1093,7 @@ fn check_resolved_outputs(arguments: &Arguments<'_>) -> Result<(), String> {
         }
     }
 
+    let mut cache_dir: Option<ResolvedPath> = None;
     if matches!(
         arguments.step,
         Step::Contracts | Step::Theorem | Step::Typing | Step::Verdict
@@ -1101,6 +1103,7 @@ fn check_resolved_outputs(arguments: &Arguments<'_>) -> Result<(), String> {
         if overlaps_input(arguments.step, &cache_path, &cache, true, &files, &folders) {
             return Err(overwrites(&cache_path));
         }
+        cache_dir = Some(cache);
     }
 
     if matches!(arguments.step, Step::Logic) {
@@ -1122,7 +1125,10 @@ fn check_resolved_outputs(arguments: &Arguments<'_>) -> Result<(), String> {
         if overlaps_input(arguments.step, path, &extra, false, &files, &folders) {
             return Err(overwrites(path));
         }
-        if extra.is_same(&primary) || extra.is_same(&axioms) {
+        if extra.is_same(&primary)
+            || extra.is_same(&axioms)
+            || cache_dir.as_ref().is_some_and(|dir| extra.is_within(dir))
+        {
             return Err(format!("error: both outputs are {path}"));
         }
     }

@@ -134,6 +134,9 @@ ln -s checked checked_link
 refuses 'would overwrite' theorem --checked-logic checked --output checked/libraries app.rt
 refuses 'would overwrite' theorem --checked-logic ./checked --output checked/sub/out app.rt
 refuses 'would overwrite' theorem --checked-logic checked --output checked_link/libraries app.rt
+ln -s checked/new_out dangling_in_checked
+refuses 'would overwrite' theorem --checked-logic checked --output dangling_in_checked app.rt
+rm dangling_in_checked
 # Sibling names sharing only a string prefix with --checked-logic are not inside it.
 refuses 'needs `--logic-hashes`' theorem --checked-logic checked --output checked2 app.rt
 rm checked_link here

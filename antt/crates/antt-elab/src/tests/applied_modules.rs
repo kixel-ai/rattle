@@ -19,9 +19,9 @@ use crate::session::{
 use crate::span::Span;
 use std::sync::Arc;
 
-const BASE: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ninfix 4 ◌≡◌\nabbrev pub ◌≡◌ {a} : {A : Type a} → A → A → Type a\n◌≡◌ {A = A} x y = Path A x y\n\nabbrev pub refl {a} : {A : Type a} → {x : A} → x ≡ x\nrefl {x = x} = λ i. x\n\npub record Some : Type 0 where\n  pub n : ℕ\n";
+pub(super) const BASE: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ninfix 4 ◌≡◌\nabbrev pub ◌≡◌ {a} : {A : Type a} → A → A → Type a\n◌≡◌ {A = A} x y = Path A x y\n\nabbrev pub refl {a} : {A : Type a} → {x : A} → x ≡ x\nrefl {x = x} = λ i. x\n\npub record Some : Type 0 where\n  pub n : ℕ\n";
 /// `Holds` and `holds` show their level nowhere. `count` is shut, and `count-zero` is all that is known of it.
-const OWN: &str = "mod Own {ℓ} where\nfrom lib.Base use ℕ, zero, ◌≡◌, refl, Some\n\ninstance pub some : Some\nsome = record { n = zero }\n\npub data Fml : Type (ℓ + 1) where\n  emp : Fml\n  all : (A : Type ℓ) → (A → Fml) → Fml\n  sep : Fml → Fml → Fml\n\ninfixl 6 ◌∗◌\nabbrev pub ◌∗◌ : Fml → Fml → Fml\na ∗ b = sep a b\n\nabbrev pub at {κ} : Type κ → Fml → Type κ\nat A f = A\n\npub record Box : Type (ℓ + 1) where\n  pub it : Fml\n\npub Holds : Type 0\nHolds = ℕ\n\npub holds : Holds\nunfolding Holds\nholds = zero\n\npub count : ℕ\ncount = zero\n\npub count-zero : count ≡ zero\nunfolding count\ncount-zero = refl\n\npub ruleset counts = count-zero\n";
+pub(super) const OWN: &str = "mod Own {ℓ} where\nfrom lib.Base use ℕ, zero, ◌≡◌, refl, Some\n\ninstance pub some : Some\nsome = record { n = zero }\n\npub data Fml : Type (ℓ + 1) where\n  emp : Fml\n  all : (A : Type ℓ) → (A → Fml) → Fml\n  sep : Fml → Fml → Fml\n\ninfixl 6 ◌∗◌\nabbrev pub ◌∗◌ : Fml → Fml → Fml\na ∗ b = sep a b\n\nabbrev pub at {κ} : Type κ → Fml → Type κ\nat A f = A\n\npub record Box : Type (ℓ + 1) where\n  pub it : Fml\n\npub Holds : Type 0\nHolds = ℕ\n\npub holds : Holds\nunfolding Holds\nholds = zero\n\npub count : ℕ\ncount = zero\n\npub count-zero : count ≡ zero\nunfolding count\ncount-zero = refl\n\npub ruleset counts = count-zero\n";
 const FACE: &str = "mod Face {κ} where\npub from lib.Own {κ} use Fml, Holds, holds\npub from lib.Own {κ + 1} use Holds as HoldsUp, count, counts\npub use lib.Own {κ + 1} as Up\n";
 const FAR: &str =
     "mod Far {κ} where\npub use lib.Face {κ + 1} as Up\npub use lib.Face {κ} as Same\n";
@@ -43,6 +43,9 @@ fn modules() -> Vec<(&'static str, &'static str)> {
             "from lib.Base use ℕ\nmod False (j : ℕ) where\n\nabbrev pub ⊥ : Type 0\n⊥ = ℕ\n",
         ),
         ("lib.Own", OWN),
+        ("lib.For", super::levels_of_a_group::FOR),
+        ("lib.Kept", super::levels_of_a_group::KEPT),
+        ("lib.Above", super::levels_of_a_group::ABOVE),
         ("lib.Face", FACE),
         ("lib.Far", FAR),
         ("lib.Paths", PATHS),
@@ -1129,8 +1132,10 @@ fn both_lines_are_laid_out_once_and_for_all() {
 
 /// The print of `text`, driven through an entry as `lib.Use`. The text is admitted whole, the builder makes the same groups, and the print reads back.
 #[track_caller]
-fn printed(text: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("antt-applied-{}", std::process::id()));
+pub(super) fn printed(text: &str) -> String {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let nth = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("antt-applied-{}-{nth}", std::process::id()));
     let src = dir.join("src");
     for folder in ["Shut", "Hid", "Veil"] {
         std::fs::create_dir_all(src.join(folder)).expect("a folder");
@@ -1222,6 +1227,23 @@ fn lines_that_give_terms_are_printed_and_read_back() {
         (
             "use lib.Rows {a} as R\n\ny : Type (a + 2)\ny = R.Up.A.it\n",
             &["from lib.Rows {a} use Up.A.it"],
+        ),
+        // (at a level of a block, which a line in the block gives)
+        (
+            "mod _ {b} where\n  use lib.Rows {b} as R\n\n  y : Type (b + 2)\n  y = R.Up.A.it\n",
+            &[
+                "mod _ {b} where\n",
+                "  from lib.Rows {b} use Up.A.it",
+                "  y = it\n",
+            ],
+        ),
+        (
+            "mod _ {b} where\n  use lib.Kept {b} as K\n\n  y : K.R → ℕ\n  y r = K.R.n r\n",
+            &[
+                "mod _ {b} where\n",
+                "  from lib.Kept {b} use R\n",
+                "  y r = R.n r\n",
+            ],
         ),
         // (a name that passes nothing, behind a module that is applied)
         (

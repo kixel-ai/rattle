@@ -10,7 +10,7 @@
 //! The module's table is held too: what the reading exports against what was built ([`tables_differ`]). docs/printing-what-was-built.md, section 3, says what the net does not see.
 
 use crate::ast::{Arg, Ast, Binder, BinderKind, Dim, GlobalId, Head, Passes, Tm, TmRef};
-use crate::hash::Map;
+use crate::hash::{Map, Set};
 use crate::names::Origin;
 use crate::scope::{
     Admit, FieldsOpened, FileId, GlobalKind, GlobalTable, ModuleExports, ModuleId, NamesOnly,
@@ -178,6 +178,8 @@ pub(crate) struct AsBuilt<'k> {
     pub name: &'k str,
     /// its number among the groups that were kept of the module
     pub nth: usize,
+    /// The print says that it has put a `mod _` block around it, which binds so many of its level parameters ([`super::Held::InABlockOfItsOwn`]).
+    pub wrapped: Option<u32>,
 }
 
 /// A group that is read otherwise than it was built.
@@ -224,6 +226,8 @@ pub(crate) struct Net<'k> {
     read: usize,
     /// which `module _` block of the reading each built one is, and the other way round
     blocks: (Map<ModuleId, ModuleId>, Map<ModuleId, ModuleId>),
+    /// the blocks of the reading that the print has put around one group each ([`AsBuilt::wrapped`])
+    of_the_print: Set<ModuleId>,
     file: FileId,
     stack: antt_terms::StackBudget,
     /// the groups that are read otherwise than they were built
@@ -265,6 +269,7 @@ impl<'k> Net<'k> {
             read: 0,
             fields: None,
             blocks: Default::default(),
+            of_the_print: Set::default(),
             file,
             stack,
             otherwise: Vec::new(),
@@ -357,7 +362,24 @@ impl<'k> Net<'k> {
             };
             under.modules.iter().map(|(id, ..)| *id).collect()
         };
-        let (was, is) = (blocks_of(built.group), blocks_of(read));
+        let (was, mut is) = (blocks_of(built.group), blocks_of(read));
+        // (The print's own block holds that group alone, binds as many levels as the print says and no variable, and stands right around it. Nothing else is taken for one.)
+        let mut of_the_print = None;
+        if let Some(levels) = built.wrapped {
+            let (Some((id, binders, binds)), false) = (read.modules.last(), is.is_empty()) else {
+                return else_than(
+                    "it does not stand in the `mod _` block that the print has for it",
+                );
+            };
+            let new = !self.blocks.1.contains_key(id) && self.of_the_print.insert(*id);
+            if !new || !binders.is_empty() || *binds != levels {
+                return else_than("it stands in another `mod _` block than the print has for it");
+            }
+            of_the_print = is.pop();
+        }
+        if is.iter().any(|id| self.of_the_print.contains(id)) {
+            return else_than("it stands in a `mod _` block that the print has for another group");
+        }
         let (there, back) = (&mut self.blocks.0, &mut self.blocks.1);
         let same_block = |(a, b): (&ModuleId, &ModuleId)| {
             *there.entry(*a).or_insert(*b) == *b && *back.entry(*b).or_insert(*a) == *a
@@ -366,6 +388,9 @@ impl<'k> Net<'k> {
             return else_than("it stands in other `mod _` blocks than it was built in");
         }
         let (mut was, mut read) = (comparable(built.group), comparable(read));
+        if of_the_print.is_some() {
+            read.modules.pop();
+        }
         // (a text's call has its tactic's own set, whether or not the host gave it one)
         let (mut given, mut found) = (without_own_sets(&mut was), without_own_sets(&mut read));
         given.dedup();

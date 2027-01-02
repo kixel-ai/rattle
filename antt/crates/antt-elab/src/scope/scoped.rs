@@ -13,6 +13,9 @@ impl ModuleId {
     /// The number of a `module` line's block. `Builder::module_group` never gives it.
     pub const OF_THE_LINE: ModuleId = ModuleId(u32::MAX);
 
+    /// The number of a block that a print puts around a group (`print::OfAGroup`). No group that was built or read has it.
+    pub(crate) const OF_THE_PRINT: ModuleId = ModuleId(u32::MAX - 1);
+
     pub(crate) fn is_named(self) -> bool {
         self.0 >= antt_tree::rows::Block::NAMED && self.0 < u32::MAX - 1
     }

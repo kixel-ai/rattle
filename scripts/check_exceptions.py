@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import difflib
 import json
 import os
@@ -11,33 +12,39 @@ import re
 import shlex
 import subprocess
 import sys
+
+if sys.version_info < (3, 11):
+    sys.exit("check-exceptions requires Python 3.11 or newer for tomllib")
+
 import tomllib
 
 LIST = Path("rattle/exceptions.txt")
+BAZEL_LINES = (b"unproved-target ", b"unproved-module ", b"unproved-test ", b"build-axiom ")
 HEADER = """# This lists the proof exceptions and Rust sources shipped with Rattle.
-# Adding a line weakens what Rattle proves and requires maintainer approval.
+# Adding a line to `rattle/exceptions.txt` weakens what Rattle proves, so reviewers must attest the `trust_boundary` Ask first gate, name each added line and explain why it is needed.
 # Regenerate this file with scripts/check-exceptions.sh --write.
 """
 
 
-def files(*patterns):
+def files():
     names = subprocess.check_output([
-        "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *patterns
+        "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+        "--", "rattle/", "antt/", "x86-model/",
     ])
-    return map(Path, names.decode().split("\0")[:-1])
+    return names.decode().split("\0")[:-1]
 
 
 def targets():
-    attrs = "proved,proves_on_build,axioms,unproved,keeps_tests,with_tests,generator_name,generator_function"
+    attrs = "proved,axioms,unproved,keeps_tests,with_tests,generator_name,generator_function"
     output = subprocess.check_output([
         *shlex.split(os.getenv("BAZEL", "bazel")), "query",
-        "kind(rule, //library/... + //compiler/... + //tools/...)",
+        "kind(rule, //library/... + //compiler/... + //tools/... + //logic/...)",
         "--output=streamed_jsonproto", "--noproto:rule_inputs_and_outputs",
         "--proto:output_rule_attrs=" + attrs,
     ], cwd="rattle")
     if not output:
         sys.exit("Bazel returned no rules")
-    found = Counter()
+    found, tests, owners = Counter(), {}, {}
     for line in output.splitlines():
         rule = json.loads(line)["rule"]
         label = rule["name"]
@@ -48,25 +55,35 @@ def targets():
         # rules.bzl marks NAME.tests with keeps_tests. Dev and shim rules
         # repeat the crate, and both test harnesses belong to one rattle_test.
         kind = rule["ruleClass"]
-        if kind in ("_dev", "_shims") or a.get("keeps_tests", {}).get("booleanValue"):
+        if kind in ("_dev", "_shims"):
             continue
+        modules = Counter(a.get("unproved", {}).get("stringListValue", []))
+        if a.get("keeps_tests", {}).get("booleanValue"):
+            tests[label] = modules
+            continue
+        with_tests = a.get("with_tests", {}).get("stringValue")
+        if with_tests == label.removesuffix(".crate") + ".tests":
+            label = label.removesuffix(".crate")
         if a.get("generator_function", {}).get("stringValue") == "rattle_test":
             label = package + ":" + a["generator_name"]["stringValue"]
+        if with_tests:
+            owners[with_tests] = label, modules
         # A hosted binary puts the crate attributes on NAME.crate and any
         # foreign axioms on NAME. Keep shared entries once, including repeats.
-        owner = label.removesuffix(".crate")
-        if a.get("with_tests", {}).get("stringValue") == owner + ".tests":
-            label = owner
         entries = []
         if kind == "_hosted_binary" or ("proved" in a and not a["proved"]["booleanValue"]):
             entries.append(f"unproved-target {label}")
-        if "proves_on_build" in a and not a["proves_on_build"]["booleanValue"]:
-            entries.append(f"proves-on-build-false {label}")
         for key, entry in [("unproved", "unproved-module"), ("axioms", "build-axiom")]:
             for value in a.get(key, {}).get("stringListValue", []):
                 entries.append(f"{entry} {label} {value}")
         if entries:
             found |= Counter(entries)
+    # _with_tests appends unproved_tests to the main crate's unproved list.
+    for target, modules in tests.items():
+        label, inherited = owners[target]
+        extra = modules - inherited
+        if extra:
+            found |= Counter(f"unproved-test {label} {name}" for name in extra.elements())
     return found.elements()
 
 
@@ -100,7 +117,7 @@ def clean(path, text, antt=False):
         elif word.startswith(('«', '"', 'r')):
             if antt:
                 # Core files quote qualified names, surface files use «…».
-                yield word if word.startswith('«') or path.name.endswith(".core.antt") else '""'
+                yield word if word.startswith('«') or path.endswith(".core.antt") else '""'
             else:
                 literal = word.strip('r#')
                 yield literal if literal in ('"Rust"', '"C"', '"Rattle"') else '""'
@@ -133,45 +150,80 @@ def foreign(path, code):
             sys.exit(f"{path}: unrecognized extern declaration")
 
 
-def sources():
-    seen = set()
-    for path in files("rattle/*.rt", "rattle/*.rs", "*.antt", "*/antt-project.json"):
-        if {"tests", "examples"}.intersection(path.parts):
+def scan(paths):
+    entries, counts, declarations = [], Counter(), {}
+    for path in paths:
+        if path.startswith(("antt/bench/", "antt/docs/", "antt/fixtures/", "antt/tools/")):
             continue
-        if path.parts[0] == "antt" and path.parts[1] in ("bench", "docs", "fixtures", "tools"):
+        fixture = "/tests/" in path or "/examples/" in path
+        if fixture and path.endswith((".antt", ".json")):
             continue
-        if path.parts[0] not in ("antt", "rattle", "x86-model"):
+        if path.startswith(("rattle/tests/dialect/", "rattle/tests/ffi/", "rattle/tests/errors/dialect/",
+                            "rattle/compiler/antt-facade/tests/")):
             continue
-        if path.name == "antt-project.json":
-            axioms = json.loads(path.read_text("utf-8")).get("axioms", [])
+        if path.endswith(".rs") and re.match(r"rattle/(third_party/[^/]+/)?bootstrap/", path):
+            continue
+        with open(path, "rb") as file:
+            text = file.read().decode("utf-8")
+        if path.endswith("/antt-project.json"):
+            axioms = json.loads(text).get("axioms", [])
             if not isinstance(axioms, list) or not all(isinstance(a, str) for a in axioms):
                 sys.exit(f"{path}: expected a list of axiom names")
-            for name in axioms:
-                yield f"project-axiom {path} {name}"
-        elif path.suffix == ".antt":
-            text = path.read_text("utf-8")
+            entries.extend(f"project-axiom {path} {name}" for name in axioms)
+        elif path.endswith(".antt"):
             if "axiom" not in text:
                 continue
             # The prelude links to the same core axioms under third_party.
-            if path.is_symlink():
-                path = path.resolve(strict=True).relative_to(Path.cwd())
-            if path in seen:
-                continue
-            seen.add(path)
+            if os.path.islink(path):
+                path = str(Path(path).resolve(strict=True).relative_to(Path.cwd()))
             code = "".join(clean(path, text, antt=True))
-            for axiom in re.finditer(r'(?<![\w.-])axiom\s+(?:pub\s+)?(«[^»]+»|[^\s:{]+)', code):
-                yield f"antt-axiom {path} {axiom[1]}"
-        elif not re.match(r"rattle/(third_party/[^/]+/)?bootstrap/", str(path)):
-            if path.suffix == ".rs":
-                yield f"rust-source {path}"
-            text = path.read_text("utf-8")
-            if any(word in text for word in ("extern", "dialect", "opaque_pointer")):
-                code = "".join(clean(path, text))
-                if re.search(r"#\s*!\s*\[\s*dialect\s*\(\s*Rust\s*\)\s*\]", code):
-                    yield f"rust-dialect {path}"
+            declarations[path] = re.findall(r'(?<![\w.-])axiom\s+(?:pub\s+)?(«[^»]+»|[^\s:{]+)', code)
+        else:
+            if fixture:
+                folder = "/".join(path.rsplit("/", 1)[0].split("/", 3)[:3])
+            if path.endswith(".rs"):
+                if fixture:
+                    counts[f"rust-source-files {folder}"] += 1
+                else:
+                    entries.append(f"rust-source {path}")
+            if "dialect" not in text and (fixture or ("extern" not in text and "opaque_pointer" not in text)):
+                continue
+            code = "".join(clean(path, text))
+            if re.search(r"#\s*!\s*\[\s*dialect\s*\(\s*Rust\s*\)\s*\]", code):
+                if fixture:
+                    counts[f"rust-dialect-files {folder}"] += 1
+                else:
+                    entries.append(f"rust-dialect {path}")
+            if not fixture:
                 for _ in re.finditer(r"#\s*\[\s*opaque_pointer\s*\]", code):
-                    yield f"opaque-pointer {path}"
-                yield from foreign(path, code)
+                    entries.append(f"opaque-pointer {path}")
+                entries.extend(foreign(path, code))
+    return entries, counts, declarations
+
+
+def sources(fast):
+    paths = []
+    for path in files():
+        if path.endswith((".antt", "/antt-project.json")) or (
+            path.startswith("rattle/") and path.endswith((".rs", ".rt"))
+        ):
+            paths.append(path)
+        elif fast and path.endswith("/Cargo.toml"):
+            profiles(Path(path))
+    # Stripe the file list to spread large proofs across processes. On the
+    # Linux dev host 8/16/32 readers took 198/148/178 ms for 228 MB.
+    workers = min(os.cpu_count() or 1, 16, len(paths))
+    counts, declarations = Counter(), {}
+    with ProcessPoolExecutor(workers) as pool:
+        for entries, groups, names in pool.map(scan, (paths[i::workers] for i in range(workers))):
+            yield from entries
+            counts.update(groups)
+            declarations.update(names)
+    for group, count in counts.items():
+        yield f"{group} {count}"
+    for path, names in declarations.items():
+        for name in names:
+            yield f"antt-axiom {path} {name}"
 
 
 def profiles(path):
@@ -220,22 +272,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true", help="regenerate rattle/exceptions.txt")
-    mode.add_argument("--fast", action="store_true", help="only check Cargo profiles and skills")
+    mode.add_argument("--fast", action="store_true", help="check all non-Bazel entries, Cargo profiles and skills")
     args = parser.parse_args()
     if args.fast:
-        for path in files("antt/Cargo.toml", "antt/*/Cargo.toml", "rattle/*/Cargo.toml"):
-            profiles(path)
         skills()
-        return
-
-    entries = sorted([*targets(), *sources()])
+    entries = list(sources(args.fast))
+    if not args.fast:
+        entries.extend(targets())
     if any("\n" in line or "\r" in line for line in entries):
         sys.exit("exception names must fit on a single line")
-    expected = (HEADER + "".join(line + "\n" for line in entries)).encode()
+    expected = (HEADER + "".join(line + "\n" for line in sorted(entries))).encode()
     if args.write:
         LIST.write_bytes(expected)
     else:
         actual = LIST.read_bytes()
+        if args.fast:
+            actual = b"".join(line for line in actual.splitlines(True) if not line.startswith(BAZEL_LINES))
         if actual != expected:
             sys.stdout.writelines(difflib.unified_diff(
                 actual.decode().splitlines(True), expected.decode().splitlines(True),

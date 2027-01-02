@@ -24,6 +24,20 @@ os = ["linux", "macos"]
 cache = false
 run = "scripts/with-fhs scripts/check-exceptions.sh --fast"
 
+[tests.exception-checker]
+tier = "pr"
+nix = false
+os = ["linux", "macos"]
+cache = false
+paths = [
+  "scripts/check-exceptions.sh",
+  "scripts/check_exceptions.py",
+  "scripts/test-check-exceptions.sh",
+  "rattle/bazel/rules.bzl",
+  "rattle/bazel/antt.bzl",
+]
+run = "scripts/with-fhs scripts/test-check-exceptions.sh"
+
 [tests.antt-recursion-audit]
 tier = "pr"
 phase = "fast"

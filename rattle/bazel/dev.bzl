@@ -20,12 +20,12 @@ mkdir -p "$state"
 exec 9> "$state/lock"
 flock 9
 
-# What passed with another compiler, logic, axiom or limit may not pass with these. A choice of functions or threads
-# changes no result.
+# What passed with another compiler, logic, axiom or limit may not pass with these. A choice of functions or threads,
+# or of where a project goes, changes no result.
 given=()
 for ((at = 1; at <= $#; at++)); do
   case "${{!at}}" in
-    --only | --threads) at=$((at + 1)) ;;
+    --only | --threads | --emit-antt) at=$((at + 1)) ;;
     --no-callees) ;;
     *) given+=("${{!at}}") ;;
   esac

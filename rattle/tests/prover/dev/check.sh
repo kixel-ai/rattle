@@ -39,3 +39,10 @@ fails 'a body that breaks its contract' 's/^    1$/    2/' '`one` has goals'
 passes 'that edit undone' ''
 fails "a contract that breaks its caller's proof" '5s/≡ 1/≡ 2/; s/^    1$/    2/' '`same` has goals'
 passes 'a new function' '$a pub fn added() {}'
+
+# A project is written below the workspace, and the proofs so far stay.
+stamp=$(cat "$RATTLE_DEV_STATE/stamp")
+BUILD_WORKSPACE_DIRECTORY=$TEST_TMPDIR "./$script" --only one --emit-antt emitted > "$TEST_TMPDIR/log" 2>&1 ||
+  { cat "$TEST_TMPDIR/log"; echo "emitted no project"; exit 1; }
+test -x "$TEST_TMPDIR/emitted/bin/antt"
+[ "$(cat "$RATTLE_DEV_STATE/stamp")" = "$stamp" ] || { echo "emitting a project empties the cache"; exit 1; }

@@ -375,7 +375,7 @@ A proof file that cites a goal starts with the first two lines, since contracts 
 
 One line in `proofs/Lib.antt` asks for [a default tactic](../compiler/proving/derivation/README.md#answers), which tries each goal that you haven't answered.
 
-Write `?` for a part that is missing, and the build prints what it needs. A probe `{! e !}` is a hole too, and the error also says whether `e` fits. In a crate, `bazel run //PACKAGE:NAME.dev` stands for the primer's `antt check --allow-holes`. AnTT's `info`, `type`, `nf`, `report` and `tokens` need a project, which `bazel run //PACKAGE:NAME.dev -- --emit-antt DIR` writes, optionally with `--only PREFIX`. `DIR` is relative to the workspace and mustn't exist. It holds the generated modules, links to your proofs and specs, and `DIR/bin/antt`, the only `antt` that reads its interfaces.
+Write `?` for a part that is missing, and the build prints what it needs. A probe `{! e !}` is a hole too, and the error also says whether `e` fits. In a crate, `bazel run //PACKAGE:NAME.dev` stands for the primer's `antt check --allow-holes`. AnTT's `info`, `type`, `nf`, `report` and `tokens` need a project, which `bazel run //PACKAGE:NAME.dev -- --emit-antt DIR` writes, optionally with `--only PREFIX`. `DIR` is relative to the workspace and mustn't exist. It holds the generated modules, links to your proofs and specs, and `DIR/bin/antt`, the only `antt` that reads its interfaces. A check of all of `DIR` also accepts the axioms `lem` and `ac` of `Prim.Axiom`, on which parts of `seplogic` that your crate may not use rest. A check of one of your files refuses them, as a build does.
 
 To prove a fact once for several goals, state it in the body with `prove!`.
 

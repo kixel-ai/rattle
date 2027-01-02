@@ -4,7 +4,7 @@
 
 Eliminate live concurrency races, fail-open stamp checks, unlanded-branch seed poisoning (`#200`), CI shallow-clone/cache bugs, and macOS portability breaks across `scripts/rattle-proofs.sh`, `rattle/bootstrap*.sh`, `rattle/bootstrap/`, and `.github/workflows/nightly.yml`—without changing compiler, logic, or stdlib semantics—in one consolidated seeded-bootstrap PR.
 
-Non-goals: duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`'s 1-stage O3 gate and `touched_bootstrap=1` seed fallback), [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`bazel_disk_cache` GC and default `RATTLE_COMPILER_CACHE`), or [`/quest/m1/fix-antt-devloop-fail-open-and-races.md`](/quest/m1/fix-antt-devloop-fail-open-and-races.md) (`antt/devloop.sh`).
+Non-goals: duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`'s 1-stage O3 gate and `touched_bootstrap=1` seed fallback), [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`bazel_disk_cache` GC and default `RATTLE_COMPILER_CACHE`), or `/quest/m1/fix-antt-devloop-fail-open-and-races.md` (`antt/devloop.sh`).
 
 ## Plan
 

@@ -1,0 +1,210 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The typed entry of a plain by-value call contains fown for each argument under
+-- separation (RattleDescriptions.Clauses.farguments). Open a mutable loan together with
+-- each other kind of loan that a confined body can access: a mutable one, a shared integer
+-- or an element of a shared array, and an element of either slice. A shared loan only gives
+-- a fraction of its bytes, but the mutable one gives all of its own, so they can't overlap.
+mod Separation {𝓁} where
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
+from RattleAssertions.Derived {𝓁} use Update
+from RattleAssertions.Quantifiers use truth
+from RattleAssertions.Shares use whole
+from RattleLanguage.Bytes use overlap, range
+from RattleLanguage.Syntax use Ty
+from RattleLanguage.Types use Concrete, scalar
+from RattleLanguage.Value use Pointer, Value
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, Ref, Scalar
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use own, place, shared
+from RattleOwnership.Model use Model, model_at, unlisted
+from RattleOwnership.Name {𝓁} use Name, concrete_of
+from RattleOwnership.Place {𝓁} use points
+from RattleOwnership.References use mut, mut_name, mut_now
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
+from RattleOwnership.Tokens use Token, halved
+from RattleOwnership.Slice {𝓁} use Array, MutSlice, RefSlice, element_at
+from RattleOwnership.Values use pointer_of, slice_length, slice_start, type_size
+from RattleSep.Obtaining use learn
+from RattleSep.Statements.Pointers {𝓁} use bytes_are_apart
+from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, ◌⨾◌
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleTypes.Alive {𝓁} use alive_split
+from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape
+from RattleTypes.Builtin.Shared {𝓁} use look_scalar, read_open, ref_out
+from RattleTypes.Slice {𝓁} use HasSlices
+from RattleTypes.Slice.References {𝓁} use mut_slice_out, ref_slice_out, shared_element
+from RattleTypes.Slice.Arrays {𝓁} use array_element, look_array
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
+from std.Bool use false
+from std.List use [], ◌∷◌
+from std.Path use ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
+  -- The whole referent of a `&mut T` shares no byte with a place of type U.
+  abbrev pub Apart : (T : Name) (p : Value) (U : Name) (q : Pointer) → Type 0
+  Apart T p U q =
+      overlap (range (pointer_of p).address (type_size (concrete_of T)))
+        (range q.address (type_size (concrete_of U)))
+      ≡ false
+
+  pub separate_places :
+      (T U : Name) (G : Assertion) (τ : Token) (κ ν : Lifetime) (x y : Model) (p q : Value)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → Update
+          (world G)
+          (own (Mut κ T) x p ∗ own (Mut ν U) y q ∗ alive τ)
+          (truth (Apart T p U (pointer_of q)))
+  unfolding points
+  separate_places T U G τ κ ν x y p q left right = by do
+    begin [ "x", "y", "alive" ]
+    have [ "alive" ] [ "a", "b" ] (alive_split τ)
+    X ← learn [ "x" ] (mut_shape κ T x p)
+    Y ← learn [ "y" ] (mut_shape ν U y q)
+    have [ "x" ] [ "x" ] (along (λ m. own (Mut κ T) m p) X)
+    have [ "y" ] [ "y" ] (along (λ m. own (Mut ν U) m q) Y)
+    update [ "x", "a" ] [ "_", "xp" ] (mut_open G (halved τ) T (mut_name x) (mut_now x) p left)
+    update [ "y", "b" ] [ "_", "yp" ] (mut_open G (halved τ) U (mut_name y) (mut_now y) q right)
+    v ← obtain "xp" itself
+    w ← obtain "yp" itself
+    a ← obtain "xp" (first _)
+    b ← obtain "yp" (first _)
+    _ ← obtain "xp" itself
+    _ ← obtain "yp" itself
+    finish [ "xp", "yp" ] (
+        bytes_are_apart whole (pointer_of p) (pointer_of q) (type_size (concrete_of T))
+          (type_size (concrete_of U)) a b)
+
+  -- A read through a `&` to an integer, or through a `&` to one element of an array or slice.
+  pub separate_shared :
+      (T : Name) (ty : Ty) (τ : Token) (κ ν : Lifetime) (x m : Model) (p : Value) (q : Pointer)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → own (Mut κ T) x p ∗ shared (Scalar ty) ν m q ∗ alive τ ⇛ truth (Apart T p (Scalar ty) q)
+  unfolding points
+  separate_shared T ty τ κ ν x m p q left right = by do
+    begin [ "x", "y", "alive" ]
+    have [ "alive" ] [ "a", "b" ] (alive_split τ)
+    X ← learn [ "x" ] (mut_shape κ T x p)
+    have [ "x" ] [ "x" ] (along (λ n. own (Mut κ T) n p) X)
+    update [ "x", "a" ] [ "_", "xp" ] (mut_open emp (halved τ) T (mut_name x) (mut_now x) p left)
+    update [ "y", "b" ] [ "y", "b" ] (look_scalar ty (halved τ) m q right)
+    z ← obtain "y" itself
+    update [ "y", "b" ] [ "y" ] (read_open emp (halved τ) (scalar ty) q z.0 right)
+    r ← obtain "y" itself
+    have [ "y" ] [ "_", "yp" ] itself
+    v ← obtain "xp" itself
+    a ← obtain "xp" (first _)
+    b ← obtain "yp" itself
+    _ ← obtain "xp" itself
+    _ ← obtain "yp" itself
+    finish [ "xp", "yp" ]
+        (bytes_are_apart r (pointer_of p) q (type_size (concrete_of T)) (type_size (scalar ty)) a b)
+
+  pub separate_integer :
+      (T : Name) (ty : Ty) (τ : Token) (κ ν : Lifetime) (x m : Model) (p q : Value)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → own (Mut κ T) x p ∗ own (Ref ν (Scalar ty)) m q ∗ alive τ
+        ⇛ truth (Apart T p (Scalar ty) (pointer_of q))
+  separate_integer T ty τ κ ν x m p q left right = by do
+    begin [ "x", "y", "alive" ]
+    have [ "y" ] [ "y" ] (ref_out ν (Scalar ty) m q)
+    update [ "x", "y", "alive" ] [ "apart" ]
+        (separate_shared T ty τ κ ν x m p (pointer_of q) left right)
+    finish [ "apart" ] itself
+
+  pub separate_array_element :
+      ⦃A : HasSlices⦄ (T : Name) (ty : Ty) (count : ℕ) (τ : Token) (κ ν : Lifetime) (x m : Model)
+      (p q : Value) (index : ℕ)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → index < count
+      → own (Mut κ T) x p ∗ own (Ref ν (Array (Scalar ty) count)) m q ∗ alive τ
+        ⇛ truth (Apart T p (Scalar ty) (element_at (Scalar ty) (pointer_of q) index))
+  separate_array_element T ty count τ κ ν x m p q index left right below = by do
+    begin [ "x", "y", "alive" ]
+    have [ "y" ] [ "y" ] (ref_out ν (Array (Scalar ty) count) m q)
+    update [ "y", "alive" ] [ "y", "alive" ] (look_array (Scalar ty) count τ m (pointer_of q) right)
+    _ ← obtain "y" itself
+    have [ "y" ] [ "y" ] (shared_element (Scalar ty) ν (pointer_of q) count m index below)
+    update [ "x", "y", "alive" ] [ "apart" ] (separate_shared T ty τ κ ν x _ p _ left right)
+    finish [ "apart" ] itself
+
+  -- Successful strict usize subtractions in the original body give the two equations.
+  -- The returned ownership is at the indexed pointer, with the slice's own provenance.
+  pub in_slice :
+      ⦃A : HasSlices⦄ (T : Name) (c : Concrete) (κ : Lifetime) (m : Model) (v : Value)
+      (index remaining after : ℕ)
+      → slice_length v ≡ index + remaining
+      → remaining ≡ 1 + after
+      → own (RefSlice c κ T) m v
+        ⊢ shared T κ (model_at (unlisted m) index) (element_at T (pointer_of (slice_start v)) index)
+  in_slice T c κ m v index remaining after sub_index sub_one =
+      ref_slice_out c κ T m v ⨾ shared_element T κ _ _ m index (omega only (sub_index, sub_one))
+
+  pub in_mut_slice :
+      ⦃A : HasSlices⦄ (T : Name) (c : Concrete) (κ : Lifetime) (G : Assertion) (τ : Token) (γ : ℕ)
+      (x : Model) (v : Value) (index : ℕ)
+      → τ.lifetime ⊑ κ
+      → index < slice_length v
+      → Update
+          (world G)
+          (own (MutSlice c κ T) (mut γ x) v ∗ alive τ)
+          (place T (model_at (unlisted x) index) (element_at T (pointer_of (slice_start v)) index))
+  in_mut_slice T c κ G τ γ x v index lasts below = by do
+    begin [ "slice", "alive" ]
+    have [ "slice" ] [ "array" ] (mut_slice_out c κ T (mut γ x) v)
+    update [ "array", "alive" ] [ "_", "place" ]
+        (mut_open G τ (Array T (slice_length v)) γ x (slice_start v) lasts)
+    finish [ "place" ]
+        (array_element T (slice_length v) x (pointer_of (slice_start v)) index below ⨾ first _)
+
+  pub separate_slice_element :
+      ⦃A : HasSlices⦄ (T : Name) (ty : Ty) (c : Concrete) (τ : Token) (κ ν : Lifetime) (x m : Model)
+      (p v : Value) (index : ℕ)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → index < slice_length v
+      → own (Mut κ T) x p ∗ own (RefSlice c ν (Scalar ty)) m v ∗ alive τ
+        ⇛ truth (Apart T p (Scalar ty) (element_at (Scalar ty) (pointer_of (slice_start v)) index))
+  separate_slice_element T ty c τ κ ν x m p v index left right below = by do
+    begin [ "x", "y", "alive" ]
+    have [ "y" ] [ "y" ]
+        (ref_slice_out c ν (Scalar ty) m v ⨾ shared_element (Scalar ty) ν _ _ m index below)
+    update [ "x", "y", "alive" ] [ "apart" ] (separate_shared T ty τ κ ν x _ p _ left right)
+    finish [ "apart" ] itself
+
+  pub separate_mut_slice_element :
+      ⦃A : HasSlices⦄ (T U : Name) (c : Concrete) (G : Assertion) (τ : Token) (κ ν : Lifetime)
+      (γ : ℕ) (x y : Model) (p v : Value) (index : ℕ)
+      → τ.lifetime ⊑ κ
+      → τ.lifetime ⊑ ν
+      → index < slice_length v
+      → Update
+          (world G)
+          (own (Mut κ T) x p ∗ own (MutSlice c ν U) (mut γ y) v ∗ alive τ)
+          (truth (Apart T p U (element_at U (pointer_of (slice_start v)) index)))
+  unfolding points
+  separate_mut_slice_element T U c G τ κ ν γ x y p v index left right below = by do
+    begin [ "x", "y", "alive" ]
+    have [ "alive" ] [ "a", "b" ] (alive_split τ)
+    X ← learn [ "x" ] (mut_shape κ T x p)
+    have [ "x" ] [ "x" ] (along (λ n. own (Mut κ T) n p) X)
+    update [ "x", "a" ] [ "_", "xp" ] (mut_open G (halved τ) T (mut_name x) (mut_now x) p left)
+    update [ "y", "b" ] [ "yp" ] (in_mut_slice U c ν G (halved τ) γ y v index right below)
+    _ ← obtain "xp" itself
+    _ ← obtain "yp" itself
+    a ← obtain "xp" (first _)
+    b ← obtain "yp" (first _)
+    _ ← obtain "xp" itself
+    _ ← obtain "yp" itself
+    finish [ "xp", "yp" ] (
+        bytes_are_apart whole (pointer_of p) (element_at U (pointer_of (slice_start v)) index)
+          (type_size (concrete_of T)) (type_size (concrete_of U)) a b)

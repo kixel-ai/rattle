@@ -10,6 +10,7 @@ mod beside;
 use crate::axioms;
 use crate::ids::{Ids, StoredIds};
 use crate::inputs::{Inputs, StoredInputs};
+use crate::metadata::{self, Candidates, Evidence};
 use crate::sources::Sources;
 use antt::{Interface, StoredInterface};
 use base::{IdVec, Name};
@@ -368,6 +369,11 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     }
     inputs.add_own_interfaces(arguments, pool)?;
 
+    let eligible = if arguments.mir_metadata.is_some() {
+        Some(metadata::signatures(session.items()))
+    } else {
+        None
+    };
     let proved = prover
         .check_theorem(
             sources.krate(),
@@ -386,6 +392,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
                 is_trial: arguments.is_trial,
                 skips_callees: arguments.skips_callees,
                 has_records: !arguments.records.is_empty(),
+                collects_entries: eligible.is_some(),
                 warns_of_weak_contracts: arguments.warns_of_weak_contracts,
             },
             arguments.limits.max_type_depth(),
@@ -406,7 +413,12 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     std::mem::forget((bodies, mir, batches, session));
     let (proved, _) = proved?;
     disk::warn(&shown)?;
-    if let Some((theorem, interface)) = proved {
+    if let Some((theorem, interface, entries)) = proved {
+        if let (Some(path), Some(signatures)) = (arguments.mir_metadata, eligible) {
+            let (records, rest) = Interface::split_records(interface.as_bytes());
+            let facts = metadata::evidence(&signatures, &entries, records, prefix(rest));
+            disk::write_chunks(path, &stamped(&known, &facts))?;
+        }
         write_theorem(&known, arguments.output, inputs, Ids::new(), theorem, &interface)?;
     }
     Ok(warnings)
@@ -525,7 +537,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids, settings) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids, (settings, candidates)) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
         .check_program(
@@ -551,7 +563,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), Failure>
 
     let list = list_axioms(arguments.output, &described)?;
     let written = if arguments.writes_mir {
-        crate::proved::write_mir(arguments, verdict, ids, settings, &list)
+        crate::proved::write_mir(arguments, verdict, ids, (settings, &list), pool, &candidates)
     } else {
         crate::proved::write_executable(arguments, &verdict, ids, config, pool)
     };
@@ -569,7 +581,7 @@ fn read_theorems(
     arguments: &Arguments<'_>,
     known: &KnownLogic,
     pool: &Pool,
-) -> Result<(Vec<Theorem>, Vec<StoredInterface>, Ids, Settings), String> {
+) -> Result<(Vec<Theorem>, Vec<StoredInterface>, Ids, (Settings, Candidates)), String> {
     let (mut made_from, mut crates, mut proved) = (Vec::new(), Vec::new(), Vec::new());
     let mut ids = Ids::new();
     for file in pool.map(
@@ -591,7 +603,12 @@ fn read_theorems(
             settings.push(options.clone());
         }
     }
-    Ok((all_layers(crates), proved, ids, settings))
+    let mut candidates = Candidates::new();
+    for path in &arguments.mir_evidence {
+        let facts = read::<Evidence>(known, path)?;
+        metadata::include(&mut candidates, &proved, path, facts)?;
+    }
+    Ok((all_layers(crates), proved, ids, (settings, candidates)))
 }
 
 /// For a program that calls foreign code.
@@ -600,7 +617,7 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids, settings) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids, (settings, _)) = read_theorems(arguments, &known, pool)?;
 
     let verdict = prover
         .check_assuming(
@@ -781,6 +798,11 @@ fn logic_of(arguments: &Arguments<'_>, files: Vec<Files>) -> Result<Logic, Strin
     Ok(logic)
 }
 
+#[never_panics]
+fn prefix(interface: &[u8]) -> &[u8] {
+    interface.get(..CHECKSUM_BYTES).unwrap_or(interface)
+}
+
 /// An interface is most of its file. It follows what is encoded, so that antt can read it from there.
 #[never_panics]
 #[unconfined]
@@ -791,10 +813,7 @@ fn write_before<T: Encode + Drop>(
     value: T,
     interface: &[u8],
 ) -> Result<(), String> {
-    let checksum = interface
-        .get(..CHECKSUM_BYTES)
-        .unwrap_or(interface)
-        .to_vec();
+    let checksum = prefix(interface).to_vec();
     let head = (
         (inputs.into_stored(), value),
         IdVec::<(), u8>::from_vec(checksum),

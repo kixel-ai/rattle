@@ -89,6 +89,22 @@ _interpreter_test = rule(
     test = True,
 )
 
+def _library_inputs_impl(ctx):
+    proof = ctx.attr._std[ProofInfo]
+    files = [part.passed_on for part in proof.library.values()]
+    for crate in [ctx.attr._core[CrateInfo], ctx.attr._std[CrateInfo]]:
+        files.extend([crate.interface, crate.codegen_interface])
+    return [DefaultInfo(files = depset(files, transitive = [proof.all_contracts, proof.theorems]))]
+
+library_inputs = rule(
+    doc = "The inputs to prove and link a test program that imports core and std.",
+    implementation = _library_inputs_impl,
+    attrs = {
+        "_core": attr.label(default = "//library/core"),
+        "_std": attr.label(default = "//library/std"),
+    },
+)
+
 def interpreter_test(name, seed = None, **kwargs):
     """Runs the program's MIR with an optional u64 seed and simulated IO failures (unreliable = True)."""
     # Bazel integer attributes have only 32 bits.

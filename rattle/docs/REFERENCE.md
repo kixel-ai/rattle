@@ -606,6 +606,71 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
 
+## Exporting MIR
+
+Use `rattle verdict --mir` to write the checked program for another backend, in the format
+described above. These two options are independent and leave that format unchanged. Neither
+takes a verdict with `--axiom`, and `--mir-opt` takes no program with `asm fn` machine code.
+
+* `--mir-opt scalarize` or `--mir-opt=scalarize` runs the whole-program MIR optimizer
+  after the verdict. Inlining, specialization and loop unrolling can expose more places
+  for promotion and splitting to replace with scalar locals. Pass each crate's
+  `--bodies FILE` to honor its inline and cold hints. Without a file the optimizer
+  treats those functions as unmarked. Some bodies may stay unchanged. Use `--notes` to
+  see which functions the optimizer gave up on and why.
+* `--mir-metadata FILE` on the verdict writes optional facts about the serialized bodies.
+  On its own this can describe stack projections. To include facts about arguments, also
+  use `--mir-metadata FILE` on each relevant theorem step. It writes a separate binary
+  evidence file without changing the theorem. Supply each such file to the verdict with
+  `--mir-evidence FILE`. The verdict rejects stale or duplicate evidence for a function.
+
+For a standalone program, with the usual logic and crate options, run
+
+```sh
+rattle bodies --crate-name app --output app.bodies app.rt
+rattle theorem --crate-name app --output app.theorem --mir-metadata app.evidence \
+    "${logic[@]}" app.rt
+rattle verdict --crate-name app --output app.mir --mir --mir-opt scalarize --notes \
+    --bodies app.bodies --mir-metadata app.meta --mir-evidence app.evidence \
+    "${logic[@]}" app.theorem
+rattle interpret --mir --crate-name app --output app.result app.mir
+```
+
+`interpret --mir` reads one `proved-mir` file without machine code and checks its header, limits
+and entry point. The
+interpreter ignores the sidecar. Without `--mir`, it still takes per-crate MIR files.
+
+### MIR metadata version 1
+
+The file is ASCII with one space between fields and one newline after each line. All numbers
+are unsigned decimal. A header and final `end` enclose zero or more records in this format.
+
+```text
+rattle-mir-metadata 1 CHECKSUM
+noalias FUNCTION PARAMETER
+inbounds FUNCTION STATEMENT
+end
+```
+
+`CHECKSUM` is the MIR file's stored checksum (the last eight bytes read big-endian).
+`FUNCTION` is the function's 64-bit MIR item ID. A `noalias` record refers to one zero-based
+MIR parameter for the entire call. An `inbounds` record covers the place projections of one
+load, store, address calculation or variant read. Count statements from zero in MIR preorder,
+including each enclosing statement before its bodies, true before false, and switch arms in
+order before the default. A missing record grants no optimization.
+
+For example, `fn copy(x: &mut u32, y: &mut u32) { *x = *y; }` can get a `noalias`
+record for each argument. `fn apply(x: &mut u32, key: &u32) { *x ^= *key; }` can get one for
+`x`. Reads through shared integers and integer arrays, and checked accesses to integer slices,
+don't prevent a `noalias` record on a separate mutable reference. Shared references get no
+record themselves. An indexed slice access can get `inbounds` when its index
+is checked against that slice's length, including inside a loop. A slice argument is
+an aggregate and gets no `noalias` parameter flag.
+
+Validate the MIR and the complete sidecar, including its version, checksum, record kinds and
+indices, before using any fact. Discard stale, malformed or unsupported metadata. See
+[the trust boundary and derivation rules](THREAT_MODEL_DETAILS.md#mir-export-metadata).
+
 ## Output for tools
 
 These are for agents and scripts. Without their options, every step prints and exits as before.

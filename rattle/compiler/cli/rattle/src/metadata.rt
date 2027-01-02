@@ -1,0 +1,791 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Derive parameter facts from a selected theorem's ordinary entry contract. Check the
+//! effects and the statement numbers against the final bodies, never the optimizer hints.
+
+ghost { from Rattle.mir.specs.Bodies use body_of, statement_of };
+ghost { from Rattle.mir.specs.Meaning use place_of };
+ghost { from Rattle.mir.specs.Walks use all_in_body };
+ghost { use Rattle.rattle.specs.Metadata as spec };
+
+use antt::StoredInterface;
+use base::{IdVec, ItemId};
+use codegen::Unit;
+use mir::{
+    AllStatements, BinaryOp, Body, BodyList, Entry, Function, IntTy, Mode, Operand, Place,
+    Preorder, Projection, Rvalue, Statement, Term, Ty,
+};
+use std::collections::{HashMap, HashSet};
+use types::{Access, Head, Item, ItemKind, Items, LangItem, Owner, Scalar, Table};
+
+/// The element type of a proved reference, whether it is unique, and its extent. None for an
+/// unsupported argument. A slice has dynamic extent. An integer has no array dimension (zero),
+/// and an array has its positive element count. Never admit an empty array.
+type Argument = Option<(types::IntTy, (bool, Option<u64>))>;
+type Signature = IdVec<(), Argument>;
+pub type Candidates = HashMap<ItemId, Signature>;
+/// Version, the two parts of the checked AnTT interface, and the ordinary entry contracts.
+pub type Evidence = (((u8, u64), IdVec<(), u8>), IdVec<(), (ItemId, Signature)>);
+
+#[never_panics]
+pub fn signatures(items: &Items) -> Candidates {
+    let mut found = Candidates::new();
+    for item in items.added() {
+        if let Some(arguments) = signature(item, items) {
+            found.insert(item.id(), arguments);
+        }
+    }
+    found
+}
+
+#[never_panics]
+fn signature(item: &Item, items: &Items) -> Option<Signature> {
+    let ItemKind::Function(sig) = item.kind() else { return None; };
+    if !matches!(sig.owner(), Owner::Module) || !sig.has_body() || sig.is_extern_c()
+        || sig.is_async() || sig.is_asm()
+    {
+        return None;
+    }
+    let table = item.table();
+    let ty = sig.ty();
+    if !table.has(ty) || !matches!(table.head_at(ty), Head::Function { is_unsafe: false, .. }) {
+        return None;
+    }
+    let [_, parameters @ ..] = table.children_at(ty) else { return None; };
+    let mut arguments = Signature::new();
+    let mut found = false;
+    for parameter in parameters {
+        let fact = argument(table, *parameter, items);
+        // Without a unique reference or a slice there is nothing to record.
+        found |= matches!(fact, Some((_, (true, _) | (_, None))));
+        arguments.push(fact);
+    }
+    if found { Some(arguments) } else { None }
+}
+
+/// None for a pinned reference or an argument passed by address.
+#[never_panics]
+fn is_unique(access: Access) -> Option<bool> {
+    match access {
+        Access::Shared => Some(false),
+        Access::Unique => Some(true),
+        _ => None,
+    }
+}
+
+#[never_panics]
+fn argument(table: &Table, ty: types::Ty, items: &Items) -> Argument {
+    if !table.has(ty) {
+        return None;
+    }
+    let [inner] = table.children_at(ty) else { return None; };
+    if !table.has(*inner) {
+        return None;
+    }
+    match (table.head_at(ty), table.head_at(*inner)) {
+        (Head::Named(id), Head::Scalar(Scalar::Int(int))) => {
+            let unique = Some(id) == items.lang(LangItem::MutSlice);
+            if unique || Some(id) == items.lang(LangItem::RefSlice) {
+                Some((int, (unique, None)))
+            } else {
+                None
+            }
+        }
+        (Head::Reference(access), Head::Scalar(Scalar::Int(int))) => {
+            Some((int, (is_unique(access)?, Some(0))))
+        }
+        (Head::Reference(access), Head::Array) => {
+            let unique = is_unique(access)?;
+            let [element, size] = table.children_at(*inner) else { return None; };
+            if table.has(*element) && table.has(*size)
+                && let Head::Scalar(Scalar::Int(int)) = table.head_at(*element)
+                && let Head::Number(count) = table.head_at(*size) && count > 0
+            {
+                return Some((int, (unique, Some(count))));
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+#[never_panics]
+pub fn evidence(
+    signatures: &Candidates,
+    entries: &[ItemId],
+    records: &[u8],
+    checksum: &[u8],
+) -> Evidence {
+    let mut facts = IdVec::new();
+    for id in entries {
+        if let Some(arguments) = signatures.get(id) {
+            facts.push((*id, arguments.clone()));
+        }
+    }
+    let sum = u64::from_le_bytes(encoding::checksum_of(records));
+    (((1, sum), IdVec::from_vec(checksum.to_vec())), facts)
+}
+
+#[never_panics]
+pub fn include(
+    candidates: &mut Candidates,
+    proved: &[StoredInterface],
+    path: &str,
+    evidence: Evidence,
+) -> Result<(), String> {
+    let (((version, sum), checksum), facts) = evidence;
+    if version != 1 || checksum.as_slice().is_empty() || !proved.iter().any(|it| {
+        it.checksum.as_slice() == checksum.as_slice()
+            && u64::from_le_bytes(encoding::checksum_of(&it.records)) == sum
+    }) {
+        return Err(format!("error: {path} has no matching theorem or wrong evidence version"));
+    }
+    for (id, arguments) in facts.into_vec() {
+        if candidates.insert(id, arguments).is_some() {
+            return Err(format!("error: duplicate MIR evidence in {path}"));
+        }
+    }
+    Ok(())
+}
+
+#[never_panics]
+fn integer(int: types::IntTy) -> Ty {
+    match int {
+        types::IntTy::U8 => Ty::Int(IntTy::U8),
+        types::IntTy::U16 => Ty::Int(IntTy::U16),
+        types::IntTy::U32 => Ty::Int(IntTy::U32),
+        types::IntTy::U64 => Ty::Int(IntTy::U64),
+        types::IntTy::U128 => Ty::Int(IntTy::U128),
+        types::IntTy::I8 => Ty::Int(IntTy::I8),
+        types::IntTy::I16 => Ty::Int(IntTy::I16),
+        types::IntTy::I32 => Ty::Int(IntTy::I32),
+        types::IntTy::I64 => Ty::Int(IntTy::I64),
+        types::IntTy::I128 => Ty::Int(IntTy::I128),
+        types::IntTy::Isize => Ty::Isize,
+        types::IntTy::Usize => Ty::Usize,
+    }
+}
+
+/// Check every arm and every loop iteration. A statement cannot write a parameter.
+/// All accesses must be inside the disjoint places opened at entry, either directly through
+/// a parameter or at one of the statements that `slices` found to access an element of one.
+#[never_panics]
+fn confined(
+    body: Body<'_>, parameters: &[Argument], terms: &[Term<'_>], elements: &[u64],
+) -> bool
+    ensures {
+        result ≡ true
+        → spec.Confined (length parameters.now) elements.now 0 (all_in_body (body_of body) [])
+    }
+{
+    let mut walk = AllStatements::new(body);
+    // The elements are in preorder too. One that isn't would only refuse the body.
+    let (mut at, mut next) = (0u64, 0usize);
+    while let Some(statement) = walk.next() {
+        let listed = next < elements.len() && elements[next] == at;
+        if at == u64::MAX || !allowed(&statement, parameters, terms, listed) {
+            return false;
+        }
+        if listed {
+            next += 1;
+        }
+        at += 1;
+    }
+    true
+}
+
+#[never_panics]
+fn allowed(
+    statement: &Statement<'_>, parameters: &[Argument], terms: &[Term<'_>], listed: bool,
+) -> bool
+    ensures {
+        result ≡ true → spec.Allowed (length parameters.now) listed (statement_of statement.now)
+    }
+{
+    match statement {
+        Statement::Store(place, _) => accessed(place, parameters, terms, listed, true),
+        Statement::Assign(destination, value) if *destination as usize >= parameters.len() => match value {
+            Rvalue::Load(place) => accessed(place, parameters, terms, listed, false),
+            Rvalue::Operand(_) | Rvalue::Unary(..) | Rvalue::Binary(..) | Rvalue::Cast(..)
+            | Rvalue::Extract(..) => true,
+            _ => false,
+        },
+        Statement::Return(_) | Statement::Cond(..) | Statement::Switch(..)
+        | Statement::Loop(_) | Statement::Block(_) | Statement::Exit(_) => true,
+        _ => false,
+    }
+}
+
+#[never_panics]
+fn accessed(
+    place: &Place<'_>, parameters: &[Argument], terms: &[Term<'_>], listed: bool, writes: bool,
+) -> bool
+    ensures {
+        result ≡ true → spec.Accessed (length parameters.now) listed (place_of place.now)
+    }
+{
+    if listed { element(place, parameters.len()) } else { direct(place, parameters, terms, writes) }
+}
+
+/// The form of a listed access. Its pointer is a local that holds the slice's data pointer.
+#[never_panics]
+fn element(place: &Place<'_>, count: usize) -> bool
+    ensures { result ≡ true → spec.Element count (place_of place.now) }
+{
+    let Operand::Copy(local) = place.pointer else { return false; };
+    if (local as usize) < count {
+        return false;
+    }
+    let mut rest = place.projections.clone();
+    matches!(rest.next(), Some(Projection::Further(_))) && rest.next().is_none()
+}
+
+#[never_panics]
+fn direct(
+    place: &Place<'_>, parameters: &[Argument], terms: &[Term<'_>], writes: bool,
+) -> bool
+    ensures { result ≡ true → spec.Direct (length parameters.now) (place_of place.now) }
+{
+    let Operand::Copy(local) = place.pointer else { return false; };
+    if local as usize >= parameters.len() {
+        return false;
+    }
+    let Some(Some((int, (unique, Some(count))))) = parameters.get(local as usize).copied()
+    else { return false; };
+    if writes && !unique {
+        return false;
+    }
+    let element = integer(int);
+    if count == 0 {
+        return place.ty == element && place.projections.len() == 0;
+    }
+    let Ty::Term(index) = place.ty else { return false; };
+    let same = match terms.get(index as usize) {
+        Some(Term::FixedArray(Ty::Term(ty), n)) =>
+            *n == count && matches!(terms.get(*ty as usize), Some(Term::Type(t)) if *t == element),
+        Some(Term::FixedArray(ty, n)) => *ty == element && *n == count,
+        Some(Term::Array(ty, n)) =>
+            matches!(terms.get(*ty as usize), Some(Term::Type(t)) if *t == element)
+                && matches!(terms.get(*n as usize), Some(Term::Const(size)) if *size == count),
+        _ => false,
+    };
+    if !same { return false; }
+    projected(place)
+}
+
+/// An index into a slice, as a local or a constant, or as the strict sum or difference of both.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Index {
+    Local(u32),
+    Constant(u64),
+    Before(u32, u64),
+    After(u32, u64),
+}
+
+/// Bounds on pairs of *incoming* arguments, established unconditionally before rewriting.
+/// They hold wherever those arguments are unchanged, even if the check itself is gone.
+pub type Bounds = HashSet<(ItemId, (u32, Index))>;
+
+/// The element type of a slice, and whether an element can be written.
+type Elements = (Ty, bool);
+
+#[never_panics]
+fn slice_of(parameters: &[Argument], local: u32) -> Option<Elements> {
+    match parameters.get(local as usize).copied() {
+        Some(Some((int, (unique, None)))) => Some((integer(int), unique)),
+        _ => None,
+    }
+}
+
+#[never_panics]
+fn index_of(operand: Operand) -> Option<Index> {
+    match operand {
+        Operand::Copy(i) => Some(Index::Local(i)),
+        Operand::Constant(Ty::Usize, value) => Some(Index::Constant(value)),
+        _ => None,
+    }
+}
+
+#[never_panics]
+fn local_of(index: Index) -> Option<u32> {
+    match index {
+        Index::Local(i) | Index::Before(i, _) | Index::After(i, _) => Some(i),
+        Index::Constant(_) => None,
+    }
+}
+
+/// What a scan knows of a local, or with `Below` of a slice and an index. A slice is the number
+/// of an argument that nothing overwrites.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Fact {
+    /// The local is the slice's data pointer.
+    Data(u32),
+    /// The local is the slice's length.
+    Length(u32),
+    /// The local is the slice's length less the index, which a strict subtraction found.
+    Rest(u32, Index),
+    /// The local tells whether the index is less than the slice's length.
+    Test(u32, Index),
+    /// The local is equal to this index.
+    Is(Index),
+    /// The index is less than the slice's length.
+    Below,
+}
+
+type Key = (u32, Option<Index>);
+
+/// Goes forward through a body in preorder, and keeps what holds at the current statement on
+/// each path to it. A fact ends with the body that it was found in, once a local that it names
+/// is overwritten, and before a loop whose later statements may overwrite one.
+#[derive(Drop)]
+struct Scan<'p> {
+    parameters: &'p [Argument],
+    /// The last write to each local so far, and the last one in the whole body.
+    writes: HashMap<u32, (u64, u64)>,
+    /// Each fact, with the time that it was found.
+    facts: HashMap<Key, (Fact, u64)>,
+    /// Their keys, in the order that they were found.
+    found: Vec<Key>,
+    /// How many statements have begun. This is the time.
+    now: u64,
+    /// When the last loop began.
+    looped: u64,
+}
+
+impl<'p> Scan<'p> {
+    /// None if the body has parts that number their locals anew, or that can be entered.
+    #[never_panics]
+    fn new(body: Body<'_>, parameters: &'p [Argument]) -> Option<Scan<'p>> {
+        let mut writes = HashMap::new();
+        let mut now = 0u64;
+        for statement in AllStatements::new(body) {
+            now = now.saturating_add(1);
+            match statement {
+                Statement::Assign(local, _) | Statement::Vector(local, _)
+                | Statement::Bulk(local, _, _) | Statement::Call(local, _, _)
+                | Statement::ReadConstant(local, _, _, _) | Statement::WithStorage(local, _, _) => {
+                    writes.insert(local, (0, now));
+                }
+                Statement::WithWitness(..) | Statement::Label(_) => return None,
+                _ => {}
+            }
+        }
+        Some(Scan {
+            parameters,
+            writes,
+            facts: HashMap::new(),
+            found: Vec::new(),
+            now: 0,
+            looped: 0,
+        })
+    }
+
+    /// Whether the local still has the value that it had then.
+    #[never_panics]
+    fn kept(&self, local: u32, then: u64) -> bool {
+        match self.writes.get(&local) {
+            Some((so_far, last)) => {
+                *so_far <= then && (self.looped <= then || *last <= self.looped)
+            }
+            None => true,
+        }
+    }
+
+    #[never_panics]
+    fn keeps(&self, index: Index, then: u64) -> bool {
+        match local_of(index) {
+            Some(local) => self.kept(local, then),
+            None => true,
+        }
+    }
+
+    #[never_panics]
+    fn known(&self, local: u32) -> Option<Fact> {
+        let (fact, then) = self.facts.get(&(local, None)).copied()?;
+        let index = match fact {
+            Fact::Rest(_, index) | Fact::Test(_, index) | Fact::Is(index) => Some(index),
+            _ => None,
+        };
+        if self.kept(local, then) && index.is_none_or(|it| self.keeps(it, then)) {
+            Some(fact)
+        } else {
+            None
+        }
+    }
+
+    #[never_panics]
+    fn is_below(&self, slice: u32, index: Index) -> bool {
+        match self.facts.get(&(slice, Some(index))).copied() {
+            Some((_, then)) => self.keeps(index, then),
+            None => false,
+        }
+    }
+
+    #[never_panics]
+    fn add(&mut self, key: Key, fact: Fact, then: u64) {
+        self.facts.insert(key, (fact, then));
+        self.found.push(key);
+    }
+
+    /// Forgets what was found since there were so many facts.
+    #[never_panics]
+    fn leave(&mut self, count: usize) {
+        while self.found.len() > count {
+            if let Some(key) = self.found.pop() {
+                self.facts.remove(&key);
+            }
+        }
+    }
+
+    #[never_panics]
+    fn write(&mut self, local: u32) {
+        self.facts.remove(&(local, None));
+        if let Some((_, last)) = self.writes.get(&local).copied() {
+            self.writes.insert(local, (self.now, last));
+        }
+    }
+
+    /// Whether the slice argument is the same throughout the body.
+    #[never_panics]
+    fn slice(&self, operand: Operand) -> Option<u32> {
+        match operand {
+            Operand::Copy(it) if slice_of(self.parameters, it).is_some()
+                && !self.writes.contains_key(&it) => Some(it),
+            _ => None,
+        }
+    }
+
+    /// What this value tells of the local that it goes to.
+    #[never_panics]
+    fn meaning(&self, value: &Rvalue<'_>) -> Option<Fact> {
+        match value {
+            Rvalue::Extract(source, 0, 0) => Some(Fact::Data(self.slice(*source)?)),
+            Rvalue::Extract(source, 0, 1) => Some(Fact::Length(self.slice(*source)?)),
+            Rvalue::Operand(source) => Some(Fact::Is(index_of(*source)?)),
+            Rvalue::Binary(BinaryOp::Lt, Ty::Usize, index, Operand::Copy(length)) => {
+                match self.known(*length) {
+                    Some(Fact::Length(slice)) => Some(Fact::Test(slice, index_of(*index)?)),
+                    _ => None,
+                }
+            }
+            Rvalue::Binary(BinaryOp::Sub(Mode::Strict), Ty::Usize, Operand::Copy(from), by) => {
+                match (self.known(*from), index_of(*by)?) {
+                    (Some(Fact::Length(slice)), index) => Some(Fact::Rest(slice, index)),
+                    (_, Index::Constant(by)) => Some(Fact::Is(Index::Before(*from, by))),
+                    _ => None,
+                }
+            }
+            Rvalue::Binary(BinaryOp::Add(Mode::Strict), Ty::Usize, Operand::Copy(to), by) => {
+                match index_of(*by)? {
+                    Index::Constant(by) => Some(Fact::Is(Index::After(*to, by))),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// Taking one more from what an index leaves of a length shows that the index is less.
+    #[never_panics]
+    fn assign(&mut self, local: u32, value: &Rvalue<'_>) -> Option<(u32, Index)> {
+        let below = match value {
+            Rvalue::Binary(
+                BinaryOp::Sub(Mode::Strict), Ty::Usize, Operand::Copy(rest),
+                Operand::Constant(Ty::Usize, 1),
+            ) => match self.known(*rest) {
+                Some(Fact::Rest(slice, index)) if local_of(index) != Some(local) => {
+                    Some((slice, index))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let fact = self.meaning(value);
+        self.write(local);
+        match fact {
+            // This names the value that the local had before.
+            Some(Fact::Rest(_, index) | Fact::Test(_, index) | Fact::Is(index))
+                if local_of(index) == Some(local) => {}
+            Some(fact) => self.add((local, None), fact, self.now),
+            None => {}
+        }
+        if let Some((slice, index)) = below {
+            self.add((slice, Some(index)), Fact::Below, self.now);
+        }
+        below
+    }
+
+    /// The index in terms of a constant or an argument that is the same throughout the body.
+    #[never_panics]
+    fn incoming(&self, index: Index) -> Option<Index> {
+        let source = match index {
+            Index::Local(local) => match self.known(local) {
+                Some(Fact::Is(source)) => source,
+                _ => index,
+            },
+            _ => index,
+        };
+        match local_of(source) {
+            Some(it) if it as usize >= self.parameters.len() || self.writes.contains_key(&it) => None,
+            _ => Some(source),
+        }
+    }
+
+    /// Whether this is an element of a slice argument, within its bounds.
+    #[never_panics]
+    fn reaches(&self, place: &Place<'_>, writes: bool, id: ItemId, bounds: &Bounds) -> bool {
+        let Operand::Copy(pointer) = place.pointer else { return false; };
+        let Some(Fact::Data(slice)) = self.known(pointer) else { return false; };
+        let Some((ty, unique)) = slice_of(self.parameters, slice) else { return false; };
+        if place.ty != ty || writes && !unique || place.projections.len() != 1 {
+            return false;
+        }
+        let Some(Projection::Further(index)) = place.projections.clone().next()
+        else { return false; };
+        let Some(index) = index_of(index) else { return false; };
+        if self.is_below(slice, index) {
+            return true;
+        }
+        match self.incoming(index) {
+            Some(source) => bounds.contains(&(id, (slice, source))),
+            None => false,
+        }
+    }
+}
+
+#[never_panics]
+pub fn checked_slices(units: &[Unit], candidates: &Candidates) -> Bounds {
+    let mut bounds = Bounds::new();
+    if !candidates.is_empty() {
+        for unit in units {
+            for named in unit.functions() {
+                if let Some(arguments) = candidates.get(&named.id()) {
+                    let f = named.item().get();
+                    if matches!(f.entry, Entry::Start) && f.generics.parameter_count == 0 {
+                        incoming(&mut bounds, named.id(), f.body, arguments.as_slice());
+                    }
+                }
+            }
+        }
+    }
+    bounds
+}
+
+/// Follow only the statements that every call runs, so stop at one that may not return.
+#[never_panics]
+fn incoming(bounds: &mut Bounds, id: ItemId, mut body: Body<'_>, parameters: &[Argument]) {
+    let Some(mut scan) = Scan::new(body.clone(), parameters) else { return; };
+    while let Some(Statement::Assign(local, value)) = body.next() {
+        if !matches!(value, Rvalue::Operand(_) | Rvalue::Extract(..) | Rvalue::Binary(..)
+            | Rvalue::Load(_) | Rvalue::AddressOf(_) | Rvalue::Cast(..))
+        {
+            return;
+        }
+        scan.now = scan.now.saturating_add(1);
+        if let Some((slice, index)) = scan.assign(local, &value)
+            && let Some(source) = scan.incoming(index)
+        {
+            bounds.insert((id, (slice, source)));
+        }
+    }
+}
+
+/// The preorder numbers of the statements that access an element of a slice argument.
+#[never_panics]
+fn slices(id: ItemId, body: Body<'_>, parameters: &[Argument], bounds: &Bounds) -> Vec<u64> {
+    let mut elements = Vec::new();
+    let Some(mut scan) = Scan::new(body.clone(), parameters) else { return elements; };
+    let mut pending = BodyList::new();
+    // Each with how many facts held before it, and an index that its edge shows to be below.
+    pending.push(body, (0usize, None));
+    while let Some((mut rest, (count, edge))) = pending.pop() {
+        scan.leave(count);
+        if let Some(((slice, index), then)) = edge {
+            scan.add((slice, Some(index)), Fact::Below, then);
+        }
+        while let Some(statement) = rest.next() {
+            let at = scan.now;
+            scan.now = at.saturating_add(1);
+            let count = scan.found.len();
+            match &statement {
+                Statement::Assign(local, value) => {
+                    if let Rvalue::Load(place) | Rvalue::AddressOf(place) = value
+                        && scan.reaches(place, false, id, bounds)
+                    {
+                        elements.push(at);
+                    }
+                    let _ = scan.assign(*local, value);
+                }
+                Statement::Store(place, _) => {
+                    if scan.reaches(place, true, id, bounds) {
+                        elements.push(at);
+                    }
+                }
+                Statement::Vector(local, _) | Statement::Bulk(local, _, _)
+                | Statement::Call(local, _, _) | Statement::ReadConstant(local, _, _, _) => {
+                    scan.write(*local);
+                }
+                Statement::Cond(Operand::Copy(test), yes, no)
+                    if let Some(Fact::Test(slice, index)) = scan.known(*test) => {
+                    let edge = Some(((slice, index), scan.now));
+                    // If the false arm jumps away, then only the true one goes on from here.
+                    let jumps = matches!(
+                        no.clone().next(), Some(Statement::Exit(_) | Statement::Return(_)));
+                    pending.push(rest, (count, if jumps { edge } else { None }));
+                    pending.push(no.clone(), (count, None));
+                    pending.push(yes.clone(), (count, edge));
+                    break;
+                }
+                Statement::Cond(..) | Statement::Switch(..) | Statement::Loop(_)
+                | Statement::Block(_) | Statement::WithStorage(..) => {
+                    match &statement {
+                        Statement::Loop(_) => scan.looped = scan.now,
+                        Statement::WithStorage(local, _, _) => scan.write(*local),
+                        _ => {}
+                    }
+                    pending.push(rest, (count, None));
+                    pending.enter(&statement, (count, None));
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+    elements
+}
+
+#[never_panics]
+pub fn records(units: &[Unit], candidates: &Candidates, bounds: &Bounds) -> String {
+    let mut text = String::new();
+    for unit in units {
+        for named in unit.functions() {
+            let function = named.item().get();
+            if !matches!(function.entry, Entry::Start) {
+                continue;
+            }
+            let id = named.id().to_bits();
+            if function.generics.parameter_count == 0
+                && let Some(arguments) = candidates.get(&named.id())
+                && arguments.as_slice().len() == function.parameters.len()
+            {
+                let args = arguments.as_slice();
+                let elements = if args.iter().any(|arg| matches!(arg, Some((_, (_, None))))) {
+                    slices(named.id(), function.body.clone(), args, bounds)
+                } else {
+                    Vec::new()
+                };
+                // Reads through the other references leave the unique ones alone.
+                if args.iter().any(|arg| matches!(arg, Some((_, (true, Some(_))))))
+                    && confined(
+                        function.body.clone(),
+                        args,
+                        &function.generics.terms.clone().collect::<Vec<_>>(),
+                        elements.as_slice(),
+                    )
+                {
+                    for (index, ty) in function.parameters.clone().enumerate() {
+                        if matches!(ty, Ty::NonNull)
+                            && matches!(args.get(index), Some(Some((_, (true, Some(_))))))
+                        {
+                            text.push_str(&format!("noalias {id} {index}\n"));
+                        }
+                    }
+                }
+                for offset in elements {
+                    text.push_str(&format!("inbounds {id} {offset}\n"));
+                }
+            }
+            offsets(&mut text, id, function);
+        }
+    }
+    text
+}
+
+/// A local bound by WithStorage points at the start of that live allocation until reassigned.
+/// Reject the entire function's writes to it, even on paths that don't reach the projection.
+#[never_panics]
+fn offsets(text: &mut String, id: u64, function: Function<'_>) {
+    let mut written = HashSet::new();
+    let mut storage = HashSet::new();
+    for statement in AllStatements::new(function.body.clone()) {
+        match statement {
+            Statement::Assign(local, _) | Statement::Vector(local, _)
+            | Statement::Bulk(local, _, _) | Statement::Call(local, _, _)
+            | Statement::ReadConstant(local, _, _, _) => {
+                written.insert(local);
+            }
+            Statement::WithStorage(local, _, _) => {
+                if !storage.insert(local) {
+                    written.insert(local);
+                }
+            }
+            Statement::WithWitness(..) => return,
+            _ => {}
+        }
+    }
+    if storage.is_empty() {
+        return;
+    }
+
+    // Preorder restores the enclosing depth on exit. Expire all deeper bindings before
+    // consulting the map, including when the next statement is in a sibling branch.
+    let mut active = HashMap::new();
+    let mut stack = Vec::new();
+    let mut walk = Preorder::new(function.body, 0usize);
+    let mut index = 0u64;
+    while let Some((statement, depth)) = walk.next() {
+        while stack.len() > depth {
+            if let Some(local) = stack.pop() {
+                active.remove(&local);
+            }
+        }
+        match &statement {
+            Statement::WithStorage(local, ty, _) => {
+                if !written.contains(local) {
+                    active.insert(*local, *ty);
+                    stack.push(*local);
+                }
+            }
+            Statement::Store(place, _)
+            | Statement::Assign(_, Rvalue::Load(place) | Rvalue::AddressOf(place) | Rvalue::VariantAt(place)) => {
+                if let Operand::Copy(local) = place.pointer
+                    && let Some(ty) = active.get(&local)
+                    && stack_projection(place, *ty)
+                {
+                    text.push_str(&format!("inbounds {id} {index}\n"));
+                }
+            }
+            _ => {}
+        }
+        walk.enter(&statement, stack.len());
+        index = index.saturating_add(1);
+    }
+}
+
+#[never_panics]
+fn stack_projection(place: &Place<'_>, allocated: Ty) -> bool
+    ensures { result ≡ true → spec.Within place.now.projections }
+{
+    if place.ty != allocated || place.projections.len() == 0 {
+        return false;
+    }
+    projected(place)
+}
+
+/// Field and element selection both go through with_field, which requires an existing field.
+/// Further and the offset intrinsic instead do modular arithmetic, even for a constant index.
+#[never_panics]
+fn projected(place: &Place<'_>) -> bool
+    ensures { result ≡ true → spec.Subobject place.now.projections }
+{
+    let mut rest = place.projections.clone();
+    while let Some(projection) = rest.next() {
+        match projection {
+            Projection::Field(..) | Projection::Element(_) => {}
+            Projection::Unaligned => {}
+            Projection::Further(_) => return false,
+        }
+    }
+    true
+}

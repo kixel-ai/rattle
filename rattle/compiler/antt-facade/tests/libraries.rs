@@ -193,7 +193,7 @@ fn a_fingerprint_covers_the_module_of_an_item() {
     assert_ne!(fingerprint("A", "B"), fingerprint("B", "A"));
 }
 
-const LISTS: &str = "pub from Prim.Native.Nat use ℕ, suc, zero
+const LISTS: &str = "pub from Prim.Native.Nat use suc, ℕ, suc, zero
 
 pub data List (A : Type 0) : Type 0 where
   end : List A
@@ -247,7 +247,7 @@ fn opaque_comparisons_are_refused_even_from_cache() {
                     "Prelude.antt",
                     "pub from std.Path use ◌≡◌
 pub from std.Logic use ◌≢◌
-pub from Prim.Native.Nat use ℕ
+pub from Prim.Native.Nat use suc, ℕ
 pub data Opaque : Type 0 where
   opaque_value : Opaque
 abbrev pub Cell : Type 0
@@ -305,8 +305,60 @@ pub record Recorded {A : Type 0} (a b : A) : Type 0 where
   pub same : a ≡ b
 pub data Built {A : Type 0} (a b : A) : Type 0 where
   built : a ≡ b → Built a b
+pub record Keep (A B : Type 0) : Type 0 where
+  pub value : B
 abbrev pub Kept : {A : Type 0} → ℕ → A → Type 0
 Kept n _ = n ≡ n
+pub SealedEqual : {A : Type 0} → A → A → Type 0
+SealedEqual a b = a ≡ b
+pub SealedUnfolding : {A : Type 0} → A → A → Type 0
+unfolding SealedEqual
+SealedUnfolding a b = SealedEqual a b
+abbrev pub CallsSealed : {A : Type 0} → A → A → Type 0
+CallsSealed a b = SealedEqual a b
+pub SealedLevel : Type 0 → Type 0 → Type 0
+SealedLevel _ L = L
+pub SealedRelation : Type 0 → Type 1
+SealedRelation A = A → A → Type 0
+pub ViaSealedRel : {A : Type 0} → SealedRelation A
+unfolding SealedRelation
+ViaSealedRel a b = a ≡ b
+pub CallsViaSealedRel : {A : Type 0} → A → A → Type 0
+unfolding SealedRelation
+CallsViaSealedRel a b = ViaSealedRel a b
+abbrev pub wrap_copy : (A : Type 0) → Derived A
+wrap_copy A = by_copy A
+pub record Ops : Type 1 where
+  pub same : {A : Type 0} → A → A → Type 0
+abbrev pub ops : Ops
+ops = record { same = ◌≡◌ }
+abbrev pub ops_lam : Ops
+ops_lam = record { same = λ {A} a b. a ≡ b }
+abbrev pub Local2 : {A : Type 0} → Relation A
+Local2 = let eq = ◌≡◌ in eq
+pub data Bool : Type 0 where
+  false : Bool
+  true : Bool
+abbrev pub Pick : Bool → {A : Type 0} → A → A → Type 0
+Pick true a b = a ≡ b
+Pick false _ _ = ℕ
+abbrev pub PickBefore : {A : Type 0} → Bool → A → A → Type 0
+PickBefore true a b = a ≡ b
+PickBefore false _ _ = ℕ
+abbrev pub UsesRel : {A : Type 0} → (A → A → Type 0) → Type 0
+UsesRel _ = ℕ
+pub data Steps : Type 0 where
+  done : Steps
+  step : Steps → Steps
+abbrev pub SwapSame : {A B : Type 0} → Steps → A → B → Type 0
+SwapSame done a _ = a ≡ a
+SwapSame (step ns) a b = SwapSame ns b a
+abbrev pub RecSource : (s : Source) → Steps → s.Value → Type 0
+RecSource s done x = x ≡ x
+RecSource s (step ns) x = RecSource s ns x
+abbrev pub Grow : (s : Source) → Steps → ℕ → s.Value → Type 0
+Grow s done _ x = x ≡ x
+Grow s (step ns) n x = Grow s ns (suc n) x
 ",
                 ),
             ]),
@@ -317,7 +369,7 @@ Kept n _ = n ≡ n
         ]));
         project.add_files(&path("RattleOwnership"), files(&[
             ("Lib.antt", "pub mod Reads\n"),
-            ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\npub record Read : Type 1 where\n  pub Value : Type 0\n  pub value : Value\nabbrev pub Decodes : Read → Type 0\nDecodes read = read.value ≡ read.value\n"),
+            ("Reads.antt", "from RattleGenerated.Prelude use ◌≡◌\nabbrev pub Agree : {A : Type 0} → A → A → Type 0\nAgree a b = a ≡ b\npub SealedAgree : {A : Type 0} → A → A → Type 0\nSealedAgree a b = a ≡ b\npub record Read : Type 1 where\n  pub Value : Type 0\n  pub value : Value\nabbrev pub Decodes : Read → Type 0\nDecodes read = read.value ≡ read.value\n"),
         ]));
         project.add_files(&path(specs), library(spec));
         let mut module = Module::default();
@@ -367,14 +419,34 @@ Kept n _ = n ≡ n
         "(x : Cell) → Recorded x x",
         "(x : Cell) → Built x x",
         "let same = Equal {A = Cell} in (x : Cell) → same x x",
+        // Finding 3: sealed (non-abbrev) helpers and sealed type aliases.
+        "(x : Cell) → SealedEqual x x",
+        "(x : Cell) → SealedUnfolding x x",
+        "(x : Cell) → CallsSealed x x",
+        "(x : Cell) → CallsViaSealedRel x x",
+        "(x : Cell) → SealedAgree x x",
+        // Finding 5: record wrappers, polymorphic record fields, eta-reduced let, pattern-matching helpers.
+        "(x : Cell) → (wrap_copy Cell).is_clone x x",
+        "(x : Cell) → ops.same x x",
+        "(x : Cell) → ops_lam.same x x",
+        "(x : Cell) → Local2 x x",
+        "(x : Cell) → Pick true x x",
+        "(b : Bool) (x : Cell) → Pick b x x",
+        "(b : Bool) (x : Cell) → PickBefore b x x",
+        // Note 1: partly applied record and data relations.
+        "UsesRel (Recorded {A = Cell})",
+        "UsesRel (Built {A = Cell})",
+        // Note 2: recursive helpers permuting type parameters.
+        "(ns : Steps) (n : ℕ) (x : Cell) → SwapSame ns n x",
+        "(n : ℕ) (x : Cell) → SwapSame (step done) n x",
     ] {
         for at in [3, 4] {
             let r = run(clause, at, "");
             assert!(!r.is_accepted(), "{clause}");
-            assert_eq!(r.error(0).location_id(), at, "{:?}", r.error(0));
+            assert_eq!(r.error(0).location_id(), at, "{clause}: {:?}", r.error(0));
             assert!(
                 r.error(0).message().contains("containing `Opaque`"),
-                "{:?}",
+                "{clause}: {:?}",
                 r.error(0)
             );
         }
@@ -385,6 +457,7 @@ Kept n _ = n ≡ n
         "pub record Same (a b : Cell) : Type 0 where\n  pub same : a ≡ b",
         "pub data Same (a b : Cell) : Type 0 where\n  same : a ≡ b → Same a b",
         "mod _ (a : Cell) where\n  pub same : Cell → Type 0\n  same b = a ≡ b",
+        "mod specs (a : Cell) where\n\npub same : Cell → Type 0\nsame b = a ≡ b",
     ] {
         let spec = format!("from RattleGenerated.Prelude use Cell, ◌≡◌\n{declaration}\n");
         let named = run("(x : ℕ) → x ≡ x", 6, &spec);
@@ -394,6 +467,43 @@ Kept n _ = n ≡ n
             named.error(0).message().contains("containing `Opaque`"),
             "{:?}",
             named.error(0)
+        );
+    }
+    // Named `mod X where` blocks in a `specs/` file are already rejected before elaboration.
+    let in_place = run(
+        "(x : ℕ) → x ≡ x",
+        6,
+        "from RattleGenerated.Prelude use Cell, ◌≡◌\npub mod Cells where\n  abbrev pub same : Cell → Cell → Type 0\n  same a b = a ≡ b\n",
+    );
+    assert!(!in_place.is_accepted());
+    assert!(
+        in_place.error(0).message().contains("file of its own"),
+        "{:?}",
+        in_place.error(0)
+    );
+    // Child files under `specs/` are checked with their own file locations.
+    {
+        let mut project = Project::default();
+        project.add_files(&path("std"), files(&[
+            ("Lib.antt", "pub mod Path\npub mod Logic\n"),
+            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
+            ("Logic.antt", "infix 4 ◌≢◌\nabbrev pub ◌≢◌ : {A : Type 0} → A → A → Type 0\na ≢ b = ¬ (Id _ a b)\n"),
+        ]));
+        project.add_files(&path("RattleGenerated"), files(&[
+            ("Lib.antt", "pub mod Prelude\n"),
+            ("Prelude.antt", "pub from std.Path use ◌≡◌\npub data Opaque : Type 0 where\n  opaque_value : Opaque\nabbrev pub Cell : Type 0\nCell = Opaque\n"),
+        ]));
+        project.add_files(&path("Rattle.app.specs"), files(&[
+            ("Lib.antt", "pub mod Cells\n"),
+            ("Cells.antt", "from RattleGenerated.Prelude use Cell, ◌≡◌\nabbrev pub same : Cell → Cell → Type 0\nsame a b = a ≡ b\n"),
+        ]));
+        let child = report(project);
+        assert!(!child.is_accepted());
+        assert_eq!(child.error(0).location_id(), FIRST_FILE + 1);
+        assert!(
+            child.error(0).message().contains("containing `Opaque`"),
+            "{:?}",
+            child.error(0)
         );
     }
     for library in [
@@ -448,6 +558,18 @@ Kept n _ = n ≡ n
         "(x : ℕ) → Recorded x x",
         "(x : ℕ) → Agree x x",
         "(x : Cell) → Means (owns x)",
+        // Sealed type helper that drops Cell, and valid uses of the new shapes.
+        "(x : SealedLevel Cell ℕ) → x ≡ x",
+        "(x : ℕ) → (wrap_copy ℕ).is_clone x x",
+        "(x : ℕ) → ops.same x x",
+        "(x : ℕ) → ops_lam.same x x",
+        "(x : ℕ) → Local2 x x",
+        "(x : Cell) → Pick false x x",
+        "(b : Bool) (x : ℕ) → Pick b x x",
+        "(x : Keep Cell ℕ) → x ≡ x",
+        "(ns : Steps) (n : ℕ) → SwapSame ns n n",
+        "(ns : Steps) (n : ℕ) → RecSource (source ℕ Cell) ns n",
+        "(ns : Steps) (n : ℕ) → Grow (source ℕ Cell) ns 0 n",
         // The logic's own statement about a contract.
         "(x : Cell) → Decodes (record { Value = Cell; value = x })",
         "(x : Cell) → Holds (record { Row = Cell; row = x })",

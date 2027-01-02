@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use antt_terms::Globals;
+use antt_terms::data::FieldKind;
 use antt_terms::globals::DataName;
 use antt_terms::globals::Def;
 use antt_terms::globals::DefBody;
@@ -81,6 +82,8 @@ pub(super) fn check(g: &Globals, libraries: &[Arc<Library>], handles: &Handles) 
         clear: HashSet::new(),
         holding: HashMap::new(),
         comparing: HashMap::new(),
+        compared_final: HashSet::new(),
+        comparing_stack: Vec::new(),
         is_restating: false,
     };
     let mut errors = Vec::new();
@@ -167,18 +170,35 @@ struct Scope {
 
 type Node = (TmId, Scope);
 
+/// What a bound variable maps to in `Bindings`.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Bound {
+    Node(Node),
+    /// An induction hypothesis of a recursive `Elim` on a free scrutinee: the eliminator head
+    /// together with its shared arguments (params, motives, methods) and free indices/scrutinee.
+    Elim(TmId, Vec<Step>),
+}
+
 /// Equal bindings are one, so a shared term is walked once in each scope rather than once for each use.
 #[derive(Default)]
-struct Bindings(Vec<(Scope, Node)>, HashMap<(Scope, Node), usize>);
+struct Bindings(Vec<(Scope, Bound)>, HashMap<(Scope, Bound), usize>);
 
 impl Bindings {
-    fn bind(&mut self, g: &Globals, parent: Scope, mut value: Node) -> Scope {
-        while let Tm::Var(i) = g.terms().get(value.0)
-            && let Some(known) = self.lookup(value.1, i.0)
-        {
-            value = known;
+    fn bind(&mut self, g: &Globals, parent: Scope, value: Node) -> Scope {
+        match self.lookup_node(g, value) {
+            Some(bound) => self.bind_value(parent, bound),
+            None => match parent.binding {
+                Some(_) => Scope {
+                    under: parent.under + 1,
+                    ..parent
+                },
+                None => Scope::default(),
+            },
         }
-        let index = *self.1.entry((parent, value)).or_insert_with(|| {
+    }
+
+    fn bind_value(&mut self, parent: Scope, value: Bound) -> Scope {
+        let index = *self.1.entry((parent, value.clone())).or_insert_with(|| {
             self.0.push((parent, value));
             self.0.len() - 1
         });
@@ -188,17 +208,45 @@ impl Bindings {
         }
     }
 
-    fn lookup(&self, mut scope: Scope, mut index: u32) -> Option<Node> {
+    fn lookup_raw(&self, mut scope: Scope, mut index: u32) -> Option<&Bound> {
         while let Some(id) = scope.binding {
-            let (parent, value) = self.0[id];
+            let (parent, value) = &self.0[id];
             index = index.checked_sub(scope.under)?;
             if index == 0 {
                 return Some(value);
             }
             index -= 1;
-            scope = parent;
+            scope = *parent;
         }
         None
+    }
+
+    fn lookup(&self, scope: Scope, index: u32) -> Option<Node> {
+        match self.lookup_raw(scope, index)? {
+            Bound::Node(node) => Some(*node),
+            Bound::Elim(..) => None,
+        }
+    }
+
+    /// Chases `Tm::Var` through `Bindings`. Returns `None` for an unbound variable.
+    fn lookup_node(&self, g: &Globals, mut value: Node) -> Option<Bound> {
+        while let Tm::Var(i) = g.terms().get(value.0) {
+            match self.lookup_raw(value.1, i.0)? {
+                Bound::Node(known) => value = *known,
+                elim @ Bound::Elim(..) => return Some(elim.clone()),
+            }
+        }
+        Some(Bound::Node(value))
+    }
+
+    fn resolve(&self, g: &Globals, mut value: Node) -> Node {
+        while let Tm::Var(i) = g.terms().get(value.0) {
+            let Some(known) = self.lookup(value.1, i.0) else {
+                return (value.0, Scope::default());
+            };
+            value = known;
+        }
+        value
     }
 
     fn children(&mut self, g: &Globals, (t, scope): Node, todo: &mut Vec<Node>) {
@@ -227,20 +275,76 @@ enum Reduced {
     /// Its head's body, or the fields of a record type.
     To(Vec<Node>),
     /// It ends at this head, which still has these arguments and projections, the last one first.
-    Stuck(Node, Vec<Step>),
+    /// The flag says whether reduction moved past the starting term.
+    Stuck(Node, Vec<Step>, bool),
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum Step {
     Apply(Node),
     Project(Name),
+    /// Skips a binder without binding it, for constructor fields and unmatched hypotheses.
+    Free,
+    /// Binds a lambda parameter directly to a `Bound` value (such as a recursive `Elim` hypothesis).
+    Bind(Bound),
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum ExtraKey {
+    Arg(Node),
+    Project(Name),
+}
+
+type FollowedElms = HashSet<(TmId, Scope, Vec<(usize, ExtraKey)>)>;
+#[derive(Clone, Default, PartialEq, Eq)]
+struct Compared {
+    places: BTreeSet<usize>,
+    /// Every argument at or after this place may be compared (e.g. a tail variable, lambda,
+    /// eliminator, or projected polymorphic record field).
+    from: Option<usize>,
+}
+
+impl Compared {
+    fn join(&mut self, other: &Compared) {
+        self.places.extend(other.places.iter().copied());
+        self.from = match (self.from, other.from) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
+    }
+
+    fn extend_from(&mut self, place: usize) {
+        self.from = Some(self.from.map_or(place, |old| old.min(place)));
+    }
+
+    fn places_for(&self, given: usize) -> Vec<usize> {
+        let mut all: Vec<usize> = self
+            .places
+            .iter()
+            .copied()
+            .filter(|&p| p < given)
+            .collect();
+        if let Some(from) = self.from {
+            for p in from..given {
+                if !self.places.contains(&p) {
+                    all.push(p);
+                }
+            }
+        }
+        all
+    }
 }
 
 struct Check<'a> {
     g: &'a Globals,
     clear: HashSet<TmId>,
     holding: HashMap<DefId, bool>,
-    /// For each statement, the places of the parameters whose types it may compare values of.
-    comparing: HashMap<TmId, BTreeSet<usize>>,
+    /// For each statement and projection flag, the places of the parameters whose types it may compare values of.
+    comparing: HashMap<(TmId, bool), Compared>,
+    /// Keys whose `comparing` entry has settled outside any active cycle.
+    compared_final: HashSet<(TmId, bool)>,
+    /// Active `compared_by` calls, for monotonic fixpoint over recursive definitions.
+    comparing_stack: Vec<(TmId, bool)>,
     /// Whether it's the compiler's restatement of clauses that are also checked where an author's are stated.
     is_restating: bool,
 }
@@ -262,7 +366,12 @@ impl Check<'_> {
     fn ends_in_universe(&self, mut ty: TmId) -> bool {
         loop {
             match self.g.terms().get(ty) {
-                Tm::Pi(_, _, body) | Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                Tm::Pi(_, _, body)
+                | Tm::The(_, body)
+                | Tm::Let(_, _, _, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::OutS(body)
+                | Tm::InS(body) => ty = body,
                 Tm::Type(_) => return true,
                 _ => return false,
             }
@@ -273,7 +382,12 @@ impl Check<'_> {
     fn ends_in_variable(&self, mut ty: TmId) -> bool {
         loop {
             match self.g.terms().get(ty) {
-                Tm::Pi(_, _, body) | Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                Tm::Pi(_, _, body)
+                | Tm::The(_, body)
+                | Tm::Let(_, _, _, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::OutS(body)
+                | Tm::InS(body) => ty = body,
                 Tm::App(f, _) => ty = f,
                 Tm::Var(_) => return true,
                 _ => return false,
@@ -286,8 +400,11 @@ impl Check<'_> {
     /// stands for, and its type still settles this.
     fn is_in_lowest_universe(&self, mut ty: TmId) -> Option<bool> {
         let ts = self.g.terms();
-        while let Tm::App(f, _) = ts.get(ty) {
-            ty = f;
+        loop {
+            match ts.get(ty) {
+                Tm::App(f, _) | Tm::The(_, f) | Tm::OutS(f) | Tm::InS(f) => ty = f,
+                _ => break,
+            }
         }
         let mut formation = match ts.get(ty) {
             Tm::RecordTy(id, _) => self.g.record(id)?.formation_ty,
@@ -298,8 +415,16 @@ impl Check<'_> {
             Tm::Def(id, _) => self.g.def(id)?.ty,
             _ => return Some(false),
         };
-        while let Tm::Pi(_, _, body) = ts.get(formation) {
-            formation = body;
+        loop {
+            match ts.get(formation) {
+                Tm::Pi(_, _, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::The(_, body)
+                | Tm::Let(_, _, _, body)
+                | Tm::OutS(body)
+                | Tm::InS(body) => formation = body,
+                _ => break,
+            }
         }
         Some(self.is_lowest_universe(formation))
     }
@@ -411,14 +536,14 @@ impl Check<'_> {
         }
         let (mut bindings, mut opaque) = (Bindings::default(), HashMap::new());
         let ts = g.terms();
-        let mut seen = HashSet::new();
+        let (mut seen, mut followed) = (HashSet::new(), HashSet::new());
         while let Some(node @ (t, _)) = todo.pop() {
             if !seen.insert(node) {
                 continue;
             }
             match ts.get(t) {
                 Tm::App(..) | Tm::Proj(..) => {
-                    if self.compares_opaque(node, &mut bindings, &mut opaque, &mut todo)? {
+                    if self.compares_opaque(node, &mut bindings, &mut opaque, &mut followed, &mut todo)? {
                         return Some(true);
                     }
                 }
@@ -447,6 +572,7 @@ impl Check<'_> {
         node: Node,
         bindings: &mut Bindings,
         opaque: &mut HashMap<Node, bool>,
+        followed: &mut FollowedElms,
         todo: &mut Vec<Node>,
     ) -> Option<bool> {
         let ts = self.g.terms();
@@ -459,10 +585,25 @@ impl Check<'_> {
                 }
                 // It may be a field of a record of relations.
                 Tm::Proj(record, _) => (head, is_projected) = (record, true),
-                Tm::The(_, body) => head = body,
-                // A `let` names it. Whose it is decides whether to follow it.
-                Tm::Var(i) if let Some(known) = bindings.lookup(scope, i.0) => {
-                    (head, scope) = known;
+                Tm::The(_, body) | Tm::OutS(body) | Tm::InS(body) => head = body,
+                // A `let` names it, or an `Elim` induction hypothesis stands for a recursive call.
+                Tm::Var(i) if let Some(known) = bindings.lookup_raw(scope, i.0).cloned() => {
+                    match known {
+                        Bound::Node(next) => (head, scope) = next,
+                        Bound::Elim(elim_tm, elim_steps) => {
+                            for step in elim_steps {
+                                match step {
+                                    Step::Apply(a) => arguments.push(a),
+                                    Step::Project(_) => is_projected = true,
+                                    Step::Free | Step::Bind(_) => {
+                                        arguments.push((elim_tm, Scope::default()));
+                                    }
+                                }
+                            }
+                            head = elim_tm;
+                            break;
+                        }
+                    }
                 }
                 _ => break,
             }
@@ -482,13 +623,14 @@ impl Check<'_> {
             return Some(false);
         }
         arguments.reverse();
-        for place in self.compared_by(head, arguments.len(), is_projected)? {
+        let compared = self.compared_by(head, arguments.len(), is_projected)?;
+        for place in compared.places_for(arguments.len()) {
             // What is missing is an argument where this is used.
             if let Some(&argument) = arguments.get(place)
                 // If a body isn't at hand, what the definition compares decides.
                 && self.may_hold_opaque(argument, bindings) != Some(false)
             {
-                return self.follow(node, head, bindings, opaque, todo);
+                return self.follow(node, head, bindings, opaque, followed, todo);
             }
         }
         Some(false)
@@ -501,39 +643,156 @@ impl Check<'_> {
         head: TmId,
         bindings: &mut Bindings,
         opaque: &mut HashMap<Node, bool>,
+        followed: &mut FollowedElms,
         todo: &mut Vec<Node>,
     ) -> Option<bool> {
         let ts = self.g.terms();
-        match self.reduce(node, bindings) {
-            Reduced::To(nodes) => todo.extend(nodes),
-            Reduced::Stuck((t, _), steps) if let Tm::DataTy(s, _) = ts.get(t) => {
-                let data = self.g.data(s.data)?;
-                let Some(scope) = self.parameters(&steps, data.nparams(), bindings) else {
-                    return Some(false);
-                };
-                for &i in &data.sorts.get(s.sort as usize)?.cons {
-                    todo.extend(self.telescope(data.cons.get(i as usize)?.fields, scope));
-                }
-            }
-            Reduced::Stuck((t, scope), steps) => {
-                if let Tm::Def(id, _) = ts.get(t) {
-                    let d = self.g.def(id)?;
-                    // As in `let eq = ◌≡◌ in eq {A = A} a b`.
-                    if is_equality(&d.name)
-                        && let Some(Step::Apply(carrier)) = steps.last()
-                    {
-                        return self.holds_opaque(*carrier, bindings, opaque);
+        let mut pending = vec![(node, Vec::new(), false)];
+        while let Some((cur, steps, already_progressed)) = pending.pop() {
+            match self.reduce_with(cur, steps, bindings) {
+                Reduced::To(nodes) => todo.extend(nodes),
+                Reduced::Stuck((t, scope), steps, step_progressed) => {
+                    let progressed = already_progressed || step_progressed;
+                    match ts.get(t) {
+                        Tm::DataTy(s, _) => {
+                            let data = self.g.data(s.data)?;
+                            let Some(param_scope) =
+                                self.partial_parameters(&steps, data.nparams(), bindings)
+                            else {
+                                continue;
+                            };
+                            for &i in &data.sorts.get(s.sort as usize)?.cons {
+                                todo.extend(
+                                    self.telescope(data.cons.get(i as usize)?.fields, param_scope),
+                                );
+                            }
+                        }
+                        Tm::RecordTy(id, _) => {
+                            let record = self.g.record(id)?;
+                            let Some(param_scope) =
+                                self.partial_parameters(&steps, record.nparams(), bindings)
+                            else {
+                                continue;
+                            };
+                            todo.extend(self.telescope(record.fields, param_scope));
+                        }
+                        Tm::Elim(s, _)
+                            if let Some(data) = self.g.data(s.data)
+                                && steps.len() >= data.elim_prefix(s.sort) + 1 =>
+                        {
+                            let elim_arity = data.elim_prefix(s.sort) + 1;
+                            let extra = &steps[..steps.len() - elim_arity];
+                            let methods_start = data.nparams() + data.nsorts();
+                            let methods_scope = data
+                                .cons
+                                .iter()
+                                .find(|c| c.sort == s.sort)
+                                .and_then(|c| {
+                                    let idx = steps.len()
+                                        - 1
+                                        - (methods_start + c.method_index as usize);
+                                    match steps.get(idx) {
+                                        Some(Step::Apply((_, m_scope))) => Some(*m_scope),
+                                        _ => None,
+                                    }
+                                })
+                                .unwrap_or_default();
+                            let mut extra_key = Vec::new();
+                            for (pos, step) in extra.iter().rev().enumerate() {
+                                match step {
+                                    Step::Apply(arg) => {
+                                        if self.holds_opaque(*arg, bindings, opaque) != Some(false) {
+                                            extra_key.push((
+                                                pos,
+                                                ExtraKey::Arg(bindings.resolve(self.g, *arg)),
+                                            ));
+                                        }
+                                    }
+                                    Step::Project(name) => {
+                                        extra_key.push((pos, ExtraKey::Project(*name)));
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            if !followed.insert((t, methods_scope, extra_key)) {
+                                continue;
+                            }
+                            let shared_start = steps.len() - data.elim_shared();
+                            let nindices = data.sorts[s.sort as usize].nindices as usize;
+                            let mut ih_steps = Vec::with_capacity(nindices + 1 + data.elim_shared());
+                            ih_steps.resize(nindices + 1, Step::Free);
+                            ih_steps.extend_from_slice(&steps[shared_start..]);
+                            for c in &data.cons {
+                                if c.sort != s.sort {
+                                    continue;
+                                }
+                                let index = steps.len() - 1 - (methods_start + c.method_index as usize);
+                                let Some(Step::Apply(method)) = steps.get(index) else {
+                                    continue;
+                                };
+                                if extra.is_empty() || c.dims > 0 {
+                                    todo.push(*method);
+                                } else {
+                                    let mut method_steps = extra.to_vec();
+                                    // `steps` is last-argument-first, so push constructor args in reverse.
+                                    for kind in c.kinds.iter().rev() {
+                                        match *kind {
+                                            FieldKind::Ext => method_steps.push(Step::Free),
+                                            FieldKind::Rec { sort, arity, .. } => {
+                                                if sort == s.sort && arity == 0 {
+                                                    method_steps.push(Step::Bind(Bound::Elim(
+                                                        t,
+                                                        ih_steps.clone(),
+                                                    )));
+                                                } else {
+                                                    method_steps.push(Step::Free);
+                                                }
+                                                method_steps.push(Step::Free);
+                                            }
+                                        }
+                                    }
+                                    pending.push((*method, method_steps, true));
+                                }
+                            }
+                        }
+                        Tm::Def(id, _) => {
+                            let d = self.g.def(id)?;
+                            // As in `let eq = ◌≡◌ in eq {A = A} a b`.
+                            if is_equality(&d.name)
+                                && let Some(Step::Apply(carrier)) = steps.last()
+                            {
+                                if self.holds_opaque(*carrier, bindings, opaque)? {
+                                    return Some(true);
+                                }
+                                continue;
+                            }
+                            // Its body isn't at hand, so it may compare them. But a proof gives no statement, even
+                            // if it's a record that the proofs here project from.
+                            if let DefBody::Withheld = d.body
+                                && self.holds_type(id)?
+                            {
+                                return None;
+                            }
+                            if progressed || t != head {
+                                todo.push((t, scope));
+                                for step in steps {
+                                    if let Step::Apply(arg) = step {
+                                        todo.push(arg);
+                                    }
+                                }
+                            }
+                        }
+                        _ => {
+                            if progressed || t != head {
+                                todo.push((t, scope));
+                                for step in steps {
+                                    if let Step::Apply(arg) = step {
+                                        todo.push(arg);
+                                    }
+                                }
+                            }
+                        }
                     }
-                    // Its body isn't at hand, so it may compare them. But a proof gives no statement, even
-                    // if it's a record that the proofs here project from.
-                    if let DefBody::Withheld = d.body
-                        && self.holds_type(id)?
-                    {
-                        return None;
-                    }
-                }
-                if t != head {
-                    todo.push((t, scope));
                 }
             }
         }
@@ -548,9 +807,14 @@ impl Check<'_> {
             match ts.get(ty) {
                 Tm::Pi(_, _, body)
                 | Tm::Lam(_, body)
+                | Tm::ILam(_, body)
+                | Tm::CLam(_, body)
+                | Tm::LamP(_, body)
                 | Tm::The(_, body)
-                | Tm::Let(_, _, _, body) => ty = body,
-                Tm::SubTy(family, _, _) => ty = family,
+                | Tm::Let(_, _, _, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::OutS(body)
+                | Tm::InS(body) => ty = body,
                 Tm::App(f, _) => ty = f,
                 Tm::Def(id, _) => match self.meaning(self.g.def(id)?) {
                     Some(body) => ty = body,
@@ -569,14 +833,48 @@ impl Check<'_> {
         head: TmId,
         given: usize,
         is_projected: bool,
-    ) -> Option<BTreeSet<usize>> {
+    ) -> Option<Compared> {
+        let mut scc = Vec::new();
+        let mut visited = HashMap::new();
+        let mut changed = false;
+        let (compared, _) = self.compared_by_inner(
+            head,
+            given,
+            is_projected,
+            &mut scc,
+            &mut visited,
+            &mut changed,
+        )?;
+        Some(compared)
+    }
+
+    fn compared_by_inner(
+        &mut self,
+        head: TmId,
+        given: usize,
+        is_projected: bool,
+        scc: &mut Vec<(TmId, bool)>,
+        visited_in_pass: &mut HashMap<(TmId, bool), usize>,
+        pass_changed: &mut bool,
+    ) -> Option<(Compared, usize)> {
         let ts = self.g.terms();
+        let head = {
+            let mut h = head;
+            loop {
+                match ts.get(h) {
+                    Tm::The(_, inner) | Tm::OutS(inner) | Tm::InS(inner) => h = inner,
+                    _ => break h,
+                }
+            }
+        };
         // Each body, with how many parameters and fields are around it, and where its parameters end.
         let (count, bodies, name, ty) = match ts.get(head) {
             Tm::Def(id, _) => {
                 let d = self.g.def(id)?;
-                if is_generated(&d.name) || !(is_projected || self.is_statement(d.ty)?) {
-                    return Some(BTreeSet::new());
+                if is_generated(&d.name)
+                    || !(is_projected && self.holds_type(id)? || self.is_statement(d.ty)?)
+                {
+                    return Some((Compared::default(), usize::MAX));
                 }
                 let Some(mut body) = self.meaning(d) else {
                     // Nothing says what a withheld one compares.
@@ -585,13 +883,22 @@ impl Check<'_> {
                     } else {
                         0
                     };
-                    return Some((0..all).collect());
+                    return Some((
+                        Compared {
+                            places: (0..all).collect(),
+                            from: None,
+                        },
+                        usize::MAX,
+                    ));
                 };
                 let mut count = 0;
                 loop {
                     match ts.get(body) {
-                        Tm::Lam(_, inner) => (body, count) = (inner, count + 1),
-                        Tm::The(_, inner) => body = inner,
+                        Tm::Lam(_, inner)
+                        | Tm::ILam(_, inner)
+                        | Tm::CLam(_, inner)
+                        | Tm::LamP(_, inner) => (body, count) = (inner, count + 1),
+                        Tm::The(_, inner) | Tm::OutS(inner) | Tm::InS(inner) => body = inner,
                         _ => break,
                     }
                 }
@@ -600,7 +907,7 @@ impl Check<'_> {
             Tm::RecordTy(id, _) => {
                 let record = self.g.record(id)?;
                 if is_generated(&record.name) {
-                    return Some(BTreeSet::new());
+                    return Some((Compared::default(), usize::MAX));
                 }
                 let count = record.nparams();
                 let field = |i| (ts.field(record.fields, i).1, (count + i) as u32);
@@ -611,7 +918,7 @@ impl Check<'_> {
                 let data = self.g.data(s.data)?;
                 let sort = data.sorts.get(s.sort as usize)?;
                 if is_generated(&sort.name) {
-                    return Some(BTreeSet::new());
+                    return Some((Compared::default(), usize::MAX));
                 }
                 let (count, mut bodies) = (data.nparams(), Vec::new());
                 for &i in &sort.cons {
@@ -621,74 +928,232 @@ impl Check<'_> {
                 }
                 (count, bodies, &sort.name, sort.formation_ty)
             }
-            // A function that is an argument here, or a field of one.
-            Tm::Var(_) | Tm::Lam(..) | Tm::Let(..) | Tm::The(..) | Tm::Rec(_) => {
-                return Some((0..given).collect());
+            // An eliminator whose result is applied to further arguments, such as `Pick b {A} a c`.
+            Tm::Elim(s, _) => {
+                let elim_arity = self.g.data(s.data)?.elim_prefix(s.sort) + 1;
+                return Some((
+                    Compared {
+                        places: (elim_arity..given).collect(),
+                        from: None,
+                    },
+                    usize::MAX,
+                ));
             }
-            _ => return Some(BTreeSet::new()),
+            // A function that is an argument here, or a field of one.
+            Tm::Var(_) | Tm::Lam(..) | Tm::ILam(..) | Tm::CLam(..) | Tm::LamP(..)
+            | Tm::Let(..) | Tm::Rec(_) => {
+                return Some((
+                    Compared {
+                        places: (0..given).collect(),
+                        from: None,
+                    },
+                    usize::MAX,
+                ));
+            }
+            _ => return Some((Compared::default(), usize::MAX)),
         };
-        if let Some(known) = self.comparing.get(&head) {
-            return Some(known.clone());
-        }
-        // A data type can name itself, always with the same parameters.
-        self.comparing.insert(head, BTreeSet::new());
 
-        let (mut places, mut todo, mut seen) = (BTreeSet::new(), bodies.clone(), HashSet::new());
-        while let Some((t, under)) = todo.pop() {
-            if !seen.insert((t, under)) {
+        let key = (head, is_projected);
+        if self.compared_final.contains(&key) {
+            let known = self.comparing.get(&key).cloned().unwrap_or_default();
+            return Some((known, usize::MAX));
+        }
+        if let Some(pos) = self.comparing_stack.iter().position(|&k| k == key) {
+            let known = self.comparing.get(&key).cloned().unwrap_or_default();
+            return Some((known, pos));
+        }
+        if let Some(&cycle_depth) = visited_in_pass.get(&key) {
+            let known = self.comparing.get(&key).cloned().unwrap_or_default();
+            return Some((known, cycle_depth));
+        }
+
+        let my_depth = self.comparing_stack.len();
+        self.comparing_stack.push(key);
+        self.comparing.entry(key).or_default();
+
+        // Collect tail positions so `is_projected`, `Rec` fields, `Let` bodies, and extra
+        // parameters after `Elim`/`Lam`/`Var` propagate uniformly.
+        let mut tails = HashSet::new();
+        let mut tail_todo = bodies.clone();
+        while let Some((t, under)) = tail_todo.pop() {
+            if !tails.insert((t, under)) {
                 continue;
             }
-            ts.push_children_under(t, under, &mut todo);
-            let (mut inner, mut arguments, mut is_projected) = (t, Vec::new(), false);
-            loop {
-                match ts.get(inner) {
-                    Tm::App(f, a) => {
-                        arguments.push(a);
-                        inner = f;
+            match ts.get(t) {
+                Tm::The(_, inner) | Tm::OutS(inner) | Tm::InS(inner) => {
+                    tail_todo.push((inner, under));
+                }
+                Tm::Let(_, _, _, body) => tail_todo.push((body, under + 1)),
+                Tm::Rec(fields) if is_projected => {
+                    for i in 0..fields.len() {
+                        tail_todo.push((ts.field(fields, i).1, under));
                     }
-                    Tm::Proj(record, _) => (inner, is_projected) = (record, true),
-                    _ => break,
                 }
-            }
-            arguments.reverse();
-            let compared = if let Tm::Def(id, _) = ts.get(inner)
-                && is_equality(&self.g.def(id)?.name)
-            {
-                BTreeSet::from([0])
-            } else {
-                self.compared_by(inner, arguments.len(), is_projected)?
-            };
-            for place in compared {
-                if let Some(&argument) = arguments.get(place) {
-                    self.parameters_in(argument, under, count, &mut places);
-                } else if bodies.contains(&(t, under)) {
-                    // As in `Same = Equal`, the body's missing arguments are the next of its own.
-                    places.insert(count + place - arguments.len());
-                }
+                _ => {}
             }
         }
-        // Only what carries a type can choose the one to compare at. That bounds what is followed, however much
-        // a statement says of other data.
+
         let (domains, plain) = self.domains(ty);
         let is_logic = is_logic(name);
-        for place in Vec::from_iter(places.iter().copied()) {
-            let carries = match domains.get(place) {
-                // The logic's statements about a contract, such as what its callers may do, also take the types
-                // in it, and compare what their bytes read as. Only a helper is given the type itself.
-                Some(&domain) if is_logic => matches!(ts.get(domain), Tm::Type(_)),
-                Some(&domain) => {
-                    self.mentions_universe(domain)?
-                        || self.ends_in_variable(domain)
-                            && !(place < plain && self.is_of_small_parameter(&domains[..=place]))
+
+        let scc_mark = scc.len();
+        loop {
+            let mut sub_changed = false;
+            let mut min_cycle = usize::MAX;
+            let mut compared = Compared::default();
+            let (mut todo, mut seen) = (bodies.clone(), HashSet::new());
+            while let Some((t, under)) = todo.pop() {
+                if !seen.insert((t, under)) {
+                    continue;
                 }
-                None => !is_logic,
+                ts.push_children_under(t, under, &mut todo);
+                let in_tail = tails.contains(&(t, under));
+                let (mut inner, mut arguments, mut proj_here) = (t, Vec::new(), false);
+                loop {
+                    match ts.get(inner) {
+                        Tm::App(f, a) => {
+                            arguments.push(a);
+                            inner = f;
+                        }
+                        Tm::Proj(record, _) => (inner, proj_here) = (record, true),
+                        Tm::The(_, body) | Tm::OutS(body) | Tm::InS(body) => inner = body,
+                        _ => break,
+                    }
+                }
+                arguments.reverse();
+                let inner_projected = proj_here || (in_tail && is_projected);
+                let inner_compared = if let Tm::Def(id, _) = ts.get(inner)
+                    && is_equality(&self.g.def(id)?.name)
+                {
+                    Compared {
+                        places: BTreeSet::from([0]),
+                        from: None,
+                    }
+                } else if in_tail
+                    && match ts.get(inner) {
+                        Tm::Var(_)
+                        | Tm::Lam(..)
+                        | Tm::ILam(..)
+                        | Tm::CLam(..)
+                        | Tm::LamP(..)
+                        | Tm::Elim(..) => true,
+                        Tm::Def(id, _) => {
+                            count < domains.len()
+                                && self.g.def(id).is_some_and(|d| self.ends_in_variable(d.ty))
+                        }
+                        _ => false,
+                    }
+                {
+                    // A tail eliminator, lambda, variable, or polymorphic call may consume
+                    // arguments beyond `count`, and the domain filter below prunes non-types.
+                    Compared {
+                        places: (0..arguments.len()).collect(),
+                        from: Some(arguments.len()),
+                    }
+                } else {
+                    let (res, cycle) = self.compared_by_inner(
+                        inner,
+                        arguments.len(),
+                        inner_projected,
+                        scc,
+                        visited_in_pass,
+                        &mut sub_changed,
+                    )?;
+                    min_cycle = min_cycle.min(cycle);
+                    res
+                };
+                for place in inner_compared.places {
+                    if let Some(&argument) = arguments.get(place) {
+                        self.parameters_in(argument, under, count, &mut compared.places);
+                    } else if in_tail {
+                        // As in `Same = Equal`, the body's missing arguments are the next of its own.
+                        compared.places.insert(count + place - arguments.len());
+                    }
+                }
+                if let Some(from) = inner_compared.from {
+                    for &argument in arguments.iter().skip(from) {
+                        self.parameters_in(argument, under, count, &mut compared.places);
+                    }
+                    if in_tail {
+                        compared.extend_from(count + from.saturating_sub(arguments.len()));
+                    }
+                }
+            }
+
+            // Only what carries a type can choose the one to compare at. That bounds what is followed, however much
+            // a statement says of other data.
+            let mut filtered = Compared::default();
+            let carries_at = |place: usize| -> Option<bool> {
+                match domains.get(place) {
+                    // The logic's statements about a contract, such as what its callers may do, also take the types
+                    // in it, and compare what their bytes read as. Only a helper is given the type itself.
+                    Some(&domain) if is_logic => {
+                        let mut d = domain;
+                        loop {
+                            match ts.get(d) {
+                                Tm::The(_, b) | Tm::OutS(b) | Tm::InS(b) | Tm::SubTy(b, _, _) => {
+                                    d = b
+                                }
+                                _ => break,
+                            }
+                        }
+                        Some(matches!(ts.get(d), Tm::Type(_)))
+                    }
+                    Some(&domain) => Some(
+                        self.mentions_universe(domain)?
+                            || self.ends_in_variable(domain)
+                                && !(place < plain
+                                    && self.is_of_small_parameter(&domains[..=place])),
+                    ),
+                    None => Some(!is_logic),
+                }
             };
-            if !carries {
-                places.remove(&place);
+            for place in compared.places {
+                if carries_at(place)? {
+                    filtered.places.insert(place);
+                }
+            }
+            if let Some(from) = compared.from {
+                for place in from..domains.len() {
+                    if carries_at(place)? {
+                        filtered.places.insert(place);
+                    }
+                }
+                if !is_logic {
+                    filtered.extend_from(from.max(domains.len()));
+                }
+            }
+
+            let entry = self.comparing.entry(key).or_default();
+            let old = entry.clone();
+            entry.join(&filtered);
+            let grown = *entry != old;
+            let any_changed = grown || sub_changed;
+            if any_changed {
+                *pass_changed = true;
+            }
+            let current = entry.clone();
+
+            if min_cycle < my_depth {
+                self.comparing_stack.pop();
+                scc.push(key);
+                visited_in_pass.insert(key, min_cycle);
+                return Some((current, min_cycle));
+            }
+            if min_cycle == usize::MAX || !any_changed {
+                self.comparing_stack.pop();
+                self.compared_final.insert(key);
+                for member in scc.drain(scc_mark..) {
+                    visited_in_pass.remove(&member);
+                    self.compared_final.insert(member);
+                }
+                return Some((current, usize::MAX));
+            }
+            // Cycle rooted here grew on this pass; clear this SCC's per-pass visits and iterate.
+            for member in &scc[scc_mark..] {
+                visited_in_pass.remove(member);
             }
         }
-        self.comparing.insert(head, places.clone());
-        Some(places)
     }
 
     /// The types of its parameters, and how many of those come before any alias, whose binders aren't
@@ -703,7 +1168,7 @@ impl Check<'_> {
                     ty = body;
                     continue;
                 }
-                Tm::The(_, body) => {
+                Tm::The(_, body) | Tm::SubTy(body, _, _) | Tm::OutS(body) | Tm::InS(body) => {
                     ty = body;
                     continue;
                 }
@@ -711,7 +1176,11 @@ impl Check<'_> {
             }
             plain.get_or_insert(domains.len());
             match ts.get(ty) {
-                Tm::Let(_, _, _, body) | Tm::Lam(_, body) => ty = body,
+                Tm::Let(_, _, _, body)
+                | Tm::Lam(_, body)
+                | Tm::ILam(_, body)
+                | Tm::CLam(_, body)
+                | Tm::LamP(_, body) => ty = body,
                 // An alias, such as `Relation A`.
                 Tm::App(f, _) => ty = f,
                 Tm::Def(id, _) if let Some(body) = self.g.def(id).and_then(|d| self.meaning(d)) => {
@@ -734,7 +1203,9 @@ impl Check<'_> {
             match ts.get(ty) {
                 Tm::Pi(_, _, body) => (ty, under) = (body, under + 1),
                 Tm::App(f, _) => ty = f,
-                Tm::The(_, body) => ty = body,
+                Tm::The(_, body) | Tm::SubTy(body, _, _) | Tm::OutS(body) | Tm::InS(body) => {
+                    ty = body
+                }
                 Tm::Var(i) => break i.0,
                 _ => return false,
             }
@@ -745,8 +1216,15 @@ impl Check<'_> {
         else {
             return false;
         };
-        while let Tm::Pi(_, _, body) = ts.get(of) {
-            of = body;
+        loop {
+            match ts.get(of) {
+                Tm::Pi(_, _, body)
+                | Tm::The(_, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::OutS(body)
+                | Tm::InS(body) => of = body,
+                _ => break,
+            }
         }
         self.is_lowest_universe(of)
     }
@@ -761,7 +1239,11 @@ impl Check<'_> {
         loop {
             match self.g.terms().get(ty) {
                 Tm::Pi(_, _, body) => (ty, count) = (body, count + 1),
-                Tm::The(_, body) | Tm::Let(_, _, _, body) => ty = body,
+                Tm::The(_, body)
+                | Tm::Let(_, _, _, body)
+                | Tm::SubTy(body, _, _)
+                | Tm::OutS(body)
+                | Tm::InS(body) => ty = body,
                 _ => return count,
             }
         }
@@ -803,17 +1285,21 @@ impl Check<'_> {
         Some(it)
     }
 
-    /// The scope of a nominal type's `count` parameters. `None` if it has too few arguments.
-    fn parameters(&self, steps: &[Step], count: usize, bindings: &mut Bindings) -> Option<Scope> {
-        if steps.len() < count {
-            return None;
-        }
+    /// The scope of a nominal type's supplied parameters (up to `count`), leaving any missing
+    /// parameters free under `under`.
+    fn partial_parameters(&self, steps: &[Step], count: usize, bindings: &mut Bindings) -> Option<Scope> {
         let mut scope = Scope::default();
+        let mut taken = 0;
         for step in steps.iter().rev().take(count) {
             let Step::Apply(argument) = step else {
                 return None;
             };
             scope = bindings.bind(self.g, scope, *argument);
+            taken += 1;
+        }
+        let remaining = (count - taken) as u32;
+        if scope.binding.is_some() {
+            scope.under += remaining;
         }
         Some(scope)
     }
@@ -821,9 +1307,13 @@ impl Check<'_> {
     /// Field i binds the preceding i fields.
     fn telescope(&self, fields: Fields, parameters: Scope) -> Vec<Node> {
         let field = |i| {
-            let scope = Scope {
-                under: i as u32,
-                ..parameters
+            let scope = if parameters.binding.is_some() {
+                Scope {
+                    under: parameters.under + i as u32,
+                    ..parameters
+                }
+            } else {
+                Scope::default()
             };
             (self.g.terms().field(fields, i).1, scope)
         };
@@ -833,10 +1323,19 @@ impl Check<'_> {
     /// Reduce applications and projections before inspecting their children. A leveled mutex
     /// reads its level even when it protects a cell, and `source.Value` need not mention every
     /// type in the implementation of `source.decode`.
-    fn reduce(&mut self, (mut t, mut scope): Node, bindings: &mut Bindings) -> Reduced {
+    fn reduce(&mut self, node: Node, bindings: &mut Bindings) -> Reduced {
+        self.reduce_with(node, Vec::new(), bindings)
+    }
+
+    fn reduce_with(
+        &mut self,
+        (mut t, mut scope): Node,
+        mut steps: Vec<Step>,
+        bindings: &mut Bindings,
+    ) -> Reduced {
         let g = self.g;
         let ts = g.terms();
-        let mut steps = Vec::new();
+        let mut progressed = false;
         loop {
             match ts.get(t) {
                 Tm::App(f, a) => {
@@ -847,12 +1346,22 @@ impl Check<'_> {
                     steps.push(Step::Project(field));
                     t = record;
                 }
-                Tm::Var(i) if let Some(known) = bindings.lookup(scope, i.0) => (t, scope) = known,
+                Tm::Var(i) if let Some(known) = bindings.lookup_raw(scope, i.0).cloned() => {
+                    match known {
+                        Bound::Node(next) => (t, scope) = next,
+                        Bound::Elim(elim_tm, elim_steps) => {
+                            steps.extend(elim_steps);
+                            (t, scope) = (elim_tm, Scope::default());
+                        }
+                    }
+                    progressed = true;
+                }
                 Tm::Let(_, _, value, body) => {
                     scope = bindings.bind(g, scope, (value, scope));
                     t = body;
+                    progressed = true;
                 }
-                Tm::The(_, body) => t = body,
+                Tm::The(_, body) | Tm::OutS(body) | Tm::InS(body) => t = body,
                 Tm::Def(id, _)
                     if g.def(id).is_some_and(|d| !is_equality(&d.name))
                         && self.holds_type(id) == Some(true)
@@ -860,21 +1369,47 @@ impl Check<'_> {
                 {
                     t = body;
                     scope = Scope::default();
+                    progressed = true;
                 }
-                Tm::Lam(_, body) if let Some(Step::Apply(argument)) = steps.last() => {
-                    scope = bindings.bind(g, scope, *argument);
-                    steps.pop();
-                    t = body;
+                Tm::Lam(_, body) | Tm::ILam(_, body) | Tm::CLam(_, body) | Tm::LamP(_, body)
+                    if let Some(step) = steps.last() =>
+                {
+                    match step {
+                        Step::Apply(argument) => {
+                            let argument = *argument;
+                            scope = bindings.bind(g, scope, argument);
+                            steps.pop();
+                            t = body;
+                            progressed = true;
+                        }
+                        Step::Free => {
+                            if scope.binding.is_some() {
+                                scope.under += 1;
+                            }
+                            steps.pop();
+                            t = body;
+                            progressed = true;
+                        }
+                        Step::Bind(bound) => {
+                            let bound = bound.clone();
+                            scope = bindings.bind_value(scope, bound);
+                            steps.pop();
+                            t = body;
+                            progressed = true;
+                        }
+                        Step::Project(_) => return Reduced::Stuck((t, scope), steps, progressed),
+                    }
                 }
                 // A nominal record can be indexed by a whole implementation, including its
                 // proofs. Only what the fields use of that index belongs to the carrier.
                 // Records are non-recursive.
                 Tm::RecordTy(id, _)
                     if let Some(record) = g.record(id)
-                        && steps.len() == record.nparams()
-                        && let Some(scope) = self.parameters(&steps, steps.len(), bindings) =>
+                        && steps.len() <= record.nparams()
+                        && let Some(param_scope) =
+                            self.partial_parameters(&steps, record.nparams(), bindings) =>
                 {
-                    return Reduced::To(self.telescope(record.fields, scope));
+                    return Reduced::To(self.telescope(record.fields, param_scope));
                 }
                 Tm::Rec(fields)
                     if let Some(Step::Project(name)) = steps.last()
@@ -884,11 +1419,55 @@ impl Check<'_> {
                 {
                     steps.pop();
                     t = value;
+                    progressed = true;
                 }
-                _ => return Reduced::Stuck((t, scope), steps),
+                // Non-recursive ι-reduction when the scrutinee is already a constructor.
+                Tm::Elim(s, _)
+                    if let Some(data) = g.data(s.data)
+                        && steps.len() >= data.elim_prefix(s.sort) + 1
+                        && let Some(Step::Apply(scrutinee)) =
+                            steps.get(steps.len() - 1 - data.elim_prefix(s.sort))
+                        && let Some((con_ref, con_args, con_scope)) =
+                            self.head_constructor(*scrutinee, bindings)
+                        && con_ref.data == s.data
+                        && let Some(c) = data.cons.get(con_ref.con as usize)
+                        && c.dims == 0
+                        && c.kinds.iter().all(|k| matches!(k, FieldKind::Ext))
+                        && let Some(Step::Apply(method)) = steps.get(
+                            steps.len()
+                                - 1
+                                - (data.nparams() + data.nsorts() + c.method_index as usize),
+                        ) =>
+                {
+                    let method = *method;
+                    let elim_arity = data.elim_prefix(s.sort) + 1;
+                    steps.truncate(steps.len() - elim_arity);
+                    for i in (0..con_args.len()).rev() {
+                        steps.push(Step::Apply((ts.arg(con_args, i), con_scope)));
+                    }
+                    (t, scope) = method;
+                    progressed = true;
+                }
+                _ => return Reduced::Stuck((t, scope), steps, progressed),
             }
             if steps.is_empty() {
                 return Reduced::To(vec![(t, scope)]);
+            }
+        }
+    }
+
+    fn head_constructor(
+        &self,
+        mut node: Node,
+        bindings: &Bindings,
+    ) -> Option<(antt_terms::syntax::ConRef, antt_terms::syntax::Args, Scope)> {
+        let ts = self.g.terms();
+        loop {
+            match ts.get(node.0) {
+                Tm::Var(i) => node = bindings.lookup(node.1, i.0)?,
+                Tm::The(_, body) | Tm::OutS(body) | Tm::InS(body) => node.0 = body,
+                Tm::Con(c, args) => return Some((c, args, node.1)),
+                _ => return None,
             }
         }
     }
@@ -920,9 +1499,12 @@ impl Check<'_> {
             if let Some(id) = scope.binding
                 && reached.insert(id)
             {
-                let (parent, value) = bindings.0[id];
-                roots.push((value.0, Scope::default()));
-                scopes.extend([parent, value.1]);
+                let (parent, bound) = &bindings.0[id];
+                scopes.push(*parent);
+                if let Bound::Node(value) = bound {
+                    roots.push((value.0, Scope::default()));
+                    scopes.push(value.1);
+                }
             }
         }
         self.walk(roots, None)
@@ -963,7 +1545,7 @@ impl Check<'_> {
                     let d = self.g.def(id)?;
                     match d.body {
                         DefBody::Checked(body) => todo.push((body, Scope::default())),
-                        DefBody::Sealed => todo.push((d.ty, Scope::default())),
+                        DefBody::Sealed => todo.push((self.meaning(d).unwrap_or(d.ty), Scope::default())),
                         DefBody::Withheld => return None,
                         DefBody::Assumed | DefBody::Symbol(_) => {}
                     }
@@ -1103,6 +1685,8 @@ relations = (A : Type 0) → Relations A
             clear: HashSet::new(),
             holding: HashMap::new(),
             comparing: HashMap::new(),
+            compared_final: HashSet::new(),
+            comparing_stack: Vec::new(),
             is_restating: false,
         }
     }
@@ -1128,6 +1712,7 @@ relations = (A : Type 0) → Relations A
                 (term, Scope::default()),
                 &mut Bindings::default(),
                 &mut HashMap::new(),
+                &mut HashSet::new(),
                 &mut Vec::new(),
             );
             assert_eq!(found, expected, "{name}");

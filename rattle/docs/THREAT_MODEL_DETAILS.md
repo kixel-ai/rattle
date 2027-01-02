@@ -206,10 +206,11 @@ The compiler accepts each of these with no warning. They are easy to write by ac
 
 A contract cannot use `≡` or `≢` on a value whose mathematical type contains [`Opaque`](../logic/generated/src/Prelude.antt). The prover checks the common type of the two operands after AnTT fills it in. This includes a field in a struct, a tuple element and the payload of an `Option`, even in a foreign axiom. Compare visible fields such as `a.id ≡ b.id` instead of whole records with a cell beside the ID.
 
-- A clause sees neither the contents nor the identity of a `Cell`, `RefCell`, `OnceCell`, atomic, unleveled `Mutex` or `RwLock`, `OnceLock`, `LazyCell`, `LazyLock` or `TakeOnce`. A leveled lock still exposes its level.
+- A clause sees neither the contents nor the identity of a `Cell`, `RefCell`, `OnceCell`, atomic, unleveled `Mutex` or `RwLock`, `OnceLock`, `LazyCell`, `LazyLock` or `TakeOnce`. A leveled lock still exposes its level, and a `KeyedMutex` still exposes `.first`.
 - A `Weak`, a `Waker`, a C function pointer and a guard of a `dyn` such as a `Ref` or `MutexGuard` also have opaque values. The check adds no notion of address or identity.
-- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, and a relation taken from a record, as in `(by_copy A).is_clone a b`. So a clause can still compare opaque values only by way of these:
+- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, including sealed helpers, partly applied nominal relations, recursive helpers on a single sort, and relations taken from a record, as in `(by_copy A).is_clone a b`. So a clause can still compare opaque values only by way of these:
   - A whole record of relations that it passes to another definition.
+  - A mutually recursive, infinitary, or higher-inductive eliminator that permutes type parameters across recursive calls.
   - A trait's own generic claim, at the type that a clause or a bound such as `where Cell<u8>: Clone` uses it with.
   - What the compiler generates from a trait or an impl, such as `allows`, or a statement of a logic library that takes a contract, a formula or other data and not the type itself. Those compare what bytes read as with a cell's value.
 - Ordinary unit values can still be compared. An empty enum such as `Infallible` retains its unit model so that readers are total and `result ≡ Ok x` remains meaningful for `Result<T, Infallible>`.

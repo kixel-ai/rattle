@@ -1033,6 +1033,10 @@ impl Project {
             return is_linked_within(path, None);
         };
         let file = self.file_of(&self.libraries[library]);
+        // A host that laid out the project itself chose each file, and may have put links in their places.
+        if file.as_os_str().is_empty() {
+            return Ok(false);
+        }
         let folder = file
             .parent()
             .filter(|p| !p.as_os_str().is_empty())

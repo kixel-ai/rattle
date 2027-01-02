@@ -6774,7 +6774,12 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 }
             }
             Err(e) => {
-                if linked {
+                let is_limit = matches!(
+                    e.kind,
+                    antt_text::FrontErrorKind::ResourceLimit
+                        | antt_text::FrontErrorKind::Kernel(antt_terms::ErrorKind::ResourceLimit)
+                );
+                if linked && !is_limit {
                     let pos = e.pos.map_or(String::new(), |(l, c)| format!("{l}:{c}: "));
                     say(format_args!("{file}:{pos}source omitted (symbolic link)"));
                 } else {

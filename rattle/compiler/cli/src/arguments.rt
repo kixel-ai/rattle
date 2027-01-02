@@ -962,30 +962,11 @@ fn push_resolved_values(out: &mut Vec<ResolvedPath>, words: &[&str], build: bool
     }
 }
 
-fn has_extension(resolved: &PathBuf, name: &str) -> bool {
-    resolved
-        .as_path()
-        .extension()
-        .is_some_and(|it| it.as_bytes() == name.as_bytes())
-}
-
-fn is_source_path(step: Step, raw: &str, resolved: &PathBuf) -> bool {
+/// Only the name given counts. Where a link of another name leads to a source, the step replaces the link.
+fn is_source_path(step: Step, raw: &str) -> bool {
     raw.ends_with(".rt")
-        || has_extension(resolved, "rt")
-        || ((raw.ends_with(".rs") || has_extension(resolved, "rs"))
-            && !matches!(step, Step::Shims))
+        || (raw.ends_with(".rs") && !matches!(step, Step::Shims))
         || raw.ends_with(".antt")
-        || has_extension(resolved, "antt")
-}
-
-fn is_built_crate_path(raw: &str, resolved: &PathBuf) -> bool {
-    is_of_a_built_crate(raw)
-        || has_extension(resolved, "rti")
-        || has_extension(resolved, "rtc")
-        || has_extension(resolved, "rto")
-        || has_extension(resolved, "rtg")
-        || has_extension(resolved, "rts")
-        || has_extension(resolved, "rtb")
 }
 
 fn overlaps_input(
@@ -996,9 +977,7 @@ fn overlaps_input(
     files: &[ResolvedPath],
     folders: &[ResolvedPath],
 ) -> bool {
-    if is_source_path(step, raw, &out.path)
-        || (matches!(step, Step::Build) && is_built_crate_path(raw, &out.path))
-    {
+    if is_source_path(step, raw) || (matches!(step, Step::Build) && is_of_a_built_crate(raw)) {
         return true;
     }
     for file in files {
@@ -1048,7 +1027,10 @@ fn check_resolved_outputs(arguments: &Arguments<'_>) -> Result<(), String> {
     if let Some(path) = arguments.profile {
         files.push(resolve_path(path));
     }
-    if let Some(folder) = arguments.checked_logic {
+    // The logic step takes no such folder, and refuses one with a message of its own.
+    if let Some(folder) = arguments.checked_logic
+        && !matches!(arguments.step, Step::Logic)
+    {
         folders.push(resolve_path(folder));
         files.push(resolve_path(&format!("{folder}/libraries")));
     }

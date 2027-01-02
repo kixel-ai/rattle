@@ -65,6 +65,23 @@ fn constants_here_and_in_an_imported_file() {
 }
 
 #[test]
+fn a_list_after_the_table() {
+    let text = "allowances = [ (\"a\", no_more) ]\nothers = [ (\"a\", unrestricted) ]\n";
+    assert_eq!(read(text), "a: no_more");
+}
+
+#[test]
+fn a_whole_list_in_an_imported_file() {
+    let table = "from Rattle.app.specs.Budgets use more\nallowances = more";
+    assert_eq!(read_beside(table, "more = [ (\"a\", no_more) ]"), "refused");
+}
+
+#[test]
+fn a_whole_list_under_another_name() {
+    assert_eq!(read("more = [ (\"a\", no_more) ]\nallowances = more"), "refused");
+}
+
+#[test]
 fn what_is_refused() {
     let entries = [
         "",

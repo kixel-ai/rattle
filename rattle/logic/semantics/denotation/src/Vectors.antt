@@ -12,13 +12,17 @@ from RattleDenotation.Operations use on_memory
 from RattleDenotation.Sha256 use rounds, schedule
 from RattleIntegers.Integer use pos
 from RattleLanguage.MemoryOp use load, store
-from RattleLanguage.Operators use binary_mode, binary_value
+from RattleLanguage.Operators use
+    average, binary_mode, binary_value, distance_sum, narrow, pair_sum, rounded_shift,
+    widened_product
 from RattleLanguage.Options use bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
-    from_array, gather, get_lane, int, lane_indices, load, masked_load, masked_store, reinterpret,
-    scatter, select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, unit, works_on_lanes
+    BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, avg_round, dot_pairs,
+    each_lane, first_lanes, fold, from_array, gather, get_lane, int, lane_indices, load,
+    masked_load, masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, select,
+    set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
+    simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    u32, u64, unit, works_on_lanes
 from RattleLanguage.Types use array_of, same_type, scalar, simd_of
 from RattleLanguage.Value use
     Pointer, Value, aggregate, bool, from_bits, from_values, int, is_signed, to_bits, to_values,
@@ -102,6 +106,11 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   read_lane_as ty source count lane =
       bind (read_lane source count lane) λ value. only_if (has_type context value ty) value
 
+  -- The lanes that this one comes from, of a vector that has `size` for each.
+  abbrev pub read_group : (size : ℕ) → Operand → (count lane : ℕ) → Option (List Value)
+  read_group size source count lane = bind (read_vector source) λ it.
+      only_if (eqb (length it.values) (count * size)) (take size (drop (lane * size) it.values))
+
   abbrev pub is_active : Mask → (count lane : ℕ) → Option Bool
   is_active (true_lanes source) count lane = bind (read_lane source count lane) as_bool
   is_active (top_bits source) count lane = bind (read_lane source count lane) top_bit
@@ -143,6 +152,14 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
     index ← index_for count lane
     cond (same_type (scalar a.lane_type) (scalar b.lane_type))
         (get_elem? (a.values ++ b.values) index >>= gives) none
+
+  abbrev pub grouped :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → Option Plan
+  grouped size first second combine = build λ ty count lane. do
+    left ← read_group size first count lane
+    right ← read_group size second count lane
+    combine ty left right >>= gives
 
   abbrev pub loads : (is_scattered : Bool) → Mask → (pointer fallback : Operand) → Option Plan
   loads is_scattered mask pointer fallback = build λ ty count lane. do
@@ -251,3 +268,9 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
     just_words (rounds variables sums)
   plan_for (sha256_schedule words) =
       bind (read_words 16 words) λ earlier. just_words (schedule earlier)
+  plan_for (avg_round a b) = grouped 1 a b average
+  plan_for (saturating_narrow source) = grouped 1 source source λ ty values _. narrow ty values
+  plan_for (rounding_shr value amount) = grouped 1 value amount rounded_shift
+  plan_for (dot_pairs a b) = grouped 2 a b pair_sum
+  plan_for (sum_abs_diff a b) = grouped 8 a b distance_sum
+  plan_for (simd_widening_mul a b) = grouped 1 a b widened_product

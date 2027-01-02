@@ -4,14 +4,15 @@
 -- An item's visibility and attributes.
 
 from Rattle.syntax.specs.Ast use Ast, Sort
+from Rattle.syntax.types use token-TokenKind as TokenKind
 from RattleReference.Macros.Hygiene use unmarked
 from RattleReference.Names.Items use Id, Item, Visibility
 from RattleReference.Names.Outlines use Segment, is_just, lone, unqualified
 from RattleReference.Prelude use
     Bool, List, Option, Result, String, Text, [], any, done, false, filter_map, invalid, is_empty,
     length, list_of, map, maybe_of, none, pure, require, some, spells, take, text, try_flat_map,
-    try_map, unwrap_or, without, without_last, if◌then◌else◌, ◌&&◌, ◌++◌, ◌<◌, ◌==◌, ◌>>=◌, ◌>>◌,
-    ◌∷◌
+    try_map, true, not, same_text, undecided, unwrap_or, without, without_last, if◌then◌else◌,
+    ◌&&◌, ◌++◌, ◌<◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
 
 abbrev pub visibility_of : (address : List Id) → Ast Sort.visibility → Result Visibility
 visibility_of _ Ast.public = pure []
@@ -39,7 +40,7 @@ known_attributes = [ "derive", "allow", "deny", "deprecated", "doc", "expect", "
     "non_exhaustive", "track_caller", "warn", "uses", "keyed_by", "targets", "edition", "no_std",
     "tactic", "should_panic", "thread_local", "derive_where", "dialect", "new_thread", "unproved",
     "cold", "must_use", "dyn_form", "macro_export", "macro_use", "may_dangle", "inline", "linear",
-    "never_panics", "partial", "repr", "total", "unconfined", "unsafe", "form_in", "ref_form",
+    "never_panics", "partial", "repr", "total", "unconfined", "unsafe", "cfg", "form_in", "ref_form",
     "sized_form", "slice_form", "str_form", "tail_form", "tail_ref_form", "global_allocator" ]
 
 abbrev pub attributes_of : (in_core : Bool) → Ast Sort.attribute → Result (List (Text × Text))
@@ -72,6 +73,29 @@ attributes_of in_core (Ast.attribute_named _ written value arguments) = do
     word (Ast.named path) = unwrap_or (lone path) []
     word _ = []
 attributes_of _ Ast.malformed = pure []
+
+-- Stage 1 builds for x86_64 without tests. Refuse unknown conditions before
+-- naming an item, since guessing either way can change the crate's contracts.
+abbrev pub cfg_enabled : Ast Sort.attribute → Result Bool
+cfg_enabled (Ast.attribute_named _ name value arguments) =
+    if not (spells "cfg" (unmarked name)) then pure true else
+    elim value [
+      | Ast.none ↦ elim (list_of arguments) [
+          | [ Ast.named path ] ↦
+              if is_just (text "test") path then pure false else unsupported
+          | [ Ast.binary (Ast.named path) TokenKind.Eq (Ast.literal width) ] ↦
+              if not (is_just (text "target_pointer_width") path) then unsupported
+              else if same_text (text "\"64\"") width then pure true
+              else if same_text (text "\"32\"") width then pure false
+              else unsupported
+          | _ ↦ unsupported
+        ]
+      | _ ↦ unsupported
+    ]
+  where
+    unsupported : Result Bool
+    unsupported = undecided "an unsupported cfg condition"
+cfg_enabled Ast.malformed = pure true
 
 -- Whether an impl marks one of its parameters `#[may_dangle]`.
 abbrev pub may_dangle : Item → Bool

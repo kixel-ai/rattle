@@ -14,9 +14,9 @@ from RattleDenotation.Intrinsics use
     as_callee, as_struct, as_word, atomic_layout, fetched, in_one_block, intrinsic_action, updating
 from RattleDenotation.Operations use find_thread_local, on_world
 from RattleDenotation.Vectors use
-    Plan, as_all_ones, as_index, as_vector, bitmask, build, fold_from, for_lanes, in_lane,
-    is_active, just, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_vector,
-    read_words, shuffled, stores, top_bit
+    Plan, as_all_ones, as_index, as_vector, bitmask, build, fold_from, for_lanes, grouped, in_lane,
+    is_active, just, lane_of, lane_pointer, loads, plan_for, read_group, read_lane, read_lane_as,
+    read_vector, read_words, shuffled, stores, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use read_number
 from RattleLanguage.Layout use layout_of, shape_of
@@ -381,6 +381,14 @@ mod _ {loose mode : Bool} (context : Context) where
             flat_cond (same_type (scalar x.lane_type) (scalar y.lane_type))
               (flat_bind (get_elem? (x.values ++ y.values) index) λ _. flat refl) (flat refl)
 
+    grouped_is_flat :
+        (size : ℕ) (a b : Operand) (combine : Ty → List Value → List Value → Option Value)
+        → FlatPlan loose mode (grouped context locals ty nans size a b combine)
+    grouped_is_flat size a b combine = built_is_flat _ λ own count i.
+        flat_bind (read_group context locals ty nans size a count i) λ left.
+          flat_bind (read_group context locals ty nans size b count i)
+            λ right. flat_bind (combine own left right) λ _. flat refl
+
     pub plan_is_flat : (operation : VectorOp)
         → vector_suits loose mode operation ≡ true
         → FlatPlan loose mode (plan_for context locals ty nans operation)
@@ -458,3 +466,9 @@ mod _ {loose mode : Bool} (context : Context) where
           λ _. plan_bind (read_words context locals ty nans 4 b) λ _. record { out = tt }
     plan_is_flat (VectorOp.sha256_schedule a) _ =
         plan_bind (read_words context locals ty nans 16 a) λ _. record { out = tt }
+    plan_is_flat (VectorOp.avg_round a b) _ = grouped_is_flat 1 a b _
+    plan_is_flat (VectorOp.saturating_narrow a) _ = grouped_is_flat 1 a a _
+    plan_is_flat (VectorOp.rounding_shr a b) _ = grouped_is_flat 1 a b _
+    plan_is_flat (VectorOp.dot_pairs a b) _ = grouped_is_flat 2 a b _
+    plan_is_flat (VectorOp.sum_abs_diff a b) _ = grouped_is_flat 8 a b _
+    plan_is_flat (VectorOp.simd_widening_mul a b) _ = grouped_is_flat 1 a b _

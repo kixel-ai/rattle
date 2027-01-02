@@ -4,6 +4,9 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Root {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.backend.crate.needs {𝓁} as goal
+from Rattle.backend.specs.Internal use Rewritten
+from Rattle.rewrite.specs.Internal.Applied use Applies
+from RattleLemmas.Proofs.Results use IfOk_weaken
 from Rattle.backend.specs.Lemmas.Linking use needs_no_copies
 from Rattle.beside.specs.Lemmas use builds_alone
 
@@ -21,3 +24,12 @@ over_library-returns known =
     implements.builds _ (record {
       each = λ foreign holds is_tame. needs_no_copies _ (built.each foreign holds is_tame);
     })
+
+pub export_optimized_mir-returns : goal.export_optimized_mir-returns-goal
+export_optimized_mir-returns known =
+    let program = known.args.program in
+    IfOk_weaken known.apply.result
+      {P = Applies program.limits program.crates.now known.run-runs.result}
+      {Q = Rewritten program}
+      (rw known.deref-2.ensures.value at known.apply.ensures.value)
+      λ _ applied. (known.run-runs.result, known.run-runs.ensures.value, applied)

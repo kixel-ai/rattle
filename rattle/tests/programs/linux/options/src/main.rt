@@ -44,6 +44,32 @@ fn descriptor(answer: isize) -> u32 {
     u32::try_from(answer).unwrap_or(u32::MAX)
 }
 
+fn supported_or_unavailable(answer: isize) -> bool {
+    answer == 0 || answer == -92 || answer == -95
+}
+
+fn udp_offload_options(socket: u32) {
+    assert!(linux::setsockopt_ip_recvtos(socket, 0, 13, Some(&[1, 0, 0, 0]), 4) == 0);
+    assert!(linux::setsockopt_ip_pktinfo(socket, 0, 8, Some(&[1, 0, 0, 0]), 4) == 0);
+    assert!(linux::setsockopt_ip_mtu_discover(socket, 0, 10, Some(&[2, 0, 0, 0]), 4) == 0);
+
+    let segment = linux::setsockopt_udp_segment(socket, 17, 103, Some(&[176, 4, 0, 0]), 4);
+    assert!(supported_or_unavailable(segment));
+    if segment == 0 {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        assert!(linux::getsockopt_udp_segment(socket, 17, 103, &mut value, &mut size) == 0);
+    }
+
+    let gro = linux::setsockopt_udp_gro(socket, 17, 104, Some(&[1, 0, 0, 0]), 4);
+    assert!(supported_or_unavailable(gro));
+    if gro == 0 {
+        let mut value = [0; 128];
+        let mut size = [128, 0, 0, 0];
+        assert!(linux::getsockopt_udp_gro(socket, 17, 104, &mut value, &mut size) == 0);
+    }
+}
+
 /// It binds port 4000 on every address.
 fn bind_v6(socket: u32) -> isize {
     let mut address = [0; 28];
@@ -76,5 +102,6 @@ fn main() {
     least_buffers(stream);
 
     group_hops(descriptor(linux::socket(10, 2, 0)));
+    udp_offload_options(descriptor(linux::socket(2, 2, 0)));
     share_a_port();
 }

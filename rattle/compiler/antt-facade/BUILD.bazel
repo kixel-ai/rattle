@@ -4,6 +4,12 @@
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 load("//bazel:rust.bzl", "RUSTC_FLAGS")
 
+filegroup(
+    name = "source_files",
+    visibility = ["//compiler/cli:__pkg__"],
+    srcs = glob(["**/*.rs"]),
+)
+
 # No unsafe code, and no unstable features.
 FLAGS = RUSTC_FLAGS + [
     "-Funsafe-code",

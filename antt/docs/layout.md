@@ -63,6 +63,7 @@ Paths are from AnTT's folder. What AnTT has today is in `docs/overview.md`.
   mathlib re-written in the surface language, on no axiom (`port/collections/README.md`), and `port/seplogic/`,
   an Iris-style separation-logic framework, re-stated from Lean over
   that slice, which it mounts (`port/seplogic/README.md`).
+- `tools/lanes/` — how `devloop.sh` runs its long steps side by side: how many fit in memory, where they write, and how they are waited for
 - `tools/par-tests/` — runs the workspace's test programs side by side for `devloop.sh`, which `cargo test` runs in a row
   (its header says what it does as cargo does and what otherwise).
 - `tools/private-exposure/` — the gate's warn-only audit of private names (those without `pub`) that `pub` signatures mention
@@ -147,10 +148,11 @@ its directory from being pruned.
 
 The number of long-running lanes defaults to one for a memory budget up to 32 GiB, two
 up to 64 GiB, and four above that. `DEVLOOP_MAX_LANES` overrides the automatic value.
-When `CARGO_BUILD_JOBS` is set, its jobs are divided among active lanes and the lane
-count is reduced when necessary to keep at least one job per lane. Set
-`DEVLOOP_KEEP_LANES=1` to retain per-lane target directories for debugging. They are
-removed as soon as each lane joins by default.
+The lanes share the cargo jobs that `CARGO_BUILD_JOBS` allows, or one for each processor
+if it is unset, and there are never more lanes than jobs. Steps that run alone keep all of
+them. Set
+`DEVLOOP_KEEP_LANES=1` to retain per-lane target directories for debugging. By default
+they are removed when the lane is found to have passed.
 
 For a first try, `CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p antt` takes some 3 minutes at 24 jobs and 9 GB, and gives a program about a tenth slower.
 For long checks, `tools/pgo/build.sh` takes some 11 minutes at 12 jobs and 10 GiB, needs `llvm-profdata`, and gives one about a tenth faster, in `target/pgo/release`.

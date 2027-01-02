@@ -22,6 +22,11 @@ fn with_file(test: &str, text: &str) -> PathBuf {
 
 fn antt(dir: &PathBuf, args: &[&str]) -> Output {
     let mut c = Command::new(common::antt_program());
+    // (its runs go on at once, and only one can write to a cache)
+    c.env(
+        "ANTT_CACHE_DIR",
+        dir.join(format!("cache-{}", common::unique())),
+    );
     c.current_dir(dir).args(args).output().expect("antt runs")
 }
 

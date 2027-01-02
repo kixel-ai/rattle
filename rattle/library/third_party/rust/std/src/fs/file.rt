@@ -11,7 +11,7 @@ mod other_calls;
 pub(crate) mod permits;
 mod shared;
 
-use core::marker::Owns;
+use core::marker::{Model, Owns};
 use crate::fmt::{self, Debug, Formatter};
 use crate::fs::AsPath;
 use crate::fs::extended::{self, AT_EMPTY_PATH};
@@ -210,6 +210,164 @@ impl Logged for File {
     {
         let size = buffer.len() as u32;
         to_count(self.call_read_entries(buffer, size))
+    }
+}
+
+/// An open session under a claim. Consume it with `close` on every return path.
+/// There is no implicit close, raw descriptor conversion or unconfined IO.
+pub struct LoggedFile(File);
+
+impl Model for LoggedFile {
+    ghost reads_ends = { true };
+    ghost Value = { specs.fs.OpenFile };
+    ghost LoggedFile = { λ file. file };
+}
+
+impl LoggedFile {
+    #[partial]
+    #[unconfined]
+    pub fn open<P: AsPath + Drop>(path: P) -> io::Result<LoggedFile>
+        panics_only_if {
+            P-AsPath.to_path-allows this-call (record { now = path }) panic ⊎ P-Drop.drop-allows this-call path panic
+        }
+        requires io {
+            specs.fs.IsPath (P-AsPath.text path)
+            × specs.fs.MayOpen File-ghosts.allows this-call.ends io.old (specs.fs.IsOpen (P-AsPath.text path ++ [ 0 ]))
+        }
+        always io { specs.fs.Follows File-ghosts.allows io.log }
+        ensures io {
+            specs.fs.Opens (λ error. error) this-call.ends io.old io.new
+              (specs.fs.IsOpen (P-AsPath.text path ++ [ 0 ])) result
+        }
+    {
+        Ok(LoggedFile(File::open(path)?))
+    }
+
+    #[partial]
+    #[unconfined]
+    pub fn create<P: AsPath + Drop>(path: P) -> io::Result<LoggedFile>
+        panics_only_if {
+            P-AsPath.to_path-allows this-call (record { now = path }) panic ⊎ P-Drop.drop-allows this-call path panic
+        }
+        requires io {
+            specs.fs.IsPath (P-AsPath.text path)
+            × specs.fs.MayOpen File-ghosts.allows this-call.ends io.old (specs.fs.IsCreate (P-AsPath.text path ++ [ 0 ]))
+        }
+        always io { specs.fs.Follows File-ghosts.allows io.log }
+        ensures io {
+            specs.fs.Opens (λ error. error) this-call.ends io.old io.new
+              (specs.fs.IsCreate (P-AsPath.text path ++ [ 0 ])) result
+        }
+    {
+        Ok(LoggedFile(File::create(path)?))
+    }
+
+    /// Unlike a drop, this reports a failure. The file is closed either way.
+    #[partial]
+    pub fn close(self) -> io::Result<usize>
+        ensures {
+            (call : specs.io.Exchange)
+            × specs.fs.IsClose self.descriptor call
+            × specs.fs.IsOver (specs.fs.after self.session call)
+            × (result ≡ specs.io.decode Ok Err call.result)
+        }
+        panics_only_if { ⊥ }
+    {
+        self.0.close()
+    }
+}
+
+impl Logged for LoggedFile {
+    ghost allows = { File-ghosts.allows };
+    ghost file = { λ it. it };
+
+    #[partial]
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        io::described(self.0.call_read(buffer))
+    }
+
+    #[partial]
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        io::described(self.0.call_write(bytes))
+    }
+
+    #[partial]
+    fn metadata(&mut self) -> io::Result<Metadata>
+        panics_only_if { ⊥ }
+    {
+        let mut status = [0; STATUS_BYTES];
+        match self.0.call_status(&mut status) {
+            Ok(_) => return Ok(Metadata::of(&status)),
+            Err(errno) => return Err(io::Error::from_errno(errno)),
+        }
+    }
+
+    #[partial]
+    fn sync_all(&mut self) -> io::Result<()>
+        panics_only_if { ⊥ }
+    {
+        to_unit(self.0.call_sync())
+    }
+
+    #[partial]
+    fn sync_data(&mut self) -> io::Result<()>
+        panics_only_if { ⊥ }
+    {
+        to_unit(self.0.call_data_sync())
+    }
+
+    #[partial]
+    fn set_len(&mut self, size: usize) -> io::Result<()>
+        panics_only_if { ⊥ }
+    {
+        to_unit(self.0.call_resize(size))
+    }
+
+    #[partial]
+    fn seek_to(&mut self, offset: usize) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        to_position(self.0.call_seek(offset, SEEK_SET))
+    }
+
+    #[partial]
+    fn seek_to_end(&mut self) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        to_position(self.0.call_seek(0, SEEK_END))
+    }
+
+    #[partial]
+    fn position(&mut self) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        to_position(self.0.call_seek(0, SEEK_CUR))
+    }
+
+    #[partial]
+    fn read_at(&mut self, buffer: &mut [u8], offset: usize) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        to_count(self.0.call_read_at(buffer, offset))
+    }
+
+    #[partial]
+    fn write_at(&mut self, bytes: &[u8], offset: usize) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        to_count(self.0.call_write_at(bytes, offset))
+    }
+
+    #[partial]
+    fn read_entries(&mut self, buffer: &mut [u8]) -> io::Result<usize>
+        panics_only_if { ⊥ }
+    {
+        let size = buffer.len() as u32;
+        to_count(self.0.call_read_entries(buffer, size))
     }
 }
 

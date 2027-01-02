@@ -155,15 +155,3 @@ io-to_end-read_to_end-io-loop-answer-preserved it =
       | inr way ↦ rw (way.bytes-is, way.answer-is, way.io-is) way.read_more-answer.ensures.io
     ] in
     goes_on steps is step grind
-
-unchanged : {old new : List ℕ} {error : ℕ} → new ≡ old → error ≡ 0 → AppendsRest tt old new (Err error) tt
-unchanged {old = old} same is =
-    ((rw (same, drop-length old) (sym (append-nil old)), λ _ never. absurd (grind only never)),
-      λ never. absurd (grind only (never, is)))
-
-pub fs-system-read_from-returns-else-try_from : needs.fs-system-read_from-returns-else-try_from-goal
-fs-system-read_from-returns-else-try_from it = unchanged it.end-bytes it.from.ensures.value
-
-pub fs-system-read_from-returns-then-is_err : needs.fs-system-read_from-returns-then-is_err-goal
-fs-system-read_from-returns-then-is_err it =
-    unchanged (it.end-bytes ∙ it.try_reserve.ensures.keeps) it.from-then-is_err.ensures.value

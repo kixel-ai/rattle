@@ -8,7 +8,7 @@ mod owned;
 pub use owned::OwnedFd;
 pub(crate) use owned::checked;
 
-use core::marker::PhantomData;
+use core::marker::{Model, PhantomData};
 use crate::fmt::{self, Debug, Formatter};
 use crate::fs::File;
 use crate::io::{self, Stderr, StderrLock, Stdin, StdinLock, Stdout, StdoutLock};
@@ -25,7 +25,7 @@ pub trait IntoRawFd {
 }
 
 pub trait FromRawFd {
-    /// The result closes the descriptor when it is dropped, so nothing else should. It panics on -1.
+    /// The result closes the descriptor when it is dropped, so nothing else should. It panics on negative descriptors.
     unsafe fn from_raw_fd(descriptor: RawFd) -> Self;
 }
 
@@ -36,27 +36,65 @@ pub trait AsFd {
 /// A descriptor that its owner keeps open for `'a`.
 #[derive(Clone, Copy)]
 pub struct BorrowedFd<'a> {
-    descriptor: RawFd,
+    descriptor: u32,
     owner: PhantomData<&'a ()>,
 }
 
+impl<'a> Model for BorrowedFd<'a> {
+    ghost Value = { ℕ };
+    ghost BorrowedFd = { λ descriptor _. descriptor };
+}
+
+impl BorrowedFd<'static> {
+    pub const fn stdin() -> BorrowedFd<'static>
+        ensures { result ≡ 0 }
+    {
+        BorrowedFd::new(0)
+    }
+
+    pub const fn stdout() -> BorrowedFd<'static>
+        ensures { result ≡ 1 }
+    {
+        BorrowedFd::new(1)
+    }
+
+    pub const fn stderr() -> BorrowedFd<'static>
+        ensures { result ≡ 2 }
+    {
+        BorrowedFd::new(2)
+    }
+}
+
 impl<'a> BorrowedFd<'a> {
-    pub(crate) const fn new(descriptor: RawFd) -> BorrowedFd<'a> {
+    #[inline]
+    pub(crate) const fn number(self) -> u32
+        ensures { result ≡ self }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
+        self.descriptor
+    }
+
+    pub(crate) const fn new(descriptor: u32) -> BorrowedFd<'a>
+        ensures { result ≡ descriptor }
+        spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    {
         BorrowedFd { descriptor, owner: PhantomData }
     }
 
-    /// It panics on -1.
+    /// It panics on every negative descriptor. Linux reserves negative values
+    /// for special directory handles and syscall errors, so none can be used
+    /// as a borrowed file descriptor.
     #[partial]
     pub const unsafe fn borrow_raw(descriptor: RawFd) -> BorrowedFd<'a> {
-        core::assert!(descriptor != -1);
-        BorrowedFd::new(descriptor)
+        core::assert!(descriptor >= 0);
+        BorrowedFd::new(descriptor.cast_unsigned())
     }
 
     #[partial]
     #[never_panics]
     #[unconfined]
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedFd> {
-        OwnedFd::copy_of(self.descriptor.cast_unsigned())
+        OwnedFd::copy_of(self.descriptor)
     }
 }
 
@@ -74,7 +112,7 @@ impl AsFd for BorrowedFd<'_> {
 
 impl AsRawFd for BorrowedFd<'_> {
     fn as_raw_fd(&self) -> RawFd {
-        self.descriptor
+        self.descriptor.cast_signed()
     }
 }
 
@@ -99,7 +137,7 @@ impl AsRawFd for File {
 
 impl AsFd for File {
     fn as_fd(&self) -> BorrowedFd<'_> {
-        BorrowedFd::new(self.as_raw_fd())
+        BorrowedFd::new(self.descriptor())
     }
 }
 

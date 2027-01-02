@@ -6,7 +6,7 @@
 use crate::fs::path::Terminated;
 use crate::fs::status::STATUS_BYTES;
 use crate::fs::{AsPath, Metadata};
-use crate::io::{self, Error, ErrorKind, SeekFrom};
+use crate::io::{self, SeekFrom};
 use crate::os::fd::checked;
 use crate::os::linux;
 use crate::vec::Vec;
@@ -57,9 +57,9 @@ pub(super) fn read_from(file: u32, position: u64, bytes: &mut Vec<u8>) -> io::Re
     let mut status = [0; STATUS_BYTES];
     if linux::fstat(file, &mut status) == 0 {
         let left = Metadata::of(&status).len().saturating_sub(position);
-        let Ok(left) = usize::try_from(left) else { return Err(Error::from(ErrorKind::OutOfMemory)) };
-        if bytes.try_reserve(left).is_err() {
-            return Err(Error::from(ErrorKind::OutOfMemory));
+        // A stale length is only a hint. The read loop grows the vector as needed.
+        if let Ok(hint) = usize::try_from(left) {
+            let _ = bytes.try_reserve(hint);
         }
     }
     io::described(io::read_to_end(file, bytes))

@@ -45,6 +45,19 @@ impl OwnedFd {
     pub fn try_clone(&self) -> io::Result<OwnedFd> {
         OwnedFd::copy_of(self.descriptor)
     }
+
+    /// Linux releases the descriptor even on a late write error. Never retry the close.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn close(self) -> io::Result<usize>
+        always io { specs.io.Own (specs.linux.Appends (specs.signals.closing self.descriptor) io.old) io.log }
+        ensures io { specs.signals.Answers (specs.signals.closing self.descriptor) io.old io.new result }
+    {
+        let descriptor = self.descriptor;
+        let _kept = ManuallyDrop::new(self);
+        io::described(io::decode(unsafe { linux::close(descriptor) }))
+    }
 }
 
 impl Drop for OwnedFd {
@@ -58,7 +71,7 @@ impl Drop for OwnedFd {
 
 impl AsFd for OwnedFd {
     fn as_fd(&self) -> BorrowedFd<'_> {
-        BorrowedFd::new(self.as_raw_fd())
+        BorrowedFd::new(self.descriptor)
     }
 }
 
@@ -77,7 +90,7 @@ impl IntoRawFd for OwnedFd {
 impl FromRawFd for OwnedFd {
     #[partial]
     unsafe fn from_raw_fd(descriptor: RawFd) -> OwnedFd {
-        core::assert!(descriptor != -1);
+        core::assert!(descriptor >= 0);
         OwnedFd { descriptor: descriptor.cast_unsigned() }
     }
 }

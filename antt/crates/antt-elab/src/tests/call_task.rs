@@ -113,7 +113,7 @@ fn the_editor_shows_types_beside_a_call_that_broke_off() {
 fn after_a_refusal_each_call_is_made_once() {
     let text = |first: &str| {
         format!(
-            "t : Q big → {first} × {}P zero\nt h = (choose_search ok, {}ok)\n",
+            "t : Q big → {first} × {}P zero\nt h = (choose_data (search ok), {}ok)\n",
             "Q (add big zero) × ".repeat(16),
             "search, ".repeat(16)
         )
@@ -141,11 +141,11 @@ fn a_context_that_shares_is_handed_over_as_a_graph() {
     };
     let levels: String = (0..40).map(level).collect();
     let calls: String = (0..40)
-        .map(|k| format!("(choose_search ok, λ x{k}. "))
+        .map(|k| format!("(choose_data (search ok), λ x{k}. "))
         .collect();
     let close = ")".repeat(40);
     let text = format!(
-        "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (u0 : ℕ) → {levels}P u40{close}\nt u = {calls}choose_search ok{close}\n"
+        "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (u0 : ℕ) → {levels}P u40{close}\nt u = {calls}choose_data (search ok){close}\n"
     );
     let c = under(50_000_000, &text);
     let d = the_last(&c);
@@ -310,11 +310,11 @@ fn first_of_goes_on_after_a_call_that_broke_off() {
 fn a_call_that_broke_off_is_made_at_another_goal() {
     let by_cases = "data B : Type 0 where\n  t1 : B\n  t2 : B\n  t3 : B\n
 abbrev G : B → Type 0\nG t1 = P zero\nG t2 = P zero\nG t3 = Q (add big zero)\n
-t : Q big → (b : B) → G b\nt h t1 = ok\nt h _ = unfold big in first_of (choose_search ok steps 3000, search)\n";
+t : Q big → (b : B) → G b\nt h t1 = ok\nt h _ = unfold big in first_of (choose_data (search ok steps 3000), search)\n";
     let a_blank = "abbrev T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = P n\n
 axiom W : ℕ → Type 0 → Type 0\naxiom mk : (y : ℕ) → W (add big zero) (T y)\n
 t : (y : ℕ) → W big (T y) → W (add big zero) (T y)
-t y h = let x : W (add big zero) (T _) = mk y in unfold big in first_of (choose_search steps 3000, search steps 2000)\n";
+t y h = let x : W (add big zero) (T _) = mk y in unfold big in first_of (choose_data (search steps 3000), search steps 2000)\n";
     for (limit, text) in [
         (50_000_000, by_cases),
         (50_000_000, a_blank),
@@ -381,8 +381,8 @@ fn a_refusal_deep_in_a_nest_of_calls_costs_little() {
 fn a_closure_keeps_its_levels_and_those_of_what_it_holds() {
     let text = "abbrev Both {ℓ} : (X : Type ℓ) → Type ℓ\nBoth X = (ℕ → X) × ℕ\n\n\
         data L {ℓ} (A : Type ℓ) : Type ℓ where\n  nil : L A\n\n\
-        s {u} : (ℕ → Type u) → Both (Type u)\ns h = (choose_search, zero)\n\n\
-        t {u v} : (B : Type v) → (ℕ → L B) → Both (L B)\nt B h = (choose_search, zero)\n";
+        s {u} : (ℕ → Type u) → Both (Type u)\ns h = (choose_data search, zero)\n\n\
+        t {u v} : (B : Type v) → (ℕ → L B) → Both (L B)\nt B h = (choose_data search, zero)\n";
     let c = under(50_000_000, text);
     assert!(c.decls.iter().all(|d| d.status == Status::Admitted));
 }
@@ -487,7 +487,7 @@ fn a_large_context_costs_each_call_its_size() {
     let text = format!(
         "two : ℕ → ℕ → ℕ\ntwo a b = a\n\nt : (x : ℕ) → {hypotheses}{}P x\nt x {names}= ({}ok)\n",
         "P x × ".repeat(60),
-        "choose_search ok, ".repeat(60)
+        "choose_data (search ok), ".repeat(60)
     );
     let c = under(50_000_000, &text);
     let d = the_last(&c);
@@ -502,7 +502,7 @@ fn a_call_passes_whatever_the_calls_before_it_have_cost() {
     let step = |k: u32| {
         let value = wide(40).replace('u', &format!("u{k}"));
         format!(
-            "let u{} : ℕ = {value} in let p{k} : P x = choose_search ok in ",
+            "let u{} : ℕ = {value} in let p{k} : P x = choose_data (search ok) in ",
             k + 1
         )
     };
@@ -510,7 +510,7 @@ fn a_call_passes_whatever_the_calls_before_it_have_cost() {
     let paid = format!(
         "let u1 : ℕ = {} in {}",
         wide(8_000).replace('u', "u0"),
-        "let p : P x = choose_search ok in ".repeat(60)
+        "let p : P x = choose_data (search ok) in ".repeat(60)
     );
     for before in [booked, paid] {
         let text = format!(
@@ -531,7 +531,7 @@ fn a_call_that_may_wait_is_not_handed_over_after_all() {
         t : (u x : ℕ) (f : ℕ → ℕ) → Eq u x → ((n : ℕ) → Eq (f n) n) → P x\nt u x f e l = let w : ℕ = {}u{} in {}{}ok\n",
         "(two x ".repeat(8_000),
         ")".repeat(8_000),
-        "let p : P x = choose_search ok in ".repeat(60),
+        "let p : P x = choose_data (search ok) in ".repeat(60),
         "let q : Eq (two (f u) x) (two x x) = at (λ z. simp (z, l)) e in ".repeat(20)
     );
     let c = under(3_250_000, &text);
@@ -546,7 +546,7 @@ fn what_a_declaration_pays_for_handing_over_is_bounded() {
         "(two x ".repeat(8_000),
         ")".repeat(8_000),
         "P x × ".repeat(200),
-        "choose_search ok, ".repeat(200)
+        "choose_data (search ok), ".repeat(200)
     );
     let c = under(1_500_000, &text);
     assert_eq!(the_last(&c).status, Status::Admitted);
@@ -597,7 +597,7 @@ fn a_call_may_list_a_recursive_call_under_a_binder() {
 #[test]
 fn the_check_takes_the_term_that_a_call_gave() {
     let before = "abbrev Far : ℕ → Type 0\nFar zero = ℕ\nFar (suc n) = Far n\n\nlemma : P zero\nlemma = ok\n\nsame : Path ℕ zero zero\nsame = λ i. zero\n\n";
-    let call = "first_of (choose_search fits 50, choose_search lemma)";
+    let call = "first_of (choose_data (search fits 50), choose_data (search lemma))";
     let listed = "(let k : P zero = elim big [ zero ↦ lemma | suc _ ↦ lemma ] in k)";
     let open = format!(
         "let y : P _ = ok in let x : P zero = {call} in let e : Id (P zero) y y = refl in x"
@@ -626,12 +626,12 @@ fn the_check_takes_the_term_that_a_call_gave() {
 #[test]
 fn the_check_states_a_clause_whatever_call_it_holds() {
     use crate::session::hooks::SPOIL_THE_CLAUSES_OF;
-    let settles = "same : P zero → P zero\nsame p = p\n\nt : ℕ → P zero\nt zero = let y : P _ = ok in choose_search (same y)\nt (suc n) = ok\n";
+    let settles = "same : P zero → P zero\nsame p = p\n\nt : ℕ → P zero\nt zero = let y : P _ = ok in choose_data (search (same y))\nt (suc n) = ok\n";
     let no_place = "data E : Unit {0} → Type 0 where\n  e0 : E tt\n  e1 : E tt → E tt\n\ng : {u : Unit {0}} → E u → ℕ\ng x = zero\n\n\
         at_g : {u : Unit {0}} → (x : E u) → P (g x)\nat_g x = ok\n\n\
-        t : ℕ → (x : E tt) → P (g x)\nt zero x = choose_search at_g\nt (suc m) e0 = unfold g in ok\nt (suc m) (e1 y) = let z = t (suc m) y in ok\n";
+        t : ℕ → (x : E tt) → P (g x)\nt zero x = choose_data (search at_g)\nt (suc m) e0 = unfold g in ok\nt (suc m) (e1 y) = let z = t (suc m) y in ok\n";
     let face = "k : {n : ℕ} → P n → ((i : 𝕀) → [ i = 0 ] → P zero) → P n → P zero\nk a b c = ok\n\n\
-        t : ℕ → P zero\nt zero = k ok (λ i. choose_search ok) (let z : P zero = ok in z)\nt (suc n) = ok\n";
+        t : ℕ → P zero\nt zero = k ok (λ i. choose_data (search ok)) (let z : P zero = ok in z)\nt (suc n) = ok\n";
     let in_a_form = format!("shut : ℕ\nshut = zero\n\n{settles}")
         .replace("t zero = ", "t zero = unfold shut in ");
     for text in [settles, &in_a_form, no_place, face] {
@@ -653,9 +653,9 @@ fn the_check_states_a_clause_whatever_call_it_holds() {
 fn a_call_where_nothing_is_bound_yet() {
     let family = "data G (f : (A : Type 0) → A → A) : Type 0 where\n\n";
     for text in [
-        "t : ((A : Type 0) → A → A) × (ℕ → ℕ)\nt = (choose_search, elim [ zero ↦ zero | suc zero ↦ zero | suc (suc n) ↦ n ])\n",
-        "t : (x y : G choose_search) → ℕ\nt x y = zero\n",
-        "t : ℕ → ℕ\nt = let f : ℕ → ℕ = λ y. y in choose_search f\n",
+        "t : ((A : Type 0) → A → A) × (ℕ → ℕ)\nt = (choose_data search, elim [ zero ↦ zero | suc zero ↦ zero | suc (suc n) ↦ n ])\n",
+        "t : (x y : G (choose_data search)) → ℕ\nt x y = zero\n",
+        "t : ℕ → ℕ\nt = let f : ℕ → ℕ = λ y. y in choose_data (search f)\n",
     ] {
         let c = under(50_000_000, &format!("{family}{text}"));
         let d = the_last(&c);
@@ -666,7 +666,7 @@ fn a_call_where_nothing_is_bound_yet() {
 /// The proof that comes back names the `where` functions as the declaration does: one through another, and one in the goal alone.
 #[test]
 fn where_functions_come_back_under_their_names() {
-    let text = "t : (n : ℕ) → Q n → Q n × P n\nt n h = (search second, let p : P (twice n) = choose_search ok in ok)\n  where\n\
+    let text = "t : (n : ℕ) → Q n → Q n × P n\nt n h = (search second, let p : P (twice n) = choose_data (search ok) in ok)\n  where\n\
         \x20   first : Q n\n    first = h\n\n    second : Q n\n    second = first\n\n    twice : ℕ → ℕ\n    twice m = dbl m\n";
     let c = under(50_000_000, text);
     let d = the_last(&c);
@@ -697,7 +697,7 @@ fn a_goal_over_a_long_chain_of_solved_blanks_is_not_written_out_for_a_refusal() 
     let text = format!(
         "step : {{m : ℕ}} → P m → P (add m (add m m))\nstep p = ok\n
 data R {{n : ℕ}} (p : P n) : Type 0 where\n  r : R p\n
-t : (x : ℕ) → P x → ℕ\nt x h = let p : P _ = {}h{} in let e : R p = first_of (search, choose_search r) in x\n",
+t : (x : ℕ) → P x → ℕ\nt x h = let p : P _ = {}h{} in let e : R p = first_of (search, choose_data (search r)) in x\n",
         "step (".repeat(30),
         ")".repeat(30)
     );

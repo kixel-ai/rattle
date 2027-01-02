@@ -41,10 +41,10 @@ unfolding nodeF total make
 total-some v p t = fold-roll nodeF ℕ step record { v = v; next = some (p, t) }
 
 at-a-variable : (x : NodeF Node) → (view (make x)).next ≡ x.next
-at-a-variable x = choose_search view-make
+at-a-variable x = choose_data (search view-make)
 
 at-some : (v p : ℕ) (t : Node) → (view (make record { v = v; next = some (p, t) })).next ≡ some (p, t)
-at-some v p t = choose_search view-make
+at-some v p t = choose_data (search view-make)
 
 unfolded : (v p : ℕ) (t : Node) → (view (make record { v = v; next = some (p, t) })).next ≡ some (p, t)
 unfolding nodeF view make out roll

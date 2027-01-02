@@ -490,7 +490,7 @@ fn refusals_beside_a_list(goals: usize, rows: usize, gathers: bool) -> String {
     };
     let goal = |n| {
         format!(
-            "t{n} : (P : List → Type 0) (k : ℕ) (xs : List) → At P ({call})\nt{n} P k xs = choose_assumption\n\n"
+            "t{n} : (P : List → Type 0) (k : ℕ) (xs : List) → At P ({call})\nt{n} P k xs = choose_data assumption\n\n"
         )
     };
     format!(
@@ -551,7 +551,7 @@ fn one_refusal_beside_a_long_list_takes_about_as_long_as_many_beside_short_ones(
 fn refusals_at_nested_calls(goals: usize, deep: usize) -> String {
     let goal = |n| {
         format!(
-            "t{n} : (P : List → Type 0) (xs : List) → At P (appr {deep} xs)\nt{n} P xs = choose_assumption\n\n"
+            "t{n} : (P : List → Type 0) (xs : List) → At P (appr {deep} xs)\nt{n} P xs = choose_data assumption\n\n"
         )
     };
     format!(

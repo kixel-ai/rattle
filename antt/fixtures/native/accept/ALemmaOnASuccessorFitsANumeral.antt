@@ -12,7 +12,7 @@ at_a_numeral : (Q : ℕ → Type 0) → ((n : ℕ) → IsProp (Q (suc n))) → I
 at_a_numeral Q s = hlevel
 
 by_a_hypothesis : (Q : ℕ → ℕ → Type 0) → ((n m : ℕ) → Q (suc (suc n)) m) → Q 7 9 × Q 2 0
-by_a_hypothesis Q s = choose_search
+by_a_hypothesis Q s = choose_data search
 
 data P : ℕ → Type 0 where
   base : P 0
@@ -28,7 +28,7 @@ unbox : (A : Type 0) → Box A → A
 unbox A (box a) = a
 
 forward : (Q R : ℕ → Type 0) → ((n : ℕ) → Q (suc n) → Box (R n)) → Q 7 → R 6
-forward Q R down q = choose_search (down, unbox)
+forward Q R down q = choose_data (search (down, unbox))
 
 mod _ (Q : ℕ → Type 0) (f : ℕ → ℕ) (s : (n : ℕ) → Q (suc n)) (e : (n : ℕ) → Q n → Path ℕ (f n) n) where
   a_side_condition_of_simp : Path ℕ (f 7) 7

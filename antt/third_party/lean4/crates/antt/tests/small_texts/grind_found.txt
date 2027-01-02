@@ -90,23 +90,23 @@ module _ (R : ℕ → ℕ → ℕ → Type 0) where
 
   module _ (a b c : Cell) (t : Two) (e : ℕ) where
     ground : ByCases a t b → t ≡ right e → c ≡ b → Long a (right e) c
-    ground h is eq = choose_grind_qf
+    ground h is eq = choose_data grind_qf
 
     with_lemmas : ByCases a t b → t ≡ right e → c ≡ b → Long a (right e) c
-    with_lemmas h is eq = choose_grind
+    with_lemmas h is eq = choose_data grind
 
     the_other_case : ByCases a t b → t ≡ left e → b ≡ c → Long a (left (e + 1)) c
-    the_other_case h is eq = choose_grind_qf
+    the_other_case h is eq = choose_data grind_qf
 
     a_function_type : EachByCases a t b → t ≡ right e → c ≡ b → Each a (right e) c
     a_function_type h is eq = grind_qf
 
     under_a_predicate : (P : Type 0 → Type 0) → P (ByCases a t b) → t ≡ right e → c ≡ b → P (Long a (right e) c)
-    under_a_predicate P h is eq = choose_grind_qf
+    under_a_predicate P h is eq = choose_data grind_qf
 
     -- rejected TacticRefused
     not_equal : ByCases a t b → t ≡ right e → Long a (right e) c
-    not_equal h is = choose_grind_qf
+    not_equal h is = choose_data grind_qf
 === 01/ALongTypeUnderACase.antt
 use Prim.Native.Nat.{ℕ, ◌+◌, ◌≤◌}
 
@@ -161,36 +161,36 @@ module _ (step : ℕ → ℕ → Answer → ℕ → Type 0) where
 
   module _ (p q q' : State) (r : Answer) (n : ℕ) where
     pairs : SomeBy p r q → r ≡ no n → q' ≡ q → Some p (no n) q'
-    pairs h is same = choose_grind_qf
+    pairs h is same = choose_data grind_qf
 
     functions : AllBy p r q → r ≡ no n → q' ≡ q → All p (no n) q'
     functions h is same = grind_qf
 
     in_a_sum : OneBy p r q → r ≡ no n → q' ≡ q → One p (no n) q'
-    in_a_sum h is same = choose_grind_qf
+    in_a_sum h is same = choose_data grind_qf
 
     no_function : Whole p r q → r ≡ no n → q' ≡ q → Some p (no n) q'
-    no_function h is same = choose_grind_qf
+    no_function h is same = choose_data grind_qf
 
     by_grind : OneBy p r q → r ≡ no n → q' ≡ q → One p (no n) q'
-    by_grind h is same = choose_grind
+    by_grind h is same = choose_data grind
 
     unbound : OneBy p r q → r ≡ no n → q' ≡ q → One p (no n) q'
-    unbound = choose_grind_qf
+    unbound = choose_data grind_qf
 
     the_other_way : Some p (no n) q' → r ≡ no n → q' ≡ q → SomeBy p r q
-    the_other_way h is same = choose_grind_qf
+    the_other_way h is same = choose_data grind_qf
 
     the_other_case : SomeBy p r q → r ≡ yes n → q' ≡ q → Some p (yes (n + 1)) q'
-    the_other_case h is same = choose_grind_qf
+    the_other_case h is same = choose_data grind_qf
 
     -- rejected TacticRefused
     a_wrong_case : SomeBy p r q → r ≡ yes n → q' ≡ q → Some p (yes n) q'
-    a_wrong_case h is same = choose_grind_qf
+    a_wrong_case h is same = choose_data grind_qf
 
     -- rejected TacticRefused
     no_equation : SomeBy p r q → r ≡ no n → Some p (no n) q'
-    no_equation h is = choose_grind_qf
+    no_equation h is = choose_data grind_qf
 === 01/ArgumentSlips.antt
 use std.Nat.{suc, zero, ℕ, ◌+◌, ◌≤◌, zero-add, suc-add, le_trans, add_comm}
 use std.Path.{ap, refl, sym, subst, ◌∙◌, ◌≡◌}
@@ -755,19 +755,19 @@ use std.Path.{Path}
 
 fun : (A B : Type 0) (f : A → A) (G : (A → A) → B) (b : B) (p : (y : A → A) → Path B (G y) b)
     → Path B (G (hcom 0 1 f [ ])) b
-fun A B f G b p = choose_grind (p)
+fun A B f G b p = choose_data (grind (p))
 
 moved : (A B : Type 0) (e : Path (Type 0) A A) (f : A → A) (G : (A → A) → B) (b : B) (p : (y : A → A) → Path B (G y) b)
     → Path B (G (coe 0 1 (i. e i → e i) f)) b
-moved A B e f G b p = choose_grind (p)
+moved A B e f G b p = choose_data (grind (p))
 
 pair : (A B : Type 0) (x : A × A) (G : A × A → B) (b : B) (p : (y : A × A) → Path B (G y) b)
     → Path B (G (hcom 0 1 x [ ])) b
-pair A B x G b p = choose_grind (p)
+pair A B x G b p = choose_data (grind (p))
 
 path : (A B : Type 0) (a : A) (q : Path A a a) (G : Path A a a → B) (b : B) (p : (y : Path A a a) → Path B (G y) b)
     → Path B (G (hcom 0 1 q [ ])) b
-path A B a q G b p = choose_grind (p)
+path A B a q G b p = choose_data (grind (p))
 === 01/GrindBlankComputesAway.antt
 use Prim.Native.Nat.{ℕ, suc, ◌≤◌}
 use std.Path.{◌≡◌}
@@ -823,7 +823,7 @@ both : (F : List ℕ → ℕ) (G : (ℕ → ℕ) → ℕ) (l m : List ℕ) → l
 both F G l m e h = grind arith
 
 types : (P : Type 1 → Type 0) → P (Type 0 → Type 0) → P (Type 0 → Type 0)
-types P h = choose_grind
+types P h = choose_data grind
 === 01/GrindCutCases.antt
 use Prim.Native.Nat.{ℕ, zero, suc, ◌+◌, ◌≤◌}
 use std.Path.{◌≡◌}
@@ -900,23 +900,23 @@ id n = n
 
 module _ (g : ℕ → ℕ) (P : (ℕ → Type 0) → Type 0) (size : (ℕ → Type 0) → ℕ) where
   a_record : P (At (λ x. g (id x))) → P (At (λ x. id (g x)))
-  a_record = choose_grind
+  a_record = choose_data grind
 
   a_data_type : P (In (λ x. g (id x))) → P (In (λ x. id (g x)))
-  a_data_type = choose_grind
+  a_data_type = choose_data grind
 
   ground : P (At (λ x. g (id x))) → P (At (λ x. id (g x)))
-  ground = choose_grind_qf
+  ground = choose_data grind_qf
 
   a_number : size (At (λ x. g (id x))) ≤ size (At (λ x. id (g x))) + 1
   a_number = grind arith
 
   two : P (Two g (λ x. g (id x))) → P (Two g (λ x. id (g x)))
-  two = choose_grind
+  two = choose_data grind
 
   by_a_lemma : (Q : (ℕ → Type 0) → (ℕ → Type 0) → Type 0) → ((A B : ℕ → Type 0) → P A → P B → Q A B)
     → P (At (λ x. g (id x))) → P (In g) → Q (At (λ x. id (g x))) (In g)
-  by_a_lemma = choose_grind
+  by_a_lemma = choose_data grind
 === 01/GrindFiredKeys.antt
 use Prim.Native.Nat.{ℕ, zero, suc, ◌+◌, ◌≤◌, ◌<◌}
 use std.Path.{refl, ◌≡◌}
@@ -983,22 +983,22 @@ Holds (atom P) = P
 Holds (some A f) = (x : A) × Holds (f x)
 
 same : (P : ℕ → Type 0) → Holds (some ℕ (λ n. atom (P n))) → Holds (some ℕ (λ n. atom (P n)))
-same P h = choose_grind
+same P h = choose_data grind
 
 ground : (P : ℕ → Type 0) → Holds (some ℕ (λ n. atom (P n))) → Holds (some ℕ (λ n. atom (P n)))
-ground P h = choose_grind_qf
+ground P h = choose_data grind_qf
 
 opened : (g : ℕ → ℕ) (k : ℕ) → Holds (some ℕ (λ n. atom ((g n ≡ k) × (g n ≡ k + 1)))) → ⊥
 opened g k h = grind arith
 
 moved : (F : ℕ → ℕ → Fml) (a b : ℕ) → a ≡ b → Holds (some ℕ (F a)) → Holds (some ℕ (F b))
-moved F a b e h = choose_grind_qf
+moved F a b e h = choose_data grind_qf
 
 nested : (g : ℕ → ℕ → ℕ) → Holds (some ℕ (λ n. some ℕ (λ m. atom ((g n m ≡ 0) × (g n m ≡ 1))))) → ⊥
 nested g h = grind arith
 
 given : (P : ℕ → Type 0) (a : ℕ) → P a → Holds (some ℕ (λ n. atom (P n)))
-given P a p = choose_grind
+given P a p = choose_data grind
 === 01/GrindIndexByParts.antt
 use Prim.Native.Nat.{ℕ, zero, suc, ◌+◌}
 use std.Path.{◌≡◌}
@@ -1052,19 +1052,19 @@ last : (f : ℕ → ℕ) (a : ℕ) → (p : a ≤ a + 1) × Long f a
 last f a = grind arith
 
 named : (f : ℕ → ℕ) (a : ℕ) (P : a ≤ a + 1 → Type 0) → ((p : a ≤ a + 1) → P p) → (p : a ≤ a + 1) × P p × Long f a
-named f a P h = choose_grind arith
+named f a P h = choose_data (grind arith)
 
 nested : (f g : ℕ → ℕ) (a : ℕ) → (n : ℕ) × (n ≡ a) × Long f n × Long g a
-nested f g a = choose_grind arith
+nested f g a = choose_data (grind arith)
 
 short : (a : ℕ) → (n : ℕ) × (n ≡ a) × (a ≤ n)
-short a = choose_grind arith
+short a = choose_data (grind arith)
 
 ground : (f : ℕ → ℕ) (a : ℕ) → (n : ℕ) × (n ≡ a) × Long f n
-ground f a = choose_grind_qf arith
+ground f a = choose_data (grind_qf arith)
 
 given : (f : ℕ → ℕ) (a : ℕ) → Long f a → (n : ℕ) × (n ≡ a) × Long f n
-given f a h = choose_grind arith
+given f a h = choose_data (grind arith)
 === 01/GrindLongCode.antt
 use Prim.Native.Nat.{ℕ, zero, suc, ◌+◌, ◌≤◌}
 use std.Path.{◌≡◌}
@@ -1121,7 +1121,7 @@ lemma : (V : ℕ → Type 0) (k : ℕ → P V) (l : ℕ → List ℕ) → ((x : 
 lemma V k l h = grind
 
 type : (V : ℕ → Type 0) (Q : Type 0 → Type 0) → Q (P (λ x. V x)) → Q (P V)
-type V Q h = choose_grind
+type V Q h = choose_data grind
 
 slot : (V : ℕ → Type 0) (F : (P V → List ℕ) → ℕ) → F (λ p. count (λ x. V x) p) ≡ F (count V)
 slot V F = grind
@@ -1335,13 +1335,13 @@ abbrev next : ℕ → ℕ
 next n = n + 1
 
 abbrev e : (P : (ℕ → ℕ) → Type 0) (x : P (λ n. n + 1)) (y : P next) → P (λ n. n + 1)
-e P x y = choose_grind_qf arith
+e P x y = choose_data (grind_qf arith)
 
 last : (P : (ℕ → ℕ) → Type 0) (x : P (λ n. n + 1)) (y : P next) → e P x y ≡ y
 last P x y = refl
 
 abbrev turned : (P : (ℕ → ℕ) → Type 0) (y : P next) (x : P (λ n. n + 1)) → P next
-turned P y x = choose_grind arith
+turned P y x = choose_data (grind arith)
 
 turned_last : (P : (ℕ → ℕ) → Type 0) (y : P next) (x : P (λ n. n + 1)) → turned P y x ≡ x
 turned_last P y x = refl
@@ -1350,7 +1350,7 @@ use std.Path.{◌≡◌, refl}
 use std.Logic.{◌⊎◌, inl, inr}
 
 abbrev t : (A : Type 0) (x y z : A) (h : (x ≡ y) ⊎ (x ≡ z)) (k : (y ≡ z) ⊎ (z ≡ y)) → x ≡ z
-t = choose_grind_qf
+t = choose_data grind_qf
 
 u : (A : Type 0) (x y z : A) (p : x ≡ y) (q : z ≡ y) → t A x y z (inl p) (inr q) ≡ coe 1 0 (i. x ≡ q i) p
 u A x y z p q = refl
@@ -1367,7 +1367,7 @@ record S (a : ℕ) : Type 0 where
   y : ℕ
 
 moved : (get : (a : ℕ) → R a → ℕ) (a b : ℕ) (e : a ≡ b) (r : R a) (P : ℕ → Type 0) → P (get a r) → P (get b (coe 0 1 (i. R (e i)) r))
-moved get a b e r P p = choose_grind arith
+moved get a b e r P p = choose_data (grind arith)
 
 written : (get : (a : ℕ) → R a → ℕ) (a b : ℕ) (e : a ≡ b) (r : R a) → get a r ≡ get b (record { x = r.x })
 written get a b e r = grind arith
@@ -1432,10 +1432,10 @@ last o x = x
 last (u n) x = last n x
 
 twice : (P : ℕ → Type 0) (k : (ℕ → ℕ) → ℕ → ℕ) (g : ℕ → ℕ) (a : ℕ) → g a ≡ a → P (k (λ z. last big z) a) → P (k (λ z. last big z) (g a))
-twice P k g a e h = choose_grind
+twice P k g a e h = choose_data grind
 
 ground : (P : ℕ → Type 0) (k : (ℕ → ℕ) → ℕ → ℕ) (g : ℕ → ℕ) (a : ℕ) → g a ≡ a → P (k (λ z. last big z) a) → P (k (λ z. last big z) (g a))
-ground P k g a e h = choose_grind_qf
+ground P k g a e h = choose_data grind_qf
 
 names : (k : (ℕ → ℕ) → ℕ → ℕ) (a b : ℕ) → a ≡ b → k (λ z. last big z) a ≡ k (λ y. last big y) b
 names k a b e = grind
@@ -1800,13 +1800,13 @@ rw_blank : (n : ℕ) → ℕ
 rw_blank n = length (map (λ x. x) (subst (λ k. List _) (rw zero-add) []))
 -- rejected RewriteUndetermined
 search_blank : (n : ℕ) → ℕ
-search_blank n = length (map (λ x. x) (subst (λ k. List _) choose_search []))
+search_blank n = length (map (λ x. x) (subst (λ k. List _) (choose_data search) []))
 -- rejected RewriteUndetermined
 cc_blank : (n : ℕ) → ℕ
 cc_blank n = length (map (λ x. x) (subst (λ k. List ℕ) cc []))
 -- rejected CannotInfer
 grind_blank : (n : ℕ) → ℕ
-grind_blank n = length (map (λ x. x) (subst (λ k. List _) choose_grind []))
+grind_blank n = length (map (λ x. x) (subst (λ k. List _) (choose_data grind) []))
 === 01/LentClash.antt
 use std.Nat.{ℕ}
 record P : Type 0 where
@@ -2138,9 +2138,9 @@ a2 n e = hlevel shared
 a3 : (n : ℕ) → n ≡ zero → n ≡ zero
 a3 n e = grind_qf shared
 a4 : E
-a4 = choose_search shared
+a4 = choose_data (search shared)
 a5 : E
-a5 = choose_assumption shared
+a5 = choose_data (assumption shared)
 a6 : (n : ℕ) → n ≡ zero → n ≡ zero
 a6 n e = simp (e, shared)
 -- skipped DependsOnUnadmitted

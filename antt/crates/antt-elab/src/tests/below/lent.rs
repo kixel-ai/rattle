@@ -203,7 +203,7 @@ pub data E : Type 0 where\n  c : E\n
 pub y : E\ny = c\n
 abbrev pub K : Type 0 → Type 0 → Type 0\nK X Y = X\n
 pub dropped : E → E\ndropped = λ (x : K E H). x\n
-abbrev pub t : package.H.N\nt = choose_search (package.H.g)\n
+abbrev pub t : package.H.N\nt = choose_data (search (package.H.g))\n
 pub free : Type 1\nfree = Type 0\n";
     for d in Dirs::both("while") {
         let proved = h("z", "s z");

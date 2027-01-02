@@ -1428,19 +1428,19 @@ By zero = ℕ
 By (suc n) = ℕ × ℕ
 
 behind_an_alias : ℕ → ℕ → Same ℕ
-behind_an_alias a b = choose_assumption
+behind_an_alias a b = choose_data assumption
 
 behind_a_match : ℕ → ℕ → By zero
-behind_a_match a b = choose_assumption
+behind_a_match a b = choose_data assumption
 
 behind_a_let : ℕ → ℕ → ℕ
-behind_a_let a b = let T : Type 0 = Same ℕ in let x : T = choose_assumption in x
+behind_a_let a b = let T : Type 0 = Same ℕ in let x : T = choose_data assumption in x
 
 in_a_row : ℕ → ℕ → Same ℕ
-in_a_row a b = first_of (choose_assumption, hlevel)
+in_a_row a b = first_of (choose_data assumption, hlevel)
 
 behind_a_blank : ℕ → ℕ → ℕ
-behind_a_blank a b = let T : Type 0 = _ in let e : Eq T (Same ℕ) = rf in let x : T = choose_assumption in x
+behind_a_blank a b = let T : Type 0 = _ in let e : Eq T (Same ℕ) = rf in let x : T = choose_data assumption in x
 === 05/Shared.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -1896,7 +1896,7 @@ abbrev R : ℕ → ℕ → Type 0
 R a m = a + 3 ≤ m
 
 found : (up : (x : ℕ) → (m : ℕ) × R x m) (a : ℕ) → (m : ℕ) × R a m
-found up a = choose_grind up
+found up a = choose_data (grind up)
 
 record K : Type 0 where
   w : ℕ
@@ -1951,7 +1951,7 @@ abbrev getd : ⦃c : D⦄ → ℕ
 getd ⦃c⦄ = c.v
 
 abbrev nearest : ℕ → ⦃c : ℕ⦄ → ℕ → ℕ
-nearest = λ x. elim [ zero ↦ choose_assumption | suc m ↦ m ]
+nearest = λ x. elim [ zero ↦ choose_data assumption | suc m ↦ m ]
 === 08/Lib.antt
 pub mod InstanceBeforeABareElim
 pub mod S
@@ -2134,7 +2134,7 @@ w15 Q n = ?
 
 -- rejected RewriteUndetermined search-goal-is-not-determined
 w16 : (Q : ℕ → Type 0) (k : (a : ℕ) → Q a → ℕ) → ℕ
-w16 Q k = k _ choose_search
+w16 Q k = k _ (choose_data search)
 
 sh : ℕ
 sh = zero
@@ -2145,7 +2145,7 @@ w21 (suc n) = n
 
 -- has-holes
 w17 : (Q : ℕ → Type 0) → Q 300 → ℕ → ℕ
-w17 Q x a = let u : Q 300 = ?h in choose_assumption
+w17 Q x a = let u : Q 300 = ?h in choose_data assumption
 === 09/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 09/Lib.antt
@@ -2307,7 +2307,7 @@ wrong2 : ℕ
 wrong2 = let p : big ≡ big + zero = λ _. big in ℕ
 
 chose : ℕ → T big
-chose n = choose_assumption
+chose n = choose_data assumption
 
 by_clauses : ℕ → big ≡ big + zero
 by_clauses zero = λ _. big
@@ -2416,7 +2416,7 @@ module _ (n : ℕ) (x : Pf {a = n} {b = n} (search refl')) where
   record MR : Type 0 where
     mr : ℕ
 
-module _ (n : ℕ) (x : P choose_assumption) where
+module _ (n : ℕ) (x : P (choose_data assumption)) where
   m3 : ℕ
   m3 = n
 
@@ -2425,27 +2425,27 @@ module _ (n : ℕ) (x : P choose_assumption) where
 
 data D1 (n : ℕ) : Type 0 where
   d1 : Pf {a = n} {b = n} (search refl') → D1 n
-  d2 d3 : P choose_assumption → D1 n
+  d2 d3 : P (choose_data assumption) → D1 n
 
 record R1 (n : ℕ) : Type 0 where
   r1 : Pf {a = n} {b = n} cc
-  r2 : P choose_assumption
+  r2 : P (choose_data assumption)
 
 -- axiom
-axiom a1 : (n : ℕ) → P choose_assumption
+axiom a1 : (n : ℕ) → P (choose_data assumption)
 
 mutual
-  ev : (n : ℕ) → P choose_assumption → ℕ
+  ev : (n : ℕ) → P (choose_data assumption) → ℕ
   ev zero x = zero
   ev (suc n) x = od n
 
   od : ℕ → ℕ
-  od zero = choose_search zero
+  od zero = choose_data (search zero)
   od (suc n) = ev n p
 
 abbrev mutual
   ev2 : ℕ → ℕ
-  ev2 zero = choose_search zero
+  ev2 zero = choose_data (search zero)
   ev2 (suc n) = od2 n
 
   od2 : ℕ → ℕ
@@ -2454,60 +2454,60 @@ abbrev mutual
 
 c1 : ℕ → ℕ → ℕ
 c1 zero m = m
-c1 n m = choose_assumption
+c1 n m = choose_data assumption
 
 shut : Type 0
 shut = ℕ
 
 c2 : ℕ → shut
-c2 n = unfold shut in choose_assumption
+c2 n = unfold shut in choose_data assumption
 
 c3 : ℕ → ℕ
-c3 n = first_of (choose_search (refl'), assumption)
+c3 n = first_of (choose_data (search (refl')), assumption)
 
 -- rejected RewriteUndetermined rw-side-to-find-is-a-bare-variable
 c4 : (n : ℕ) → ℕ
 c4 n = rw refl' (assumption)
 
 c5 : ℕ → ℕ → ℕ
-c5 n = λ (m : let k : ℕ = choose_assumption in ℕ). m
+c5 n = λ (m : let k : ℕ = choose_data assumption in ℕ). m
 
 -- has-holes
 c6 : ℕ → ℕ × ℕ
-c6 n = (choose_assumption, ?)
+c6 n = (choose_data assumption, ?)
 
 -- rejected TypeMismatch type-of-a-term
 c7 : ℕ → ℕ × ℕ
-c7 n = (choose_assumption, ℕ)
+c7 n = (choose_data assumption, ℕ)
 
 -- unsolved
 c8 : ℕ → ℕ × ℕ
-c8 n = (choose_assumption, _)
+c8 n = (choose_data assumption, _)
 
 -- has-holes
 c9 : ℕ → ℕ
-c9 n = {! choose_assumption !}
+c9 n = {! choose_data assumption !}
 
 c10 : (i : 𝕀) → ℕ → [ (i = 0) ∨ (i = 1) ] → ℕ
-c10 i n = choose_assumption
+c10 i n = choose_data assumption
 
 c11 : ℕ → ℕ
-c11 n = elim n [ zero ↦ choose_search zero | suc m ↦ choose_assumption ]
+c11 n = elim n [ zero ↦ choose_data (search zero) | suc m ↦ choose_data assumption ]
 
 -- rejected NoProofFound search-no-proof
 c12 : ℕ → Type 1
-c12 n = choose_search ℕ
+c12 n = choose_data (search ℕ)
 
 c13 : (A : Type 0) → Type 0
-c13 A = choose_assumption
+c13 A = choose_data assumption
 
 c14 : (f : ℕ → ℕ) → ℕ → ℕ
-c14 f = choose_assumption
+c14 f = choose_data assumption
 
 c15 : (x : ℕ × ℕ) → ℕ × ℕ
-c15 x = choose_assumption
+c15 x = choose_data assumption
 
-c16 : (x y : P (choose_search zero)) → ℕ
+c16 : (x y : P (choose_data (search zero))) → ℕ
 c16 x y = zero
 
 data E : ℕ → Type 0 where
@@ -2517,20 +2517,20 @@ c17 : (n : ℕ) → E (suc n) → ℕ
 c17 n x = elim x [ ]
   where
     go : ℕ
-    go = choose_assumption
+    go = choose_data assumption
 
 c18 : (n : ℕ) → E n → ℕ
 c18 zero x = zero
 c18 n x = elim x [ ]
   where
     go : ℕ → ℕ
-    go k = choose_assumption
+    go k = choose_data assumption
 
 pattern abbrev one : ℕ
-one = suc (choose_search zero)
+one = suc (choose_data (search zero))
 
 c19 : ℕ → ℕ
-c19 n = hcom 0 1 choose_assumption [ ]
+c19 n = hcom 0 1 (choose_data assumption) [ ]
 
 c20 : ℕ → [ 0 = 1 ] → ℕ
 c20 n = assumption
@@ -2625,9 +2625,9 @@ w1 n = f
 w2 : ℕ → ℕ
 w2 n = f
   where
-    open mk {n = n} (choose_assumption) use {f}
+    open mk {n = n} (choose_data assumption) use {f}
 
-open mk {n = zero} (choose_search zero) use {f as f9}
+open mk {n = zero} (choose_data (search zero)) use {f as f9}
 === 11/Stand.antt
 data ℕ : Type 0 where
   zero : ℕ

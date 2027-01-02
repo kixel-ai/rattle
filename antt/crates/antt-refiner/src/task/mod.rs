@@ -133,6 +133,8 @@ struct Standing {
     clause: u32,
     /// the entries that the matches around have bound out of their order; 0: none
     placed: u32,
+    /// wrapped in `choose_data`, so tactics here may choose data witnesses
+    may_choose: bool,
 }
 
 impl State {
@@ -437,6 +439,11 @@ impl El<'_, '_> {
         }
         let out = match tactic.form {
             Form::Cap => self.check_cap(cx, e, call, goal),
+            Form::Choose => {
+                let arg = self.tree[self.tree[call].args][0];
+                let cx = self.with_standing(cx, |it| it.may_choose = true);
+                self.check(cx, arg, goal)
+            }
             Form::FirstOf => self.first_of(cx, e, goal, None),
             Form::OrElse => {
                 let met = Rc::new(self.begin_call(cx, e, call, Some(goal))?.0);
@@ -511,7 +518,12 @@ impl El<'_, '_> {
     }
 
     /// Such a call decides nothing in its goal.
-    pub fn is_a_call_with_lists_alone(&self, t: TmId) -> bool {
+    pub fn is_a_call_with_lists_alone(&self, mut t: TmId) -> bool {
+        while let Text::Call(call) = self.tree[t]
+            && self.tactic_of(call).is_some_and(|it| it.form == Form::Choose)
+        {
+            t = self.tree[self.tree[call].args][0];
+        }
         let Text::Call(call) = self.tree[t] else {
             return false;
         };
@@ -610,6 +622,7 @@ impl El<'_, '_> {
             tried: self.standing(cx).reserve,
             in_a_try: self.standing(cx).tried,
             seeks: self.wording,
+            may_choose: self.standing(cx).may_choose,
             ..Stands::default()
         }
     }
@@ -1024,7 +1037,12 @@ impl El<'_, '_> {
         let (mut met, lists) = self.begin_call(cx, e, call, goal)?;
         let it = met.tactic(self);
         let reads = (it.reads, Some(it));
-        self.read_lists(cx, &mut met, lists, reads).map(|()| met)
+        let list_cx = if self.standing(cx).may_choose {
+            self.with_standing(cx, |it| it.may_choose = false)
+        } else {
+            cx
+        };
+        self.read_lists(list_cx, &mut met, lists, reads).map(|()| met)
     }
 
     /// The tuple of a list and the sets in it are no terms.

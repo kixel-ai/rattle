@@ -841,7 +841,7 @@ r v (cons x l) = r (up v) l
 mod _ (A : Type 0) (P : Type 0) (p : P) where
   pub f : A → L A → P
   f x nil = p
-  f x (cons a l) = choose_search (f _ l)
+  f x (cons a l) = choose_data (search (f _ l))
 "#,
     ),
     // (fixtures/matches/R.18.3-CallsEquationFails-a-name-whose-field-is-no-instance)

@@ -596,7 +596,7 @@ fn answer(
         tries_again: code.tries_again,
         concise,
         unchecked: false,
-        asked_to_choose: false,
+        asked_to_choose: task.stands.may_choose,
         spells: false,
         allowed: 0,
         stretch: more.filter(|_| run.raised),

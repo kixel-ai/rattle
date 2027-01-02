@@ -64,7 +64,7 @@ const US: &str = "pub data U : Type 0 where\n  u : U\n";
 
 /// A header whose qualifier is spelled as the second library is named. The note on `k` prints `t0`, behind the qualifier or whole.
 const HD: &str =
-    "use t.M as dep\nuse t.Mid\n\nabbrev pub k : dep.Tag\nk = choose_search (dep.t0)\n";
+    "use t.M as dep\nuse t.Mid\n\nabbrev pub k : dep.Tag\nk = choose_data (search (dep.t0))\n";
 
 /// Passes two rows of `M` on.
 const AB: &str = "pub from t.M use Tag, t0\n\npub data U : Type 0 where\n  u : U\n";
@@ -118,7 +118,7 @@ const SHORT: &str = "pub data Tag : Type 0 where\n  tag : Tag\n\npub data Wrap (
                      abbrev pub mk : {A : Type 0} → Wrap A\nmk = w\n";
 
 /// Names neither `Al` nor `Tag`. The note on `k` prints the proof, `mk` at `Al`: by its name, or, if `Al` is private, as what it stands for.
-const SH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = choose_search (mk)\n";
+const SH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = choose_data (search (mk))\n";
 
 /// Two operators that are constructors, with their fixities; a type that holds a tree of them, written prefix, so that it says the same
 /// whatever the fixities; and a value whose implicit argument a search solves to that tree.
@@ -128,7 +128,7 @@ const TREE: &str = "infixl 6 ◌+◌\ninfixl 7 ◌*◌\npub data E : Type 0 wher
 
 /// Writes neither operator. The note on `k` shows what the search found, with the implicit argument: `mk {e = x + x * x}`, or with
 /// parentheses around the product if `◌*◌` does not bind tighter.
-const FINDS_A_TREE: &str = "\nabbrev pub k : W\nk = choose_search (mk)\n";
+const FINDS_A_TREE: &str = "\nabbrev pub k : W\nk = choose_data (search (mk))\n";
 
 /// A record with a binary field, a value of it that does not unfold, and an `open` line that names the field as an operator, with a fixity line
 /// for the name. `W` holds a tree of the field, written by projections, so that it says the same whatever the fixity.
@@ -143,14 +143,14 @@ const WRAP: &str = "pub data Tag : Type 0 where\n  tag : Tag\n\npub data D : Tag
 const BINDS: &str = "abbrev pub W : Type 0\nW = Wrap ((x : Tag) → D x)\n\nabbrev pub mk : {A : Type 0} → Wrap A\nmk = w\n";
 
 /// The note on `k` shows what the search found, with the implicit argument: `mk {A = (x : t.M.Tag) → t.M.D x}`.
-const FINDS: &str = "\nabbrev pub k : W\nk = choose_search (mk)\n";
+const FINDS: &str = "\nabbrev pub k : W\nk = choose_data (search (mk))\n";
 
 /// A type, a public shorthand for a type that names it, and a definition with an implicit argument that nothing written tells.
 const OUT_OF_REACH: &str = "pub data Tag : Type 0 where\n  tag : Tag\n\npub data Wrap (A : Type 0) : Type 0 where\n  w : Wrap A\n\n\
                             abbrev pub W : Type 0\nW = Wrap Tag\n\nabbrev pub mk : {A : Type 0} → Wrap A\nmk = w\n";
 
 /// Names no `Tag`. The note on `k` prints the proof, `mk` at `Tag`.
-const SH_THROUGH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = choose_search (mk)\n";
+const SH_THROUGH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = choose_data (search (mk))\n";
 
 /// [`NAT`] and two definitions: a child of the module `F`.
 const KID: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev pub one : ℕ\none = suc zero\n\nunfoldable pub two : ℕ\ntwo = suc one\n";
@@ -240,7 +240,7 @@ const CASES: &[Case] = &[
             ),
             (
                 "Far",
-                &["pub k : t.T.U → t.M.S t.T.U\nk x = choose_search t.Mid.r\n"],
+                &["pub k : t.T.U → t.M.S t.T.U\nk x = choose_data (search t.Mid.r)\n"],
             ),
         ],
         edit: (
@@ -344,7 +344,7 @@ const CASES: &[Case] = &[
             ("Mid", &["from t.M {1} use v\n\npub ruleset s = v\n"]),
             (
                 "Far",
-                &["from t.Mid use s\n\npub k : t.M.T {1}\nk = choose_search s\n"],
+                &["from t.Mid use s\n\npub k : t.M.T {1}\nk = choose_data (search s)\n"],
             ),
         ],
         edit: ("Mid", &["{1}"], &["{2}"]),
@@ -767,7 +767,7 @@ const CASES: &[Case] = &[
             (
                 "H",
                 &[
-                    "use t.M as dep\nuse package.dep.K\n\nabbrev pub k : dep.Tag\nk = choose_search (dep.t0)\n",
+                    "use t.M as dep\nuse package.dep.K\n\nabbrev pub k : dep.Tag\nk = choose_data (search (dep.t0))\n",
                 ],
             ),
         ],
@@ -783,7 +783,7 @@ const CASES: &[Case] = &[
             (
                 "H",
                 &[
-                    "from t.M use Tag\nuse t.A as P\nuse t.B as Q\n\nabbrev pub k : Tag\nk = choose_search (Q.t0)\n",
+                    "from t.M use Tag\nuse t.A as P\nuse t.B as Q\n\nabbrev pub k : Tag\nk = choose_data (search (Q.t0))\n",
                 ],
             ),
         ],
@@ -1095,7 +1095,7 @@ const CASES: &[Case] = &[
             (
                 "H",
                 &[
-                    "from t.M use Tag, D, Wrap, box, keep\n\nabbrev pub k : Wrap ((t : Tag) → D t)\nk = choose_search (box keep)\n",
+                    "from t.M use Tag, D, Wrap, box, keep\n\nabbrev pub k : Wrap ((t : Tag) → D t)\nk = choose_data (search (box keep))\n",
                 ],
             ),
         ],
@@ -1257,7 +1257,7 @@ const CASES: &[Case] = &[
     // `FINDS_A_TREE` without `pub`, since all that it names is private.)
     Case {
         name: "an opened operator, which a note prints and its declaration does not write, comes to associate to the other side",
-        files: &[("H", &[OPENS, "\nabbrev k : W\nk = choose_search (mk)\n"])],
+        files: &[("H", &[OPENS, "\nabbrev k : W\nk = choose_data (search (mk))\n"])],
         edit: ("H", &["infixl 7 ◌⊛◌"], &["infixr 7 ◌⊛◌"]),
         two_libraries: false,
     },
@@ -1290,7 +1290,7 @@ const CASES: &[Case] = &[
             ),
             (
                 "H",
-                &["from t.M.Kid use W, mk\n\nabbrev pub k : W\nk = choose_search (mk)\n"],
+                &["from t.M.Kid use W, mk\n\nabbrev pub k : W\nk = choose_data (search (mk))\n"],
             ),
         ],
         edit: (

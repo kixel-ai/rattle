@@ -445,9 +445,9 @@ fn a_projection_binds_only_the_fields_that_its_type_names() {
     );
 }
 
-/// `choose_search` tells the code of an `elim` by its node, so a projection's type and the type that an update expects are made from one term.
+/// `choose_data search` tells the code of an `elim` by its node, so a projection's type and the type that an update expects are made from one term.
 #[test]
 fn a_projections_type_is_made_from_the_fields_own_term() {
-    let text = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Of (a : ℕ) : Type 0 where\n  of : Of a\n\nrecord R : Type 0 where\n  a : ℕ\n  law : (n : ℕ) → Of (elim n [ zero ↦ a | suc m ↦ m ])\n\nt : R → R\nt r = record r { law = λ n. choose_search r.law }\n";
+    let text = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Of (a : ℕ) : Type 0 where\n  of : Of a\n\nrecord R : Type 0 where\n  a : ℕ\n  law : (n : ℕ) → Of (elim n [ zero ↦ a | suc m ↦ m ])\n\nt : R → R\nt r = record r { law = λ n. choose_data (search r.law) }\n";
     assert_eq!(status_of_t(text.to_string()), Status::Admitted);
 }

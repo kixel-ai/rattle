@@ -178,7 +178,7 @@ fn a_new_private_name_leaves_outsiders_as_they_are() {
     assert!(said.contains("B.antt: 1 declaration(s) admitted (unchanged since it was last checked, and nothing that it uses has changed; its cached file was not opened"), "{said}");
 }
 
-/// The inner `choose_search` finds its proof inside a try that is dropped, and nothing of it is printed. So `M` takes the same steps whether or not a path leads to `h`, and it stands when
+/// The inner `choose_data search` finds its proof inside a try that is dropped, and nothing of it is printed. So `M` takes the same steps whether or not a path leads to `h`, and it stands when
 /// `A` makes `Hid` public.
 #[test]
 fn a_dropped_try_does_not_ask_what_it_could_name() {
@@ -195,7 +195,7 @@ fn a_dropped_try_does_not_ask_what_it_could_name() {
             ("A/Hid.antt", "from l.E use B\npub h : B → B\nh x = x\n"),
             (
                 "M.antt",
-                "from l.E use B, Q, mk, other\nfrom l.A use w\nabbrev pub t : B → Q\nt x = first_of (choose_search (w x (choose_search (mk))), choose_search (other))\n",
+                "from l.E use B, Q, mk, other\nfrom l.A use w\nabbrev pub t : B → Q\nt x = first_of (choose_data (search (w x (choose_data (search (mk))))), choose_data (search (other)))\n",
             ),
         ],
     );

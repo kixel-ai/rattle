@@ -267,6 +267,7 @@ impl Tactic for Then {
     }
     fn answer(&self, tc: &mut v::Tc<'_, '_>, _: v::Given) -> v::Res<Made> {
         tc.options = v::ours::OF_SEARCH.into();
+        tc.asked_to_choose = true;
         v::ours::cc(tc, v::Given::default()).or_else(|_| self.0(tc, v::Given::default()))
     }
     fn shapes(&self) -> &'static [Shape] {
@@ -634,11 +635,8 @@ impl Plugin for Host {
                 named("fits", Arc::new(Fits::Plain)),
                 named("spelled", Arc::new(Fits::Spelled)),
                 named("cut", Arc::new(Fits::Cut)),
-                named(
-                    "then_assumption",
-                    Arc::new(Then(v::ours::choose_assumption)),
-                ),
-                named("then_search", Arc::new(Then(v::ours::choose_search))),
+                named("then_assumption", Arc::new(Then(v::ours::assumption))),
+                named("then_search", Arc::new(Then(v::ours::search))),
             ],
             _ => Vec::new(),
         }
@@ -973,10 +971,10 @@ fn it_waits_for_what_later_text_decides() {
         "f : ℕ → ℕ\nf n = let g : _ → ℕ = λ x. via x in g n",
         "f : ℕ → ℕ\nf n = let g : _ → ℕ = λ x. pick (suc x) in g n",
         "f : ℕ → ℕ\nf n = let y : ℕ = _ in let w : ℕ = via (suc y) in let q : Id ℕ y n = refl in w",
-        "f : (b : _) → Id ℕ (orelse Prim.choose_assumption zero) zero → Id Bool b b → ℕ\nf b q e = zero",
-        "abbrev f : Bool → ℕ\nf n = let y : _ = orelse Prim.choose_assumption zero in suc y",
-        "f : Bool → ℕ\nf n = let g : _ → ℕ = λ x. orelse Prim.choose_assumption zero in g n",
-        "f : Bool → ℕ\nf n = let g : _ → ℕ = λ x. orelse (suc Prim.choose_assumption) zero in g n",
+        "f : (b : _) → Id ℕ (orelse (Prim.choose_data Prim.assumption) zero) zero → Id Bool b b → ℕ\nf b q e = zero",
+        "abbrev f : Bool → ℕ\nf n = let y : _ = orelse (Prim.choose_data Prim.assumption) zero in suc y",
+        "f : Bool → ℕ\nf n = let g : _ → ℕ = λ x. orelse (Prim.choose_data Prim.assumption) zero in g n",
+        "f : Bool → ℕ\nf n = let g : _ → ℕ = λ x. orelse (suc (Prim.choose_data Prim.assumption)) zero in g n",
     ] {
         let c = check(&format!("{text}\n"));
         assert!(c.accepted(), "{text}: {}", said(&c));
@@ -1292,151 +1290,151 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
     let mut wrong = Vec::new();
     for (call, accepted) in [
         (
-            "orelse (choose_search only (k n zero (choose_search only yes), suc true)) n",
+            "orelse (choose_data (search only (k n zero (choose_data (search only yes)), suc true))) n",
             false,
         ),
         (
-            "orelse (choose_search only (k n zero (choose_search only yes), suc n)) n",
+            "orelse (choose_data (search only (k n zero (choose_data (search only yes)), suc n))) n",
             true,
         ),
         (
-            "orelse (suc (choose_search only (k n zero (choose_search only yes), suc true))) n",
+            "orelse (suc (choose_data (search only (k n zero (choose_data (search only yes)), suc true)))) n",
             true,
         ),
         (
-            "orelse (suc (choose_search only (k n zero (choose_search only yes), suc n))) n",
+            "orelse (suc (choose_data (search only (k n zero (choose_data (search only yes)), suc n)))) n",
             true,
         ),
-        ("orelse (two (choose_search only yes) (suc true)) n", true),
-        ("orelse (two (choose_search only yes) (suc n)) n", true),
-        ("orelse (two (suc true) (choose_search only yes)) n", false),
+        ("orelse (two (choose_data (search only yes)) (suc true)) n", true),
+        ("orelse (two (choose_data (search only yes)) (suc n)) n", true),
+        ("orelse (two (suc true) (choose_data (search only yes))) n", false),
         (
-            "orelse (let a : ℕ = choose_search only yes in suc true) n",
-            true,
-        ),
-        (
-            "orelse (let a : ℕ = choose_search only yes in suc a) n",
+            "orelse (let a : ℕ = choose_data (search only yes) in suc true) n",
             true,
         ),
         (
-            "orelse (elim n [ zero ↦ choose_search only yes | suc m ↦ true ]) n",
+            "orelse (let a : ℕ = choose_data (search only yes) in suc a) n",
             true,
         ),
         (
-            "orelse (elim n [ zero ↦ choose_search only yes | suc m ↦ m ]) n",
-            true,
-        ),
-        ("orelse (by (choose_search only one) (λ x. x)) n", true),
-        ("orelse (two (choose_search only yes) _) n", true),
-        (
-            "orelse (two (choose_search only yes) (choose_search only yes)) n",
+            "orelse (elim n [ zero ↦ choose_data (search only yes) | suc m ↦ true ]) n",
             true,
         ),
         (
-            "orelse (two (choose_search only yes) (orelse (two (choose_search only yes) (suc true)) n)) n",
+            "orelse (elim n [ zero ↦ choose_data (search only yes) | suc m ↦ m ]) n",
+            true,
+        ),
+        ("orelse (by (choose_data (search only one)) (λ x. x)) n", true),
+        ("orelse (two (choose_data (search only yes)) _) n", true),
+        (
+            "orelse (two (choose_data (search only yes)) (choose_data (search only yes))) n",
             true,
         ),
         (
-            "orelse (two (choose_search only yes) (via (suc true))) n",
+            "orelse (two (choose_data (search only yes)) (orelse (two (choose_data (search only yes)) (suc true)) n)) n",
+            true,
+        ),
+        (
+            "orelse (two (choose_data (search only yes)) (via (suc true))) n",
             true,
         ),
         ("orelse (rw (k n) (suc true)) n", false),
-        ("orelse (two (by _ n) (choose_search only yes)) n", false),
+        ("orelse (two (by _ n) (choose_data (search only yes))) n", false),
         (
-            "orelse (two (let y : Type (_ ⊔ 1) = ℕ in n) (choose_search only yes)) n",
+            "orelse (two (let y : Type (_ ⊔ 1) = ℕ in n) (choose_data (search only yes))) n",
             false,
         ),
         (
-            "first_of (choose_assumption, choose_search only (by _ (orelse (hlevel only) ?)))",
+            "first_of (choose_data assumption, choose_data (search only (by _ (orelse (hlevel only) ?))))",
             false,
         ),
         (
-            "first_of (choose_assumption, choose_search only (by _ (orelse (hlevel only) (n n))))",
+            "first_of (choose_data assumption, choose_data (search only (by _ (orelse (hlevel only) (n n)))))",
             false,
         ),
         (
-            "first_of (choose_assumption, cc only (by _ (orelse (first_of (hlevel, cc)) (suc true))))",
+            "first_of (choose_data assumption, cc only (by _ (orelse (first_of (hlevel, cc)) (suc true))))",
             false,
         ),
         (
-            "first_of (choose_search only (by _ (orelse (hlevel only) ?)), choose_assumption)",
+            "first_of (choose_data (search only (by _ (orelse (hlevel only) ?))), choose_data assumption)",
             false,
         ),
         (
-            "orelse (snd (via (suc true)) (choose_search only yes)) n",
+            "orelse (snd (via (suc true)) (choose_data (search only yes))) n",
             false,
         ),
-        ("orelse (snd (via true) (choose_search only yes)) n", false),
+        ("orelse (snd (via true) (choose_data (search only yes))) n", false),
         (
-            "orelse (snd (same (suc true)) (choose_search only yes)) n",
-            false,
-        ),
-        (
-            "orelse (snd (snd (via one) (suc true)) (choose_search only yes)) n",
+            "orelse (snd (same (suc true)) (choose_data (search only yes))) n",
             false,
         ),
         (
-            "orelse (snd (suc (via true)) (choose_search only yes)) n",
+            "orelse (snd (snd (via one) (suc true)) (choose_data (search only yes))) n",
             false,
         ),
         (
-            "orelse (snd (suc (via one)) (choose_search only yes)) n",
+            "orelse (snd (suc (via true)) (choose_data (search only yes))) n",
+            false,
+        ),
+        (
+            "orelse (snd (suc (via one)) (choose_data (search only yes))) n",
             true,
         ),
         (
-            "orelse (let a : Id ℕ n zero = choose_search only yes in let b : ℕ = choose_search in b) n",
+            "orelse (let a : Id ℕ n zero = choose_data (search only yes) in let b : ℕ = choose_data search in b) n",
             true,
         ),
         (
-            "orelse (let a : Id ℕ n zero = choose_search only yes in let b : ℕ = choose_search in suc true) n",
+            "orelse (let a : Id ℕ n zero = choose_data (search only yes) in let b : ℕ = choose_data search in suc true) n",
             true,
         ),
         (
-            "orelse (two (unfold one in one) (choose_search only yes)) n",
+            "orelse (two (unfold one in one) (choose_data (search only yes))) n",
             false,
         ),
         (
-            "orelse (two (unfold one in true) (choose_search only yes)) n",
+            "orelse (two (unfold one in true) (choose_data (search only yes))) n",
             false,
         ),
         (
-            "orelse (two (choose_search only yes) (unfold one in true)) n",
+            "orelse (two (choose_data (search only yes)) (unfold one in true)) n",
             true,
         ),
         (
-            "let m : ℕ = _ in let y : ℕ = orelse (two (unfold one in one) (choose_search only yes)) n in let e : Id ℕ m n = refl in y",
+            "let m : ℕ = _ in let y : ℕ = orelse (two (unfold one in one) (choose_data (search only yes))) n in let e : Id ℕ m n = refl in y",
             false,
         ),
         (
-            "let m : ℕ = _ in let y : ℕ = orelse (two (choose_search only yes) (via (k m n refl))) n in m",
+            "let m : ℕ = _ in let y : ℕ = orelse (two (choose_data (search only yes)) (via (k m n refl))) n in m",
             false,
         ),
         (
-            "orelse (two zero (choose_search only (k n zero (choose_search only yes), suc true))) n",
+            "orelse (two zero (choose_data (search only (k n zero (choose_data (search only yes)), suc true)))) n",
             true,
         ),
         (
-            "orelse (two n (rw (kp n zero (choose_search only yes), suc true) n)) n",
+            "orelse (two n (rw (kp n zero (choose_data (search only yes)), suc true) n)) n",
             true,
         ),
         (
-            "orelse (two n (rw (kp n zero (choose_search only yes), suc n) n)) n",
+            "orelse (two n (rw (kp n zero (choose_data (search only yes)), suc n) n)) n",
             true,
         ),
         (
-            "suc (ix (orelse (w Prim.choose_assumption) (v one)))",
+            "suc (ix (orelse (w (Prim.choose_data Prim.assumption)) (v one)))",
             false,
         ),
         (
-            "first_of (choose_search only (suc (orelse (two (choose_search only yes) (suc true)) n)), choose_assumption)",
+            "first_of (choose_data (search only (suc (orelse (two (choose_data (search only yes)) (suc true)) n))), choose_data assumption)",
             true,
         ),
         (
-            "first_of (choose_assumption, choose_search only (suc (orelse (two (choose_search only yes) (suc true)) n)))",
+            "first_of (choose_data assumption, choose_data (search only (suc (orelse (two (choose_data (search only yes)) (suc true)) n))))",
             true,
         ),
         (
-            "first_of (choose_assumption, choose_search only (suc (orelse (two (choose_search only yes) (suc n)) n)))",
+            "first_of (choose_data assumption, choose_data (search only (suc (orelse (two (choose_data (search only yes)) (suc n)) n))))",
             true,
         ),
     ] {
@@ -1452,7 +1450,7 @@ fn a_term_that_is_undone_is_read_up_to_the_call_that_found_nothing() {
 #[test]
 fn a_blank_that_is_told_later_does_not_move_the_branch() {
     let pre = "l2 : Path ℕ zero one → Path ℕ zero zero\nl2 a = λ i. zero\n\nat : {A : Type 0} → (A → ℕ) → A → ℕ\nat g a = g a\n\n";
-    let row = "first_of (cc (l2 cc), Prim.choose_assumption only x)";
+    let row = "first_of (cc (l2 cc), Prim.choose_data (Prim.assumption only x))";
     let mut wrong = Vec::new();
     for body in [
         format!("orelse (let g : _ → ℕ = λ y. {row} in g true) zero"),
@@ -1469,9 +1467,9 @@ fn a_blank_that_is_told_later_does_not_move_the_branch() {
             "let y : Bool = _ in let r : ℕ = orelse (let s : ℕ = {row} in s) zero in let q : Id Bool y true = refl in r"
         ),
         format!("at (λ y. orelse (let s : ℕ = {row} in s) zero) true"),
-        "orelse (let g : _ → ℕ = λ y. Prim.choose_assumption in g true) zero".into(),
-        "orelse (let g : _ → ℕ = λ y. choose_search in g true) zero".into(),
-        "orelse (at (λ y. first_of (choose_search only (l2 cc), Prim.choose_assumption)) true) zero".into(),
+        "orelse (let g : _ → ℕ = λ y. Prim.choose_data Prim.assumption in g true) zero".into(),
+        "orelse (let g : _ → ℕ = λ y. choose_data search in g true) zero".into(),
+        "orelse (at (λ y. first_of (choose_data (search only (l2 cc)), Prim.choose_data Prim.assumption)) true) zero".into(),
         format!("orelse (orelse (let g : _ → ℕ = λ y. {row} in g true) zero) zero"),
     ] {
         let t = format!("{pre}t : ℕ → ℕ\nt x = {body}\n\n");
@@ -1491,9 +1489,9 @@ fn a_blank_that_is_told_later_does_not_move_the_branch() {
 fn what_has_stopped_inside_is_not_gone_past_outside() {
     let pre = "two : ℕ → ℕ → ℕ\ntwo a b = a\n\ntell : (x : ℕ) → Id ℕ x zero → ℕ\ntell x e = zero\n\nkz : ℕ → (a : ℕ) → Id ℕ a zero → Bool\nkz n a e = true\n\ndata P (n : ℕ) : Type 0 where\n  mkP : P n\n\n";
     for inner in [
-        "let r : ℕ = first_of (choose_search only (kz (choose_search only yes) x refl), choose_search only one) in let e : Id ℕ x zero = refl in r",
-        "orelse (two (tell x refl) (choose_search only yes)) one",
-        "let h : P x = mkP in orelse (two (tell x refl) (Prim.choose_assumption only h)) one",
+        "let r : ℕ = first_of (choose_data (search only (kz (choose_data (search only yes)) x refl)), choose_data (search only one)) in let e : Id ℕ x zero = refl in r",
+        "orelse (two (tell x refl) (choose_data (search only yes))) one",
+        "let h : P x = mkP in orelse (two (tell x refl) (Prim.choose_data (Prim.assumption only h))) one",
     ] {
         let text = |x| format!("{pre}t : ℕ → ℕ\nt n = orelse (let x : ℕ = {x} in {inner}) n\n");
         assert!(check(&text("zero")).accepted(), "{inner}");
@@ -1507,7 +1505,7 @@ fn a_hole_in_reserve_is_not_spared_past_a_refused_entry() {
     let pre = "data Void : Type 0 where\n\napp : (ℕ → ℕ) → ℕ\napp f = f zero\n\n";
     let row = |ty| {
         format!(
-            "first_of (choose_search only zero, choose_search only (let y : {ty} = Prim.choose_assumption in zero))"
+            "first_of (choose_data (search only zero), choose_data (search only (let y : {ty} = Prim.choose_data Prim.assumption in zero)))"
         )
     };
     let plus = "infixl 6 ◌⊕◌\n◌⊕◌ : ℕ × ℕ → ℕ → ℕ\n(k , zero) ⊕ m = m\n(k , suc n) ⊕ m = app ((orelse k ELSE , n) ⊕◌)";
@@ -1535,31 +1533,31 @@ fn an_entry_is_asked_about_over_its_levels() {
     let pre = "data L {ℓ} : Type ℓ where\n  c : L\n\nhl {ℓ} : L {ℓ} → ℕ\nhl a = zero\n\nup {a (b ≥ a + 1)} : L {a} → L {b} → ℕ\nup x y = zero\n\nidl {ℓ} : (A : Type ℓ) → A → A\nidl A x = x\n\n";
     for (text, accepted) in [
         (
-            "f : ℕ → ℕ\nf n = first_of (choose_assumption, choose_search (hl c))",
+            "f : ℕ → ℕ\nf n = first_of (choose_data assumption, choose_data (search (hl c)))",
             true,
         ),
         (
-            "f : ℕ → ℕ\nf n = first_of (choose_assumption, choose_search (up c c))",
+            "f : ℕ → ℕ\nf n = first_of (choose_data assumption, choose_data (search (up c c)))",
             true,
         ),
         (
-            "f {κ} : L {κ} → ℕ → ℕ\nf x n = first_of (choose_assumption, choose_search (up x c, hl c))",
+            "f {κ} : L {κ} → ℕ → ℕ\nf x n = first_of (choose_data assumption, choose_data (search (up x c, hl c)))",
             true,
         ),
-        ("f : ℕ → ℕ\nf n = Prim.choose_assumption (idl L)", true),
+        ("f : ℕ → ℕ\nf n = Prim.choose_data (Prim.assumption (idl L))", true),
         (
-            "f : ℕ → ℕ\nf n = first_of (never (hl c), choose_assumption)",
-            true,
-        ),
-        (
-            "f : ℕ → ℕ\nf n = orelse (suc (choose_search only (idl L))) n",
+            "f : ℕ → ℕ\nf n = first_of (never (hl c), choose_data assumption)",
             true,
         ),
         (
-            "f : ℕ → ℕ\nf n = first_of (choose_assumption, choose_search (hl true))",
+            "f : ℕ → ℕ\nf n = orelse (suc (choose_data (search only (idl L)))) n",
+            true,
+        ),
+        (
+            "f : ℕ → ℕ\nf n = first_of (choose_data assumption, choose_data (search (hl true)))",
             false,
         ),
-        ("f : ℕ → ℕ\nf n = choose_search only (hl c)", false),
+        ("f : ℕ → ℕ\nf n = choose_data (search only (hl c))", false),
     ] {
         let c = check(&format!("{pre}{text}\n"));
         assert_eq!(c.accepted(), accepted, "{text}: {}", said(&c));

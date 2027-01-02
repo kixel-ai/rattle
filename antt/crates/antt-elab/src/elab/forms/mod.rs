@@ -97,20 +97,50 @@ fn code(subjects: &'static [&'static [bool]], reads: Reads, matches: bool) -> Op
     })
 }
 
+/// `t`, which is checked against the goal
+static A_CHOSEN_TERM: [Shape; 1] = [Shape {
+    places: &[Place::Term],
+    mode: Mode::Check,
+    shown: "t",
+}];
+
 struct Cap;
 struct Cc;
+struct ChooseData;
 struct FirstOf;
-struct Grind<const CHOOSE: bool>;
-struct GroundFacts<const CHOOSE: bool>;
+struct Grind;
+struct GroundFacts;
 struct Grw;
 struct Omega;
 struct Rw;
 struct RwInv;
 struct Simp;
-struct Search<const CHOOSE: bool>;
+struct Search;
 struct Hlevel;
-struct Assumption<const CHOOSE: bool>;
+struct Assumption;
 struct Reify;
+
+impl Tactic for ChooseData {
+    fn runs(&self) -> Option<Runs> {
+        Some(Runs::Choose)
+    }
+
+    fn takes_constructors(&self) -> bool {
+        false
+    }
+
+    fn sees_all(&self) -> bool {
+        false
+    }
+
+    fn shapes(&self) -> &'static [Shape] {
+        &A_CHOSEN_TERM
+    }
+
+    fn summary(&self) -> &'static str {
+        "permits tactics in `t` (`grind`, `grind_qf`, `search`, `assumption`, or `first_of`) to choose data witnesses"
+    }
+}
 
 impl Tactic for Cap {
     fn runs(&self) -> Option<Runs> {
@@ -340,17 +370,13 @@ pub(crate) fn is_an_options_word(word: &str) -> bool {
     (BOUNDS_OF_SEARCH.iter().chain(&BOUND_OF_GRIND)).any(|o| o.word == word)
 }
 
-impl<const CHOOSE: bool> Tactic for Search<CHOOSE> {
+impl Tactic for Search {
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
 
     fn answer(&self, tc: &mut Tc<'_, '_>, given: Given) -> Res<Made> {
-        if CHOOSE {
-            ours::choose_search(tc, given)
-        } else {
-            ours::search(tc, given)
-        }
+        ours::search(tc, given)
     }
 
     fn sees_all(&self) -> bool {
@@ -400,17 +426,13 @@ impl Tactic for Hlevel {
     }
 }
 
-impl<const CHOOSE: bool> Tactic for Assumption<CHOOSE> {
+impl Tactic for Assumption {
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
 
     fn answer(&self, tc: &mut Tc<'_, '_>, given: Given) -> Res<Made> {
-        if CHOOSE {
-            ours::choose_assumption(tc, given)
-        } else {
-            ours::assumption(tc, given)
-        }
+        ours::assumption(tc, given)
     }
 
     fn sees_all(&self) -> bool {
@@ -531,17 +553,13 @@ static BOUND_OF_GRIND: [Opt; 1] = [Opt {
     ..STEPS
 }];
 
-impl<const CHOOSE: bool> Tactic for Grind<CHOOSE> {
+impl Tactic for Grind {
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
 
     fn answer(&self, tc: &mut Tc<'_, '_>, given: Given) -> Res<Made> {
-        if CHOOSE {
-            ours::choose_grind(tc.hands_the_call_on(), given, false)
-        } else {
-            ours::grind(tc.hands_the_call_on(), given, false)
-        }
+        ours::grind(tc.hands_the_call_on(), given, false)
     }
 
     fn sees_all(&self) -> bool {
@@ -565,17 +583,13 @@ impl<const CHOOSE: bool> Tactic for Grind<CHOOSE> {
     }
 }
 
-impl<const CHOOSE: bool> Tactic for GroundFacts<CHOOSE> {
+impl Tactic for GroundFacts {
     fn runs(&self) -> Option<Runs> {
         code(&[], Reads::OfTheRest, false)
     }
 
     fn answer(&self, tc: &mut Tc<'_, '_>, given: Given) -> Res<Made> {
-        if CHOOSE {
-            ours::choose_grind(tc.hands_the_call_on(), given, true)
-        } else {
-            ours::grind(tc.hands_the_call_on(), given, true)
-        }
+        ours::grind(tc.hands_the_call_on(), given, true)
     }
 
     fn takes_constructors(&self) -> bool {
@@ -638,18 +652,15 @@ pub fn failure(by: &antt_elab::matter::ByATactic) -> Option<Failure<'_>> {
 }
 
 /// The tactics that `Prim` exports, each under its name there.
-pub(crate) fn prim() -> [(&'static str, std::sync::Arc<dyn Tactic>); 18] {
+pub(crate) fn prim() -> [(&'static str, std::sync::Arc<dyn Tactic>); 15] {
     [
-        ("assumption", std::sync::Arc::new(Assumption::<false>)),
+        ("assumption", std::sync::Arc::new(Assumption)),
         ("cap", std::sync::Arc::new(Cap)),
         ("cc", std::sync::Arc::new(Cc)),
-        ("choose_assumption", std::sync::Arc::new(Assumption::<true>)),
-        ("choose_grind", std::sync::Arc::new(Grind::<true>)),
-        ("choose_grind_qf", std::sync::Arc::new(GroundFacts::<true>)),
-        ("choose_search", std::sync::Arc::new(Search::<true>)),
+        ("choose_data", std::sync::Arc::new(ChooseData)),
         ("first_of", std::sync::Arc::new(FirstOf)),
-        ("grind", std::sync::Arc::new(Grind::<false>)),
-        ("grind_qf", std::sync::Arc::new(GroundFacts::<false>)),
+        ("grind", std::sync::Arc::new(Grind)),
+        ("grind_qf", std::sync::Arc::new(GroundFacts)),
         ("grw", std::sync::Arc::new(Grw)),
         ("hlevel", std::sync::Arc::new(Hlevel)),
         ("omega", std::sync::Arc::new(Omega)),
@@ -657,6 +668,6 @@ pub(crate) fn prim() -> [(&'static str, std::sync::Arc<dyn Tactic>); 18] {
         ("rw", std::sync::Arc::new(Rw)),
         ("rw⁻¹", std::sync::Arc::new(RwInv)),
         ("simp", std::sync::Arc::new(Simp)),
-        ("search", std::sync::Arc::new(Search::<false>)),
+        ("search", std::sync::Arc::new(Search)),
     ]
 }

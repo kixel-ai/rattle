@@ -54,36 +54,36 @@ fn any_goal_follows_from_a_proof_of_an_empty_type() {
     let src = format!(
         "{PRE}
 from-the-empty-type : ⊥ → P
-from-the-empty-type h = choose_search
+from-the-empty-type h = choose_data search
 
 from-an-empty-type-of-ones-own : Never → P
-from-an-empty-type-of-ones-own h = choose_search
+from-an-empty-type-of-ones-own h = choose_data search
 
 in-a-field : (r : Q × ⊥) → P
-in-a-field r = choose_search
+in-a-field r = choose_data search
 
 a-negation-beside-what-it-denies : ¬ Q → Q → P
-a-negation-beside-what-it-denies n q = choose_search
+a-negation-beside-what-it-denies n q = choose_data search
 
 two-deep : (Q → P) → ¬ P → Q → F zero
-two-deep f n q = choose_search
+two-deep f n q = choose_data search
 
 axiom never-q : Q → Never
 
 by-a-listed-lemma : Q → P
-by-a-listed-lemma q = choose_search never-q
+by-a-listed-lemma q = choose_data (search never-q)
 
 in-a-high-universe : ⊥ → Big
-in-a-high-universe h = choose_search
+in-a-high-universe h = choose_data search
 
 abbrev Void : Type 0
 Void = ⊥
 
 behind-an-abbreviation : (Q → Void) → Q → P
-behind-an-abbreviation n q = choose_search
+behind-an-abbreviation n q = choose_data search
 
 an-argument-that-the-empty-type-does-not-show : ((x : ℕ) → F x → ⊥) → F zero → P
-an-argument-that-the-empty-type-does-not-show n f = choose_search
+an-argument-that-the-empty-type-does-not-show n f = choose_data search
 "
     );
     with(&src, |c| {
@@ -100,16 +100,16 @@ fn where_nothing_proves_an_empty_type_nothing_follows() {
     let src = format!(
         "{PRE}
 a-negation-alone : ¬ Q → P
-a-negation-alone n = choose_search
+a-negation-alone n = choose_data search
 
 no-clash : (f g : Flag) → f ≡ on → g ≡ off → P
-no-clash f g h₁ h₂ = choose_search
+no-clash f g h₁ h₂ = choose_data search
 
 one-constructor : (a b : ℕ) → pos a ≡ pos b → P
-one-constructor a b h = choose_search
+one-constructor a b h = choose_data search
 
 a-premise-that-nothing-proves : (Q → ⊥) → (P → Q) → F zero
-a-premise-that-nothing-proves n f = choose_search
+a-premise-that-nothing-proves n f = choose_data search
 
 -- (an empty type with a level parameter is left alone, whichever way round: the kernel was handed the lemma's own level)
 data Empty {{ℓ}} : Type ℓ where
@@ -117,13 +117,13 @@ data Empty {{ℓ}} : Type ℓ where
 axiom never-at-a-level {{ℓ}} : Q → Empty {{ℓ}}
 
 at-a-level : Q → P
-at-a-level q = choose_search never-at-a-level
+at-a-level q = choose_data (search never-at-a-level)
 
 at-two-levels : (Q → Empty {{0}}) → Empty {{1}} → P
-at-two-levels n e = choose_search
+at-two-levels n e = choose_data search
 
 at-two-levels-the-other-way : Empty {{1}} → (Q → Empty {{0}}) → P
-at-two-levels-the-other-way e n = choose_search
+at-two-levels-the-other-way e n = choose_data search
 "
     );
     with(&src, |c| {
@@ -155,7 +155,7 @@ fn what_was_proved_before_keeps_its_proof() {
     let src = format!(
         "{PRE}
 abbrev beside-the-empty-type : ⊥ → Q → Q
-beside-the-empty-type h q = choose_search
+beside-the-empty-type h q = choose_data search
 "
     );
     with(&src, |c| {
@@ -193,7 +193,7 @@ record DearToCompare : Type 0 where
   again : Wrap (suc (suc many))
 
 dear : (c : DearToCompare) → (Wrap many → ⊥) → P
-dear c never = choose_search
+dear c never = choose_data search
 "
     );
     with(&src, |c| {
@@ -225,16 +225,16 @@ axiom never-q : Q → Never
 axiom idle : Q → Q
 
 by-a-lemma : Q → P
-by-a-lemma q = choose_search (never-q, idle)
+by-a-lemma q = choose_data (search (never-q, idle))
 
 by-a-field : (r : Q × ⊥) → P
-by-a-field r = choose_search r
+by-a-field r = choose_data (search r)
 
 axiom made : (x : ℕ) → F x
 axiom never-f : (x : ℕ) → F x → Never
 
 by-a-term-that-feeds-a-lemma : P
-by-a-term-that-feeds-a-lemma = choose_search (never-f, made zero)
+by-a-term-that-feeds-a-lemma = choose_data (search (never-f, made zero))
 "
     );
     with(&src, |c| {
@@ -245,7 +245,7 @@ by-a-term-that-feeds-a-lemma = choose_search (never-f, made zero)
         };
         assert_eq!(
             notes("by-a-lemma"),
-            ["`choose_search` made no use of `idle`"]
+            ["`search` made no use of `idle`"]
         );
         assert_eq!(notes("by-a-field"), [""; 0]);
         assert_eq!(notes("by-a-term-that-feeds-a-lemma"), [""; 0]);
@@ -266,12 +266,12 @@ axiom Of : T → Type 0
 
 from-the-empty-type : (b0 : T) → ⊥ → Unit {{0}}
 from-the-empty-type b0 h =
-{lets}  let q : Of b20 = choose_search in
+{lets}  let q : Of b20 = choose_data search in
   tt
 
 nothing-absurd : (b0 : T) → on ≡ on → Unit {{0}}
 nothing-absurd b0 h =
-{lets}  let q : Of b20 = choose_search in
+{lets}  let q : Of b20 = choose_data search in
   tt
 "
     );
@@ -307,16 +307,16 @@ fn a_bound_that_the_search_for_an_empty_type_meets_is_told() {
 axiom R : Type 0
 
 too-shallow : (Q → ⊥) → (R → Q) → R → P
-too-shallow n f r = choose_search depth 1
+too-shallow n f r = choose_data (search depth 1)
 
 deep-enough : (Q → ⊥) → (R → Q) → R → P
-deep-enough n f r = choose_search depth 2
+deep-enough n f r = choose_data (search depth 2)
 
 too-few : ((x : ℕ) → F x → ⊥) → F zero → P
-too-few n f = choose_search fits 1
+too-few n f = choose_data (search fits 1)
 
 enough : ((x : ℕ) → F x → ⊥) → F zero → P
-enough n f = choose_search fits 1000
+enough n f = choose_data (search fits 1000)
 "
     );
     with(&src, |c| {
@@ -366,10 +366,10 @@ data Wrap : ℕ → Type 0 where
   wrap : (n : ℕ) → Wrap n
 
 hypotheses : {types}(Wrap many → ⊥) → P
-hypotheses {all} never = choose_search
+hypotheses {all} never = choose_data search
 
 listed : {types}(Wrap many → ⊥) → P
-listed {all} never = choose_search ({list})
+listed {all} never = choose_data (search ({list}))
 ",
         all = names.join(" "),
         list = names.join(", "),

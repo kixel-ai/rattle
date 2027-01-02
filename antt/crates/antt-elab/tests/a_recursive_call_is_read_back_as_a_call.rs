@@ -71,8 +71,8 @@ fn a_hypothesis_of_such_a_type_costs_the_number() {
         "absurd z",
         "?",
         "let u = h in u",
-        "choose_assumption",
-        "choose_search",
+        "choose_data assumption",
+        "choose_data search",
     ] {
         let (status, steps, _) = checked(format!(
             "w : (f : ℕ → Act) → ⊥ → Ok f 60 (imp (goto 0) (goto 0))\nw f z = λ h. {body}\n"

@@ -22,7 +22,7 @@ use antt_tactics::{Given, Made, No, Res, Tc};
 use antt_tactics::{lemma, list, matcher, motive, no, tc, walk, written};
 use ours::*;
 
-const NAMES: [&str; 4] = ["assumption", "search", "choose_assumption", "choose_search"];
+const NAMES: [&str; 4] = ["assumption", "search", "choose_data assumption", "choose_data search"];
 
 struct Known<'a>(antt_tactics::Tactics<'a>, [Tactic; 4]);
 
@@ -41,14 +41,16 @@ impl call::Tactics for Known<'_> {
             unread: false,
             tries_again: false,
             run: match &*row.name {
-                "search" => &ours::search,
-                "choose_search" => &ours::choose_search,
-                "choose_assumption" => &ours::choose_assumption,
+                "search" | "choose_data search" => &ours::search,
                 _ => &ours::assumption,
             },
         };
+        let mut owned = task.clone();
+        if row.name.starts_with("choose_") {
+            owned.stands.may_choose = true;
+        }
         self.0
-            .answer((tree, call, HERE), (row, &code), task, around)
+            .answer((tree, call, HERE), (row, &code), &owned, around)
     }
 }
 
@@ -121,7 +123,7 @@ const NOT_FOUND: Result<(), (Kind, Place)> = Err((Kind::NoProofFound, HERE));
 
 #[test]
 fn assumption_takes_a_hypothesis_and_applies_none() {
-    let body = || lam("A B f a", call("choose_assumption", false, None));
+    let body = || lam("A B f a", call("choose_data assumption", false, None));
     assert_eq!(define(&mut world(), "t", &toward(N("A")), body()), Ok(()));
     assert_eq!(
         define(&mut world(), "t", &toward(N("B")), body()),
@@ -132,13 +134,13 @@ fn assumption_takes_a_hypothesis_and_applies_none() {
 #[test]
 fn assumption_goes_under_the_binders_of_its_goal() {
     let goal = pi([("", N("B")), ("", N("A"))], N("B"));
-    let body = lam("A B f a", call("choose_assumption", true, None));
+    let body = lam("A B f a", call("choose_data assumption", true, None));
     assert_eq!(define(&mut world(), "t", &toward(goal), body), Ok(()));
 }
 
 #[test]
 fn only_puts_the_hypotheses_out_of_reach_but_for_those_listed() {
-    let body = |list| lam("A B f a", call("choose_assumption", true, list));
+    let body = |list| lam("A B f a", call("choose_data assumption", true, list));
     let goal = toward(N("A"));
     assert_eq!(define(&mut world(), "t", &goal, body(None)), NOT_FOUND);
     assert_eq!(define(&mut world(), "t", &goal, body(Some(N("a")))), Ok(()));
@@ -146,7 +148,7 @@ fn only_puts_the_hypotheses_out_of_reach_but_for_those_listed() {
 
 #[test]
 fn search_applies_hypotheses_and_opens_no_abstract_definition() {
-    let body = lam("A B f a", call("choose_search", false, None));
+    let body = lam("A B f a", call("choose_data search", false, None));
     assert_eq!(define(&mut world(), "t", &toward(N("B")), body), Ok(()));
 
     let mut w = world();
@@ -156,9 +158,9 @@ fn search_applies_hypotheses_and_opens_no_abstract_definition() {
     let boxes = pi([("A", Type), ("", N("A"))], app("Boxed", [N("A")]));
     let goal = toward(app("Boxed", [N("B")]));
     let ty = pi([("box", boxes)], goal.clone());
-    let body = lam("box A B f a", call("choose_search", false, None));
+    let body = lam("box A B f a", call("choose_data search", false, None));
     assert_eq!(define(&mut w, "by_box", &ty, body), Ok(()));
-    let body = lam("A B f a", call("choose_search", false, None));
+    let body = lam("A B f a", call("choose_data search", false, None));
     assert_eq!(define(&mut w, "no_box", &goal, body), NOT_FOUND);
 }
 

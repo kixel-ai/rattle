@@ -653,12 +653,12 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_refused() {
         (format!("{head}{takes}{}", f("wrap", "n")), vec!["wrap"]),
         (format!("{head}{}", f("tr", "n")), vec![]),
         (
-            format!("{head}{one}{}", f("one", "choose_search")),
+            format!("{head}{one}{}", f("one", "choose_data search")),
             vec!["one"],
         ),
         (
             format!(
-                "from Low use ℕ, Bit, i\n\n{one}f : Bit → ℕ → ℕ\nf i m = choose_assumption\nf one n = n\n"
+                "from Low use ℕ, Bit, i\n\n{one}f : Bit → ℕ → ℕ\nf i m = choose_data assumption\nf one n = n\n"
             ),
             vec!["one"],
         ),
@@ -680,7 +680,7 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_refused() {
             vec!["𝟙"],
         ),
         (
-            format!("{head}𝟙 : Bit\n𝟙 = i\n\n{}", f("𝟙", "choose_assumption")),
+            format!("{head}𝟙 : Bit\n𝟙 = i\n\n{}", f("𝟙", "choose_data assumption")),
             vec!["𝟙"],
         ),
         (format!("{head}g : Bit → Bit\ng 𝟙 = 𝟙\n"), vec![]),

@@ -296,10 +296,10 @@ fn all_the_candidates_of_a_constructor_are_in_the_key() {
         "installed",
         &[],
     );
-    // (the module's own stand as it declares them, and `choose_search` takes the first that fits)
+    // (the module's own stand as it declares them, and `choose_data search` takes the first that fits)
     let held = |first: &str, second: &str| {
         format!(
-            "{first}{second}data H : Type 1 where\n  hold : (X : Type 0) → X → H\n\nabbrev u : H\nu = choose_search (hold, c)\n"
+            "{first}{second}data H : Type 1 where\n  hold : (X : Type 0) → X → H\n\nabbrev u : H\nu = choose_data (search (hold, c))\n"
         )
     };
     pair(
@@ -1059,7 +1059,7 @@ fn a_constructor_that_a_report_prints_is_a_read_of_who_shares_its_name() {
         "stale-con-shared incr.Blocks.S incr.Blocks.loop",
         &[],
     );
-    let noted = |e: &str| format!("{D}{e}abbrev found : D\nfound = choose_search (D.c)\n");
+    let noted = |e: &str| format!("{D}{e}abbrev found : D\nfound = choose_data (search (D.c))\n");
     judged(
         "note",
         (&noted(""), &noted(E)),

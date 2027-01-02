@@ -299,8 +299,8 @@ n = B.no
         r#"{"name": "s", "src": ".", "axioms": ["s.T.ax"], "native-extensions": ["nat"]}"#;
     common::write(dir.0.join("antt-project.json"), project).expect("a file");
     for pick in [
-        "abbrev pick : B\npick = first_of (choose_search (w), choose_search (n))\n",
-        "abbrev by : C (B → B) zero → B\nby h = choose_search (w)\n\nabbrev pick : B\npick = by (record {c = B.no})\n",
+        "abbrev pick : B\npick = first_of (choose_data (search (w)), choose_data (search (n)))\n",
+        "abbrev by : C (B → B) zero → B\nby h = choose_data (search (w))\n\nabbrev pick : B\npick = by (record {c = B.no})\n",
     ] {
         let text = format!("{HEAD}{pick}\naxiom ax : El pick\n\nboom : ⊥\nboom = ax\n");
         common::write(dir.0.join("T.antt"), text).expect("a file");

@@ -102,18 +102,18 @@ record R : Type 0 where
   proof : P a a
 
 hint : (n : ℕ) (b : Bool) → Q
-hint n b = w n b (first_of (rw (lem b), choose_search (any)))
+hint n b = w n b (first_of (rw (lem b), choose_data (search (any))))
 
 abbrev note : (n : ℕ) (b : Bool) → Q
-note n b = first_of (choose_search (w n b (choose_search (any, idf b))), search (q))
+note n b = first_of (choose_data (search (w n b (choose_data (search (any, idf b))))), search (q))
 
 abbrev field : (r : R) → P r.a r.a
-field r = choose_search (idf r.proof)
+field r = choose_data (search (idf r.proof))
 
 bytes : (n m : ℕ) (b : Bool) → Q
-bytes zero m b = w m b (first_of (choose_search (q), choose_search (any)))
-bytes (suc zero) m b = w m b (first_of (choose_search (q), choose_search (any)))
-bytes (suc (suc n)) m b = w m b (first_of (choose_search (q), choose_search (any)))
+bytes zero m b = w m b (first_of (choose_data (search (q)), choose_data (search (any))))
+bytes (suc zero) m b = w m b (first_of (choose_data (search (q)), choose_data (search (any))))
+bytes (suc (suc n)) m b = w m b (first_of (choose_data (search (q)), choose_data (search (any))))
 
 record S : Type 0 where
   x : Bool
@@ -124,11 +124,11 @@ again zero m s c e h = rw e h
 again (suc n) m s c e h = rw e h
 
 record Noted (r : R) : Type 0 where
-  it : Path (P r.a r.a) (choose_search (idf r.proof)) r.proof
+  it : Path (P r.a r.a) (choose_data (search (idf r.proof))) r.proof
 
 abbrev calls : (n : ℕ) (b : Bool) → P b b
 calls zero b = p
-calls (suc n) b = choose_search (calls n _)
+calls (suc n) b = choose_data (search (calls n _))
 
 holes : (n : ℕ) (b : Bool) (r : R) → P b b → Q
 holes zero b r x = idf ?

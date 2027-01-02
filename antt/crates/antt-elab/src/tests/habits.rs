@@ -120,7 +120,7 @@ fn what_a_hint_says_to_write_is_admitted() {
         (
             "by",
             "",
-            "r : (n m : ℕ) → n ≡ m → suc n ≡ suc m\nr n m p = rw p\n\ns : (n m : ℕ) → n ≡ m → suc n ≡ suc m\ns n m p = simp p\n\nq : (P : ℕ → Type 0) → P zero → P zero\nq P h = choose_search\n",
+            "r : (n m : ℕ) → n ≡ m → suc n ≡ suc m\nr n m p = rw p\n\ns : (n m : ℕ) → n ≡ m → suc n ≡ suc m\ns n m p = simp p\n\nq : (P : ℕ → Type 0) → P zero → P zero\nq P h = choose_data search\n",
         ),
         (
             "begin",

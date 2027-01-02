@@ -200,7 +200,7 @@ picks c t x n = go t x (w zero) n (tagged t)
   where
     go : (t x : Tag two) → {k : ℕ} → W k → ℕ → Tagged t → Tag two
     go t x v zero h = t
-    go t x {k = k} v (suc n) h = let y : Tag 2 = t in go _ x (w (suc k)) n (tagged choose_assumption)
+    go t x {k = k} v (suc n) h = let y : Tag 2 = t in go _ x (w (suc k)) n (tagged (choose_data assumption))
 
 picks_round : Loop → (t x : Tag two) → ℕ → Tag two
 picks_round l0 t x n = t
@@ -208,7 +208,7 @@ picks_round l t x n = go t x (w zero) n (tagged t)
   where
     go : (t x : Tag two) → {k : ℕ} → W k → ℕ → Tagged t → Tag two
     go t x v zero h = t
-    go t x {k = k} v (suc n) h = let y : Tag 2 = t in go _ x (w (suc k)) n (tagged choose_assumption)
+    go t x {k = k} v (suc n) h = let y : Tag 2 = t in go _ x (w (suc k)) n (tagged (choose_data assumption))
 
 picks_alike : (t x : Tag two) (n : ℕ) → Id (Tag two) (picks c1 t x n) (picks c2 t x n)
 unfolding picks

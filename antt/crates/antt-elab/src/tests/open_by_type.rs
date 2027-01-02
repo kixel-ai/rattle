@@ -130,7 +130,7 @@ fn a_line_opens_the_record_that_was_found_ahead() {
                 abbrev Same : N → N → Type 0\nSame a b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]\n\nabbrev dear : N\ndear = drop (mul 60 60)\n\n\
                 abbrev by_r : R → Same dear z → Packed\nby_r m p = record { T = R; value = m }\n\nabbrev by_l : L → Packed\nby_l m = record { T = L; value = m }\n\n\
                 f : L → R → N\nf m n = unfold sealed in z\n  where\n    computed : Same dear z\n    computed i = z\n\n    \
-                open unpacked (first_of (choose_search (by_r n) steps 800, choose_search (by_l m))) use ◌∙◌\n\n    \
+                open unpacked (first_of (choose_data (search (by_r n) steps 800), choose_data (search (by_l m)))) use ◌∙◌\n\n    \
                 grouped : Same (n.◌∙◌ (n.◌∙◌ z z) z) (n.◌∙◌ (n.◌∙◌ z z) z)\n    grouped i = z ∙ z ∙ z\n";
     let all = antt_terms::store::Limits::DEFAULT_MAX_STEPS;
     let with_a_line = text.replace("    open unpacked", "    infixl 6 ◌∙◌\n    open unpacked");

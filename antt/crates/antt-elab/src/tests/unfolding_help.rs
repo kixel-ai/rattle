@@ -1081,24 +1081,24 @@ fn what_follows_a_let_whose_proof_was_not_found_is_told() {
         data Is (n : ℕ) : Type 0 where\n  is : P n → Is n\n\nat : {n : ℕ} (m : ℕ) → Is m → Is n\nat m h = is p\n\n";
     for (value, errors) in [
         (
-            "let a : P zero = choose_search in let b : P n = choose_search in is choose_search",
+            "let a : P zero = choose_data search in let b : P n = choose_data search in is (choose_data search)",
             2,
         ),
         (
-            "let a : P zero = choose_search in let b : P n = choose_search in let c : P (suc n) = choose_search in zero",
+            "let a : P zero = choose_data search in let b : P n = choose_data search in let c : P (suc n) = choose_data search in zero",
             4,
         ),
         (
-            "let a : P zero = choose_search in let b : P zero = choose_search in is choose_search",
+            "let a : P zero = choose_data search in let b : P zero = choose_data search in is (choose_data search)",
             2,
         ),
-        ("let a : P zero × Bool = (choose_search , zero) in zero", 2),
+        ("let a : P zero × Bool = (choose_data search , zero) in zero", 2),
         (
-            "let a : Bool × P n = choose_search in let e : a.0 ≡ true = refl in is p",
+            "let a : Bool × P n = choose_data search in let e : a.0 ≡ true = refl in is p",
             1,
         ),
-        ("let a : Bool = choose_search in zero", 1),
-        ("at _ (let a : P zero = choose_search in zero)", 1),
+        ("let a : Bool = choose_data search in zero", 1),
+        ("at _ (let a : P zero = choose_data search in zero)", 1),
     ] {
         let c = run(&format!("{NO}r : (n : ℕ) → Is n\nr n = {value}\n"));
         let d = decl(&c, "r");
@@ -3904,7 +3904,7 @@ fn a_search_asks_for_nothing_where_nothing_is_stuck() {
 fn a_search_or_a_cc_that_found_no_proof_asks_for_what_the_goal_is_stuck_on() {
     use crate::elab::error::ElabErrorKind as EK;
     let c = run(&format!(
-        "{SEARCHED}by-search : (n : ℕ) → Spec flag n\nby-search n = choose_search (plus-zero)\n\n\
+        "{SEARCHED}by-search : (n : ℕ) → Spec flag n\nby-search n = choose_data (search (plus-zero))\n\n\
          no-path : (n : ℕ) → zero ≡ n → Spec flag n\nno-path n e = cc (plus-zero n)\n\n\
          by-cc : (n : ℕ) → n ≡ zero → double n ≡ zero\nby-cc n e = cc\n"
     ));
@@ -3930,7 +3930,7 @@ fn a_search_or_a_cc_that_found_no_proof_asks_for_what_the_goal_is_stuck_on() {
 #[test]
 fn a_second_search_in_vain_is_quoted_in_short() {
     let c = run(&format!(
-        "{SEARCHED}still : (n m : ℕ) → Spec flag n × (n ≡ m)\nstill n m = choose_search (plus-zero)\n"
+        "{SEARCHED}still : (n m : ℕ) → Spec flag n × (n ≡ m)\nstill n m = choose_data (search (plus-zero))\n"
     ));
     let d = decl(&c, "still");
     let whole = help(d).refusal.as_deref().expect("the run was refused");

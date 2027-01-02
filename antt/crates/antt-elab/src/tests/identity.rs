@@ -654,7 +654,8 @@ impl Plugin for Orders {
         use crate::build::{Argument, Bind, LamBind, Lhs, Var};
         let t = std::sync::Arc::clone(m.import("Ov.T").expect("stated").as_ref().expect("loaded"));
         let id = |name: &str| t.named(name)[0].global;
-        let search = m.prelude().named("choose_search")[0].global;
+        let choose_data = m.prelude().named("choose_data")[0].global;
+        let search = m.prelude().named("search")[0].global;
         let (pick_at, lemma_at) = (place(ORD, "pick"), place(ORD, "lemma"));
         // pick
         let mut g = m.builder().group(&[], &[]);
@@ -698,6 +699,7 @@ impl Plugin for Orders {
         let cod = arrow(&mut g, a2, a3);
         let ty = arrow(&mut g, a1, cod);
         let call = g.tactic(search, 1, pick_at, Vec::new(), pick_at);
+        let call = g.tactic(choose_data, 0, pick_at, vec![call], pick_at);
         let body = g.lam(vec![LamBind::Name(x), LamBind::Name(y)], call, pick_at);
         g.clause(Lhs::Alias, body, Vec::new(), pick_at);
         let pick = names.name(&super::nm("pick"), pick_at)?;

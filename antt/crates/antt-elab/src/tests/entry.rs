@@ -456,7 +456,7 @@ fn through_the_entry_with_exports(
     (fin, submitted, exports)
 }
 
-/// Submit `src` group by group; `None` if it does not lex, lay out or parse, if it has a named block, or if the scope
+/// Submit `src` group by group; `None` if it does not lex, lay out or parse, or if the scope
 /// checker stops on the file as a whole. With `imports` left out they are read off the text. With
 /// `rebuilt_under`, each group is built again by a builder of the entry that has this stack budget
 /// ([`Driver::builder`]).
@@ -482,11 +482,6 @@ fn driven(
     toks.minted = AT_TICKETS.get() == Some(super::build::AtTickets::Ranges);
     let toks = toks;
     let cst = crate::parse::parse(src, &toks, opts.limits.stack).ok()?;
-    // (this driver hands each group over by its bare name, and so makes no named block: `blocks_*` drive those)
-    let in_blocks = cst.declared_in_blocks(src, &toks);
-    if in_blocks.iter().any(|(.., (a_block, ..))| *a_block) {
-        return None;
-    }
     let read_off: Vec<ImportLine>;
     let imports = match imports {
         Some(i) => i,
@@ -5650,7 +5645,7 @@ fn a_refusal_that_was_kept_with_no_help_does_not_serve_a_group_that_wants_it() {
 /// Where a host wants no advice, a tactic that found no proof tries nothing more to add some. The record of that refusal does not serve a group that wants the advice.
 #[test]
 fn a_tactics_refusal_that_wants_no_advice_is_made_in_one_run() {
-    let src = "data N : Type 0 where\n  z : N\n\ninfix 4 ◌≡◌\nabbrev ◌≡◌ : N → N → Type 0\na ≡ b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]\n\naxiom Q : Type 0\naxiom P : N → Type 0\naxiom f : N → N\naxiom f-is : (a : N) → P a → f a ≡ z\n\nrecord R (a : N) : Type 0 where\n  one : Q\n  two : P (f a)\n\np : (a : N) → R a\np a = choose_search (f-is)\n";
+    let src = "data N : Type 0 where\n  z : N\n\ninfix 4 ◌≡◌\nabbrev ◌≡◌ : N → N → Type 0\na ≡ b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]\n\naxiom Q : Type 0\naxiom P : N → Type 0\naxiom f : N → N\naxiom f-is : (a : N) → P a → f a ≡ z\n\nrecord R (a : N) : Type 0 where\n  one : Q\n  two : P (f a)\n\np : (a : N) → R a\np a = choose_data (search (f-is))\n";
     let run = |unhelped: bool, earlier: &[&[u8]]| {
         let spoil: Spoil = unhelped.then_some(("p", |g| g.sealing.no_help = true));
         let opts = CheckOptions::on(antt_terms::StackBudget::UNLIMITED);
@@ -6194,7 +6189,7 @@ fn a_host_lists_instances_for_a_term() {
     let lines = [ImportLine::new("M", Span::default())];
     let mut entry =
         Entry::open("Host", &lines, &mut modules, CheckOptions::on(UNLIMITED)).expect("opens");
-    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = choose_assumption⦄ ; λ {w}. choose_assumption ; {! choose_assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
+    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = choose_data assumption⦄ ; λ {w}. choose_data assumption ; {! choose_data assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
     let place = |x: &str| {
         let at = src.find(&format!("{x} ")).expect("in the text");
         Span::new(at, at + x.len())
@@ -6238,7 +6233,7 @@ fn a_host_lists_instances_for_a_term() {
     let refused = entry.term(
         &mut names,
         &mut g,
-        place("λ {w}. choose_assumption"),
+        place("λ {w}. choose_data assumption"),
         &listed,
     );
     let said = refused.expect_err("refused").message.to_string();
@@ -6279,9 +6274,9 @@ fn a_host_lists_instances_for_a_term() {
     let written = "tag (g.K) ⦃c = g.c⦄";
     assert_eq!(read("k", written, &listed), (true, 7));
     // (a tactic has the list, whatever else the term leaves out)
-    let calls = "tag g.K ⦃c = choose_assumption⦄";
+    let calls = "tag g.K ⦃c = choose_data assumption⦄";
     assert!(read("q", calls, &bare).1 < read("r", calls, &listed).1);
-    let probe = "{! choose_assumption !}";
+    let probe = "{! choose_data assumption !}";
     assert!(read("s", probe, &bare).1 < read("t", probe, &listed).1);
 }
 
@@ -7947,10 +7942,10 @@ fn a_snippet_names_a_constructor_of_its_block() {
         ("Dz", "D.made", true),
         ("D", "P.c", true),
         ("N", "drop P.c", false),
-        ("Dz", "choose_search only (S, w)", true),
+        ("Dz", "choose_data (search only (S, w))", true),
         ("Id Dz f7 w", "refl", true),
-        ("D", "choose_search only S", true),
-        ("Dz", "choose_search only S", false),
+        ("D", "choose_data (search only S)", true),
+        ("Dz", "choose_data (search only S)", false),
         ("Id Dz P.c P.c", "?", false),
     ];
     let src = format!("@|{}|", terms.map(|it| [it.0, it.1].join("|")).join("|"));

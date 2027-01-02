@@ -51,7 +51,7 @@ fn a_use_finds_the_level_from_the_bound_up() {
             ("Id (F {ℓ, _} P) (F P)", "same"),
             ("Path (#) (F (F P)) P", "rw F_id (F_id P)"),
             ("Path (#) (F (F P)) P", "simp F_id"),
-            ("Path (#) (F P) P", "choose_search F_id"),
+            ("Path (#) (F P) P", "choose_data (search F_id)"),
         ] {
             let t = over(levels, at, result, body);
             assert_eq!(t.status, Status::Admitted, "{at} {body}: {:?}", t.errors);
@@ -139,7 +139,7 @@ fn the_order_of_the_arguments_does_not_matter() {
         assert_eq!(t.status, Status::Admitted, "{takes}: {:?}", t.errors);
     }
     let t = last(
-        "mod _ {h ≥ 1} where\n  data W : Type h where\n    mk : W\n\n  g : W\n  g = mk\n\n  t : Id (choose_search g) g\n  t = same\n",
+        "mod _ {h ≥ 1} where\n  data W : Type h where\n    mk : W\n\n  g : W\n  g = mk\n\n  t : Id (choose_data (search g)) g\n  t = same\n",
     );
     assert_eq!(t.status, Status::Admitted, "{:?}", t.errors);
 }

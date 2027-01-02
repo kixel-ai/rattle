@@ -3629,7 +3629,7 @@ term : (p : ℕ × ℕ × ℕ) (k : ℕ) → second p.2 p.0 p.1 p.1 < k
 term p k = ?
 
 refused : (p : ℕ × ℕ × ℕ) (k : ℕ) → Within (λ u. u.1) k (p.2, p.0, p.1)
-refused p k = choose_assumption
+refused p k = choose_data assumption
 
 short : (p : ℕ × ℕ) → first p.0 p.1 < p.1
 short p = ?

@@ -399,7 +399,7 @@ ruleset many = (by_wraps, by_twice, coded_by, coded_sum, coded_unit, coded_nat, 
     let (_, said, steps) = told_after(&before, "Coded (Wrap Bad)", "= hlevel many");
     assert!(said.contains("nothing proves"), "{said}");
     assert!(steps < 100_000, "{steps}");
-    let proof = "= first_of (hlevel many, choose_search known)";
+    let proof = "= first_of (hlevel many, choose_data (search known))";
     let (status, said, _) = told_after(&before, "Coded (Wrap Bad)", proof);
     assert_eq!(status, Status::Admitted, "{said}");
 }

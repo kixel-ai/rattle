@@ -856,7 +856,7 @@ impl<'a> Written<'a> {
         Term::Snippet(snippet.naming_level(level_in(self.item)))
     }
 
-    /// Asks `item-part : (binders) → ty` in `module`, for `choose_grind_qf` to answer.
+    /// Asks `item-part : (binders) → ty` in `module`, for `choose_data grind_qf` to answer.
     pub(crate) fn ask(
         &self,
         stated: &mut Stated,
@@ -867,7 +867,11 @@ impl<'a> Written<'a> {
         location: Location,
         weakness: Weakness,
     ) {
-        let tactic = Term::Tactic(Name::new("choose_grind_qf"), Box::new(Fields::Empty));
+        let grind_qf = Term::Tactic(Name::new("grind_qf"), Box::new(Fields::Empty));
+        let tactic = Term::Tactic(
+            Name::new("choose_data"),
+            Box::new(Fields::Field(Name::new(""), Box::new(grind_qf), Box::new(Fields::Empty))),
+        );
         let body = binders.lambdas(tactic);
         module.set_signature(signature_with(self.item, self.item));
         module.define_opaque(

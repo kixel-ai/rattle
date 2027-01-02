@@ -38,7 +38,7 @@ data List (A : Type 0) : Type 0 where
 mod _ (A : Type 0) (P : Type 0) (p : P) where
   by_search : A → List A → P
   by_search x nil = p
-  by_search x (cons a l) = choose_search (by_search _ l)
+  by_search x (cons a l) = choose_data (search (by_search _ l))
 
 at_the_recursion : (m n : ℕ) → n + suc m ≡ suc (n + m)
 at_the_recursion m zero = λ _. suc m

@@ -1937,7 +1937,7 @@ record no_field : Type 0 where\n  it : P (index (λ p. rw (lp, p)))\n
 no_proof_either : ℕ\nno_proof_either = index (λ p. rw (lp, p))\n
 abbrev written : ℕ\nwritten = index {n = 1} (λ p. rw (lp, p))\n
 abbrev at : {B : Type 0} → (B → ℕ) → B → ℕ\nat f b = f b\n
-abbrev under_a_let : ℕ → ℕ\nunder_a_let x = let k : _ → ℕ = λ y. choose_assumption in k (suc x)\n
+abbrev under_a_let : ℕ → ℕ\nunder_a_let x = let k : _ → ℕ = λ y. choose_data assumption in k (suc x)\n
 takes_y : under_a_let 0 ≡ 1\ntakes_y = refl\n
 data T : ℕ → Type 0 where\n  t : (n : ℕ) → T n\n
 abbrev ix : {n : ℕ} → T n → ℕ\nix {n} x = n\n
@@ -4133,13 +4133,13 @@ wr' : (T : U → Type 0) (x : T u0) → Wr T x x
 wr' T x = wr x
 
 by-search : (T : U → Type 0) (t : T u0) → Wr T t t
-by-search T t = choose_search wr'
+by-search T t = choose_data (search wr')
 
 by-search-at-a-call : (T : U → Type 0) (f : U → T u0) → Wr T (f u1) (f u1)
-by-search-at-a-call T f = choose_search wr'
+by-search-at-a-call T f = choose_data (search wr')
 
 by-a-constructor : (T : U → Type 0) (f : U → T u0) → Wr T (f u1) (f u1)
-by-a-constructor T f = choose_search wr
+by-a-constructor T f = choose_data (search wr)
 ";
     with(src, |c| {
         for n in [
@@ -4235,7 +4235,7 @@ rightq : (G : (U → U) → Type 0) (z : One) → Is2 {D = U → U} G flip
 rightq G z = two
 
 g-rule-first : (G : (U → U) → Type 0) → Is2 {D = U → U} G flip
-g-rule-first G = choose_search (rule3, rightq, one)
+g-rule-first G = choose_data (search (rule3, rightq, one))
 ",
             &["g-rule-first"],
             &[],
@@ -4277,7 +4277,7 @@ rightr : (G : (U → U) → Type 0) (w : Wrap) → Is2 {D = U → U} G flip
 rightr G w = two
 
 g-deep-rule-first : (G : (U → U) → Type 0) → Is2 {D = U → U} G flip
-g-deep-rule-first G = choose_search (rule3, rightr, wrap, one)
+g-deep-rule-first G = choose_data (search (rule3, rightr, wrap, one))
 ",
             &["g-deep-rule-first"],
             &[],
@@ -4319,7 +4319,7 @@ rightr : (G : (U → U) → Type 0) (w : Wrap) → Is2 {D = U → U} G flip
 rightr G w = two
 
 g-deep-right-first : (G : (U → U) → Type 0) → Is2 {D = U → U} G flip
-g-deep-right-first G = choose_search (rightr, wrap, one, rule3)
+g-deep-right-first G = choose_data (search (rightr, wrap, one, rule3))
 ",
             &["g-deep-right-first"],
             &[],
@@ -4357,7 +4357,7 @@ rightq : (G : (U → U) → Type 0) (z : One) → Is2 {D = U → U} G idU
 rightq G z = two
 
 h-rule-first : (G : (U → U) → Type 0) → Is2 {D = U → U} G idU
-h-rule-first G = choose_search (rule3, rightq, one)
+h-rule-first G = choose_data (search (rule3, rightq, one))
 ",
             &["h-rule-first"],
             &[],
@@ -4486,25 +4486,25 @@ right2 : (y : One) → Is {D = U → U} (λ _. One) flip y
 right2 y = two
 
 regress-search : (y : One) → Is {D = U → U} (λ _. One) flip y
-regress-search y = choose_search (rule, right2)
+regress-search y = choose_data (search (rule, right2))
 
 only-right : (y : One) → Is {D = U → U} (λ _. One) flip y
-only-right y = choose_search right2
+only-right y = choose_data (search right2)
 
 rule2 : (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → Is {D = B → B} T f x
 rule2 T f x z = two
 
 panic-new : (G : (U → U) → Type 0) (y : G flip) → Is {D = U → U} G flip y
-panic-new G y = choose_search (rule2, one)
+panic-new G y = choose_data (search (rule2, one))
 
 panic-new-lam : (y : One) → Is {D = U → U} (λ _. One) flip y
-panic-new-lam y = choose_search (rule2, one)
+panic-new-lam y = choose_data (search (rule2, one))
 
 rule3 : (T : (B → B) → Type 0) (f : B → B) (z : Chk (f tt)) → Is2 {D = B → B} T f
 rule3 T f z = two
 
 control : (G : (U → U) → Type 0) → Is2 {D = U → U} G flip
-control G = choose_search (rule3, one)
+control G = choose_data (search (rule3, one))
 ",
             &["regress-search", "only-right"],
             &[("panic-new", EK::NoProofFound), ("panic-new-lam", EK::NoProofFound), ("control", EK::NoProofFound)],
@@ -4621,16 +4621,16 @@ rule-ext : (T : E1 → Type 0) (f : E1) (x : T f) (z : Chk (f 1 1)) → Is {D = 
 rule-ext T f x z = two
 
 panic-ext : (G : E2 → Type 0) (y : G e2) → Is {D = E2} G e2 y
-panic-ext G y = choose_search (rule-ext, one)
+panic-ext G y = choose_data (search (rule-ext, one))
 
 rule5 : (w : One) (T : (B → B) → Type 0) (f : B → B) (x : T f) (z : Chk (f tt)) → Is {D = B → B} T f x
 rule5 w T f x z = two
 
 panic-prem : (G : (U → U) → Type 0) (y : G flip) → Is {D = U → U} G flip y
-panic-prem G y = choose_search (rule5, one)
+panic-prem G y = choose_data (search (rule5, one))
 
 panic-prem-lam : (y : One) → Is {D = U → U} (λ _. One) flip y
-panic-prem-lam y = choose_search (rule5, one)
+panic-prem-lam y = choose_data (search (rule5, one))
 ",
             &[],
             &[("panic-ext", EK::NoProofFound), ("panic-prem", EK::NoProofFound), ("panic-prem-lam", EK::NoProofFound)],
@@ -4846,41 +4846,41 @@ rule-p3 : (T : ((B → B) × One) → Type 0) (f : (B → B) × One) (z : Chk (f
 rule-p3 T f z = two
 
 p-ctl : (G : ((U → U) × One) → Type 0) → Is2 {D = (U → U) × One} G (flip, one)
-p-ctl G = choose_search (rule-p3, one)
+p-ctl G = choose_data (search (rule-p3, one))
 
 rule-w3 : (T : Wrap (B → B) → Type 0) (f : Wrap (B → B)) (z : Chk (unw f tt)) → Is2 {D = Wrap (B → B)} T f
 rule-w3 T f z = two
 
 w-ctl : (G : Wrap (U → U) → Type 0) → Is2 {D = Wrap (U → U)} G (mk flip)
-w-ctl G = choose_search (rule-w3, one)
+w-ctl G = choose_data (search (rule-w3, one))
 
 rule-c3 : (T : (B × One) → Type 0) (f : B × One) (z : Chk f.0) → Is2 {D = B × One} T f
 rule-c3 T f z = two
 
 c-ctl : (G : (U × One) → Type 0) → Is2 {D = U × One} G (u0, one)
-c-ctl G = choose_search (rule-c3, one)
+c-ctl G = choose_data (search (rule-c3, one))
 
 -- 4. nested: mk (u0, one); ((u0, one), one)
 rule-n : (T : Wrap (B × One) → Type 0) (f : Wrap (B × One)) (z : Chk (unw f).0) → Is2 {D = Wrap (B × One)} T f
 rule-n T f z = two
 
 n-ctl : (G : Wrap (U × One) → Type 0) → Is2 {D = Wrap (U × One)} G (mk (u0, one))
-n-ctl G = choose_search (rule-n, one)
+n-ctl G = choose_data (search (rule-n, one))
 
 -- 6. a dependent record: the later field's type computes on the earlier
 rule-d : (T : record {da : B; db : Chk da} → Type 0) (f : record {da : B; db : Chk da}) (z : Chk f.da) → Is2 {D = record {da : B; db : Chk da}} T f
 rule-d T f z = two
 
 d-ctl : (G : record {da : U; db : One} → Type 0) → Is2 {D = record {da : U; db : One}} G (record {da = u1; db = one})
-d-ctl G = choose_search (rule-d, one)
+d-ctl G = choose_data (search (rule-d, one))
 
 -- and a right one
 d-right : (G : record {da : B; db : Chk da} → Type 0) → Is2 {D = record {da : B; db : Chk da}} G (record {da = tt; db = one})
-d-right G = choose_search (rule-d, one)
+d-right G = choose_data (search (rule-d, one))
 
 -- rights that must stay
 c-right : (G : (B × One) → Type 0) → Is2 {D = B × One} G (tt, one)
-c-right G = choose_search (rule-c3, one)
+c-right G = choose_data (search (rule-c3, one))
 ",
             &["d-right", "c-right"],
             &[("p-ctl", EK::NoProofFound), ("w-ctl", EK::NoProofFound), ("c-ctl", EK::NoProofFound), ("n-ctl", EK::NoProofFound), ("d-ctl", EK::NoProofFound)],
@@ -4952,10 +4952,10 @@ rule-e : (T : (Even × One) → Type 0) (f : Even × One) (z : ChkE f.0) → Is2
 rule-e T f z = two
 
 e-wrong : (G : (Odd × One) → Type 0) → Is2 {D = Odd × One} G (osuc ezero, one)
-e-wrong G = choose_search (rule-e, one)
+e-wrong G = choose_data (search (rule-e, one))
 
 e-right : (G : (Even × One) → Type 0) → Is2 {D = Even × One} G (esuc (osuc ezero), one)
-e-right G = choose_search (rule-e, one)
+e-right G = choose_data (search (rule-e, one))
 ",
             &["e-right"],
             &[("e-wrong", EK::NoProofFound)],
@@ -4989,14 +4989,14 @@ axiom Done : Type 0
 axiom rule : (f : B → B) (p : Is4 (λ _. Chk (f tt)) {D = B → B} f) → Done
 
 goal : (h : Is4 (λ _. One) {D = U → U} flip) → Done
-goal h = choose_search rule
+goal h = choose_data (search rule)
 
 axiom Is5 : {D : Type 0} (d : D) → Type 0
 
 axiom rule5 : (f : B → B) (p : Is5 {D = B → B} f) (z : Chk (f tt)) → Done
 
 goal5 : (h : Is5 {D = U → U} flip) → Done
-goal5 h = choose_search (rule5, one)
+goal5 h = choose_data (search (rule5, one))
 
 axiom Is6 : (X : Type 0) {D : Type 0} (d : D) → Type 0
 
@@ -5006,7 +5006,7 @@ K1 A C = A
 axiom rule6 : (f : B → B) (p : Is6 (K1 One (Chk (f tt))) {D = B → B} f) → Done
 
 goal6 : (h : Is6 One {D = U → U} flip) → Done
-goal6 h = choose_search rule6
+goal6 h = choose_data (search rule6)
 ",
             &[],
             &[("goal", EK::NoProofFound), ("goal5", EK::NoProofFound), ("goal6", EK::NoProofFound)],
@@ -5042,20 +5042,20 @@ axiom right : Is4 (λ _. One) {D = U → U} flip → Done
 
 -- a right goal: the right lemma is listed, and the other lemma is true of another type
 right-first : (h : Is4 (λ _. One) {D = U → U} flip) → Done
-right-first h = choose_search (right, rule)
+right-first h = choose_data (search (right, rule))
 
 rule-first : (h : Is4 (λ _. One) {D = U → U} flip) → Done
-rule-first h = choose_search (rule, right)
+rule-first h = choose_data (search (rule, right))
 
 right-alone : (h : Is4 (λ _. One) {D = U → U} flip) → Done
-right-alone h = choose_search right
+right-alone h = choose_data (search right)
 
 -- listed, not a hypothesis
 
 axiom h0 : Is4 (λ _. One) {D = U → U} flip
 
 listed : Done
-listed = choose_search (rule, h0)
+listed = choose_data (search (rule, h0))
 
 -- simp's side condition
 infix 4 ◌≡◌
@@ -5191,7 +5191,7 @@ axiom Dn : Type 0
 axiom rule5 : (f : B → B) (a : Rc {D = B → B} f) (z : Chk (f tt)) → Dn
 
 open-search5 : (b0 : Rc {D = U → U} flip) → Dn
-open-search5 b0 = choose_search (rule5, b0, one)
+open-search5 b0 = choose_data (search (rule5, b0, one))
 ",
             &[],
             &[("open-simp", EK::RewriteNeedsPath), ("open-search", EK::NoProofFound), ("open-simp4", EK::RewriteNoOccurrence), ("open-rw4", EK::RewriteNoOccurrence), ("open-search4", EK::NoProofFound), ("open-search5", EK::NoProofFound)],
@@ -6246,7 +6246,7 @@ t4 : (a0 : Lw tt) (y : U) → g y ≡ y
 t4 a0 y = search (lemS2, a0)
 
 t5 : (a0 : Lw tt) (y : U) → Rcd y
-t5 a0 y = choose_search (lemF, a0)
+t5 a0 y = choose_data (search (lemF, a0))
 ",
             &["t1", "t4", "t5"],
             &[],
@@ -6407,14 +6407,14 @@ u1 : (bad : Rc {D = U → U} flip) (h : Fam one → B) (y : U) → g2 one y ≡ 
 u1 bad h y = simp (lemd, bad) refl
 
 u3 : (bad : Rc {D = U → U} flip) (h : Fam one → B) (y : U) → Rd3 one y
-u3 bad h y = choose_search (lemF, bad)
+u3 bad h y = choose_data (search (lemF, bad))
 
 -- with a second given that fills it
 u4 : (bad : Rc {D = U → U} flip) (h : Fam one → B) (y : U) → g2 one y ≡ y
 u4 bad h y = simp (lemd, bad, h) refl
 
 u5 : (bad : Rc {D = U → U} flip) (h : Fam one → B) (y : U) → Rd3 one y
-u5 bad h y = choose_search (lemF, bad, h)
+u5 bad h y = choose_data (search (lemF, bad, h))
 ",
             &["u3", "u4", "u5"],
             &[],
@@ -6601,7 +6601,7 @@ x1 : (bad : Rc {D = Fb ff → B} (λ _. tt)) (h : Fb tt → B) (y : U) → g2b t
 x1 bad h y = simp (lemd2, bad) refl
 
 x2 : (bad : Rc {D = Fb ff → B} (λ _. tt)) (h : Fb tt → B) (y : U) → Rd3 tt y
-x2 bad h y = choose_search (lemF2, bad)
+x2 bad h y = choose_data (search (lemF2, bad))
 
 x6 : (bad : Rc {D = Fb ff → B} (λ _. tt)) (h : Fb tt → B) (y : U) → g2b tt y ≡ y
 x6 bad h y = rw (lemd2, h, bad) refl
@@ -7629,7 +7629,7 @@ record Two : Type 0 where
   yes : T (h {x} cc)
 
 by-a-field : Two → Done
-by-a-field r = choose_search (lem)
+by-a-field r = choose_data (search (lem))
 "
     );
     with(&src, |c| {
@@ -7783,13 +7783,13 @@ mod _ (A : Type 0) (t u : A → A) (C P : A → Type 0) (l : (y : A) → C y →
   no_premise : ((X : Type 0) → X) → G
   no_premise any = simp l (any _)
   goes_on : G → G
-  goes_on h = first_of (simp l, choose_assumption)
+  goes_on h = first_of (simp l, choose_data assumption)
   no_proof : (a : A) → P (t (coe 0 1 (_. A) a))
-  no_proof a = choose_search l
+  no_proof a = choose_data (search l)
   abbrev H : (((φ : 𝔽) → A) → A) → A → Type 0
   H k a = P (k (λ φ. t (hcom 0 1 a [ φ ↦ _. a ])))
   under_a_cofibration : (k : ((φ : 𝔽) → A) → A) (a : A) → H k a → H k a
-  under_a_cofibration k a h = first_of (simp l, choose_assumption)
+  under_a_cofibration k a h = first_of (simp l, choose_data assumption)
 ",
     );
 }
@@ -7835,7 +7835,7 @@ mod _ (a d : ℕ) (j : 𝕀) (φ ψ : 𝔽) (x : [ φ ∨ ψ ] → (k : 𝕀) �
   past L c F h = rw L h\n
 mod _ (a b : ℕ) (i j : 𝕀) (P : (k : 𝕀) → Type 0 [ k = 0 ↦ a ≡ b ]) (x : P i) (F : ℕ → Type 0) (c : ℕ [ i = 0 ↦ g (x j) ]) where
   found : F (hcom 0 1 c [ i = 0 ↦ _. g (x j) ]) → F (hcom 0 1 c [ i = 0 ↦ _. g (x j) | i = 0 ∧ j = 0 ↦ _. g a ])
-  found h = choose_assumption\n
+  found h = choose_data assumption\n
 record Rr (n : ℕ × ℕ) : Type 0 where\n  x : ℕ\n
 no_note_that_waits : ((b : ℕ) (c : Rr (b , zero)) → c.x ≡ zero) → (n : ℕ × ℕ) (j : 𝕀) (φ ψ : 𝔽) (r0 : Rr n) (r : [ φ ∨ ψ ] → (k : 𝕀) → Rr n [ k = 0 ↦ r0 ]) (K : ([ φ ] → ℕ) → ℕ) → K (r j).x ≡ K zero
 no_note_that_waits l n j φ ψ r0 r K = rw l\n
@@ -7939,7 +7939,7 @@ fn a_refusal_beside_a_blank_that_is_left_names_it() {
 mod _ (g : ℕ → ℕ → ℕ) (P : ℕ → Type 0) (any : (X : Type 0) → X) where
   t : (c n : ℕ) → P c → g c n ≡ c
   t c zero h = any _
-  t c (suc n) h = let e : g c n ≡ n = rw (t _ n choose_assumption) assumption in any _
+  t c (suc n) h = let e : g c n ≡ n = rw (t _ n (choose_data assumption)) assumption in any _
 "
     );
     with(&src, |c| {
@@ -8029,7 +8029,7 @@ fn a_where_functions_call_is_read_as_a_definitions() {
 record T (P : ℕ → Type 0) : Type 0 where\n  hi : ℕ × ℕ\n  ok : P hi.0\n
 forward : (P D : ℕ → Type 0) (Q : Type 0) (n : ℕ) → ((k : ℕ) → P (w0 k) → D k) → ((k : ℕ) → D k → Q) → P (w0 n) → Q
 forward P D Q n l0 last h0 =
-  let h : P (w n) = h0 in let l0 : ℕ = n in let h0 : ℕ = n in choose_search (l, last)
+  let h : P (w n) = h0 in let l0 : ℕ = n in let h0 : ℕ = n in choose_data (search (l, last))
   where
     w : ℕ → ℕ
     w zero = zero
@@ -8038,7 +8038,7 @@ forward P D Q n l0 last h0 =
     l = l0\n
 forward_at_a_field : (E : ℕ → ℕ × ℕ → Type 0) (Q : Type 0) (n : ℕ × ℕ) (b : ℕ) → E n.0 n → ((p : ℕ × ℕ) → E p.0 p → Q) → Q
 forward_at_a_field E Q n b h0 l0 =
-  let h : E (w (n.0, b)) n = h0 in let h0 : ℕ = b in let l0 : ℕ = b in choose_search l
+  let h : E (w (n.0, b)) n = h0 in let h0 : ℕ = b in let l0 : ℕ = b in choose_data (search l)
   where
     w : ℕ × ℕ → ℕ
     w p = p.0
@@ -8046,7 +8046,7 @@ forward_at_a_field E Q n b h0 l0 =
     l = l0\n
 forward_at_a_family : (R : ℕ → ℕ → Type 0) (D : ℕ → Type 0) (Q : Type 0) (n : ℕ) → ((k : ℕ) → ((x : ℕ) → R x k) → D k) → ((k : ℕ) → D k → Q) → ((x : ℕ) → R x n) → Q
 forward_at_a_family R D Q n l0 last h0 =
-  let h : W n = h0 in let l0 : ℕ = n in let h0 : ℕ = n in choose_search (l, last)
+  let h : W n = h0 in let l0 : ℕ = n in let h0 : ℕ = n in choose_data (search (l, last))
   where
     W : ℕ → Type 0
     W k = (x : ℕ) → R x k
@@ -8054,7 +8054,7 @@ forward_at_a_family R D Q n l0 last h0 =
     l = l0\n
 mod _ (P Q : ℕ → Type 0) (u : ℕ → ℕ) (n c : ℕ) (p0 : (k : ℕ) → ℕ → P (w0 k)) where
   behind_a_blank : ((k : ℕ) → P k → Q k) → Q (w0 n)
-  behind_a_blank l = let r : Q (w n) = l _ (choose_search p) in r
+  behind_a_blank l = let r : Q (w n) = l _ (choose_data (search p)) in r
     where
       w : ℕ → ℕ
       w zero = zero
@@ -8087,7 +8087,7 @@ mod _ (P Q : ℕ → Type 0) (u : ℕ → ℕ) (n c : ℕ) (p0 : (k : ℕ) → �
       l : (j k : ℕ) → P (w j) → R j k → u n ≡ u k
       l = l0
   no_other_helper : ((k : ℕ) → P k → Q k) → ℕ
-  no_other_helper l = let r : Q (v n) = l _ (choose_search p) in n
+  no_other_helper l = let r : Q (v n) = l _ (choose_data (search p)) in n
     where
       w : ℕ → ℕ
       w zero = zero
@@ -8285,7 +8285,7 @@ mod _ (a b n : ℕ) (h : Lt a n) (k : Lt b n) (P : ℕ → Type 0) where
   no_by_what_is_known : (l : (n : ℕ) (f : Lt n n → ℕ → ℕ) → ((h : Lt n n) → f h zero ≡ n) → cut a a ≡ a) → cut a a ≡ a
   no_by_what_is_known l = keep (rw (l _ (λ x y. assumption) (λ _. refl))) a
   written_out : (l : (n : ℕ) (f : Lt n n → ℕ → ℕ) → ((h : Lt n n) → f h zero ≡ n) → cut a a ≡ a) → cut a a ≡ a
-  written_out l = keep (rw (l zero (λ x y. choose_assumption) (λ _. refl))) a
+  written_out l = keep (rw (l zero (λ x y. choose_data assumption) (λ _. refl))) a
   no_proof : cut n a ≡ n
   no_proof = rw (small assumption)
   no_side_that_shows_it : seen h ≡ zero
@@ -8299,7 +8299,7 @@ mod _ (a b n : ℕ) (h : Lt a n) (k : Lt b n) (P : ℕ → Type 0) where
   no_term_that_waits_if_not_made : ((k : ℕ) → Lt n k) → cut n n ≡ n → cut n n ≡ n
   no_term_that_waits_if_not_made f e = first_of (assumption, rw (both assumption).0, rw (small (rw (h h) h)))
   abbrev no_open_hypothesis_if_not_made : ((X : Type 0) → (X → ℕ) → ℕ) → ℕ
-  no_open_hypothesis_if_not_made g = first_of (choose_assumption, cc (g _ (λ x. search)))
+  no_open_hypothesis_if_not_made g = first_of (choose_data assumption, cc (g _ (λ x. search)))
   behind_sym : (c : ℕ) → suc (a + c) ≡ a + suc c
   behind_sym c = rw (sym (+-suc _ _))
   behind_ap : (f : ℕ → ℕ) → f (a + zero) ≡ f a
@@ -8335,7 +8335,7 @@ mod _ (P : Row → ℕ → Type 0) (any : (X : Type 0) → X) where
 
   kept : {{k : ℕ}} (r : Row) → P r k → take k r ≡ r
   kept end h = any _
-  kept {{k}} (more r) h = let e : P r k = any _ in let t : take k r ≡ r = rw (kept r choose_assumption) in any _
+  kept {{k}} (more r) h = let e : P r k = any _ in let t : take k r ≡ r = rw (kept r (choose_data assumption)) in any _
 
   short : {{k : ℕ}} {{r : Row}} → P r k → take k r ≡ r
   short h = any _
@@ -8347,7 +8347,7 @@ mod _ (P : Row → ℕ → Type 0) (any : (X : Type 0) → X) where
   under j r = rw (at_zero j (λ (x : ℕ). more _) _)
 
   several : (r s : Row) (k : ℕ) (Q : Row → Row → Type 0) → P s k → Q (take k r) s → Q (take k r) (take k s)
-  several r s k Q h q = rw (short choose_assumption) q
+  several r s k Q h q = rw (short (choose_data assumption)) q
 
   record W (r : Row) (p : P r zero) : Type 0 where
     v : ℕ
@@ -8356,7 +8356,7 @@ mod _ (P : Row → ℕ → Type 0) (any : (X : Type 0) → X) where
   empty p w = any _
 
   typed : (r : Row) (h : P r zero) (w : W r h) → w.v ≡ zero
-  typed r h w = rw (empty choose_assumption)
+  typed r h w = rw (empty (choose_data assumption))
 
 data M (I : Type 0) : Type 0 where
   mul : M I → M I → M I

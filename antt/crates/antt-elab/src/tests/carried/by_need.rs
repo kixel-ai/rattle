@@ -711,7 +711,7 @@ fn the_extension_of_a_tactics_call_is_stated_for_the_steps_above() {
     let it = it.expect("the one extension");
     let room = Room::new("native-by-a-call");
     let low =
-        "from Aa.Nat use N\n\npub q : N → N\nq n = first_of (choose_grind, choose_assumption)\n";
+        "from Aa.Nat use N\n\npub q : N → N\nq n = first_of (choose_data grind, choose_data assumption)\n";
     let aa = [("Aa.Nat", HEAD), ("Aa.Low", low)];
     let aa: Library = aa.map(|(name, text)| (name, text.to_string())).into();
     let a = || step(&room, "Aa", &["Aa.Low"], vec![("Aa", aa.clone())], &[]);

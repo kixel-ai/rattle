@@ -18,10 +18,10 @@ next n = n
 
 mod _ {A : Type 0} ⦃p : Pointed A⦄ (f : A → ℕ) (good : Good f) where
   behind_an_instance : Good λ (x : A). suc (f x)
-  behind_an_instance = choose_search next
+  behind_an_instance = choose_data (search next)
 
   twice : Good λ (x : A). suc (suc (f x))
-  twice = choose_search next
+  twice = choose_data (search next)
 
 -- The way to a middle term goes forward through a lemma over an instance.
 Near : ℕ → ℕ → Type 0
@@ -42,4 +42,4 @@ unfolding Near Far
 widen n = n
 
 forward : ⦃p : Pointed ℕ⦄ (a m : ℕ) → Near a m → Reached a
-forward a m near = choose_search (step, widen)
+forward a m near = choose_data (search (step, widen))

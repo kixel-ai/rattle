@@ -21,7 +21,7 @@ in_a_list : (c : Bool) (g : Bool → Bool) (Q : Type 0)
     → (Path Bool (cond c (λ x. elim x [ true ↦ false | false ↦ true ]) g true) false → Q)
     → Path Bool c true
     → Q
-in_a_list c g Q f e = first_of (choose_assumption (f grind), omega)
+in_a_list c g Q f e = first_of (choose_data (assumption (f grind)), omega)
 
 data Good (f : ℕ → ℕ) : Type 0 where
   good : Good f
@@ -30,7 +30,7 @@ comp : (g f : ℕ → ℕ) → Good g → Good f → Good λ x. g (f x)
 comp g f p q = good
 
 by_search : (f g : ℕ → ℕ) → Good g → Good f → Good λ x. g (f x)
-by_search f g p q = first_of (choose_search comp, choose_assumption)
+by_search f g p q = first_of (choose_data (search comp), choose_data assumption)
 
 abbrev add : ℕ → ℕ → ℕ
 add a zero = a
@@ -47,7 +47,7 @@ by_simp : (c : Bool) → Path Bool (cond true c false) c
 by_simp c = first_of (simp add-is, omega)
 
 by_assumption : (P : Type 0) (G : ¬ P → Type 0) (p q : ¬ P) → G p → G q
-by_assumption P G p q x = first_of (choose_assumption, choose_search)
+by_assumption P G p q x = first_of (choose_data assumption, choose_data search)
 
 -- The row goes past the no beside the entry's own blank, though another call in the entry has proved its goal by a last try.
 beside_a_proof : (f : ℕ → ℕ) (a b : ℕ)

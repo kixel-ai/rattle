@@ -54,7 +54,7 @@ written k =
         | zero ↦ index (let o : At x = here in o)
         | suc j ↦ index (let o : At x = at (pred k) in o)
       ])
-      (at (pred' k)) (choose_search (by_pred, by_pred'))
+      (at (pred' k)) (choose_data (search (by_pred, by_pred')))
 
 -- in another clause's `where` block
 abbrev clause : Three → ℕ → Three
@@ -72,7 +72,7 @@ clause b k = r
             | zero ↦ index (let o : At x = here in o)
             | suc j ↦ index (let o : At x = at (pred k) in o)
           ])
-          (at (pred' k)) (choose_search (by_pred, by_pred'))
+          (at (pred' k)) (choose_data (search (by_pred, by_pred')))
 clause c k = c
 
 clause_is : (k : ℕ) → Id Three (clause b k) (written k)
@@ -88,7 +88,7 @@ mod _ (h : At (first (elim zero as (λ _. ℕ) [ zero ↦ _ | suc j ↦ j ], ref
           | zero ↦ index (let o : At x = here in o)
           | suc j ↦ index (let o : At x = at (pred k) in o)
         ])
-        (at (pred' k)) (choose_search (by_pred, by_pred'))
+        (at (pred' k)) (choose_data (search (by_pred, by_pred')))
 
 header_is : (k : ℕ) → Id Three (header here k) (written k)
 header_is k = refl
@@ -102,7 +102,7 @@ signature h k =
         | zero ↦ index (let o : At x = here in o)
         | suc j ↦ index (let o : At x = at (pred k) in o)
       ])
-      (at (pred' k)) (choose_search (by_pred, by_pred'))
+      (at (pred' k)) (choose_data (search (by_pred, by_pred')))
 
 signature_is : (k : ℕ) → Id Three (signature here k) (written k)
 signature_is k = refl
@@ -117,7 +117,7 @@ block k = (
           | zero ↦ index (let o : At x = here in o)
           | suc j ↦ index (let o : At x = at (pred k) in o)
         ])
-        (at (pred' k)) (choose_search (by_pred, by_pred')),
+        (at (pred' k)) (choose_data (search (by_pred, by_pred'))),
 )
   where
     q : ℕ
@@ -131,7 +131,7 @@ block k = (
             | zero ↦ index (let o : At x = here in o)
             | suc j ↦ index (let o : At x = at (pred k) in o)
           ])
-          (at (pred' k)) (choose_search (by_pred, by_pred'))
+          (at (pred' k)) (choose_data (search (by_pred, by_pred')))
 
     s : ℕ
     s = first (elim zero as (λ _. ℕ) [ zero ↦ _ | suc j ↦ j ], refl)
@@ -153,7 +153,7 @@ record Fields (k : ℕ) : Type 0 where
           | suc j ↦ index (let o : At x = at (pred k) in o)
         ])
         (at (pred' k))
-        (choose_search (by_pred, by_pred')))
+        (choose_data (search (by_pred, by_pred'))))
 
 fields : (k : ℕ) → Fields k
 fields k = record { earlier = here; later = is (written k) }
@@ -169,7 +169,7 @@ mod _ (h : At (first (elim zero as (λ _. ℕ) [ zero ↦ _ | suc j ↦ j ], ref
             | suc j ↦ index (let o : At x = at (pred k) in o)
           ])
           (at (pred' k))
-          (choose_search (by_pred, by_pred'))))
+          (choose_data (search (by_pred, by_pred')))))
       : Type 0 where
     parameter : Parameter p
 

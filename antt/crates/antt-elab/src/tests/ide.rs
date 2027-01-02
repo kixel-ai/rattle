@@ -4477,7 +4477,7 @@ fn a_hole_is_filled_with_what_decides_it_or_with_what_a_search_finds() {
         ),
         (
             "f : {n : ℕ} (Q : ℕ → Type 0) → ((m : ℕ) → Q m) → Q n\nf Q g = {! !}\n",
-            Some("choose_search"),
+            Some("choose_data search"),
         ),
         ("f : {A : Type 0} → A\nf = {! !}\n", None),
         ("f : ℕ → ℕ\nf n = {! suc {! !} !}\n", None),
@@ -6872,7 +6872,7 @@ fn a_do_block_keeps_its_statements_apart_on_one_line() {
         ("(do\n      s\n      h n) ⊕ z", "`(do s; h n) ⊕ z`"),
     ] {
         let src = format!(
-            "{head}infixl 2 ◌⊕◌\nabbrev ◌⊕◌ : N → N → N\na ⊕ b = a\n\nabbrev h : N → N\nh z = z\nh (s n) = choose_search ({entry})\n"
+            "{head}infixl 2 ◌⊕◌\nabbrev ◌⊕◌ : N → N → N\na ⊕ b = a\n\nabbrev h : N → N\nh z = z\nh (s n) = choose_data (search ({entry}))\n"
         );
         let a = analyze(&src);
         let quotes = |d: &antt_ide::Diagnostic| d.message.contains(shown);

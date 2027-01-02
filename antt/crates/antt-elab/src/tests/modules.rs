@@ -2285,12 +2285,12 @@ fn a_module_fetched_beneath_one_that_nothing_needs_yet_goes_by_name() {
 fn a_call_behind_a_name_that_a_star_may_lend_is_read_ahead() {
     let text = "data T : Type 0 where\n  o : T\n\nrecord Ops : Type 0 where\n  infixl 4 ◌⊕◌\n  ◌⊕◌ : T → T → T\n\nrecord Up : Type 0 where\n  p : Ops\n  open p use *\n  law : {! Path T (o ⊕ rw o (lib.Far.id o)) o !}\n\n\
                 g : T → {A : Type 0} → A → T\ng a b = a\n\nh : T → T → {A : Type 0} → A → T\nh a b c = a\n\nrecord Up' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (g choose_assumption {A = lib.Other.U → T} (λ _. x)) x\n\n\
+                law : (x : T) → Path T (g (choose_data assumption) {A = lib.Other.U → T} (λ _. x)) x\n\n\
                 infixl 1 ◌>>=◌\n◌>>=◌ : T → (T → T) → T\na >>= k = k a\n\nf : T → T → T\nf a b = a\n\nrecord Up'' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (do\n    y ← x\n    f choose_assumption (f o (← lib.Third.id y))) x\n\n\
+                law : (x : T) → Path T (do\n    y ← x\n    f (choose_data assumption) (f o (← lib.Third.id y))) x\n\n\
                 ⌈◌⌉ : T → T\n⌈ a ⌉ = a\n\ninfix 5 ◌≈◌\n◌≈◌ : T → T → T\na ≈ b = a\n\nrecord Up''' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (x ≈ x ⊕ x ≈ g ⌈ x ⌉ {A = T} x) (x ≈ x ⊕ x ≈ h ⌈ x ⌉ choose_assumption {A = lib.Fourth.U → T} (λ _. x))\n\n\
-                mod _ (p : Ops) where\n  open p use ◌⊕◌\n\n  t : T → T\n  t x = x ⊕ h ⌈ x ⌉ choose_assumption {A = lib.Fifth.U → T} (λ _. x)\n";
+                law : (x : T) → Path T (x ≈ x ⊕ x ≈ g ⌈ x ⌉ {A = T} x) (x ≈ x ⊕ x ≈ h ⌈ x ⌉ (choose_data assumption) {A = lib.Fourth.U → T} (λ _. x))\n\n\
+                mod _ (p : Ops) where\n  open p use ◌⊕◌\n\n  t : T → T\n  t x = x ⊕ h ⌈ x ⌉ (choose_data assumption) {A = lib.Fifth.U → T} (λ _. x)\n";
     let files = [
         ("antt-project.json", r#"{"name":"lib"}"#),
         ("src/Far.antt", "pub id : {A : Type 0} → A → A\nid a = a\n"),
@@ -2391,9 +2391,9 @@ fn an_operator_that_is_not_in_scope_renames_no_variable() {
 /// The list is the same from source, from the record of what was judged and from the file, and a file without it is made again.
 #[test]
 fn the_calls_of_tactics_are_listed_by_declaration() {
-    let app = "from Prim use choose_search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (look go, cc)\n  where\n    go : B\n    go = look t\n\n\
-               abbrev open' : B\nopen' = choose_search t\n\nsaid : Path B (choose_search t) t\nsaid = cc\n\nnone : B\nnone = t\n\n\
-               mutual\n  one : B → B\n  one t = t\n\n  two : B → B\n  two t = choose_search t\n\nrecord R : Type 0 where\n  x : B\n\nmk : B → R\nmk b = record { x = b }\n\nopen mk (choose_search t) use x\n";
+    let app = "from Prim use search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (choose_data (look go), cc)\n  where\n    go : B\n    go = choose_data (look t)\n\n\
+               abbrev open' : B\nopen' = choose_data (search t)\n\nsaid : Path B (choose_data (search t)) t\nsaid = cc\n\nnone : B\nnone = t\n\n\
+               mutual\n  one : B → B\n  one t = t\n\n  two : B → B\n  two t = choose_data (search t)\n\nrecord R : Type 0 where\n  x : B\n\nmk : B → R\nmk b = record { x = b }\n\nopen mk (choose_data (search t)) use x\n";
     let files = [
         ("antt-project.json", r#"{"name":"lib"}"#),
         ("src/App.antt", app),
@@ -2424,13 +2424,18 @@ fn the_calls_of_tactics_are_listed_by_declaration() {
     };
     let all = [
         "shut Prim.first_of true first_of",
-        "shut Prim.choose_search true look",
+        "shut Prim.choose_data true choose_data",
+        "shut Prim.search true look",
         "shut Prim.cc true cc",
-        "open' Prim.choose_search false choose_search",
-        "said Prim.choose_search false choose_search",
+        "open' Prim.choose_data false choose_data",
+        "open' Prim.search false search",
+        "said Prim.choose_data false choose_data",
+        "said Prim.search false search",
         "said Prim.cc true cc",
-        "two Prim.choose_search true choose_search",
-        "x.@generated Prim.choose_search false choose_search",
+        "two Prim.choose_data true choose_data",
+        "two Prim.search true search",
+        "x.@generated Prim.choose_data false choose_data",
+        "x.@generated Prim.search false search",
     ];
     assert_eq!(calls(|_| false).0, None);
     for road in ["PassedOver", "StandsAsJudged", "Unopened"] {
@@ -14714,7 +14719,7 @@ fn search_finds_the_same_in_every_order_of_the_lines_that_share_a_name() {
     let files = [HOLD, ("A", &*a), ("B", &*b), ("C", &*c)];
     let finds = |above: &str, ty: &str| {
         let text = format!(
-            "from H use H, hold\n{above}\nabbrev u : H\nu = choose_search (hold, c)\n\nabbrev is : Id H u (hold {ty} c)\nis = refl\n"
+            "from H use H, hold\n{above}\nabbrev u : H\nu = choose_data (search (hold, c))\n\nabbrev is : Id H u (hold {ty} c)\nis = refl\n"
         );
         let c = run(&files, &text);
         assert!(c.accepted(), "{text}{:?} {:?}", c.stopped, c.decls);
@@ -14739,7 +14744,7 @@ fn the_order_of_a_shared_names_constructors_is_the_same_over_a_cache() {
         )
     };
     let [lines, swapped] = both_orders("from L use c\n", "from L use d as c\n").map(|lines| {
-        format!("from H use H, hold\n{lines}\nabbrev pub u : H\nu = choose_search (hold, c)\n")
+        format!("from H use H, hold\n{lines}\nabbrev pub u : H\nu = choose_data (search (hold, c))\n")
     });
     let held = |dir: &std::path::Path, (low, main): (&str, &str)| {
         let c = check_over(dir, &[HOLD, ("L", low), ("M", main)]);
@@ -23626,7 +23631,7 @@ last x = g2
 abbrev pub t : G
 t =
   let e : Path Bool (even big) true = λ i. true in
-  first_of (choose_search (cheap) steps 4000, choose_search (dear, last))
+  first_of (choose_data (search (cheap) steps 4000), choose_data (search (dear, last)))
 ";
     let m = "from lib.E use G, g2\nfrom lib.A use t\n\npub chk : Id G t g2\nchk = refl\n";
     let files = [
@@ -29997,7 +30002,7 @@ fn a_kept_note_follows_a_member_that_comes_to_cover_its_text() {
     let has = |member: &str| format!("pub data AA : Type 0 where\n  {member} : AA\n");
     for (through, to_q) in [("Q", "Q"), ("R", "R.Q")] {
         let user = format!(
-            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\nabbrev pub g : N\ng = choose_search (by_p, c)\n\npub k : Type 1\nk = {to_q}.o\n"
+            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\nabbrev pub g : N\ng = choose_data (search (by_p, c))\n\npub k : Type 1\nk = {to_q}.o\n"
         );
         let tree = Tree::new(
             &format!("covered-note-{through}"),

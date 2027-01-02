@@ -609,7 +609,7 @@ fn a_goal_or_a_note_is_its_own_members() {
     let inside = |d: &DeclReport| d.notes.iter().any(|(at, _)| *at != d.span);
     assert_eq!(with(&inside), ["nT", "hF", "aF"]);
     // (what a tactic says inside a probe)
-    let probe = "let p : Path ℕ zero zero = {! choose_search idle !} in zero";
+    let probe = "let p : Path ℕ zero zero = {! choose_data (search idle) !} in zero";
     let idle = "idle : Path ℕ zero zero\nidle = λ i. zero\n\n";
     let (_, c) = check(&format!("{SORTS}{idle}{}", block("p", "zero", probe)), true);
     assert!(inside(decl(&c, "pF")), "{:?}", decl(&c, "pF").notes);

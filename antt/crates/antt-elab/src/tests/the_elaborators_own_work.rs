@@ -253,7 +253,7 @@ fn a_note_on_a_blank_serves_every_case_that_its_clause_covers() {
         unnamed : (c : L N) → Tag (len c) → N\nunnamed (cons a (cons b c)) t = zero\nunnamed _ t = one _ t\n\
         hidden : (c : L N) → Tag (len c) → N\nhidden (cons a (cons b c)) t = zero\nhidden c t = let c : N = zero in one _ t\n\
         matched : (c : L N) → Tag (len c) → N\nmatched (cons a (cons b c)) t = zero\nmatched c t = elim c [ cons a (cons b d) ↦ zero | _ ↦ one _ t ]\n\
-        first : (c : L N) → Tag (len c) → N\nfirst nil t = zero\nfirst c t = let k = one _ t in choose_search\n";
+        first : (c : L N) → Tag (len c) → N\nfirst nil t = zero\nfirst c t = let k = one _ t in choose_data search\n";
     with(text, None, |c| {
         for (name, told) in [
             ("name", Some("`c` fits `_`")),

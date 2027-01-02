@@ -43,10 +43,10 @@ solve : {s t : ℕ} (q : (a : ℕ) × (a ≡ s) × (s ≡ t)) → test q.0 ≡ z
 solve q e = q.2
 
 beside_a_call : (x y z : ℕ) → (a : ℕ) × (a ≡ x) × (x ≡ y) → y ≡ z → x ≡ z
-beside_a_call x y z q p = solve choose_assumption (unfold test in refl) ∙ p
+beside_a_call x y z q p = solve (choose_data assumption) (unfold test in refl) ∙ p
 
 till_the_body : (x y z : ℕ) → (a : ℕ) × (a ≡ x) × (x ≡ y) → y ≡ z → x ≡ z
-till_the_body x y z q p = let r : x ≡ _ = solve choose_assumption unfold test in refl in r ∙ p
+till_the_body x y z q p = let r : x ≡ _ = solve (choose_data assumption) unfold test in refl in r ∙ p
 
 -- the type of a variable, and a value that a `let` binds
 variable : ℕ

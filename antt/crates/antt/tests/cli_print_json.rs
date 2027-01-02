@@ -15,7 +15,7 @@ use std::process::Command;
 const NAT: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n";
 const USES_NAT: &str = "from l.Nat use ℕ, zero\n\nabbrev pub z : ℕ\nz = zero\n";
 /// (a tactic's term stands in an `abbrev`, which the file keeps as a note)
-const NOTED: &str = "from l.Nat use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_search\n";
+const NOTED: &str = "from l.Nat use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_data search\n";
 const HOLED: &str = "from l.Nat use ℕ\n\nabbrev pub h : ℕ\nh = ?\n";
 const AN_AXIOM: &str = "from l.Nat use ℕ\n\naxiom pub a : ℕ\n";
 /// (neither leaf is used)
@@ -295,7 +295,7 @@ fn a_folder_gives_a_line_for_each_checked_file() {
     assert_eq!(noted[0]["notes"][0]["kind"], json!("tactic-read-by-others"));
     assert_eq!(
         noted[0]["notes"][0]["span"],
-        place(NOTED, "p n = choose_search", "choose_search")
+        place(NOTED, "p n = choose_data search", "search")
     );
     assert!(
         noted[0]["notes"][0]["message"]

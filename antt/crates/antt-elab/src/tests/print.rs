@@ -1282,18 +1282,18 @@ fn a_refused_declaration_does_not_hide_the_admitted_one_of_its_name() {
 #[test]
 fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     use crate::session::entry::{GuestBrings, GuestUse};
-    const TEXT: &str = "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_search\nλ C x. Prim.choose_search\nλ D x. cc\n";
+    const TEXT: &str = "(A : Type 0) (x : A) → Path A x x\nλ B x. choose_data search\nλ C x. choose_data Prim.search\nλ D x. cc\n";
     let line = |n: usize| {
         let line = TEXT.lines().nth(n).expect("a line");
         let from = TEXT.find(line).expect("its place");
         Span::new(from, from + line.len())
     };
     let scope = |leaf: bool| {
-        let (path, rename) = (vec![nm("Prim"), nm("choose_search")], None);
+        let (path, rename) = (vec![nm("Prim"), nm("search")], None);
         let brings = GuestBrings::Item { rename };
         GuestScope {
             uses: Vec::from_iter(leaf.then(|| GuestUse::new(path, false, brings))),
-            tactics_not_lent: vec![nm("choose_search"), nm("choose_grind")],
+            tactics_not_lent: vec![nm("search"), nm("grind")],
             ..GuestScope::default()
         }
     };
@@ -1302,7 +1302,7 @@ fn a_tactic_that_is_not_lent_is_reached_by_its_path_or_a_leaf() {
     let bare = h.entry.term(&mut h.names, &mut g, line(1), &scope(false));
     let refused = bare.expect_err("not in scope").message.finding();
     assert!(
-        refused.contains("`choose_search` is not in scope"),
+        refused.contains("`search` is not in scope"),
         "{refused}"
     );
     for (name, n, leaf) in [("leaf", 1, true), ("path", 2, false), ("other", 3, false)] {
@@ -1773,7 +1773,8 @@ fn a_built_let_over_a_record_type_reads_back_as_it_was_built() {
     for by_search in [false, true] {
         let mut c = Citing::of(&[]);
         let ((n, _), (m, _)) = (c.data_with_nil("N"), c.data_with_nil("M"));
-        let search = c.h.entry.prelude().named("choose_search")[0].global;
+        let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+        let search = c.h.entry.prelude().named("search")[0].global;
         // λ P z o q. (let x = q in record { a : P search }) × let x = z in P x, where `x` is generated under the hint `o`
         c.h.define(("pick", false), |h, g| {
             let mut var = |name| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
@@ -1801,7 +1802,10 @@ fn a_built_let_over_a_record_type_reads_back_as_it_was_built() {
                 }
             };
             let arg = match by_search {
-                true => g.tactic(search, 1, AT, Vec::new(), AT),
+                true => {
+                    let call = g.tactic(search, 1, AT, Vec::new(), AT);
+                    g.tactic(choose_data, 0, AT, vec![call], AT)
+                }
                 false => g.local(o, AT),
             };
             let first = named(g, q, arg, true);
@@ -4597,7 +4601,7 @@ fn an_item_behind_a_modules_name_that_is_hidden_for_good_is_written_whole() {
 /// A call that is the tactic's name alone has the call's type laid at that name, or the tactic's account if it gives one.
 #[test]
 fn a_bare_call_of_a_tactic_has_a_type_in_the_print() {
-    const TEXT: &str = "f : (A : Type 0) → A → A\nf A a = choose_assumption\n";
+    const TEXT: &str = "f : (A : Type 0) → A → A\nf A a = choose_data assumption\n";
     let (path, stack) = (
         std::path::Path::new("Main.antt"),
         antt_terms::StackBudget::UNLIMITED,
@@ -7093,7 +7097,8 @@ fn one_that_is_read_otherwise_and_one_that_cites_it() -> Citing {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     let ty = move |g: &mut Group<'static>| {
         let [d0, d1, d2, cod] = [t, t, u, t].map(|ty| g.global(ty, AT));
         let ty = arrow(g, d2, cod);
@@ -7104,6 +7109,7 @@ fn one_that_is_read_otherwise_and_one_that_cites_it() -> Citing {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let binds = [given("y"), given("x"), given("x")].map(LamBind::Name);
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         (ty(g), g.lam(binds.into(), call, AT))
     });
     c.h.define(("outside", false), |_, g| (ty(g), g.global(pick, AT)));
@@ -7224,7 +7230,8 @@ fn a_tactic_takes_what_is_in_reach_in_the_order_in_which_it_is_bound() {
         for names in ways.as_flattened() {
             let mut c = Citing::over("x y x", &[("lib.Nat", NAT)], &[]);
             let nat = c.item("lib.Nat", "ℕ");
-            let search = c.h.entry.prelude().named("choose_search")[0].global;
+            let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+            let search = c.h.entry.prelude().named("search")[0].global;
             let mut g = c.h.b.group(&[], &[]);
             let table = &mut c.h.names;
             let (x, y) = match *names {
@@ -7249,6 +7256,7 @@ fn a_tactic_takes_what_is_in_reach_in_the_order_in_which_it_is_bound() {
             let ty = arrow(&mut g, n2, n3);
             let ty = arrow(&mut g, n1, ty);
             let call = g.tactic(search, 1, AT, Vec::new(), AT);
+            let call = g.tactic(choose_data, 0, AT, vec![call], AT);
             match by_patterns {
                 true => {
                     let lhs = Lhs::Patterns {
@@ -7288,7 +7296,8 @@ fn under_a_match_too_a_tactic_goes_by_where_each_is_bound() {
             c.item("lib.Nat", "zero"),
             c.item("lib.Nat", "suc"),
         );
-        let search = c.h.entry.prelude().named("choose_search")[0].global;
+        let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+        let search = c.h.entry.prelude().named("search")[0].global;
         let mut g = c.h.b.group(&[], &[]);
         let table = &mut c.h.names;
         let given = |table: &mut NameTable<'static, 'static>, name: &str| {
@@ -7332,6 +7341,7 @@ fn under_a_match_too_a_tactic_goes_by_where_each_is_bound() {
             head_parts: vec![AT],
         };
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         g.clause(lhs, call, Vec::new(), AT);
         let name = c.h.names.given(&nm("f"), BY, AT).expect("a name");
         let out = (c.h.entry).submit(&c.h.names, &g.function(name, ty).expect("closes"));
@@ -7350,7 +7360,8 @@ fn a_name_that_is_bound_at_two_places_is_taken_by_where_it_is_bound_at_each() {
     for shared in [true, false] {
         let mut c = Citing::of(&[("lib.Nat", NAT)]);
         let nat = c.item("lib.Nat", "ℕ");
-        let search = c.h.entry.prelude().named("choose_search")[0].global;
+        let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+        let search = c.h.entry.prelude().named("search")[0].global;
         c.h.define(("picks", false), |h, g| {
             let mut given =
                 |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
@@ -7372,6 +7383,7 @@ fn a_name_that_is_bound_at_two_places_is_taken_by_where_it_is_bound_at_each() {
             });
             let picks = [(y1, x1), (x2, y2)].map(|(outer, inner)| {
                 let call = g.tactic(search, 1, AT, Vec::new(), AT);
+                let call = g.tactic(choose_data, 0, AT, vec![call], AT);
                 g.lam(vec![LamBind::Name(outer), LamBind::Name(inner)], call, AT)
             });
             (g.times(kinds.into(), AT), g.tuple(picks.into(), AT))
@@ -7386,7 +7398,7 @@ fn a_name_that_is_bound_at_two_places_is_taken_by_where_it_is_bound_at_each() {
 /// `y` is the last bound, as in the print.
 #[test]
 fn a_written_name_inside_a_given_one_is_the_last_bound() {
-    let text = "λ y. choose_search";
+    let text = "λ y. choose_data search";
     let mut c = Citing::over(text, &[("lib.Nat", NAT)], &[]);
     let nat = c.item("lib.Nat", "ℕ");
     c.h.define(("pick", false), |h, g| {
@@ -7403,7 +7415,7 @@ fn a_written_name_inside_a_given_one_is_the_last_bound() {
     });
     let print = c.printed();
     assert!(
-        print.ends_with("pick = λ x. λ y. choose_search\n"),
+        print.ends_with("pick = λ x. λ y. choose_data (search)\n"),
         "{print}"
     );
 }
@@ -7525,7 +7537,8 @@ fn a_hypothesis_that_a_respelling_would_bring_into_reach_costs_the_group_its_pri
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     c.h.define(("pick", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let binds = [given("y"), given("x"), given("x")].map(LamBind::Name);
@@ -7533,6 +7546,7 @@ fn a_hypothesis_that_a_respelling_would_bring_into_reach_costs_the_group_its_pri
         let ty = arrow(g, d2, cod);
         let ty = arrow(g, d1, ty);
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         (arrow(g, d0, ty), g.lam(binds.into(), call, AT))
     });
     let print = c.h.entry.printed();
@@ -7552,11 +7566,13 @@ fn a_tactic_in_the_type_that_a_products_last_component_shares_costs_the_group_it
         "pub data T : Type 0 where\n  t0 : T\n\npub data F (t : T) : Type 0 where\n  f0 : F t\n";
     let mut c = Citing::of(&[("lib.TF", TF)]);
     let (t, f) = (c.item("lib.TF", "T"), c.item("lib.TF", "F"));
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     c.h.define(("both", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let [y, a, b] = [given("y"), given("a"), given("b")];
         let (head, call) = (g.global(f, AT), g.tactic(search, 1, AT, Vec::new(), AT));
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         let first = Bind::Named {
             name: a,
             kind: BinderKind::Explicit,
@@ -7917,7 +7933,8 @@ fn a_generated_name_hides_nothing_from_a_tactic() {
     for outer_generated in [true, false] {
         let mut c = Citing::of(&[("lib.Nat", NAT)]);
         let nat = c.item("lib.Nat", "ℕ");
-        let search = c.h.entry.prelude().named("choose_search")[0].global;
+        let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+        let search = c.h.entry.prelude().named("search")[0].global;
         c.h.define(("pick", false), |h, g| {
             let generated = Var::generated(&mut h.names, &nm("x"), BY, AT).expect("a hint");
             let given = Var::given(&mut h.names, &nm("x"), BY, AT).expect("a name");
@@ -7928,6 +7945,7 @@ fn a_generated_name_hides_nothing_from_a_tactic() {
             let [n1, n2, n3] = [(); 3].map(|()| g.global(nat, AT));
             let ty = arrow(g, n2, n3);
             let call = g.tactic(search, 1, AT, Vec::new(), AT);
+            let call = g.tactic(choose_data, 0, AT, vec![call], AT);
             let body = g.lam(vec![LamBind::Name(inner)], call, AT);
             (
                 arrow(g, n1, ty),
@@ -7935,8 +7953,8 @@ fn a_generated_name_hides_nothing_from_a_tactic() {
             )
         });
         let written = match outer_generated {
-            true => "pick = λ x'. λ x. choose_search\n",
-            false => "pick = λ x. λ x'. choose_search\n",
+            true => "pick = λ x'. λ x. choose_data (search)\n",
+            false => "pick = λ x. λ x'. choose_data (search)\n",
         };
         let print = c.printed();
         assert!(print.ends_with(written), "{print}");
@@ -8116,7 +8134,8 @@ fn a_line_of_the_print_has_no_numbers_of_the_sessions() {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     c.h.define(("pick", false), |h, g| {
         let mut given = |name: &str| Var::given(&mut h.names, &nm(name), BY, AT).expect("a name");
         let binds = [given("y"), given("x"), given("x")].map(LamBind::Name);
@@ -8124,6 +8143,7 @@ fn a_line_of_the_print_has_no_numbers_of_the_sessions() {
         let ty = arrow(g, d2, cod);
         let ty = arrow(g, d1, ty);
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         (arrow(g, d0, ty), g.lam(binds.into(), call, AT))
     });
     crate::print::ROUNDS_IN_THIS_TEST.set(Some(0));
@@ -8975,7 +8995,8 @@ fn a_group_that_no_names_mend_costs_no_other_group_its_names() {
     const TU: &str = "pub data T : Type 0 where\n  t0 : T\n\npub data U : Type 0 where\n  u0 : U\n";
     let mut c = Citing::of(&[("lib.TU", TU)]);
     let (t, u) = (c.item("lib.TU", "T"), c.item("lib.TU", "U"));
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     c.h.define(("x", true), |_, g| {
         (g.universe(Level::num(1), AT), g.universe(Level::num(0), AT))
     });
@@ -8995,6 +9016,7 @@ fn a_group_that_no_names_mend_costs_no_other_group_its_names() {
         let ty = arrow(g, d2, cod);
         let ty = arrow(g, d1, ty);
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         (arrow(g, d0, ty), g.lam(binds.into(), call, AT))
     });
     let print = c.h.entry.printed();
@@ -9046,15 +9068,17 @@ fn a_try_that_no_reading_has_borne_out_is_undone_when_the_rounds_are_up() {
 fn a_tactic_reaches_a_binder_with_a_generated_name() {
     let mut c = Citing::of(&[("lib.Nat", NAT)]);
     let nat = c.item("lib.Nat", "ℕ");
-    let search = c.h.entry.prelude().named("choose_search")[0].global;
+    let choose_data = c.h.entry.prelude().named("choose_data")[0].global;
+    let search = c.h.entry.prelude().named("search")[0].global;
     c.h.define(("same", false), |h, g| {
         let x = Var::generated(&mut h.names, &nm("x"), BY, AT).expect("a hint");
         let [dom, cod] = [(); 2].map(|()| g.global(nat, AT));
         let call = g.tactic(search, 1, AT, Vec::new(), AT);
+        let call = g.tactic(choose_data, 0, AT, vec![call], AT);
         (arrow(g, dom, cod), g.lam(vec![LamBind::Name(x)], call, AT))
     });
     let print = c.printed();
-    assert!(print.ends_with("same = λ x. choose_search\n"), "{print}");
+    assert!(print.ends_with("same = λ x. choose_data (search)\n"), "{print}");
 }
 
 /// Nothing is respelled to a name that a group of the module declares under a given name, a later group's too: `h` and `h'` are later declarations', so the generated `h`
@@ -9802,12 +9826,14 @@ const HOLD: &str = "pub data H : Type 1 where\n  hold : (X : Type 0) → X → H
 impl Citing {
     /// `name : H`, `name = search (hold, nil)`, where `nil` is any of `nils` ([`HOLD`] is `lib.H`).
     fn searches(&mut self, name: &str, nils: Vec<GlobalId>) {
-        let search = self.h.entry.prelude().named("choose_search")[0].global;
+        let choose_data = self.h.entry.prelude().named("choose_data")[0].global;
+        let search = self.h.entry.prelude().named("search")[0].global;
         let [h, hold] = ["H", "hold"].map(|name| self.item("lib.H", name));
         self.h.define((name, false), |_, g| {
             let list = [vec![hold], nils].map(|entry| g.constructor_ref(entry, AT));
             let list = g.tuple(list.into(), AT);
-            (g.global(h, AT), g.tactic(search, 0, AT, vec![list], AT))
+            let call = g.tactic(search, 0, AT, vec![list], AT);
+            (g.global(h, AT), g.tactic(choose_data, 0, AT, vec![call], AT))
         });
     }
 }

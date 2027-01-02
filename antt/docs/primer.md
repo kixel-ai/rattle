@@ -1153,7 +1153,7 @@ One shape can still double, in the kernel too: `f (suc n) a = f n (f n a)` with 
 
 **Try `grind_qf` before you split cases by hand.**
 It splits on the tests and matches that the goal and the hypotheses compute through, takes records, `×` and `⊎` apart, and closes each case.
-`choose_grind_qf` does the same at a goal that says which of two holds, by `⊎`.
+`choose_data grind_qf` does the same at a goal that says which of two holds, by `⊎`.
 Name the functions on the `unfolding` line; a function that is shut is an unknown to it.
 
 ```antt native
@@ -1177,7 +1177,7 @@ on_needs : (s : Lamp)
     → light s ≡ on
     → (s.cut ≡ false) × (s.dark ≡ true) × ((s.moved ≡ true) ⊎ (s.held ≡ true))
 unfolding light
-on_needs s = choose_grind_qf
+on_needs s = choose_data grind_qf
 ```
 
 A branch on a `Dec` by `ite` (`std.Logic`) is proved by `grind_qf` or `rw (if_pos _ h)`; with no `rw` write the `Dec`, `if_pos d h _ _`.

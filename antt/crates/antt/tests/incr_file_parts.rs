@@ -133,12 +133,12 @@ fn a_body_read_by_itself_turns_a_file_down() {
     one_read("body", (&low("tt"), &low("k ff")), &top, "body Low.u");
 }
 
-/// The note on `Top`'s `choose_search` prints `c` by its name alone while no other data type of `Low`,
+/// The note on `Top`'s `choose_data search` prints `c` by its name alone while no other data type of `Low`,
 /// private or not, has a constructor so named.
 #[test]
 fn a_read_of_who_shares_a_constructor_s_name_by_itself_turns_a_file_down() {
     let low = |other: &str| format!("{TWO}pub data D : Type 0 where\n  c : D\n{other}");
-    let top = "from Low use D, c\n\nabbrev pub found : D\nfound = choose_search (c)\n";
+    let top = "from Low use D, c\n\nabbrev pub found : D\nfound = choose_data (search (c))\n";
     let other = "\ndata E : Type 0 where\n  c : E\n";
     one_read(
         "con-shared",

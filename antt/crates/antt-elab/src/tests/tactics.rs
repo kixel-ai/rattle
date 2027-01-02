@@ -327,10 +327,10 @@ fn an_operators_part_ends_a_call() {
                        ⌈◌⌉ : ℕ → ℕ\n⌈ n ⌉ = n\n\n∣◌∣ : ℕ → ℕ\n∣ n ∣ = n\n\ninfixl 5 ◌at◌\n◌at◌ : ℕ → ℕ → ℕ\n◌at◌ a b = a\n\n\
                        infixl 5 ◌depth◌\n◌depth◌ : ℕ → ℕ → ℕ\n◌depth◌ a b = a\n\n";
     for term in [
-        "choose_search + k",
-        "(choose_search) depth 7",
-        "⌈ choose_search ⌉",
-        "∣ choose_search ∣",
+        "choose_data search + k",
+        "(choose_data search) depth 7",
+        "⌈ (choose_data search) ⌉",
+        "∣ (choose_data search) ∣",
         "k by⟨ rw p ⟩ k",
         "let h : k ≡ k = rw +-zero at p in k",
     ] {
@@ -345,11 +345,11 @@ fn an_operators_part_ends_a_call() {
         "infix 9 ◌!◌\n◌!◌ : {n : ℕ} → n + zero ≡ n → n ≡ n → ℕ\np ! q = zero\n\nt : (k : ℕ) → k ≡ k → ℕ\nt k at = rw +-zero at ! at\n",
     );
     for (term, says) in [
-        ("choose_search ⌈ k ⌉", "put them round the whole argument"),
+        ("search ⌈ k ⌉", "put them round the whole argument"),
         ("coe 0 1 (_. ℕ) ⌈ k ⌉", "put them round the whole argument"),
         ("rw + k", "`rw` is a tactic, not a term"),
-        ("choose_search depth 7", "has another meaning here"),
-        ("let T = choose_search × ℕ in k", "can only be checked"),
+        ("search depth 7", "has another meaning here"),
+        ("let T = search × ℕ in k", "can only be checked"),
     ] {
         refused("", &format!("{OPS}t : ℕ → ℕ\nt k = {term}\n"), says);
     }
@@ -365,79 +365,60 @@ fn a_call_among_arguments_takes_no_item() {
         refusal(&run(&[], &text))
     };
     for term in [
-        "three choose_search g k",
-        "three (choose_search) g k",
-        "three (choose_search depth 3) g k",
-        "three k g choose_search",
-        "three k g (choose_search k)",
-        "three k (λ n. choose_search n) k",
-        "k + choose_search k",
-        "first_of (choose_search k, choose_search)",
-        "first_of (choose_search k)",
-        "three ⌈ k ⌉ choose_search k",
-        "⌈ choose_search k ⌉",
-        "k ⌈⌈ k ⌉ choose_search k",
-        "k ⌈⌈ three ⌈ k ⌉ choose_search k ⌉ choose_search k",
-        "three ∣ k ∣ choose_search k",
-        "∣ choose_search k ∣",
-        "three ∣ k ∣ g ∣ choose_search k ∣",
+        "three (choose_data search) g k",
+        "three (choose_data (search depth 3)) g k",
+        "three k g (choose_data search)",
+        "three k g (choose_data (search k))",
+        "three k (λ n. choose_data (search n)) k",
+        "k + choose_data (search k)",
+        "first_of (choose_data (search k), choose_data search)",
+        "first_of (choose_data (search k))",
+        "three ⌈ k ⌉ (choose_data search) k",
+        "⌈ choose_data (search k) ⌉",
+        "k ⌈⌈ k ⌉ choose_data (search k)",
+        "k ⌈⌈ three ⌈ k ⌉ (choose_data search) k ⌉ choose_data (search k)",
+        "three ∣ k ∣ (choose_data search) k",
+        "∣ choose_data (search k) ∣",
+        "three ∣ k ∣ g ∣ choose_data (search k) ∣",
     ] {
         assert_eq!(told(term), "", "{term}");
     }
-    let last = run(&[], &text("", "t : (⊥ → ℕ) → ℕ\nt h = h choose_search\n"));
+    let last = run(&[], &text("", "t : (⊥ → ℕ) → ℕ\nt h = h search\n"));
     let last = last.decls.last().expect("declared").errors[0].words();
-    assert!(
-        last.contains("in parentheses, `(choose_search …)`"),
-        "{last}"
-    );
+    assert!(last.contains("in parentheses, `(search …)`"), "{last}");
     for (term, says) in [
         (
-            "suc choose_search k",
-            "if `k` was meant for it, write `(choose_search k)`",
+            "suc search k",
+            "if `k` was meant for it, write `(search k)`",
         ),
-        ("three k g choose_search k", "write `(choose_search k)`"),
-        ("g choose_search k", "write `(choose_search k)`"),
-        (
-            "let h = g in h choose_search (g k)",
-            "write `(choose_search (g k))`",
-        ),
-        (
-            "suc choose_search depth 3",
-            "write `(choose_search depth 3)`",
-        ),
-        (
-            "rw +-zero choose_search steps 9",
-            "write `(choose_search steps 9)`",
-        ),
-        ("suc choose_search only", "write `(choose_search only …)`"),
-        ("first_of choose_search k", "write `(choose_search k)`"),
+        ("three k g search k", "write `(search k)`"),
+        ("g search k", "write `(search k)`"),
+        ("let h = g in h search (g k)", "write `(search (g k))`"),
+        ("suc search depth 3", "write `(search depth 3)`"),
+        ("rw +-zero search steps 9", "write `(search steps 9)`"),
+        ("suc search only", "write `(search only …)`"),
+        ("first_of search k", "write `(search k)`"),
         ("three cc g k", "in parentheses, `(cc …)`"),
         ("rw +-zero rw +-zero k", "put the call in parentheses"),
         ("three k g rw +-zero k", "put the call in parentheses"),
-        (
-            "three k g choose_search k depth 3",
-            "write `(choose_search L depth 3)`",
-        ),
-        (
-            "three k choose_search g (λ n m. n) k",
-            "write `(choose_search g)`",
-        ),
+        ("three k g search k depth 3", "write `(search L depth 3)`"),
+        ("three k search g (λ n m. n) k", "write `(search g)`"),
     ] {
         assert!(told(term).contains(says), "{term}: {}", told(term));
     }
     for in_a_type in [
-        "t : (k : ℕ) → suc choose_search k ≡ k\nt k = ?\n",
-        "data D : Type 0 where\n  d : (k : ℕ) → suc choose_search k ≡ k → D\n",
+        "t : (k : ℕ) → suc search k ≡ k\nt k = ?\n",
+        "data D : Type 0 where\n  d : (k : ℕ) → suc search k ≡ k → D\n",
     ] {
         let said = refusal(&run(&[], &text("", in_a_type)));
-        assert!(said.contains("write `(choose_search k)`"), "{said}");
+        assert!(said.contains("write `(search k)`"), "{said}");
     }
     // (not a call in parentheses, nor a refusal inside another argument, nor a call that has its place or has ended)
     for term in [
-        "three k g (choose_search) k",
-        "three choose_search (λ n. g) k",
-        "three (suc g) choose_search k k",
-        "g choose_search + depth 3",
+        "three k g (choose_data search) k",
+        "three (choose_data search) (λ n. g) k",
+        "three (suc g) (choose_data search) k k",
+        "g (choose_data search) + depth 3",
     ] {
         let said = told(term);
         let hinted = said.contains("meant for") || said.contains("in parentheses");

@@ -850,7 +850,7 @@ in5 c = simp only_here
     only_here = search pt-law
 -- rejected NoProofFound search-no-proof
 in6 : ⦃c : C B⦄ → B
-in6 = choose_search only pt-of
+in6 = choose_data (search only pt-of)
 
 abbrev K : (m : N) → P (plus z m) m → Type 0
 K m p = N
@@ -878,7 +878,7 @@ ne3 a b e h = (rw e at h) z
 ne4 : (a b : N) (e : P a b) → N
 ne4 a b e = let k = rw e in z
 ne5 : (a : N) → P (plus z a) a
-ne5 a = first_of (rw (lem (choose_search only)), rw lem)
+ne5 a = first_of (rw (lem (choose_data (search only))), rw lem)
 -- rejected ConstructorOfWrongType constructor-of-another-data-type
 ne6 : (a : N) → P (plus z a) a
 ne6 a = first_of (rw (lem t), rw lem)
@@ -905,7 +905,7 @@ ma3 : (n : N) → P (plus z n) n
 ma3 n = elim n [ z ↦ rw lem | s k ↦ simp lem ]
 -- rejected NoProofFound assumption-not-at-hand
 ma4 : (n : N) (h : P n n) → N
-ma4 n h = elim n [ z ↦ choose_assumption | s k ↦ assumption ]
+ma4 n h = elim n [ z ↦ choose_data assumption | s k ↦ assumption ]
 -- rejected RewriteNoOccurrence rw-no-part-is-an-instance
 ma5 : (n : N) → P (plus n z) n
 ma5 n = elim n [ z ↦ rw lem | s (k → h) ↦ rw (suc-lem k z, h) ]
@@ -1000,17 +1000,17 @@ lv14 : N
 lv14 = let p : P (size {_}) z = rw (size-law {2}) in z
 
 w1 : N → N
-w1 x = k (λ h. choose_search) (s z)
+w1 x = k (λ h. choose_data search) (s z)
 w2 : N → N
-w2 x = k (λ h. choose_assumption) t
+w2 x = k (λ h. choose_data assumption) t
 w3 : N → N
-w3 x = let y = k2 (λ h. choose_assumption) x in y
+w3 x = let y = k2 (λ h. choose_data assumption) x in y
 w4 : (x : N) → P x x → N
-w4 x p = two (k (λ h. choose_assumption) x) (k (λ h. choose_assumption) p)
+w4 x p = two (k (λ h. choose_data assumption) x) (k (λ h. choose_data assumption) p)
 w5 : (x : N) → N
-w5 x = two choose_assumption choose_assumption
+w5 x = two (choose_data assumption) (choose_data assumption)
 w6 : (x : N) → N
-w6 x = keep choose_assumption x
+w6 x = keep (choose_data assumption) x
 -- rejected RewriteUndetermined rw-what-it-rewrites-is-not-determined
 w7 : (x y : N) (e : P x y) → P y x → N
 w7 x y e q = let r : P _ x = rw e q in z
@@ -1022,16 +1022,16 @@ w9 x y e h = k (λ q. z) (rw e at h)
 w10 : (x y : N) (e : P x y) → N
 w10 x y e = k2 (λ h. k (λ q. z) (rw e at h)) (rfl {x = x})
 w11 : (x : N) → N × N
-w11 x = (choose_assumption, choose_search)
+w11 x = (choose_data assumption, choose_data search)
 -- rejected RewriteUndetermined assumption-goal-is-not-determined
 w12 : (x : N) → N
-w12 x = let (a , b) = k2 (λ h. choose_assumption) (x , x) in a
+w12 x = let (a , b) = k2 (λ h. choose_data assumption) (x , x) in a
 w13 : (x : N) → B
-w13 x = k2 (λ h. first_of (choose_assumption, search)) t
+w13 x = k2 (λ h. first_of (choose_data assumption, search)) t
 w14 : (x : N) → B
-w14 x = k2 (λ h. first_of (choose_search only, choose_assumption)) t
+w14 x = k2 (λ h. first_of (choose_data (search only), choose_data assumption)) t
 w15 : (x : N) → N
-w15 x = k (λ h. first_of (rw h, choose_assumption)) x
+w15 x = k (λ h. first_of (rw h, choose_data assumption)) x
 w16 : (x y : N) (e : P x y) → P (s x) (s y)
 w16 x y e = k2 (λ h. rw h) e
 w17 : (x y : N) (e : P x y) → P (s x) (s y)
@@ -1041,9 +1041,9 @@ w18 x y e = k2 (λ h. cc) e
 w19 : (x y : N) (e : P x y) → P (s x) (s y)
 w19 x y e = k2 (λ h. cc only h) e
 abbrev w20 : N → N
-w20 x = k (λ h. choose_assumption) x
+w20 x = k (λ h. choose_data assumption) x
 abbrev w21 : N → N
-w21 x = let y : _ = z in choose_assumption
+w21 x = let y : _ = z in choose_data assumption
 -- rejected RewriteUndetermined tactic-waits-where-its-term-is-read
 abbrev w22 : N → N
 w22 x = let y : N = _ in assumption
@@ -1051,7 +1051,7 @@ w22 x = let y : N = _ in assumption
 w23 : N → N
 w23 x = let y : N = _ in assumption
 w24 : (x : N) → record {} → N
-w24 x u = let y : record {} = _ in choose_assumption
+w24 x u = let y : record {} = _ in choose_data assumption
 
 -- has-holes
 h1 : (x y : N) (e : P x y) → P (s x) (s y)
@@ -1100,7 +1100,7 @@ h15 : (x y : N) (e : P x y) → P (s x) (s y)
 h15 x y e = rw e {! rfl !}
 -- has-holes
 h16 : (x : N) → N
-h16 x = k (λ h. choose_search) ?
+h16 x = k (λ h. choose_data search) ?
 === 16/antt-project.json
 {"name": "c", "src": "."}
 === 16/Lib.antt
@@ -1181,13 +1181,13 @@ never_decided g p = let instance y : C _ = record { pt = g _ } in rw (kk {B = N}
 
 -- rejected NoProofFound assumption-not-at-hand
 hidden : (i : N) → 𝕀 → N
-hidden i = λ i. let u : [ i = 0 ] → N = choose_assumption in z
+hidden i = λ i. let u : [ i = 0 ] → N = choose_data assumption in z
 
 pair_of : {A : Type 0} → (A → N) → (N → N) → A → N
 pair_of g h a = g a
 rec : N → N
 rec z = z
-rec (s n) = pair_of (λ x. choose_assumption) (λ y. choose_search only (rec n)) n
+rec (s n) = pair_of (λ x. choose_data assumption) (λ y. choose_data (search only (rec n))) n
 
 record Lt (n : N) : Type 0 where
   v : N
@@ -1349,7 +1349,7 @@ under_a_congruence :
 under_a_congruence tr rf mono a b h k = first_of (grw (tr, rf, mono, ← h), assumption)
 
 under_a_clause : (xs : List) × (e : E) × run xs e ≡ 4294967296 → (xs : List) × (e : E) × run xs e ≡ 4294967296
-under_a_clause w = first_of (reify var, choose_assumption)
+under_a_clause w = first_of (reify var, choose_data assumption)
 === 32/antt-project.json
 {"name": "goes_on", "src": ".", "native-extensions": ["nat"]}
 === 32/Lib.antt

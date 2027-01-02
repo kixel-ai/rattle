@@ -112,9 +112,9 @@ fn a_form_before_a_refused_call_is_read_wherever_the_host_has_put_them() {
     const M: &str = "pub data N : Type 0 where\n  z : N\n\npub data B : Type 0 where\n  t : B\n\npub data L (A : Type 0) : Type 0 where\n  nil : L A\n\nunfoldable pub one : N\none = z\n\npub two : N → N → N\ntwo a b = a\n";
     const HOST: [&str; 9] = [
         "M.{N, z, t, L, nil, one, two}",
-        "choose_search only t",
+        "choose_data (search only t)",
         "unfold one in (let q : L _ = nil in z)",
-        "choose_search only t",
+        "choose_data (search only t)",
         "search only z",
         "two",
         "N",

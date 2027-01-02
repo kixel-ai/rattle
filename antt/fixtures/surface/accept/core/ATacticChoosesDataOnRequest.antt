@@ -9,13 +9,19 @@ data ℕ : Type 0 where
 data ⊥ : Type 0 where
 
 abbrev by-search : ℕ → ℕ
-by-search n = choose_search
+by-search n = choose_data search
 
 abbrev by-assumption : ℕ → ℕ
-by-assumption n = choose_assumption
+by-assumption n = choose_data assumption
 
 abbrev at-a-stuck-family : (F : ℕ → Type 0) (n : ℕ) → F n → F n → F n
-at-a-stuck-family F n x y = choose_assumption
+at-a-stuck-family F n x y = choose_data assumption
 
 abbrev at-a-statement : (A : Type 0) → (A → ⊥) → A → ⊥
 at-a-statement A f a = search
+
+abbrev around-first-of : ℕ → ℕ
+around-first-of n = choose_data (first_of (assumption, search))
+
+abbrev inside-first-of : ℕ → ℕ
+inside-first-of n = first_of (assumption, choose_data search)

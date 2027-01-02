@@ -2409,17 +2409,17 @@ fn search_builds_no_record_with_a_private_field() {
     let lib = [(
         "L",
         "pub data U : Type 0 where\n  u : U\n\npub record Open : Type 0 where\n  pub a : U\n  pub b : U\n\n\
-         pub record Shut : Type 0 where\n  pub a : U\n  b : U\n\ninside : U → Shut\ninside x = choose_search\n",
+         pub record Shut : Type 0 where\n  pub a : U\n  b : U\n\ninside : U → Shut\ninside x = choose_data search\n",
     )];
     accepted(
         &lib,
         "M",
-        "from L use U, Open\nf : U → Open\nf x = choose_search\n",
+        "from L use U, Open\nf : U → Open\nf x = choose_data search\n",
     );
     refused(
         &lib,
         "M",
-        "from L use U, Shut\nf : U → Shut\nf x = choose_search\n",
+        "from L use U, Shut\nf : U → Shut\nf x = choose_data search\n",
         "`search`: no proof of `Shut` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
     );
 }

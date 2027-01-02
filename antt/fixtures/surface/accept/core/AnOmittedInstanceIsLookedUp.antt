@@ -291,7 +291,7 @@ record Last : Type 0 where
   last : ℕ → ⦃c : ℕ⦄ → ℕ → ℕ
 
 abbrev in_its_place : Last
-in_its_place = record { last = λ x y. choose_assumption }
+in_its_place = record { last = λ x y. choose_data assumption }
 
 in_its_place_is : Id ℕ (in_its_place.last 1 ⦃c = 2⦄ 3) 3
 in_its_place_is = refl
@@ -303,11 +303,11 @@ data Between : Type 0 where
   pair : ⦃c d e : ℕ⦄ → Between
 
 abbrev a_field_in_its_place : Between → ℕ
-a_field_in_its_place (between x y) = choose_assumption
-a_field_in_its_place (last x) = choose_assumption
-a_field_in_its_place (around (last x)) = choose_assumption
-a_field_in_its_place (around b) = elim b [ between x y ↦ choose_assumption | _ ↦ 0 ]
-a_field_in_its_place (pair ⦃c⦄ ⦃e⦄) = choose_assumption
+a_field_in_its_place (between x y) = choose_data assumption
+a_field_in_its_place (last x) = choose_data assumption
+a_field_in_its_place (around (last x)) = choose_data assumption
+a_field_in_its_place (around b) = elim b [ between x y ↦ choose_data assumption | _ ↦ 0 ]
+a_field_in_its_place (pair ⦃c⦄ ⦃e⦄) = choose_data assumption
 
 fields_in_their_places : Id (ℕ × ℕ × ℕ × ℕ) (a_field_in_its_place (between 1 ⦃c = 2⦄ 3), a_field_in_its_place (last 1 ⦃c = 2⦄), a_field_in_its_place (around ⦃c = 0⦄ (last 1 ⦃c = 2⦄)), a_field_in_its_place (around ⦃c = 0⦄ (between 1 ⦃c = 2⦄ 3))) (3, 2, 2, 3)
 fields_in_their_places = refl
@@ -317,7 +317,7 @@ between_two_named = refl
 
 in_each_copy : ℕ → ℕ → ⦃c : Tagged (ℕ × ℕ)⦄ → ℕ
 in_each_copy (suc (suc n)) = λ x. unfold shut_list in zero
-in_each_copy _ = λ x. let y : Id (Tagged (ℕ × ℕ)) (choose_assumption) (choose_assumption) = refl in zero
+in_each_copy _ = λ x. let y : Id (Tagged (ℕ × ℕ)) (choose_data assumption) (choose_data assumption) = refl in zero
 
 -- tactics
 abbrev Path : (A : Type 0) → A → A → Type 0

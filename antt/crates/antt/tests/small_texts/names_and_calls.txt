@@ -3987,27 +3987,27 @@ k48x n h = let h = zero in assumption
 
 -- rejected RewriteUndetermined search-goal-is-not-determined
 k49x : ℕ
-k49x = k1 choose_search
+k49x = k1 (choose_data search)
 
 -- rejected RewriteUndetermined search-goal-is-not-determined
 k50x : ℕ
-k50x = k1 (choose_search zero)
+k50x = k1 (choose_data (search zero))
 
 k51x : ℕ → ℕ
-k51x n = app (λ x. choose_search) n
+k51x n = app (λ x. choose_data search) n
 
 k52x : ℕ → ℕ
-k52x n = let x : _ = choose_search in suc x
+k52x n = let x : _ = choose_data search in suc x
 
 k53x : ℕ → ℕ
-k53x n = let x : _ = n in choose_search
+k53x n = let x : _ = n in choose_data search
 
 -- rejected RewriteUndetermined
 k54x : ℕ → ℕ
 k54x n = let x : List _ = nil in search n
 
 k55x : ℕ → ℕ
-k55x n = let x : List _ = nil in k2 (choose_search n) (k1 {A = List ℕ} x)
+k55x n = let x : List _ = nil in k2 (choose_data (search n)) (k1 {A = List ℕ} x)
 
 -- rejected RewriteUndetermined
 k56x : ℕ → ℕ
@@ -4021,10 +4021,10 @@ k57x n = let y : ℕ = _ in let p : y ≡ n = rw +-zero in n
 k58x : ℕ → ℕ
 k58x n = let y : ℕ = _ in let p : y + zero ≡ n = rw +-zero refl in n
 
-k59x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_search n) ≡ zero) → ℕ
+k59x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_data (search n)) ≡ zero) → ℕ
 k59x n x y = zero
 
-k60x : (n : _) → k1 {A = ℕ} (choose_search) ≡ n → ℕ
+k60x : (n : _) → k1 {A = ℕ} (choose_data search) ≡ n → ℕ
 k60x n x = zero
 
 -- rejected RewriteNeedsPath simp-list-has-no-equation
@@ -4043,27 +4043,27 @@ k64x : [ 0 = 1 ] → ℕ
 k64x = search true
 
 k65x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
-k65x i = choose_search zero
+k65x i = choose_data (search zero)
 
 -- rejected NoProofFound search-no-proof
 k66x : 𝕀 → ℕ
-k66x = choose_search zero
+k66x = choose_data (search zero)
 
 -- rejected BoundaryMismatch differs-from-the-faces-of-its-subtype
 k67x : (i : 𝕀) → (ℕ [ i = 0 ↦ zero ])
-k67x i = choose_search (suc zero)
+k67x i = choose_data (search (suc zero))
 
 -- rejected BoundaryMismatch differs-from-the-boundary-of-its-extension-type
 k68x : zero ≡ zero
-k68x i = choose_search (suc zero)
+k68x i = choose_data (search (suc zero))
 
 -- rejected NoProofFound search-no-proof
 k69x : Type 0
-k69x = choose_search
+k69x = choose_data search
 
 k70x : ℕ → ℕ
 k70x zero = zero
-k70x (suc n) = choose_search (k70x n)
+k70x (suc n) = choose_data (search (k70x n))
 
 -- rejected NotStructural match-not-structural
 k71x : ℕ → ℕ
@@ -4292,20 +4292,20 @@ abbrev k128x : ℕ
 k128x = k1 (search zero)
 
 abbrev k129x : ℕ → ℕ
-k129x n = app (λ x. choose_search) n
+k129x n = app (λ x. choose_data search) n
 
 abbrev k130x : ℕ → ℕ
-k130x n = let x : _ = choose_search in suc x
+k130x n = let x : _ = choose_data search in suc x
 
 abbrev k131x : ℕ → ℕ
-k131x n = let x : _ = n in choose_search
+k131x n = let x : _ = n in choose_data search
 
 -- rejected RewriteUndetermined tactic-waits-where-its-term-is-read
 abbrev k132x : ℕ → ℕ
 k132x n = let x : List _ = nil in search n
 
 abbrev k133x : ℕ → ℕ
-k133x n = let x : List _ = nil in k2 (choose_search n) (k1 {A = List ℕ} x)
+k133x n = let x : List _ = nil in k2 (choose_data (search n)) (k1 {A = List ℕ} x)
 
 -- rejected RewriteUndetermined tactic-waits-where-its-term-is-read
 abbrev k134x : ℕ → ℕ
@@ -4319,10 +4319,10 @@ k135x n = let y : ℕ = _ in let p : y ≡ n = rw +-zero in n
 abbrev k136x : ℕ → ℕ
 k136x n = let y : ℕ = _ in let p : y + zero ≡ n = rw +-zero refl in n
 
-abbrev k137x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_search n) ≡ zero) → ℕ
+abbrev k137x : (n : ℕ) → (x y : k1 {A = ℕ} (choose_data (search n)) ≡ zero) → ℕ
 k137x n x y = zero
 
-abbrev k138x : (n : _) → k1 {A = ℕ} (choose_search) ≡ n → ℕ
+abbrev k138x : (n : _) → k1 {A = ℕ} (choose_data search) ≡ n → ℕ
 k138x n x = zero
 
 -- rejected RewriteNeedsPath simp-list-has-no-equation
@@ -4341,27 +4341,27 @@ abbrev k142x : [ 0 = 1 ] → ℕ
 k142x = search true
 
 abbrev k143x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
-k143x i = choose_search zero
+k143x i = choose_data (search zero)
 
 -- rejected NoProofFound search-no-proof
 abbrev k144x : 𝕀 → ℕ
-k144x = choose_search zero
+k144x = choose_data (search zero)
 
 -- rejected BoundaryMismatch differs-from-the-faces-of-its-subtype
 abbrev k145x : (i : 𝕀) → (ℕ [ i = 0 ↦ zero ])
-k145x i = choose_search (suc zero)
+k145x i = choose_data (search (suc zero))
 
 -- rejected BoundaryMismatch differs-from-the-boundary-of-its-extension-type
 abbrev k146x : zero ≡ zero
-k146x i = choose_search (suc zero)
+k146x i = choose_data (search (suc zero))
 
 -- rejected NoProofFound search-no-proof
 abbrev k147x : Type 0
-k147x = choose_search
+k147x = choose_data search
 
 abbrev k148x : ℕ → ℕ
 k148x zero = zero
-k148x (suc n) = choose_search (k148x n)
+k148x (suc n) = choose_data (search (k148x n))
 
 -- rejected NotStructural match-not-structural
 abbrev k149x : ℕ → ℕ
@@ -6155,9 +6155,9 @@ data v36x : Type 0 where
   c : k1 {A = ℕ} (search _) ≡ zero → v36x
 
 record v37x (n : _) : Type 0 where
-  x : k1 {A = ℕ} choose_search ≡ n
+  x : k1 {A = ℕ} (choose_data search) ≡ n
 
-module _ (n : ℕ) (x : k1 {A = ℕ} (choose_search n) ≡ zero) where
+module _ (n : ℕ) (x : k1 {A = ℕ} (choose_data (search n)) ≡ zero) where
   v38x : ℕ
   v38x = zero
 
@@ -6297,13 +6297,13 @@ z = t
 from readahead.M use B, t, ⟦◌⟧, ⟦◌⟧◌⟫, g, R
 
 opened : R → B → B
-opened m h = g t ⟦ t ⟧ choose_assumption ∙ readahead.Far.z
+opened m h = g t ⟦ t ⟧ (choose_data assumption) ∙ readahead.Far.z
   where
     open m use ◌∙◌
 
 -- has-holes
 probed : R → B → B
-probed m h = {! g t ⟦ t ⟧ choose_assumption ∙ readahead.Far.z !}
+probed m h = {! g t ⟦ t ⟧ (choose_data assumption) ∙ readahead.Far.z !}
   where
     open m use ◌∙◌
 
@@ -6317,7 +6317,7 @@ use readahead.M
 from readahead.M use B, t, ⌈◌⌉, ⟦◌⟧, ⟦◌⟧◌⟫, g, when◌then◌, ◌⊕◌
 
 only_closes : B → B → B
-only_closes h k = g ⌈ t ⌉ choose_assumption h ⊕ M.if t then t
+only_closes h k = g ⌈ t ⌉ (choose_data assumption) h ⊕ M.if t then t
 
 -- rejected Scope
 refused_ahead : B → B → B
@@ -6328,16 +6328,16 @@ misread_ahead : B → B → B
 misread_ahead h k = g ⟦ t ⟧ assumption h ⊕ M.⟪ t ⟫
 
 argument : B → B → B
-argument h k = g ⌈ t ⌉ (choose_assumption) h ⊕ M.if t then t
+argument h k = g ⌈ t ⌉ (choose_data assumption) h ⊕ M.if t then t
 
 last : B → B → B
-last h k = g t ⌈ t ⌉ choose_assumption ⊕ M.if t then t
+last h k = g t ⌈ t ⌉ (choose_data assumption) ⊕ M.if t then t
 
 takes_nothing : B → B → B
-takes_nothing h k = g t ⟦ t ⟧ choose_assumption ⊕ M.if t then t
+takes_nothing h k = g t ⟦ t ⟧ (choose_data assumption) ⊕ M.if t then t
 
 known_ahead : B → B → B
-known_ahead h k = g ⌈ t ⌉ choose_assumption h ⊕ when t then t
+known_ahead h k = g ⌈ t ⌉ (choose_data assumption) h ⊕ when t then t
 === 33/W.antt
 from readahead.M use B, t, ⌈◌⌉, ⟦◌⟧, ⟦◌⟧◌⟫, g, ◌⊕◌, ◌only◌
 
@@ -6350,4 +6350,4 @@ word_ahead : B → B → B
 word_ahead h k = ⟦ t ⟧ assumption only h ⟫
 
 call : B → B → B
-call h k = g ⌈ t ⌉ (choose_assumption only h) ⊕ t
+call h k = g ⌈ t ⌉ (choose_data (assumption only h)) ⊕ t

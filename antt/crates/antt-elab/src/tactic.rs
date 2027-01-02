@@ -408,6 +408,8 @@ pub enum Runs {
     Cap,
     /// two terms: the first is tried, and the second is read if a call in the first finds nothing
     OrElse,
+    /// one term: tactics in it are permitted to choose data witnesses
+    Choose,
     /// [`Tactic::answer`]
     Code {
         /// Of each shape's term places, whether each states its type and is read before the run. Else it is read if the run asks for it.

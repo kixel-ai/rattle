@@ -1518,7 +1518,7 @@ const CASES: &[Case] = &[
             ),
             (
                 "X",
-                &["from package.t.M use D, S\n\npub t : D\nt = choose_search S\n"],
+                &["from package.t.M use D, S\n\npub t : D\nt = choose_data (search S)\n"],
             ),
         ],
         edit: ("X", &["pub t : D\n"], &["-- a comment\npub t : D\n"]),

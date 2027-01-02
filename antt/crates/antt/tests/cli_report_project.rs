@@ -634,7 +634,7 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
         // (a note of a kind that a file's report names: a tactic's term stands in an `abbrev`)
         (
             "src/G.antt",
-            "from l.A use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_search\n",
+            "from l.A use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_data search\n",
         ),
         // (a note of a kind that a file's report does not name: an idle name on an `unfolding` line)
         (

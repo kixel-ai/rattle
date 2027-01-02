@@ -27,6 +27,7 @@ impl Checker<'_> {
                 .kind(expr)
                 && id == transmute
                 && !self.has_parameter(self.cx.types(types), &mut Seen::new())
+                && !self.is_generic_by_closure(expr)
             {
                 self.compare_sizes(self.cx.span(expr), same_size, types);
             }

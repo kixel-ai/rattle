@@ -44,11 +44,24 @@ fn memory(x: u64) -> u64 {
     }
 }
 
+/// The closure's size is `T`'s, though its signature doesn't name `T`.
+#[inline(never)]
+fn captured<T: Copy>(x: T) -> u64 {
+    let holds = move || {
+        black_box(x);
+    };
+    unsafe { transmute(holds) }
+}
+
 fn main() {
     let mut total = 0u64;
     for x in [0u64, 1, 0x80, 0x8000_0000, 0x0123_4567_89AB_CDEF, u64::MAX >> 2] {
         let x = black_box(x);
-        total = total.wrapping_mul(31) ^ scalars(x) ^ words(x).rotate_left(9) ^ memory(x);
+        total = total.wrapping_mul(31)
+            ^ scalars(x)
+            ^ words(x).rotate_left(9)
+            ^ memory(x)
+            ^ captured(x).rotate_left(17);
     }
     println!("{total}");
 }

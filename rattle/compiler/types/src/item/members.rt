@@ -26,6 +26,7 @@ impl Trait {
             is_unsafe,
             ghosts: GhostMembers::Absent,
             has_contracts: false,
+            is_must_use: false,
             parts: List::from_vec(parts),
             methods: List::from_vec(methods),
             constants: List::from_vec(constants),
@@ -52,6 +53,17 @@ impl Trait {
     /// Whether it has any ghost member, or a method with a clause.
     pub fn has_contracts(&self) -> bool {
         self.has_contracts
+    }
+
+    pub fn is_must_use(&self) -> bool {
+        self.is_must_use
+    }
+
+    pub fn with_must_use(mut self, is_must_use: bool) -> Self
+        ensures { result.parts ≡ self.parts }
+    {
+        self.is_must_use = is_must_use;
+        self
     }
 
     pub fn set_ghosts(&mut self, ghosts: GhostMembers, has_contracts: bool)
@@ -259,6 +271,8 @@ impl Signature {
             export: None,
             is_asm: false,
             is_cold: false,
+            is_must_use: false,
+            is_output_must_use: false,
         }
     }
 
@@ -372,6 +386,23 @@ impl Signature {
     /// Whether it is marked as seldom called.
     pub fn is_cold(&self) -> bool {
         self.is_cold
+    }
+
+    pub fn is_must_use(&self) -> bool {
+        self.is_must_use
+    }
+
+    /// Whether what its future gives is too. `is_async` can't say, since it is false for a trait's `async fn`.
+    pub fn is_output_must_use(&self) -> bool {
+        self.is_output_must_use
+    }
+
+    pub fn with_must_use(mut self, is_must_use: bool, is_written_async: bool) -> Self
+        ensures { result.ty ≡ self.ty }
+    {
+        self.is_must_use = is_must_use;
+        self.is_output_must_use = is_must_use && is_written_async;
+        self
     }
 
     pub fn with_cold(mut self, is_cold: bool) -> Self

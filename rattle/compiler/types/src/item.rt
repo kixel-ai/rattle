@@ -862,6 +862,7 @@ pub struct Trait {
     is_unsafe: bool,
     ghosts: GhostMembers,
     has_contracts: bool,
+    is_must_use: bool,
     parts: List<Part>,
     methods: List<ItemId>,
     constants: List<ItemId>,
@@ -880,6 +881,7 @@ impl Encode for Trait {
         self.is_unsafe.encode(out);
         self.ghosts.encode(out);
         self.has_contracts.encode(out);
+        self.is_must_use.encode(out);
         self.parts.encode(out);
         self.methods.encode(out);
         self.constants.encode(out);
@@ -894,6 +896,7 @@ impl Encode for Trait {
             is_unsafe: bool::decode(input)?,
             ghosts: GhostMembers::decode(input)?,
             has_contracts: bool::decode(input)?,
+            is_must_use: bool::decode(input)?,
             parts: List::decode(input)?,
             methods: List::decode(input)?,
             constants: List::decode(input)?,

@@ -198,7 +198,7 @@ pub(super) fn finish_type(
     entry: &Declared<'_>,
     table: Interner,
     generics: Generics,
-    definition: Definition,
+    mut definition: Definition,
 ) -> Outcome<Item>
     requires generics { FitsGenerics table.table generics }
     requires variants { HasVariants table.table definition.variants }
@@ -209,6 +209,10 @@ pub(super) fn finish_type(
     ensures keeps { IfOk result (λ it. it.path.id ≡ entry.now.path.id) }
     ensures names { IfOk result (HasItsTraits items.now) }
 {
+    definition = definition.with_must_use(crate::attributes::find(
+        entry.item.attributes(),
+        "must_use",
+    ).is_some());
     check_transparent(entry, items, table.table(), definition.variants())?;
     finish(items, entry, table, generics, ItemKind::Type(definition))
 }

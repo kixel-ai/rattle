@@ -1,0 +1,21 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//= returns 5
+
+#[cfg(target_pointer_width = "64")]
+fn width() -> u8 { 1 }
+#[cfg(target_pointer_width = "32")]
+fn width() -> u8 { 100 }
+
+#[cfg(target_pointer_width = "64")]
+use self::wide::EXTRA;
+#[cfg(target_pointer_width = "32")]
+use self::missing::EXTRA;
+
+mod wide {
+    #![cfg(target_pointer_width = "64")]
+    pub const EXTRA: u8 = 4;
+}
+
+fn main() -> u8 { width() + EXTRA }

@@ -1,0 +1,17 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+macro_rules! hinted {
+    ($hint:meta) => {
+        #[$hint] || 1u8
+    };
+}
+
+fn main() {
+    let _ = #[inline(sometimes)] || 1u8;
+    let _ = #[inline = "always"] || 1u8;
+    let _ = #[cold(very)] || 1u8;
+    let _ = hinted!(inline(sometimes));
+    let _ = hinted!(inline(never));
+    let _ = #[doc = "#[inline(sometimes)]"] #[inline(/* why */ never)] #[cold] || 1u8;
+}

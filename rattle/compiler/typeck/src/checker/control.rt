@@ -13,7 +13,8 @@ mod question;
 
 ghost { from Rattle.typeck.specs.Forms use Continues, HasOpenBlock };
 ghost {
-  from Rattle.typeck.specs.Ids use Builds, HasAnyTy, HasExpr, HasFrame, HasStatement, HasVariable
+  from Rattle.typeck.specs.Ids use
+    Builds, HasAnyTy, HasExpr, HasFrame, HasStatement, HasTy, HasVariable
 };
 
 use super::Checker;
@@ -21,11 +22,11 @@ use super::slices::Operand;
 use super::steps::{Part, Rest, Step, done};
 use crate::context::Frame;
 use crate::tree::Filling;
-use crate::{Arm, Error, Expr, ExprKind, Label, Origin, PatternKind, Statement, Variable};
+use crate::{Arm, Callee, Error, Expr, ExprKind, Label, Origin, PatternKind, Statement, Variable};
 use base::{SmallVec, Span};
 use resolve::Outside;
 use syntax::{Block, List, StatementKind};
-use types::Ty;
+use types::{Head, ItemKind, Scalar, Ty};
 
 type Source<'src> = syntax::Expr<'src>;
 
@@ -229,11 +230,95 @@ impl<'src> Checker<'src> {
         requires { HasOpenBlock self.old.cx begun × HasStatement self.old.cx statement }
         ensures { Continues self.old.cx self.new.cx result }
     {
+        let statement = match statement {
+            Statement::Expr(expr) if self.is_must_use(expr) => {
+                Statement::Expr(self.reject(self.cx.span(expr), Error::MustUse))
+            }
+            other => other,
+        };
         let statements = self.cx.fill_statement(begun.statements, statement);
         self.next_statement(OpenBlock {
             statements,
             ..begun
         })
+    }
+
+    /// Whether a statement may not discard this. A `let _ =` still can.
+    fn is_must_use(&self, expr: Expr) -> bool
+        requires { HasExpr self.now.cx expr }
+    {
+        let ty = self.cx.resolve(self.cx.ty(expr));
+        let head = self.cx.head(ty);
+        if self.cx.settings().permissive_attributes
+            || matches!(head, Head::Never | Head::Scalar(Scalar::Unit))
+        {
+            return false;
+        }
+        if let Head::Named(id) = head
+            && let ItemKind::Type(definition) = self.cx.item(id).kind()
+            && definition.is_must_use()
+        {
+            return true;
+        }
+        let object = if head == Head::Dyn {
+            Some(ty)
+        } else if self.is_dyn_reference(ty) {
+            // Nothing owned is lost, as with a `&Marked`.
+            None
+        } else {
+            self.dyn_argument(ty)
+        };
+        if let Some(object) = object
+            && self.has_must_use_bound(object)
+        {
+            return true;
+        }
+
+        // The mark of an `async fn` is also for its output. Another function's is only for the future, which
+        // the `await` uses.
+        let mut value = self.without_blocks(expr);
+        let mut is_awaited = false;
+        if let ExprKind::Await(future, _) = self.cx.kind(value) {
+            value = self.without_blocks(future);
+            is_awaited = true;
+        }
+        match self.cx.kind(value) {
+            ExprKind::Call(Callee::Item(id, _) | Callee::Dyn(id, _), _) => {
+                let signature = self.cx.signature(id).1;
+                if is_awaited {
+                    signature.is_output_must_use()
+                } else {
+                    signature.is_must_use()
+                }
+            }
+            _ => false,
+        }
+    }
+
+    fn has_must_use_bound(&self, object: Ty) -> bool
+        requires { HasTy self.now.cx object }
+    {
+        for &bound in self.cx.children(object) {
+            if let Head::Bound { trait_id, .. } = self.cx.head(bound)
+                && let ItemKind::Trait(declared) = self.cx.item(trait_id).kind()
+                && declared.is_must_use()
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// A block returns its tail.
+    fn without_blocks(&self, expr: Expr) -> Expr
+        requires { HasExpr self.now.cx expr }
+        ensures { HasExpr self.now.cx result }
+    {
+        let mut value = expr;
+        while let ExprKind::Block(_, tail) | ExprKind::Labeled(_, tail) = self.cx.kind(value) {
+            value = tail;
+        }
+        value
     }
 
     fn block_without_tail(&mut self, begun: OpenBlock<'src>) -> Expr

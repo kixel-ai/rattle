@@ -24,6 +24,8 @@ pub struct Factor {
     /// These two count bytes from the start of the text.
     pub start: usize,
     pub end: usize,
+    /// Where each thing that the name is applied to starts and ends.
+    pub arguments: Vec<(usize, usize)>,
 }
 
 impl Product {
@@ -35,10 +37,18 @@ impl Product {
 
         let mut factors = Vec::new();
         for index in 0..facade::factor_count(&found) {
+            let mut arguments = Vec::new();
+            for argument in 0..facade::argument_count(&found, index) {
+                arguments.push((
+                    facade::argument_start(&found, index, argument),
+                    facade::argument_end(&found, index, argument),
+                ));
+            }
             factors.push(Factor {
                 head: String::from(facade::factor_head(&found, index)),
                 start: facade::factor_start(&found, index),
                 end: facade::factor_end(&found, index),
+                arguments,
             });
         }
         Product {

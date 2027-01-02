@@ -135,6 +135,64 @@ pub fn once(total: &mut u8) {
     set(&mut 1);
 }
 
+// ---- A closure's spec may span lines, and use the triple's name and words in other places: accepted
+
+pub fn once(total: &mut u8) {
+    let set = move |to: &mut u8|
+        spec {
+            λ run. partial -- to (λ _
+              (λ _ to. panics_only_if
+                (total.old ≡ to.old))
+              (λ _ to.
+                total.old + to.old < 9)
+              run
+              λ _ to _.
+                (total.new ≡ 0) × (to.new ≡ to.old)
+        }
+    {
+        *total = 0;
+    };
+    set(&mut 1);
+}
+
+// ---- A type that is applied to a closure shows its model, if the closure captures no reference: accepted
+
+use core::marker::Model;
+
+struct Counted<F> { call: F, used: u8 }
+
+fn touch<F>(held: &mut Counted<F>) {}
+
+impl<F> Model for Counted<F> {
+    ghost Value = { ℕ };
+    ghost Counted = { λ call used. used };
+}
+
+pub fn f(by: u8) {
+    let mut held = Counted { call: move || by, used: 1 };
+    let mut step = || requires { held.old < 5 } { touch(&mut held); };
+    step();
+}
+
+// ---- It shows nothing if the closure captures one: MayHoldMut
+
+use core::marker::Model;
+
+struct Counted<F> { call: F, used: u8 }
+
+fn touch<F>(held: &mut Counted<F>) {}
+
+impl<F> Model for Counted<F> {
+    ghost Value = { ℕ };
+    ghost Counted = { λ call used. used };
+}
+
+pub fn f(x: &mut u8) {
+    let mut held = Counted { call: || { *x = 1; }, used: 1 };
+    let mut step = || requires { held.old < 5 } { touch(&mut held); };
+    step();
+}
+
 // ---- So may a limit on a trait's method or on a closure, of its parameters and captures: accepted
 
 pub trait Limited {

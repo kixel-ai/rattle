@@ -663,7 +663,9 @@ fn may_hold<'a>(scopes: &[Scope<'a>], ty: TypeRef<'a>, scope: Option<usize>) -> 
         while let Some(part) = parts.next() {
             match &part.head_ref() {
                 HeadRef::Named(it) => {
-                    if it.get().contents().may_hold_mut {
+                    // A closure's contents are unknown. What it captures are its arguments.
+                    let is_closure = matches!(it.get().origin(), Origin::Closure(_));
+                    if it.get().contents().may_hold_mut && !is_closure {
                         return true;
                     }
                     waiting.append(&mut part.inner_types(&mut impls));

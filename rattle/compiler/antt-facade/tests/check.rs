@@ -527,6 +527,11 @@ fn splits_a_product_under_a_lambda() {
     assert_eq!(factors, [("total", "(total (a × b) run)"), ("", "(e × f)")]);
     assert_eq!(product.variable(), "run");
 
+    let argument = |at| &text[product.argument_start(0, at)..product.argument_end(0, at)];
+    assert_eq!(product.argument_count(0), 2);
+    assert_eq!([argument(0), argument(1)], ["(a × b)", "run"]);
+    assert_eq!(product.argument_count(1), 0);
+
     let with_more = antt_facade::Product::new("λ run. a where a = b");
     assert_eq!(with_more.count(), 0);
 }
@@ -661,6 +666,17 @@ fn splits_a_product_at_any_indent() {
         assert_eq!(factor(0), "first run");
         assert_eq!(factor(1), format!("second{line_start}  run"));
     }
+}
+
+#[test]
+fn finds_each_argument_where_it_stands() {
+    let text = "λ run. total {0} -- to total\n  to (λ total.\n    total) run λ _.\n  to";
+    let product = antt_facade::Product::new(text);
+
+    let argument = |at| &text[product.argument_start(0, at)..product.argument_end(0, at)];
+    let arguments = Vec::from_iter((0..product.argument_count(0)).map(argument));
+    assert_eq!(product.head(0), "total");
+    assert_eq!(arguments, ["to", "(λ total.\n    total)", "run", "λ _.\n  to"]);
 }
 
 #[test]

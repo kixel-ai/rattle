@@ -50,6 +50,8 @@ struct Factor {
     /// The name that it starts with, or else empty.
     head: String,
     bytes: Range<usize>,
+    /// What that name is applied to.
+    arguments: Vec<Range<usize>>,
 }
 
 impl Product {
@@ -76,6 +78,18 @@ impl Product {
 
     pub fn end(&self, index: usize) -> usize {
         self.factors[index].bytes.end
+    }
+
+    pub fn argument_count(&self, index: usize) -> usize {
+        self.factors[index].arguments.len()
+    }
+
+    pub fn argument_start(&self, index: usize, argument: usize) -> usize {
+        self.factors[index].arguments[argument].start
+    }
+
+    pub fn argument_end(&self, index: usize, argument: usize) -> usize {
+        self.factors[index].arguments[argument].end
     }
 }
 
@@ -148,15 +162,22 @@ fn read(file: &str, stack: StackBudget) -> Option<Product> {
 
     let mut factors = Vec::new();
     for items in items.split(|item| matches!(item, Item::Times(_))) {
-        let (first, last) = (
-            tree.item_toks(items.first()?).0,
-            tree.item_toks(items.last()?).1,
-        );
+        let bytes = |from: &Item, to: &Item| {
+            let (first, last) = (tree.item_toks(from).0, tree.item_toks(to).1);
+            in_term(file, span(first).start)..in_term(file, span(last).end)
+        };
+        let (head, arguments) = match applied(&tree, items) {
+            Some((name, arguments)) => (tokens.text(file, name), arguments),
+            None => ("", &[][..]),
+        };
+        // `f {l}` gives a level, and no argument.
+        let arguments = arguments
+            .iter()
+            .filter(|item| !matches!(item, Item::Levels { .. }));
         factors.push(Factor {
-            head: head(&tree, items)
-                .map_or("", |name| tokens.text(file, name))
-                .to_string(),
-            bytes: in_term(file, span(first).start)..in_term(file, span(last).end),
+            head: head.to_string(),
+            bytes: bytes(items.first()?, items.last()?),
+            arguments: arguments.map(|item| bytes(item, item)).collect(),
         });
     }
     Some(Product {
@@ -165,7 +186,8 @@ fn read(file: &str, stack: StackBudget) -> Option<Product> {
     })
 }
 
-fn head<'c>(tree: &'c Cst, mut items: &'c [Item]) -> Option<TokIx> {
+/// The name that these items start with, and those after it.
+fn applied<'c>(tree: &'c Cst, mut items: &'c [Item]) -> Option<(TokIx, &'c [Item])> {
     while let [Item::Paren { inner, .. }] = items
         && let Expr::Seq(inner) = tree.expr(*inner)
         && !inner.iter().any(|item| matches!(item, Item::Times(_)))
@@ -174,7 +196,7 @@ fn head<'c>(tree: &'c Cst, mut items: &'c [Item]) -> Option<TokIx> {
     }
 
     match items {
-        [Item::Name(name), ..] => Some(*name),
+        [Item::Name(name), arguments @ ..] => Some((*name, arguments)),
         _ => None,
     }
 }

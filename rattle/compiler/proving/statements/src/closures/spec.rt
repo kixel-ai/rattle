@@ -183,22 +183,20 @@ pub(super) fn written_triple(
         ));
     }
 
-    let (mut whole, mut end) = (head, triple.start);
+    if triple.arguments.len() != 4 {
+        return Err(Error::MisplacedSpec);
+    }
+
+    let mut whole = head;
     for index in 0..4usize {
-        let uses = antt::arguments(text.as_str(), &triple.head, index);
-        let [argument] = uses.as_slice() else {
+        let Some((start, end)) = triple.arguments.get(index) else {
             return Err(Error::MisplacedSpec);
         };
-        let argument = argument.as_str().trim_start();
-        let rest = text.as_str().get(end..).ok_or(Error::MisplacedSpec)?;
-        let (between, _) = rest.split_once(argument).ok_or(Error::MisplacedSpec)?;
-
-        let start = end.saturating_add(between.len());
-        end = start.saturating_add(argument.len());
         let part = Factor {
             head: String::new(),
-            start,
-            end,
+            start: *start,
+            end: *end,
+            arguments: Vec::new(),
         };
         let part = written.part_of(text, &part)?;
         whole = whole.apply(if index < 2 {

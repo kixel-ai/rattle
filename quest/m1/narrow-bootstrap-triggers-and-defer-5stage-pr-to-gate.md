@@ -33,6 +33,10 @@ Decided 2027-01-01 (Maintainer, `/quest-plan` CPU-first dev-cycle audit) and ame
   - Test `scripts/rattle-proofs.sh pr` and `gate` on (a) a `bootstrap/check-static.sh` edit (reuses cached `main` compiler in <5s, zero bootstrap), (b) a `compiler/cli/rattle` edit (1-stage `rattle-dev`, zero 5-stage), and (c) a `library/core/src/intrinsics.rt` edit (runs fast 2-stage smoke + `rattle-dev`), while confirming `scripts/rattle-proofs.sh nightly` still runs full 5-stage `stage4 == stage5`.
   - Run `quest test --tier pr` and `quest test --tier gate` on `x86_64-linux` and `bootstrap-static` on `aarch64-darwin`.
 
+## Required
+
+- [Bisect and revert red nightlies automatically](/quest/m1/bisect-and-revert-red-nightlies.md) - takes the 5-stage check off `main` merges only once a red nightly is reverted automatically
+
 ## Related
 
 - [Switch tier = gate to affected-only proofs, dual compiler checks, and fail-fast --nokeep_going](/quest/m1/ten-minute-main-merge-gate.md) - sibling `≤10m` `main` merge gate quest
@@ -45,5 +49,5 @@ Decided 2027-01-01 (Maintainer, `/quest-plan` CPU-first dev-cycle audit) and ame
 ## Hosts
 
 - linux
-- x86_64 - verifies narrowed `touched_bootstrap` / `hash_image` triggers, 2-stage `tier = pr` migration smoke vs 5-stage `tier = gate`, and `rattle-proofs`
+- x86_64 - verifies narrowed `touched_bootstrap` / `hash_image` triggers, the 2-stage migration smoke in `pr` and `gate`, and the 5-stage bootstrap in `nightly`
 - macos - runs `bootstrap-static` triggered by `rattle/bootstrap/steps.sh`

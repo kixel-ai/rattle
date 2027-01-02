@@ -26,7 +26,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` CPU-first dev-cycle audit) and a
     - `[tests.bootstrap-static-smoke]` (`tier = "pr"`, `os = ["linux"]`, default `main` phase): runs `check-static.sh --fast` (~2–3m) for `rattle/bootstrap/image/static/**`, `rattle/bootstrap/*static*`, `rattle/compiler/antt-facade/**`, `flake.nix`, and `flake.lock` (plus `tier = "gate"` coverage on `antt/crates/**` / `antt/kernels/**` so static FFI link breaks fail fast on `main` merges in ~2–3m instead of 21m).
     - `[tests.bootstrap-static]` (`tier = "nightly"` / `release-gate`, `os = ["linux"]`): runs full fat-LTO `check-static.sh` (18–21m) on all paths asynchronously to block `stable` and releases.
 - **Move `antt-recursion-audit` to `tier = "nightly"` / `release-gate` and remove serial `cargo clean` ([`quest.toml:19-40`](/quest.toml#L19-L40), [`antt/tools/recursion-audit/audit.sh:21-25`](/antt/tools/recursion-audit/audit.sh#L21-L25)):**
-  - Change `[tests.antt-recursion-audit]` from `tier = "pr", phase = "fast"` to `tier = "nightly"` (dropping `phase = "fast"` so it runs asynchronously in `nightly` / `release-gate` without blocking `main` merges for 6–8m).
+  - Change `[tests.antt-recursion-audit]` from `tier = "pr", phase = "fast"` to `tier = "nightly"` (dropping `phase = "fast"` so it runs asynchronously in `nightly` / `release-gate` without blocking `main` merges for 6–8m). If `[tests.antt-devloop]` has landed first, delete the task instead: that run includes the same audit.
   - In [`antt/tools/recursion-audit/audit.sh`](/antt/tools/recursion-audit/audit.sh), remove `cargo clean` across all 13 crates (re-emitting `$dir/<crate>.ll` incrementally whenever missing or stale against the crate's compiled rlib/sources) and run independent crates with bounded parallelism (`scripts/build-jobs.sh`) instead of serially in a `for` loop — preserving `CARGO_PROFILE_DEV_OPT_LEVEL=0`, `DEBUG=false`, `CODEGEN_UNITS=1`, and `-C symbol-mangling-version=v0` so the LLVM IR call graph is byte-identical.
 - **Move `antt-tests` out of `phase = "fast"`, optimize `.antt`-only path, & wire opt-in host `sccache` ([`quest.toml:42-82`](/quest.toml#L42-L82)):**
   - Drop `phase = "fast"` from `[tests.antt-tests]` so a 1.6s `quest-check` failure aborts immediately.
@@ -40,6 +40,10 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` CPU-first dev-cycle audit) and a
   - Benchmark CPU-seconds and wall time before vs after for: (a) pure-`.antt` edit (`tier = pr`/`gate` vs `tier = nightly` with `artifact_identity_oracle`), (b) pure-`rattle/library/std/src` edit (confirming `reference-proofs` does not fire and `reference-fast` finishes in <2s), (c) `antt/crates/` edit (`audit.sh` incremental vs clean `recursion_audit.py` output diffed byte-for-byte), and (d) `bootstrap-static --fast` vs fat-LTO on Linux and `aarch64-darwin`.
   - Verify `quest test --json --tier pr --os macos --arch aarch64` still selects `bootstrap-static-macos` on an `antt/crates/**` diff, and verify `quest test --json --tier pr` / `--tier gate` / `--tier nightly` on Linux across `library/`, `compiler/`, `reference/`, `antt/lib/`, and `antt/crates/` diffs.
   - Run `quest check` and `quest test --tier gate` on `x86_64-linux` + `bootstrap-static-macos` on `aarch64-darwin`.
+
+## Required
+
+- [Bisect and revert red nightlies automatically](/quest/m1/bisect-and-revert-red-nightlies.md) - takes these tasks off `main` merges only once a red nightly is reverted automatically
 
 ## Related
 

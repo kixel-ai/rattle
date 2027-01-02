@@ -2,7 +2,7 @@
 
 ## Goal
 
-Close the test-selection blind spots exposed by [PR `#226`](https://github.com/kixel-ai/rattle/pull/226) and [PR `#259`](https://github.com/kixel-ai/rattle/pull/259) (zero compiler, logic, or bootstrap changes): wire `flake.nix` and `flake.lock` into `[tests.rattle-proofs].paths` (selecting `//tests/ffi/images/...` in PR tier), add `//tests/errors/...` and `//tests/ffi/images/...` to `full_gate_targets` in [`scripts/rattle-proofs.sh`](/scripts/rattle-proofs.sh#L534-L539), and select `//tests/errors/...` in PR tier whenever `rattle/library/{core,std}` or compiler packages change.
+Close the test-selection blind spots exposed by [PR `#226`](https://github.com/kixel-ai/rattle/pull/226) and [PR `#259`](https://github.com/kixel-ai/rattle/pull/259) (zero compiler, logic, or bootstrap changes): wire `flake.nix` and `flake.lock` into `[tests.rattle-proofs].paths` (selecting `//tests/ffi/images/...` in PR tier), run `//tests/errors/...` and `//tests/ffi/images/...` unconditionally in the full `nightly` / `release-gate` suite of [`scripts/rattle-proofs.sh`](/scripts/rattle-proofs.sh#L534-L539), and select `//tests/errors/...` in the affected-only `pr` and `gate` tiers whenever `rattle/library/{core,std}` or compiler packages change.
 
 Non-goals: duplicating [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) (`//compiler:runs`, `//tests/{prover,unproved,rules,config}/...`, and `antt/devloop.sh --landing`), modifying `rattle/bootstrap*.sh` or compiler freshness stamps (owned by [`/quest/m1/harden-dev-and-library-only-compiler-stamps.md`](/quest/m1/harden-dev-and-library-only-compiler-stamps.md)), or changing `rattle/bazel/` rules.
 

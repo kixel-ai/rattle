@@ -88,6 +88,7 @@ class MiniRepo:
         self.write("rattle/library/core/src/lib.rt", "pub fn ok() -> u32 { 1 }\n")
         self.write("rattle/compiler/legacy/src/lib.rt", "#![dialect(Rust)]\npub fn legacy() {}\n")
         self.write("rattle/compiler/legacy/src/old.rs", "pub fn legacy_rs() {}\n")
+        self.write("rattle/tests/errors/dialect/fixture.rs", "fn fix() {}\n")
         self.write("rattle/tests/dialect/exempt/src/x.rt", "#![dialect(Rust)]\npub fn d() {}\n")
         self.write("rattle/compiler/antt-facade/src/rust_only.rs", "pub fn f() {}\n")
         self.write(
@@ -319,6 +320,10 @@ def test_rattle_dialect_rs_extern_and_attrs(tmp: Path) -> None:
     r_mv2.mv("rattle/compiler/antt-facade/src/rust_only.rs", "rattle/compiler/lower/src/rust_only.rs")
     _expect_fail(r_mv2.check, "added new `.rs` source file")
 
+    r_mv3 = MiniRepo(tmp / "mv_fixture_into_src")
+    r_mv3.mv("rattle/tests/errors/dialect/fixture.rs", "rattle/library/core/src/fixture.rs")
+    _expect_fail(r_mv3.check, "added new `.rs` source file")
+
     # 5. Unclosed /* comment or raw string fails closed
     r9 = MiniRepo(tmp / "unclosed_c")
     r9.write("rattle/library/core/src/bad.rt", "/* unclosed")
@@ -410,6 +415,12 @@ def test_antt_cargo_profiles(tmp: Path) -> None:
             "no_overflow_release",
             "antt/Cargo.toml",
             "[workspace]\n[profile.release]\n[profile.release.package.antt-appendvec]\ndebug-assertions = true\n",
+            "[profile.release] must have effective `overflow-checks = true`",
+        ),
+        (
+            "release_dbg_true_no_overflow",
+            "antt/Cargo.toml",
+            "[workspace]\n[profile.release]\ndebug-assertions = true\n",
             "[profile.release] must have effective `overflow-checks = true`",
         ),
         (

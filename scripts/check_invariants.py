@@ -2138,9 +2138,10 @@ def check_antt_cargo_profiles(tree: TreeReader, extra_cargo_paths: set[str] | No
                     raise InvariantParseError(f"{rel_path}: [profile.{name}].overflow-checks must be a bool")
                 eff_ovf = cfg["overflow-checks"]
                 eff_ovf_exp = True
-            elif "debug-assertions" in cfg and not p_ovf_exp:
-                # In Cargo, overflow-checks defaults to debug-assertions when not explicitly set.
-                eff_ovf = eff_dbg
+            elif "debug-assertions" in cfg and not eff_dbg and not p_ovf_exp:
+                # In Cargo, disabling debug-assertions on a dev-derived profile disables default overflow-checks,
+                # whereas setting debug-assertions = true on release does NOT enable overflow-checks.
+                eff_ovf = False
                 eff_ovf_exp = False
             else:
                 eff_ovf = p_ovf
@@ -2489,9 +2490,14 @@ def _run_repo_checks_with_trees(
         # Only trust old_path if it was ALSO in dialect scope (prevents `git mv` out of exempt dirs!).
         old_in_scope = d.old_path if (d.old_path is not None and is_in_dialect_scope(d.old_path)) else None
 
-        # New .rs source file inside a Rattle crate (`src/**/*.rs`); renaming an existing in-scope .rs file is allowed.
+        # New .rs source file inside a Rattle crate (`src/**/*.rs`); renaming an existing in-scope crate src .rs file is allowed.
         is_crate_rs = new_p.endswith(".rs") and "src" in new_p.split("/")[:-1]
-        if is_crate_rs and (old_in_scope is None or not old_in_scope.endswith(".rs")):
+        old_is_crate_rs = (
+            old_in_scope is not None
+            and old_in_scope.endswith(".rs")
+            and "src" in old_in_scope.split("/")[:-1]
+        )
+        if is_crate_rs and not old_is_crate_rs:
             if not is_allowed("rust-source", new_p):
                 result.errors.append(
                     f"{new_p}: added new `.rs` source file in a Rattle crate (implicitly enables Rust dialect; use `.rt`)"

@@ -1,0 +1,66 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Cloning a collection that no longer fits gives an error, and gives back what it had already taken.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+const BLOCK: usize = 65536;
+
+/// Takes blocks until no more fit.
+fn fill() -> Vec<Vec<u8>> {
+    let mut blocks = Vec::new();
+    loop {
+        let Ok(block) = Vec::<u8>::try_with_capacity(BLOCK) else {
+            return blocks
+        };
+        if blocks.try_push(block).is_err() {
+            return blocks;
+        }
+    }
+}
+
+fn main() -> u8 {
+    let (mut map, mut set, mut queue) = (BTreeMap::new(), BTreeSet::new(), VecDeque::new());
+    for key in 0..2000000u32 {
+        map.insert(key, key as u64);
+        set.insert(key);
+        queue.push_back(key);
+    }
+
+    // There is room for a part of each, so a clone fails after it has made some nodes.
+    let mut blocks = fill();
+    for _ in 0..8 {
+        let _ = blocks.pop();
+    }
+    for _ in 0..200 {
+        if map.try_clone().is_ok() {
+            return 1;
+        }
+        if set.try_clone().is_ok() {
+            return 2;
+        }
+        if queue.try_clone().is_ok() {
+            return 3;
+        }
+    }
+
+    // What a failure lost would be missing here.
+    let left = fill();
+    if left.len() < 6 {
+        return 4;
+    }
+
+    drop(left);
+    drop(blocks);
+    if !matches!(set.try_clone(), Ok(copy) if copy == set) {
+        return 5;
+    }
+    if !matches!(queue.try_clone(), Ok(copy) if copy == queue) {
+        return 6;
+    }
+    if !matches!(map.try_clone(), Ok(copy) if copy == map) {
+        return 7;
+    }
+    0
+}

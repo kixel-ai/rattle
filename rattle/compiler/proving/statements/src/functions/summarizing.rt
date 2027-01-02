@@ -12,6 +12,7 @@ use crate::functions::{beside, contents, futures, is_exported, specs};
 use crate::opaque::opaque_type_of;
 use crate::scope::{Scope, Sort};
 use crate::summary::POINTER_FLAG;
+use crate::traits::generic_methods::leaves_out_own_bounds;
 use crate::{Ghost, Summary};
 use base::Name;
 use types::{FunctionRef, Head, OwnerRef};
@@ -26,7 +27,13 @@ pub(crate) fn summarize(
     let mut summary = contents::summarize(function, summarize_clauses(function, written, outer));
     summary.wordings = clauses::wordings(&all_clauses(written));
     if let Some(text) = clauses::limit_of(written) {
-        let wording = crate::summary::Wording::of_term("limit", text.as_str());
+        // Nothing reads a limit as the whole of what it does if its own bounds come on top.
+        let part = if leaves_out_own_bounds(function) {
+            "partial-limit"
+        } else {
+            "limit"
+        };
+        let wording = crate::summary::Wording::of_term(part, text.as_str());
         summary.wordings.push(wording);
     }
     summary = beside::summarize(written, summary);

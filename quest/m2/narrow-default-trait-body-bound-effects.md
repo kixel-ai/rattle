@@ -56,10 +56,6 @@ Decided 2027-01-01 (orchestrator, `/quest-import #227`):
      - `DoubleEndedIterator::nth_back` ([`rattle/library/third_party/rust/core/src/iter/traits.rt:9-33`](/rattle/library/third_party/rust/core/src/iter/traits.rt#L9-L33)) on an impl whose supertrait `Iterator::next` allocates/panics while `next_back` and `Item::drop` are pure/`#[total]`, plus a blanket/generic impl test (`impl<T: Super> Sub for T`) verifying narrowed assumed supertrait bounds.
    - Rebuild 1-stage `rattle-dev`, run `quest test --tier gate` (`//library/*`, `//compiler:proved`, `//compiler:verdicts`), **and** explicitly run `bazel test //tests/programs:variants_test` (with the matching `--//bazel:rattle=//:development` / `--//bazel:antt=...` flags for `rattle-dev`, since `scripts/rattle-proofs.sh:532-537` does not include `//tests/programs:variants_test` when only files under `allowing/` are edited; [`rattle/tests/programs/BUILD.bazel:7`](/rattle/tests/programs/BUILD.bazel#L7)), updating any hand proof that destructures positional cases of an inherited default's `MayDo`/`MayPanic`/`AlwaysEnds` (no 5-stage bootstrap migration required per [`scripts/rattle-proofs.sh:74-122`](/scripts/rattle-proofs.sh#L74-L122), since neither `rattle/logic/` nor bootstrap/emitter/intrinsic paths change).
 
-## Required
-
-- [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - adds `rattle/tests/programs/allowing/element_methods`, `allowing/variants.sh` `check_owned`, and refactors `statements/src/functions/guarantees.rt` (`of_bounds_from`)
-
 ## Closes
 
 - [#227](https://github.com/kixel-ai/rattle/issues/227)

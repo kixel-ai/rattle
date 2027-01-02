@@ -3,12 +3,13 @@
 
 //! Adding many elements at the back.
 
-use super::VecDeque;
+use super::{VecDeque, from_vec};
 use super::capacity::make_room;
 use super::ring::{self, position};
 use crate::alloc::AllocError;
 use crate::collections::extending::{AnyCollection, TakesItem};
 use crate::slot::{Slot, Slots};
+use crate::vec::Vec;
 use core::slot::{copy_from, fill};
 
 impl<T> VecDeque<T> {
@@ -196,5 +197,18 @@ impl<T> VecDeque<T> {
         self.head = head;
         self.len += 1;
         Ok(())
+    }
+}
+
+impl<T: Clone + Drop> VecDeque<T> {
+    /// As `clone`, but it gives an error if there is no memory for the deque. An element's `clone` may still abort.
+    pub fn try_clone(&self) -> Result<VecDeque<T>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → specs.clone.AreClones T-Clone.is_clone self.now copy }
+    {
+        let (front, back) = self.as_slices();
+        let mut elements = Vec::try_with_capacity(self.len())?;
+        elements.try_extend_from_slice(front)?;
+        elements.try_extend_from_slice(back)?;
+        Ok(from_vec(elements))
     }
 }

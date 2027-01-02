@@ -12,6 +12,7 @@ pub use crate::collections::set_operations::{
     Merged as Difference, Merged as Intersection, Merged as SymmetricDifference, Merged as Union,
 };
 
+use crate::alloc::AllocError;
 use crate::collections::btree_map::{self, BTreeMap, IntoEntries, KeyRange, Keys};
 use crate::collections::{OrdKey, OrdQuery};
 use crate::fmt::{self, Debug, Formatter};
@@ -246,6 +247,16 @@ impl<K: Ord + Clone + ExactClone> Clone for BTreeSet<K> {
 
     fn clone(&self) -> BTreeSet<K> {
         BTreeSet { map: self.map.clone() }
+    }
+}
+
+impl<K: Ord + Clone + ExactClone + Drop> BTreeSet<K> {
+    /// As `clone`, but it gives an error if there is no memory for the set's nodes. A key's `clone` may still abort.
+    /// It clones all of a node's keys before those below it, so not in their order.
+    pub fn try_clone(&self) -> Result<BTreeSet<K>, AllocError>
+        ensures { (copy : _) → result ≡ Ok copy → specs.clone.IsEquality K-Clone.is_clone → copy ≡ self.now }
+    {
+        Ok(BTreeSet { map: self.map.try_clone()? })
     }
 }
 

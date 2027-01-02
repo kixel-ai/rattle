@@ -371,6 +371,7 @@ where
     requires { index < length whole.old }
     ensures value { specs.vec.HasAt whole.old index result.old }
     ensures writes_back { whole.new ≡ specs.vec.set whole.old index result.new }
+    spec { λ run. limited_to (λ _ _ _. no_effects) this-clauses run }
 {
     let header = whole as *mut Vec<T, A> as *mut Header<T>;
     unsafe { &mut *slot((*header).buffer, index) }
@@ -655,7 +656,9 @@ impl<T: Drop, const N: usize> TryFrom<Vec<T>> for [T; N] {
 }
 
 impl<T: PartialEq, A: Allocator> PartialEq for Vec<T, A> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bool
+        spec { λ run. limited_to (λ call _ _. specs.vec.comparing (T-PartialEq.eq-allows call)) this-clauses run }
+    {
         self.deref() == other.deref()
     }
 }
@@ -663,13 +666,30 @@ impl<T: PartialEq, A: Allocator> PartialEq for Vec<T, A> {
 impl<T: Eq, A: Allocator> Eq for Vec<T, A> {}
 
 impl<T: PartialOrd, A: Allocator> PartialOrd for Vec<T, A> {
-    fn partial_cmp(&self, other: &Vec<T, A>) -> Option<Ordering> {
+    fn partial_cmp(&self, other: &Vec<T, A>) -> Option<Ordering>
+        spec {
+            λ run. limited_to
+              (λ call _ _.
+                specs.vec.comparing (T-PartialEq.eq-allows call)
+                ∪ specs.vec.comparing (T-PartialOrd.partial_cmp-allows call))
+              this-clauses run
+        }
+    {
         self.deref().partial_cmp(&other.deref())
     }
 }
 
 impl<T: Ord, A: Allocator> Ord for Vec<T, A> {
-    fn cmp(&self, other: &Vec<T, A>) -> Ordering {
+    fn cmp(&self, other: &Vec<T, A>) -> Ordering
+        spec {
+            λ run. limited_to
+              (λ call _ _.
+                specs.vec.comparing (T-PartialEq.eq-allows call)
+                ∪ specs.vec.comparing (T-PartialOrd.partial_cmp-allows call)
+                ∪ specs.vec.comparing (T-Ord.cmp-allows call))
+              this-clauses run
+        }
+    {
         self.deref().cmp(&other.deref())
     }
 }
@@ -677,8 +697,24 @@ impl<T: Ord, A: Allocator> Ord for Vec<T, A> {
 impl<T: Hash, A: Allocator> Hash for Vec<T, A> {
     ghost hash = { specs.hash.slice T-Hash.is_byte T-Hash.hash };
 
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.deref().hash(state);
+    fn hash<H: Hasher>(&self, state: &mut H)
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash_slice-allows call) this-clauses run }
+    {
+        // The slice's own `hash` does this too, but is stated with all that `T: Hash` may do, such as `eq`.
+        state.write_usize(self.len());
+        T::hash_slice(self.as_slice(), state);
+    }
+
+    /// The trait's default body counts `A` among what this may do, and it never uses it.
+    fn hash_slice<H: Hasher>(items: &[Self], state: &mut H)
+        spec { λ run. limited_to (λ call _ _. specs.vec.hashing T-Hash.hash_slice-allows call) this-clauses run }
+    {
+        let len = items.len();
+        let mut index = 0;
+        while index < len {
+            Self::hash(&items[index], state);
+            index += 1;
+        }
     }
 }
 

@@ -208,3 +208,67 @@ half = record { panic!abort-allowed = λ _ _ _ _. (tt, tt) }
 pub main {𝓁} :'
     fails $marked 'a panic that only its limit allows' panics_only_if
 }
+
+check_owned() {
+    local owned=allowing/element_methods
+    local source=$owned/src/main.rt lines=$owned/specs/Allows.antt
+    local equal='self.id == other.id' writes='state.write_u8(self.id)' passes='self.inner.write(bytes)'
+
+    edit $source "$equal" 'other.id == self.id'
+    proves $owned 'elements compared the other way round'
+
+    # Each loosens what one method of an element promises, so that the first error is in who relies on that.
+    allocates() {
+        edit $lines '("", no_more)' "(\"\", no_more), (\"$1\", allocations)"
+        edit $source "$2" "let _ = Box::new(1u8); $2"
+    }
+    panics() {
+        edit $source $'#[total]\n    fn '"$1" "fn $1"
+        edit $source "$2" "if $3 == 200 { panic!() } $2"
+    }
+
+    edit $source 'one: &Vec<Item>, other: &Vec<Item>' 'one: &Vec<u8>, other: &Vec<u8>'
+    edit $source 'one: &Box<Item>, other: &Box<Item>' 'one: &Box<u8>, other: &Box<u8>'
+    # An `Item` inherits `hash_slice`, which is stated with all that `Item: Hash` may do. A box has its own.
+    edit $source 'it: &Vec<Item>' 'it: &Vec<Box<Item>>'
+    allocates impl-PartialEq-for-Item::eq "$equal"
+    proves $owned 'hashing what allocates only when compared'
+
+    # The first error is all that counts, so these leave one owner of such elements.
+    local owner other
+    for owner in Vec Box; do
+        other=$([[ $owner == Vec ]] && echo Box || echo Vec)
+
+        edit $source "&$other<Item>" "&$other<u8>"
+        allocates impl-PartialEq-for-Item::eq "$equal"
+        fails $owned "a $owner of what allocates when compared" comparing- eq-effects "&$owner<Item>"
+
+        edit $source "&$other<Item>" "&$other<u8>"
+        panics eq "$equal" self.id
+        fails $owned "a $owner of what may panic when compared" comparing- eq-allowed "&$owner<Item>"
+
+        edit $source "&$other<Item>" "&$other<u8>"
+        allocates impl-Hash-for-Item::hash "$writes"
+        fails $owned "a $owner of what allocates when hashed" hashing- hash-effects "&$owner<Item>"
+
+        edit $source "&$other<Item>" "&$other<u8>"
+        panics hash "$writes" self.id
+        fails $owned "a $owner of what may panic when hashed" hashing- hash-allowed "&$owner<Item>"
+    done
+
+    allocates impl-Hasher-for-Passing-H::write "$passes"
+    fails $owned 'a hasher that allocates' hashing-through hash-effects
+
+    panics write "$passes" 'bytes.len()'
+    fails $owned 'a hasher that may panic' hashing-through hash-allowed
+
+    allocates impl-Drop-for-Parting::drop 'self.id = 0'
+    fails $owned "a box of what allocates when dropped" dropping-boxed -effects
+
+    # Each of these gives memory back to the global allocator.
+    local freeing
+    for freeing in 'Box<u8>) {' 'Vec<u8>) {' 'std::collections::BTreeMap<u8, u8>) { it.into_iter();'; do
+        edit $source 'pub fn vectors' "pub fn freeing(it: $freeing } #[total] pub fn vectors"
+        fails $owned "a ban on allocating over freeing(it: $freeing }" comparing-freeing -effects
+    done
+}

@@ -20,6 +20,7 @@ from Rattle.core.specs.Unsafe.Slot use contents
 from Rattle.core.specs.Unsafe.Slot.Owning use decode
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Model use Model, number, pair
+from Rattle.core.specs.Traits.Hash use each, slice
 from native.List use drop, length, lengths, map-drop, map-take, replicate, take
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option
@@ -240,4 +241,12 @@ vec-zeroed-impl-Vec-T-try_zeroed g = record {
       × IsRun now.slots 0 now.index
       × (run now.slots 0 now.index ≡ replicate now.index g.T-Zeroable.zero);
   loop-index-measure = λ now. now.len - now.index;
+}
+
+abbrev pub vec-impl-Hash-for-Vec-T-A-hash_slice : (g : _) → asked_for.vec-impl-Hash-for-Vec-T-A-hash_slice-given g
+vec-impl-Hash-for-Vec-T-A-hash_slice g = record {
+  loop-index = λ it.
+      each (slice g.T-Hash.is_byte g.T-Hash.hash) (drop it.index it.items.now) (g.H-Hasher.state it.state.old)
+      ≡ each (slice g.T-Hash.is_byte g.T-Hash.hash) it.items.now (g.H-Hasher.state it.args.state.old);
+  loop-index-measure = λ it. it.len - it.index;
 }

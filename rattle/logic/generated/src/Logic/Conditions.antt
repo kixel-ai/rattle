@@ -23,7 +23,7 @@ pub data IfMarked : Type (𝓁 + 1) where
   with_mark : (ThisCall → List (Type 𝓁)) → IfMarked
   -- Its allowance, what each of those bounds may do, and when it panics.
   with_listing : Allowance → (ThisCall → List Effects) → IfMarked → IfMarked
-  -- A uniform method limit narrows the mark and listing even when the method has own bounds.
+  -- A uniform method limit narrows the mark and listing. It leaves out its own bounds too.
   with_limit : (ThisCall → Effects) → IfMarked → IfMarked
   -- Only what it may do, apart from its own bounds. A generic method is given another this way.
   with_effects : (ThisCall → Effects) → IfMarked
@@ -51,6 +51,12 @@ pub data OrByOwn (effects : ThisCall → Effects) (this : ThisCall) (own : List 
       cond (is_a_panic operation) (AnyOf own) (any_among does operation)
       → OrByOwn effects this own does operation
 
+-- What a limit that leaves out a method's own bounds comes to, with those.
+abbrev pub or_by_own :
+    (ThisCall → Effects) → ThisCall → (own : List (Type 𝓁)) (does : List Effects) → Effects
+or_by_own effects this [] _ = effects this
+or_by_own effects this (first ∷ rest) does = OrByOwn effects this (first ∷ rest) does
+
 -- `own` says when each of its own bounds may panic, and `does` what each may do.
 abbrev pub effects_with :
     IfMarked → ThisCall → (own : List (Type 𝓁)) (does : List Effects) → Effects
@@ -59,10 +65,8 @@ effects_with (with_mark bounds) this own _ = panics_only_if (AnyOf (bounds this 
 effects_with (with_listing allowance bounds marks) this own does =
     keeping_to allowance (any_among (bounds this ++ does)) (effects_with marks this own does panic)
 effects_with (with_limit limit marks) this own does =
-    in_both (limit this) (effects_with marks this own does)
-effects_with (with_effects effects) this [] _ = effects this
-effects_with (with_effects effects) this (first ∷ rest) does =
-    OrByOwn effects this (first ∷ rest) does
+    in_both (or_by_own limit this own does) (effects_with marks this own does)
+effects_with (with_effects effects) this own does = or_by_own effects this own does
 
 mod _ (member : IfMarked) (own : ThisCall → List (Type 𝓁)) where
   abbrev pub EndsWithOwn : Type 𝓁

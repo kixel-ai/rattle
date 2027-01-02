@@ -519,11 +519,44 @@ impl<K: Clone, V: Clone> Row<K, V> {
     pub(super) fn duplicate(&self) -> Row<K, V>
         ensures { specs.clone.AreClones (IsEntryClone K-Clone.is_clone V-Clone.is_clone) self.now result }
     {
-        // Blocks of a few sizes are faster to get than those of many.
-        let len = self.len as usize;
-        let capacity = checked(if len > 16 { rounded(len, 8) } else { len });
-        let mut block = Block::new(capacity as usize);
+        let capacity = checked(self.fitting_capacity());
+        self.duplicate_in(Block::new(capacity as usize), capacity)
+    }
 
+    /// The same, or `None` if there is no memory. It gets all of that before it clones anything.
+    #[inline]
+    pub(super) fn try_duplicate(&self) -> Option<Row<K, V>>
+        ensures {
+            (copy : _) → result ≡ Some copy
+            → specs.clone.AreClones (IsEntryClone K-Clone.is_clone V-Clone.is_clone) self.now copy
+        }
+    {
+        let capacity = self.fitting_capacity();
+        if capacity > u16::MAX as usize {
+            return None;
+        }
+        let (block, has_room) = Block::try_new(capacity);
+        if !has_room {
+            return None;
+        }
+        Some(self.duplicate_in(block, capacity as u16))
+    }
+
+    /// The capacity of its clone. Blocks of a few sizes are faster to get than those of many.
+    #[inline(always)]
+    fn fitting_capacity(&self) -> usize
+        ensures { length self.now ≤ result }
+    {
+        let len = self.len as usize;
+        if len > 16 { rounded(len, 8) } else { len }
+    }
+
+    #[inline(always)]
+    fn duplicate_in(&self, mut block: Block<K, V>, capacity: u16) -> Row<K, V>
+        requires { IsSized block 0 capacity × length self.now ≤ capacity }
+        ensures { specs.clone.AreClones (IsEntryClone K-Clone.is_clone V-Clone.is_clone) self.now result }
+    {
+        let len = self.len as usize;
         let (keys, values) = block.slots_mut(0, capacity as usize);
         let originals = self.block.slots(
             self.start as usize,

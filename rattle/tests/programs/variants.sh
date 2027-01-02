@@ -105,7 +105,8 @@ build_crate() {
     local contracts=$(outputs contracts --contracts $read) proofs=$(antt_files $1/proofs --antt)
     local impls=$(sed -n 's#^--antt Impls#--antt ../proofs/Impls#p' <<< "$proofs")
     if [[ $root == */main.rt ]]; then
-        proving_step theorem $1 "${theorem_options[@]}" $source $contracts $(antt_files $1/specs --spec) $proofs
+        proving_step theorem $1 "${theorem_options[@]}" $source $contracts \
+            $(antt_files $1/specs --spec) ${impls//--antt/--spec} $proofs
     else
         proving_step contracts $1 $source $contracts $(antt_files $1/specs --antt) $impls &&
             proving_step theorem $1 $source $contracts --contracts "$out/$name.contracts" $proofs &&
@@ -1192,7 +1193,7 @@ check_in_copy() {
     touch "$work/passed"
 }
 
-programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing erased"}
+programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing owned local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing erased"}
 for program in $programs; do
     while (($(jobs -r | wc -l) >= 4)); do wait -n || true; done
     check_in_copy $program > "$work/$program.log" 2>&1 &

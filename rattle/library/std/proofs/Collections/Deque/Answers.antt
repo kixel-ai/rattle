@@ -32,6 +32,14 @@ collections-vec_deque-impl-Clone-for-VecDeque-T-clone-returns g known =
     let back = known.extend_from_slice-2.ensures.value in
     grind (append-clones g.T-Clone.is_clone _ front.0 _ back.0 front.1 back.1)
 
+pub collections-vec_deque-extending-impl-VecDeque-T-3-try_clone-returns :
+    needs.collections-vec_deque-extending-impl-VecDeque-T-3-try_clone-returns-goal
+collections-vec_deque-extending-impl-VecDeque-T-3-try_clone-returns g known copy is =
+    let front = known.try_extend_from_slice.ensures.adds known.in_ok-try_extend_from_slice.is in
+    let back = known.try_extend_from_slice-2.ensures.adds known.in_ok-try_extend_from_slice-2.is in
+    let empty = known.try_with_capacity-elements.ensures.empty _ known.in_ok-elements.is in
+    grind (is, empty, append-clones g.T-Clone.is_clone _ front.0 _ back.0 front.1 back.1)
+
 pub collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest :
     needs.collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest-goal
 collections-vec_deque-impl-VecDeque-T-pop_back-returns-clause-rest _ known =

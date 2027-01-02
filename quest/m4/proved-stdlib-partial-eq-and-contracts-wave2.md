@@ -26,7 +26,6 @@ Decided 2026-12-31 (maintainer, `/quest-plan` community audit wave 2): ✅ bundl
 ## Related
 
 - [Port proved heap free-run cache, faster two_way search, library/half, KeyedRefCell, and bit-rotation lemmas](/quest/m4/proved-heap-two-way-and-half.md) - sibling `m4` stdlib perf & primitives quest
-- [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - edits the same `PartialEq::eq` contracts on `Vec` and `Box`; combine the `total_if` clauses with its `limited_to` specs
 
 ## Hosts
 

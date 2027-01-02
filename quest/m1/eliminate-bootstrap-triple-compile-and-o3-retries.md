@@ -32,7 +32,6 @@ Decided 2027-01-01 (maintainer, `/quest-plan` root-cause physics audit): ✅ pla
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - coordinates bounded `compile()`/`optimize()` parallelism in `rattle/bootstrap/steps.sh`
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `bootstrap-dev.sh` / `steps.sh` work (PR `#201`)
 - [PR #206](https://github.com/kixel-ai/rattle/pull/206) - sibling `compiler-o3-and-cli-quick-wins` (`LONGEST_ITEM` 80→15, lazy `.rti`) and `parallel-bootstrap-lto-image`
 - [PR #223](https://github.com/kixel-ai/rattle/pull/223) - sibling `image::allocator` span-retention tuning
 - [PR #233](https://github.com/kixel-ai/rattle/pull/233) - sibling CI caching/tiering quests that become lower-value as cold bootstrap gets faster

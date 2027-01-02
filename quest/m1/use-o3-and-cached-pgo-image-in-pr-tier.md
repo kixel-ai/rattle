@@ -4,7 +4,7 @@
 
 Cut local PR and ad-hoc proving CPU burn by **~2.7×** (targeting **~800–1,400+ CPU-h/week** saved on `azure-x64`) by letting [`rattle/bootstrap-dev.sh`](/rattle/bootstrap-dev.sh) reuse the verified cached PGO `image` (`--reuse-image-cache`) in `tier = pr`, switching `tier = pr` compiler/logic/AnTT builds from `--baseline` non-LTO to 1-stage `-O3 --profile`, and adding content-addressed per-crate `-O3` caching inside `RATTLE_DEV_CACHE` so incremental 1-crate compiler edits rebuild an `-O3` + PGO-`image` `rattle-dev` in seconds rather than compiling a 610s baseline image from scratch.
 
-Non-goals: reading `RATTLE_COMPILER_CACHE/image/` during unseeded `./bootstrap.sh`, direct developer `./bootstrap.sh <seed>`, or `tier = nightly` runs (which must always rebuild the PGO `image` from source), removing `--baseline` as an explicit developer flag (`./bootstrap.sh --dev --baseline`), weakening SHA-256 / AnTT source-stamp / `overflow-checks` / `debug-assertions` verification, or duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`, which introduces `--optimize` and `--reuse-image-cache` for `tier = gate` only).
+Non-goals: reading `RATTLE_COMPILER_CACHE/image/` during unseeded `./bootstrap.sh`, direct developer `./bootstrap.sh <seed>`, or `tier = nightly` runs (which must always rebuild the PGO `image` from source), removing `--baseline` as an explicit developer flag (`./bootstrap.sh --dev --baseline`), weakening SHA-256 / AnTT source-stamp / `overflow-checks` / `debug-assertions` verification, or duplicating [PR #201](https://github.com/kixel-ai/rattle/pull/201) (PR `#201`, which introduces `--optimize` and `--reuse-image-cache` for `tier = gate` only).
 
 ## Plan
 
@@ -33,10 +33,6 @@ Decided 2027-01-01 (Maintainer, `/quest-plan` CPU-first dev-cycle audit): ✅ ex
   - Record Step-0 paired CPU/wall/RSS numbers in [`rattle/docs/bootstrap-spike.md`](/rattle/docs/bootstrap-spike.md).
   - Add shell regression tests verifying: (a) per-crate O3 cache hit on a 1-crate leaf edit compiles only the edited crate and its dependents, (b) editing `profile.txt` or a transitive dependency invalidates downstream O3 cache entries cleanly, (c) corrupt `outputs.sha256` or mid-build source edit fails closed without publishing, and (d) direct `./bootstrap.sh <seed>` still never reads `RATTLE_COMPILER_CACHE/image/`.
   - Run `quest test --tier pr` on `x86_64-linux` (and `bootstrap-static` if `steps.sh` changes) confirming zero regressions.
-
-## Required
-
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - introduces `--optimize`, `--reuse-image-cache`, and `RATTLE_COMPILER_CACHE/image/` in PR `#201`
 
 ## Related
 

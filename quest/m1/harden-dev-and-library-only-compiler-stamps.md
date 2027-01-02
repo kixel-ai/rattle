@@ -4,7 +4,7 @@
 
 Close the remaining fail-open compiler-stamp gaps left by [PR `#131`](https://github.com/kixel-ai/rattle/pull/131): enforce `check_compiler.sh` on [`//:development`](/rattle/BUILD.bazel#L26-L34) (`build/rattle-dev`) just like [`//:bootstrapped`](/rattle/BUILD.bazel#L9-L23), replace the blunt boolean `--//bazel:allow_stale_rattle` with a 3-way `--//bazel:rattle_freshness` flag (`exact` | `library-only` | `allow-stale`) backed by a fourth `compiler_only` digest in `rattle version` so `library-only` cache reuse fails closed on compiler, AnTT, and stated-logic drift inside Bazel, and fix `hash_compiler_only()` in [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh#L333-L339) to hash `*.rs` compiler sources with deterministic deduplication and safe quoting.
 
-Non-goals: modifying `AGENTS.md` prose without maintainer approval (note for maintainer review: [`AGENTS.md:15`](/AGENTS.md#L15) still states that direct `bazel` commands do not verify stamps, which is already stale for `//:bootstrapped` since PR `#131` and will also be stale for `//:development` once this quest lands), duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`) or [`/quest/m1/auto-select-built-antt-and-rattle-in-bazel.md`](/quest/m1/auto-select-built-antt-and-rattle-in-bazel.md), or changing `rattle/bazel/dev.bzl` (rewritten by PR `#133`).
+Non-goals: modifying `AGENTS.md` prose without maintainer approval (note for maintainer review: [`AGENTS.md:15`](/AGENTS.md#L15) still states that direct `bazel` commands do not verify stamps, which is already stale for `//:bootstrapped` since PR `#131` and will also be stale for `//:development` once this quest lands), duplicating [PR #201](https://github.com/kixel-ai/rattle/pull/201) or [`/quest/m1/auto-select-built-antt-and-rattle-in-bazel.md`](/quest/m1/auto-select-built-antt-and-rattle-in-bazel.md), or changing `rattle/bazel/dev.bzl` (rewritten by PR `#133`).
 
 ## Plan
 
@@ -27,7 +27,6 @@ Decided 2027-01-02 (orchestrator, `/quest-plan` 2027-01-02 audit): ✅ enforce f
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - open PR `#201` edits `rattle/bootstrap/steps.sh` and `scripts/rattle-proofs.sh`; land after `#201` or rebase cleanly
 - [Auto-select prebuilt antt and active rattle compiler in rattle/user.bazelrc and guard unseeded bootstrap](/quest/m1/auto-select-built-antt-and-rattle-in-bazel.md) - should emit `--@rattle//bazel:rattle_freshness=library-only` in `user.bazelrc` on library-only cache hits
 - [Gate //tests/errors and //tests/ffi/images in merge-queue and PR tiers](/quest/m1/gate-errors-and-ffi-image-tests.md) - sibling zero-bootstrap `m1` audit quest
 - [Streamline AGENTS.md, VISION.md, skill discovery, and stale quest bootstrap instructions](/quest/m1/streamline-agent-context-skills-and-quests.md) - can remove the stale direct-`bazel` stamp sentence in `AGENTS.md` once maintainer approves

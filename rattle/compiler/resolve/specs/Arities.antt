@@ -69,6 +69,7 @@ abbrev pub HasItsSlots : Header → Definition → Type 0
 HasItsSlots item it =
     (length it.variances ≡ slot_count item)
     × (length it.drop_uses ≡ slot_count item)
+    × (length it.unvarying ≡ slot_count item)
     × All (λ (rule : ℕ × List (ℕ × ℕ)). AreOnParameters item rule.1) it.markers
 
 -- What a use of the item reads.

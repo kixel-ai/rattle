@@ -1,0 +1,34 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Unvarying {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+use Rattle.goal_lemmas.specs.Loops as loops
+from Rattle.resolve.crate.given {𝓁} use
+    inferred-unvarying-enter-given, inferred-unvarying-unvarying_of-given,
+    inferred-unvarying-visit_lifetimes-given
+from Rattle.resolve.specs.Arities use slot_count
+from Rattle.resolve.specs.Terms use HasFirsts
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub inferred-unvarying-enter : inferred-unvarying-enter-given {0}
+inferred-unvarying-enter = record {
+  loop-index = λ now.
+      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+        now.index λ index-at. HasFirsts now.item.now.table now.uses.old;
+}
+
+abbrev pub inferred-unvarying-unvarying_of : inferred-unvarying-unvarying_of-given {0}
+inferred-unvarying-unvarying_of = record {
+  loop-uses =
+      λ now. HasFirsts now.item.now.table now.uses × (length now.found ≡ slot_count now.item.now);
+}
+
+abbrev pub inferred-unvarying-visit_lifetimes : inferred-unvarying-visit_lifetimes-given {0}
+inferred-unvarying-visit_lifetimes = record {
+  loop-slot = λ now.
+      loops.Ranged now.slot-initial (λ at. now.slot-initial ≤ now.slot-end → at ≤ now.slot-end)
+        now.slot λ slot-at. length now.found.old ≡ length now.found-initial.old;
+}

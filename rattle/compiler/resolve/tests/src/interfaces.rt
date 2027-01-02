@@ -4,6 +4,7 @@
 use crate::fixture::{accepted, core, core_with, id, resolve};
 use expecting::ExpectInItems;
 use resolve::{Error, Interface, Loaded};
+use types::Variance;
 
 fn library(text: &str) -> Interface {
     interface_of("a", text)
@@ -284,18 +285,29 @@ fn a_librarys_module_with_another_roots_id() {
 
 #[test]
 fn a_field_of_a_damaged_type_blames_its_interface() {
+    let given = vec![Variance::Covariant];
+    assert_eq!(error_over(given.clone(), vec![false]), None);
+    assert_eq!(error_over(given.clone(), vec![true]), None);
+    for (variances, unvarying) in [
+        (Vec::new(), vec![false]),
+        (given.clone(), Vec::new()),
+        (given, vec![false, false]),
+    ] {
+        assert_eq!(error_over(variances, unvarying), Some(Error::DamagedInterface));
+    }
+}
+
+/// In a crate with a field of a type that says this of its one parameter.
+fn error_over(variances: Vec<Variance>, unvarying: Vec<bool>) -> Option<Error> {
     let mut low = accepted("low", "pub struct Odd<T>(pub T);", &[core()]);
-    if let Some(item) = low.items_mut().find_mut(crate::fixture::id("low::Odd")) {
-        item.set_variances(Vec::new());
+    if let Some(item) = low.items_mut().find_mut(id("low::Odd")) {
+        item.set_variances(variances);
+        item.set_unvarying(unvarying);
     }
 
     let dependencies = [core(), Interface::new(&low, &pool::Pool::new(1))];
-    let (_definitions, errors) = crate::fixture::resolve(
-        "app",
-        "struct S<T>(low::Odd<T>);",
-        &dependencies,
-    );
-    assert!(matches!(errors.first(), Some(it) if it.error == resolve::Error::DamagedInterface));
+    let (_definitions, errors) = resolve("app", "struct S<T>(low::Odd<T>);", &dependencies);
+    errors.first().map(|it| it.error)
 }
 
 /// As a file has it, which gives it a checksum.

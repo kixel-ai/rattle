@@ -128,6 +128,11 @@ impl Item {
         let own = Arc::make_mut(&mut self.shared);
         own.set_variances(variances);
     }
+
+    pub fn set_unvarying(&mut self, unvarying: Vec<bool>) {
+        let own = Arc::make_mut(&mut self.shared);
+        own.set_unvarying(unvarying);
+    }
 }
 
 fn with_path(path: &[u8], mut header: Header) -> Option<Item>
@@ -257,6 +262,14 @@ impl Draft {
     {
         if let ItemKind::Type(it) = &mut self.header.kind {
             it.set_variances(variances);
+        }
+    }
+
+    pub fn set_unvarying(&mut self, unvarying: Vec<bool>)
+        ensures { IsVersion self.old.header self.new.header }
+    {
+        if let ItemKind::Type(it) = &mut self.header.kind {
+            it.set_unvarying(unvarying);
         }
     }
 

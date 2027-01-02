@@ -431,6 +431,7 @@ mod _ (world : World) where
   HasItsParts item (ItemKind.«Type» it) =
       (length it.variances ≡ lifetime_count item + parameter_count item)
       × (length it.drop_uses ≡ lifetime_count item + parameter_count item)
+      × (length it.unvarying ≡ lifetime_count item + parameter_count item)
       × All
           (λ (rule : ℕ × List (ℕ × ℕ)).
             All (λ (condition : ℕ × ℕ). condition.0 < parameter_count item) rule.1)

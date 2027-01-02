@@ -266,11 +266,8 @@ impl<'a> Builder<'a> {
     /// Of one argument. The lifetimes come first.
     pub(crate) fn variance(&self, head: HeadRef<'a>, position: usize) -> Variance {
         match (self.definition(head), head.get()) {
-            (_, Head::Named(id)) if self.plan.summaries().is_unvarying(id, position) =>
-                Variance::Invariant,
             (Some(definition), _) => {
-                let declared = definition.variances().get(position).copied();
-                self.found(declared, Flaw::IllKinded)
+                self.found(definition.logic_variance(position), Flaw::IllKinded)
                     .unwrap_or(Variance::Invariant)
             }
             (_, Head::Reference(Access::Shared) | Head::Tuple | Head::Array) => Variance::Covariant,

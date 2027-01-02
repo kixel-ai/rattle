@@ -20,7 +20,7 @@ use super::known::{FactTable, subject_of};
 use super::size::may_be_endless;
 use super::{
     Facts, Known, contents, drop_use, ghosts, in_dependency_order, marker, outlives, slot_count,
-    variance,
+    unvarying, variance,
 };
 use crate::collect::Declared;
 use crate::{Definitions, Diagnostic, Error};
@@ -235,6 +235,7 @@ fn best_facts(
         parameters: item.generics().parameters().len(),
         types: item.table().len(),
         variances: vec![None; slot_count(item)],
+        unvarying: vec![false; slot_count(item)],
         outlives: bounds_in(item).to_vec(),
         drop_uses: definition_in(item).drop_uses().to_vec(),
         markers: marker::best_rules(definitions, withheld, item),
@@ -463,6 +464,7 @@ fn next_facts(definitions: &Definitions, known: &Known<'_>, item: &Item, before:
         parameters: before.parameters,
         types: before.types,
         variances: variance::variances_of(items, known, item),
+        unvarying: unvarying::unvarying_of(items, known, item),
         outlives: outlives::outlives_of(items, known, item, &before.outlives),
         drop_uses: drop_use::uses_of(items, known, item, &before.drop_uses),
         markers: marker::rules_of(definitions, known, item, &before.markers),

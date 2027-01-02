@@ -10,7 +10,7 @@ use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
 use pool::Pool;
 use resolve::Interface;
-use types::Variance;
+use types::{Item, Variance};
 
 const ROOT: &str = "src/lib.rt";
 
@@ -25,6 +25,15 @@ fn files_with(text: &str) -> Memory {
 
 /// If it is damaged, `Odd` has a variance for a parameter that it lacks.
 fn library(is_damaged: bool) -> Interface {
+    damaged_library(|odd| {
+        if is_damaged {
+            odd.set_variances(vec![Variance::Covariant]);
+        }
+    })
+}
+
+/// With this done to `Odd`.
+fn damaged_library(damage: impl FnOnce(&mut Item) + Drop) -> Interface {
     let (pool, mut session) = (
         Pool::new(1),
         Session::new(
@@ -40,13 +49,13 @@ fn library(is_damaged: bool) -> Interface {
     assert!(session.check(&pool).is_ok());
 
     let mut definitions = session.take_definitions();
-    if is_damaged
-        && let Some(item) = definitions
-            .items_mut()
-            .find_mut(ItemId::root("low").child("Odd"))
-    {
-        item.set_variances(vec![Variance::Covariant]);
-    }
+    let Some(odd) = definitions
+        .items_mut()
+        .find_mut(ItemId::root("low").child("Odd"))
+    else {
+        panic!("the library has the type")
+    };
+    damage(odd);
     Interface::new(&definitions, &pool)
 }
 
@@ -61,12 +70,16 @@ fn users(of: &[&str]) -> String {
 }
 
 fn open(mode: Mode, is_damaged: bool, text: &str, pool: &Pool) -> Session {
+    open_over(mode, library(is_damaged), text, pool)
+}
+
+fn open_over(mode: Mode, library: Interface, text: &str, pool: &Pool) -> Session {
     let mut session = Session::new(
         mode,
         "app",
         CompilationConfig::default(),
         EffortConfig::default(),
-        vec![library(is_damaged)],
+        vec![library],
         &[],
     );
     assert!(session.load(&files_with(text), ROOT, pool).is_ok());
@@ -91,6 +104,14 @@ fn the_errors_do_not_depend_on_threads_or_batches() {
             expected
         );
     }
+}
+
+#[test]
+fn an_unvarying_flag_for_a_parameter_that_it_lacks_is_refused() {
+    let (pool, text) = (Pool::new(1), users(&["Both", "Sound", "Odd"]));
+    let damaged = damaged_library(|odd| odd.set_unvarying(vec![false]));
+    let mut session = open_over(Mode::OneShot, damaged, &text, &pool);
+    assert!(errors(&mut session, &pool).contains("DamagedInterface"));
 }
 
 #[test]

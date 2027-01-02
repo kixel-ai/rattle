@@ -200,7 +200,7 @@ impl<'w, 'a> Data<'w, 'a> {
         let (generics, parameters) = (self.written.item.generics(), self.written.item.parameters());
         let mut variances = Vec::new();
 
-        for (index, variance) in self.definition.variances().iter().enumerate() {
+        for index in 0..self.definition.variances().len() {
             let parameter = index
                 .checked_sub(generics.lifetimes().len())
                 .and_then(|position| parameters.get(position));
@@ -209,13 +209,12 @@ impl<'w, 'a> Data<'w, 'a> {
                     variances.push(logic("unvarying"));
                 }
             } else {
-                variances.push(logic(match variance {
+                variances.push(logic(match self.definition.logic_variance(index) {
                     // The logic's `life_in` skips a contravariant parameter.
                     _ if self.outlasts(index) => "contravariant",
-                    _ if self.written.summaries.is_unvarying(self.id(), index) => "unvarying",
-                    Variance::Covariant => "covariant",
-                    Variance::Contravariant => "contravariant",
-                    Variance::Invariant => "unvarying",
+                    Some(Variance::Covariant) => "covariant",
+                    Some(Variance::Contravariant) => "contravariant",
+                    Some(Variance::Invariant) | None => "unvarying",
                 }));
             }
         }

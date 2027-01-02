@@ -1,0 +1,95 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A vector of `u64` as the numbers in its lanes, and the steps of SHA-512 on such vectors.
+mod WideWords {𝓁} where
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌
+from RattleDenotation.Context use Context
+from RattleDenotation.Expressions use Locals, read
+from RattleDenotation.Sha512 use add64, round, rounds, schedule, word
+from RattleDenotation.Vectors use just, just_numbers, plan_for
+from RattleLanguage.Options use bind
+from RattleLanguage.Syntax use Operand, Ty, sha512_rounds, sha512_schedule, u64
+from RattleLanguage.Types use Concrete, Declarations
+from RattleLanguage.Value use Value
+from RattleSep.Statements.Lanes {𝓁} use IsVector, vector_type
+from RattleSep.Statements.Vectors {𝓁} use PlanGives
+use Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} as lanes
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use numbers, words_read
+from std.List use List, []
+from std.Option use some
+from std.Path use refl, subst, sym, ◌≡◌
+
+abbrev pub u64_lanes : ℕ → Concrete
+u64_lanes = vector_type (Ty.int u64)
+
+abbrev pub vector : (count : ℕ) → List ℕ → Value
+vector = lanes.vector u64
+
+abbrev AreShort : List ℕ → Type 0
+AreShort = lanes.AreShort u64
+
+-- ---- The words that each step gives
+
+short_sum : (a b : ℕ) → add64 a b < 2 ^ 64
+short_sum a b = omega only
+
+round_short : (state : List ℕ) (kw : ℕ) → AreShort state → AreShort (round state kw)
+round_short _ _ _ zero = short_sum _ _
+round_short _ _ short (suc zero) = short 0
+round_short _ _ short (suc (suc zero)) = short 1
+round_short _ _ short (suc (suc (suc zero))) = short 2
+round_short _ _ _ (suc (suc (suc (suc zero)))) = short_sum _ _
+round_short _ _ short (suc (suc (suc (suc (suc zero))))) = short 4
+round_short _ _ short (suc (suc (suc (suc (suc (suc zero)))))) = short 5
+round_short _ _ short (suc (suc (suc (suc (suc (suc (suc zero))))))) = short 6
+round_short _ _ _ (suc (suc (suc (suc (suc (suc (suc (suc _)))))))) = omega only
+
+pub rounds_short : (state sums : List ℕ) → AreShort state → AreShort (rounds state sums)
+rounds_short state sums short =
+    let first = round state (word sums 0) in
+    let second = round first (word sums 1) in
+    let third = round second (word sums 2) in
+    round_short third (word sums 3) (
+      round_short second (word sums 2)
+        (round_short first (word sums 1) (round_short state (word sums 0) short)))
+
+pub schedule_short : (earlier : List ℕ) → AreShort (schedule earlier)
+schedule_short _ zero = short_sum _ _
+schedule_short _ (suc zero) = short_sum _ _
+schedule_short _ (suc (suc zero)) = short_sum _ _
+schedule_short _ (suc (suc (suc zero))) = short_sum _ _
+schedule_short _ (suc (suc (suc (suc _)))) = omega only
+
+mod _ ⦃D : Declarations⦄ where
+  mod _ (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) where
+    pub rounds_planned : {v w : Value} (state sums : Operand)
+        → IsVector (Ty.int u64) 8 v
+        → IsVector (Ty.int u64) 4 w
+        → read context locals state ≡ some v
+        → read context locals sums ≡ some w
+        → PlanGives
+            (plan_for context locals ty nans (sha512_rounds state sums))
+            []
+            (vector 8 (rounds (numbers v) (numbers w)))
+    rounds_planned {v} {w} state sums is_v is_w reads_v reads_w =
+        let result = vector 8 (rounds (numbers v) (numbers w)) in
+        let planned : plan_for context locals ty nans (sha512_rounds state sums) ≡ just result =
+          λ i. bind (words_read u64 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u64 refl is_w context locals ty nans sums reads_w i)
+              λ more. just_numbers u64 (rounds all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub schedule_planned : {v : Value} (earlier : Operand)
+        → IsVector (Ty.int u64) 16 v
+        → read context locals earlier ≡ some v
+        → PlanGives
+            (plan_for context locals ty nans (sha512_schedule earlier))
+            []
+            (vector 4 (schedule (numbers v)))
+    schedule_planned {v} earlier is_v reads_v =
+        let result = vector 4 (schedule (numbers v)) in
+        let planned : plan_for context locals ty nans (sha512_schedule earlier) ≡ just result = λ i.
+          bind (words_read u64 refl is_v context locals ty nans earlier reads_v i)
+            λ all. just_numbers u64 (schedule all) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl

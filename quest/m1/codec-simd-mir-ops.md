@@ -32,7 +32,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ under our LLVM-first short-t
 ## Related
 
 - [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` lowering & `mir2llvm-tv` validation
-- [Add crypto SIMD (AES, SHA-512) and modeled zeroize_bytes MIR ops](/quest/m1/crypto-simd-and-zeroize-mir-ops.md) - sibling `m1` MIR-op quest following the same LLVM-first pattern
+- [Add crypto SIMD (AES, SHA-512) and modeled zeroize_bytes MIR ops](https://github.com/kixel-ai/rattle/pull/39) - sibling `m1` MIR-op quest following the same LLVM-first pattern
 
 ## Hosts
 

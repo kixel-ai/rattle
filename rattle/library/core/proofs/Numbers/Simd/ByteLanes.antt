@@ -1,0 +1,115 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Reading byte vectors and interpreting one AES operation on their lanes.
+mod ByteLanes {𝓁} where
+from Prim.Native.Nat use ℕ
+from RattleDenotation.Context use Context, as_number
+from RattleDenotation.Expressions use Locals, read
+use RattleDenotation.Aes as aes
+from RattleDenotation.Vectors use just, just_numbers, plan_for
+from RattleLanguage.Options use bind
+from RattleLanguage.Syntax use Operand, Ty, aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, u8
+from RattleLanguage.Types use Concrete, Declarations
+from RattleLanguage.Value use Value
+from RattleOwnership.Model use number_of
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Values use HasType, int_type
+from RattleSep.Statements.Operands {𝓁} use bind_as
+from RattleSep.Statements.Lanes {𝓁} use IsVector, vector_type
+from RattleSep.Statements.Vectors {𝓁} use PlanGives
+use Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} as lanes
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use numbers, words_read
+from std.List use List, []
+from std.Option use some
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev pub u8_lanes : ℕ → Concrete
+u8_lanes = vector_type (Ty.int u8)
+
+abbrev pub vector : (count : ℕ) → List ℕ → Value
+vector = lanes.vector u8
+
+mod _ ⦃D : Declarations⦄ where
+  mod _ (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) where
+    pub enc_round_planned : {v w : Value} (state key : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → IsVector (Ty.int u8) 16 w
+        → read context locals state ≡ some v
+        → read context locals key ≡ some w
+        → PlanGives (plan_for context locals ty nans (aes_enc_round state key)) []
+            (vector 16 (aes.enc_round (numbers v) (numbers w)))
+    enc_round_planned {v} {w} state key is_v is_w reads_v reads_w =
+        let result = vector 16 (aes.enc_round (numbers v) (numbers w)) in
+        let planned : plan_for context locals ty nans (aes_enc_round state key) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_round all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub enc_last_planned : {v w : Value} (state key : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → IsVector (Ty.int u8) 16 w
+        → read context locals state ≡ some v
+        → read context locals key ≡ some w
+        → PlanGives (plan_for context locals ty nans (aes_enc_last state key)) []
+            (vector 16 (aes.enc_last (numbers v) (numbers w)))
+    enc_last_planned {v} {w} state key is_v is_w reads_v reads_w =
+        let result = vector 16 (aes.enc_last (numbers v) (numbers w)) in
+        let planned : plan_for context locals ty nans (aes_enc_last state key) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.enc_last all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub dec_round_planned : {v w : Value} (state key : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → IsVector (Ty.int u8) 16 w
+        → read context locals state ≡ some v
+        → read context locals key ≡ some w
+        → PlanGives (plan_for context locals ty nans (aes_dec_round state key)) []
+            (vector 16 (aes.dec_round (numbers v) (numbers w)))
+    dec_round_planned {v} {w} state key is_v is_w reads_v reads_w =
+        let result = vector 16 (aes.dec_round (numbers v) (numbers w)) in
+        let planned : plan_for context locals ty nans (aes_dec_round state key) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_round all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub dec_last_planned : {v w : Value} (state key : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → IsVector (Ty.int u8) 16 w
+        → read context locals state ≡ some v
+        → read context locals key ≡ some w
+        → PlanGives (plan_for context locals ty nans (aes_dec_last state key)) []
+            (vector 16 (aes.dec_last (numbers v) (numbers w)))
+    dec_last_planned {v} {w} state key is_v is_w reads_v reads_w =
+        let result = vector 16 (aes.dec_last (numbers v) (numbers w)) in
+        let planned : plan_for context locals ty nans (aes_dec_last state key) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u8 refl is_w context locals ty nans key reads_w i) λ more. just_numbers u8 (aes.dec_last all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub imc_planned : {v : Value} (state : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → read context locals state ≡ some v
+        → PlanGives (plan_for context locals ty nans (aes_imc state)) []
+            (vector 16 (aes.imc (numbers v)))
+    imc_planned {v} state is_v reads_v =
+        let result = vector 16 (aes.imc (numbers v)) in
+        let planned : plan_for context locals ty nans (aes_imc state) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            just_numbers u8 (aes.imc all) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl
+
+    pub keygen_assist_planned : {v w : Value} (state rc : Operand)
+        → IsVector (Ty.int u8) 16 v
+        → HasType (int_type u8) w
+        → read context locals state ≡ some v
+        → read context locals rc ≡ some w
+        → PlanGives (plan_for context locals ty nans (aes_keygen_assist state rc)) []
+            (vector 16 (aes.keygen_assist (numbers v) (number_of (scalar_model w))))
+    keygen_assist_planned {v} {w} state rc is_v is_w reads_v reads_w =
+        let result = vector 16 (aes.keygen_assist (numbers v) (number_of (scalar_model w))) in
+        let planned : plan_for context locals ty nans (aes_keygen_assist state rc) ≡ just result =
+          λ i. bind (words_read u8 refl is_v context locals ty nans state reads_v i) λ all.
+            bind ((bind_as (as_number u8) reads_w ∙ (lanes.one_read u8 refl is_w).0) i) λ more. just_numbers u8 (aes.keygen_assist all more) in
+        subst (λ plan. PlanGives plan [] result) (sym planned) refl

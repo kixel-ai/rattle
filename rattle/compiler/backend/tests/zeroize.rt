@@ -16,11 +16,11 @@ fn dead_local() {
 
 fn main() -> u8 {
     let mut local = [0x5au8; 8];
-    unsafe { wipe((&raw mut local as *mut u8).add(1), 0, 6) }
+    core::mem::zeroize_bytes(&mut local[1..7]);
     if local != [0x5a, 0, 0, 0, 0, 0, 0, 0x5a] {
         return 1;
     }
-    unsafe { wipe(&raw mut local as *mut u8, 0, 0) }
+    core::mem::zeroize_bytes(&mut local[0..0]);
     if local[0] != 0x5a {
         return 2;
     }

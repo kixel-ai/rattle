@@ -4,51 +4,30 @@
 -- A vector of `u32` as the numbers in its lanes, and the steps of SHA-256 on such vectors.
 mod Words {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌
-from RattleDenotation.Context use Context, as_number
+from RattleDenotation.Context use Context
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Sha256 use add32, round, rounds, schedule, word
-from RattleDenotation.Vectors use as_vector, just, just_words, plan_for, read_words
-from RattleIntegers.Integer use pos
-from RattleLanguage.Options use bind, only_if, traverse
+from RattleDenotation.Vectors use just, just_words, plan_for
+from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Operand, Ty, sha256_rounds, sha256_schedule, u32
 from RattleLanguage.Types use Concrete, Declarations
-from RattleLanguage.Value use Value, int
-from RattleOwnership.Model use number_of
-from RattleOwnership.References use scalar_model
-from RattleOwnership.Values use HasLayout, HasType, int_type, integer_of, or_else
-from RattleSep.Places.Typing use int_typed
-from RattleSep.Statements.Lanes {𝓁} use IsVector, lane_list, vector_of, vector_type, vector_typed
-from RattleSep.Statements.Operands {𝓁} use bind_as
-from RattleSep.Statements.Scalars use typed_int
+from RattleLanguage.Value use Value
+from RattleSep.Statements.Lanes {𝓁} use IsVector, vector_type
 from RattleSep.Statements.Vectors {𝓁} use PlanGives
-from Rattle.core.crate.proofs.Numbers.Integers.Unsigned use below, fits_word
-from native.Bool use eqb
-from native.List use get_elem?, get_or, length
-from std.Bool use true
-from std.List use List, [], map, ◌∷◌
+use Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} as lanes
+from Rattle.core.crate.proofs.Numbers.Simd.UnsignedLanes {𝓁} use numbers, words_read
+from std.List use List, []
 from std.Option use some
-from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+from std.Path use refl, subst, sym, ◌≡◌
 
 abbrev pub u32_lanes : ℕ → Concrete
 u32_lanes = vector_type (Ty.int u32)
 
--- The numbers in a vector's lanes, as its contract sees them.
-abbrev pub numbers : Value → List ℕ
-numbers v = map number_of (map scalar_model (lane_list v))
-
-abbrev pub numbers_in :
-    ⦃D : Declarations⦄ {lane : Ty} {count : ℕ} {v : Value} → IsVector lane count v → List ℕ
-numbers_in {v} _ = numbers v
-
--- The vector of these numbers.
 abbrev pub vector : (count : ℕ) → List ℕ → Value
-vector count all = vector_of (Ty.int u32) count λ i. int u32 (pos (get_or all i 0))
+vector = lanes.vector u32
 
-abbrev pub AreShort : List ℕ → Type 0
-AreShort all = (i : ℕ) → get_or all i 0 < 2 ^ 32
-
-abbrev at : List Value → ℕ → Value
-at values i = or_else Value.unit (get_elem? values i)
+abbrev AreShort : List ℕ → Type 0
+AreShort = lanes.AreShort u32
 
 -- ---- The words that each step gives
 
@@ -83,56 +62,6 @@ schedule_short _ (suc (suc (suc zero))) = short_sum _ _
 schedule_short _ (suc (suc (suc (suc _)))) = omega only
 
 mod _ ⦃D : Declarations⦄ where
-  one_read : {v : Value}
-      → HasType (int_type u32) v
-      → (as_number u32 v ≡ some (number_of (scalar_model v))) × number_of (scalar_model v) < 2 ^ 32
-  one_read {v} typed =
-      let (is_int, inside) = typed_int typed in
-      let (is_pos, small) = below u32 (integer_of v) refl inside in
-      let is = is_int ∙ ap (int u32) is_pos in
-      (ap (as_number u32) is ∙ ap (λ w. some (number_of (scalar_model w))) (sym is_int),
-        subst (λ w. number_of (scalar_model w) < 2 ^ 32) (sym is_int) small)
-
-  all_read : (values : List Value)
-      → ((i : ℕ) → i < length values → HasType (int_type u32) (at values i))
-      → let all = map number_of (map scalar_model values) in
-        (traverse (as_number u32) values ≡ some all) × (length all ≡ length values) × AreShort all
-  all_read [] _ = (refl, refl, λ _. omega only)
-  all_read (first ∷ rest) typed =
-      let one = one_read (typed 0 (omega only)) in
-      let others = all_read rest λ i small. typed (suc i) (omega only small) in
-      (λ i. bind (one.0 i) λ n. bind (others.0 i) λ more. some (n ∷ more), ap suc others.1,
-        elim [ zero ↦ one.1 | suc i ↦ others.2 i ])
-
-  mod _ {count : ℕ} {v : Value} (it : IsVector (Ty.int u32) count v) where
-    lanes_read :
-        (traverse (as_number u32) (lane_list v) ≡ some (numbers v))
-        × (length (numbers v) ≡ length (lane_list v))
-        × AreShort (numbers v)
-    lanes_read =
-        all_read (lane_list v) λ i small. (it.each i (subst (λ n. i < n) it.counted small)).1
-
-    pub numbers_short : AreShort (numbers v)
-    numbers_short = lanes_read.2
-
-    pub words_read : (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) (source : Operand)
-        → read context locals source ≡ some v
-        → read_words context locals ty nans count source ≡ some (numbers v)
-    words_read context locals ty nans source is_v =
-        let counted : eqb (length (numbers v)) count ≡ true =
-          grind_qf only (lanes_read.1, it.counted) in
-        bind_as (λ all. only_if (eqb (length all) count) all)
-          (bind_as (λ found. traverse (as_number u32) found.values) (bind_as as_vector is_v ∙ it.is)
-            ∙ lanes_read.0)
-        ∙ λ i. only_if (counted i) (numbers v)
-
-  pub vector_has_type : {count : ℕ} (all : List ℕ)
-      → AreShort all
-      → HasLayout (u32_lanes count)
-      → HasType (u32_lanes count) (vector count all)
-  vector_has_type all short laid =
-      vector_typed _ laid λ i _. int_typed u32 _ (fits_word u32 refl (get_or all i 0) (short i))
-
   mod _ (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) where
     pub rounds_planned : {v w : Value} (state sums : Operand)
         → IsVector (Ty.int u32) 8 v
@@ -146,8 +75,8 @@ mod _ ⦃D : Declarations⦄ where
     rounds_planned {v} {w} state sums is_v is_w reads_v reads_w =
         let result = vector 8 (rounds (numbers v) (numbers w)) in
         let planned : plan_for context locals ty nans (sha256_rounds state sums) ≡ just result =
-          λ i. bind (words_read is_v context locals ty nans state reads_v i) λ all.
-            bind (words_read is_w context locals ty nans sums reads_w i)
+          λ i. bind (words_read u32 refl is_v context locals ty nans state reads_v i) λ all.
+            bind (words_read u32 refl is_w context locals ty nans sums reads_w i)
               λ more. just_words (rounds all more) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl
 
@@ -161,6 +90,6 @@ mod _ ⦃D : Declarations⦄ where
     schedule_planned {v} earlier is_v reads_v =
         let result = vector 4 (schedule (numbers v)) in
         let planned : plan_for context locals ty nans (sha256_schedule earlier) ≡ just result = λ i.
-          bind (words_read is_v context locals ty nans earlier reads_v i)
+          bind (words_read u32 refl is_v context locals ty nans earlier reads_v i)
             λ all. just_words (schedule all) in
         subst (λ plan. PlanGives plan [] result) (sym planned) refl

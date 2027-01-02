@@ -6,6 +6,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod FillingBytes {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.contracts {𝓁} as private
+use Rattle.core.crate.needs {𝓁} as needs
+from Rattle.core.specs.Sequences.Array use All
 use Rattle.core.crate.goals {𝓁} as goals
 from Rattle.core.crate.proofs.Unsafe.Memory.RawBytes {𝓁} use as_byte
 use Rattle.core.crate.src
@@ -17,7 +20,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, emp
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleIntegers.Integer use pos
-from RattleLanguage.Syntax use Ty, u8
+from RattleLanguage.Syntax use BulkOp, Ty, u8
 from RattleLanguage.Types use instance_of, to_args
 from RattleLanguage.Value use Value, byte, fits, no_provenance, ptr
 from RattleOwnership.Model use left_of, listed, number_of, right_of
@@ -31,7 +34,7 @@ from RattleOwnership.Values use
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Statements.Copies {𝓁} use converting, past_copies
-from RattleSep.Statements.Pointers {𝓁} use filling_bytes
+from RattleSep.Statements.Pointers {𝓁} use filling_bytes, filling_with
 from RattleSep.Statements.Scalars use as_raw, typed_int
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, typing
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -49,13 +52,23 @@ from RattleTypes.Slice.Lengths {𝓁} use read_last
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from native.List use replicate
 from std.List use [], map, ◌∷◌
-from std.Option use none
-from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+from std.Option use none, some-injective
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 all_alike : (count n : ℕ) → map number_of (byte_models count λ _. byte n no_provenance) ≡ replicate count n
 unfolding replicate
 all_alike zero _ = refl
 all_alike (suc count) n = ap (λ rest. n ∷ rest) (all_alike count n)
+
+all_zero : (count : ℕ) → All (λ (b : ℕ). b ≡ 0) (replicate count 0)
+unfolding replicate
+all_zero zero _ _ never = absurd (cc only never)
+all_zero (suc _) zero b at = some-injective b 0 (sym at)
+all_zero (suc count) (suc i) b at = all_zero count i b at
+
+pub mem-zeroize_bytes-returns : needs.mem-zeroize_bytes-returns-goal
+mem-zeroize_bytes-returns known =
+    rw known.end-bytes (subst (All (λ (b : ℕ). b ≡ 0)) (sym known.wipe.ensures.value) (all_zero _))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub slice-copying-fill_bytes-by_hand : goals.slice-copying-fill_bytes
@@ -115,3 +128,55 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       ∙ ap (map number_of) (unlisted_listed new)
                       ∙ all_alike count n
                       ∙ ap (λ len. replicate len n) (sym (decoded_length number_of (mut_now old) is.0)))))
+
+
+  pub slice-copying-wipe-by_hand : goals.slice-copying-wipe
+  slice-copying-wipe-by_hand G B x uses _ _ =
+      let used = goals.slice-copying-wipe-uses in
+      let K = known_by G B.callees used uses in
+      implementing src.slice-copying-wipe []
+        (goal_contract private.slice-copying-wipe-contract none B x) K refl refl
+        λ g τ _ lasts _. do
+          let instance builtins = G.runtime.builtins
+          let instance slices = slices_used G B.callees used uses refl
+          let κ = g.0.ghost.0 0
+          let in_use = ⊑_trans lasts (meet_left κ _)
+          let arguments = to_args [ int_type u8 ]
+          let unique = types.slice-MutSlice-head.id
+          let items = first_value g.0.values
+          let old = left_of g.0.models
+          let p = pointer_of (slice_start items)
+          let count = slice_length items
+          let U = Array U8 count
+          let new = byte_models count λ _. byte 0 no_provenance
+          typed ← typing 0 refl
+          rewriting 0 refl
+              (slice_parts (declared_variants (K.has_types unique _ refl) arguments refl) typed).0
+          have [ "pre" ] [ "items" ] (first _ ⨾ first _)
+          update [ "items", "alive" ] [ "both" ]
+              (open_slice (instance_of unique arguments) τ U8 old items in_use)
+          is ← obtain "both" itself
+          update [ "both" ] [ "opened", "items" ]
+              (mut_open emp τ U (mut_name old) (mut_now old) (ptr p) in_use)
+          before ← obtain "items" (array_bytes count (mut_now old) p)
+          assigning refl
+          assigning refl
+          converting refl as_raw refl
+          past_copies refl
+          filling_with {n = 0} before.0 "items" {kind = BulkOp.zeroize_bytes} refl refl itself
+          have [ "items" ] [ "items" ] (bytes_array _ is.1 λ _ _. (refl, omega))
+          update [ "opened", "items" ] [ "items", "alive" ]
+              (mut_close emp κ τ U (mut_name old) (listed new) (ptr p))
+          past_copies refl
+          returning refl
+          have [ "items" ] [ "ended" ]
+              (mut_drop κ U (mut_name old) (listed new) (ptr p) ⨾ tracks_ends _ _)
+          leaving [ "ended" ] refl (
+              choosing _ (scalar_model Value.unit) (
+                add_emp
+                ⨾ mono (scalar_in Ty.unit Value.unit) (
+                    to_clause λ π e.
+                      read_last (λ _. number_of) π old new e (byte_count count _ ∙ sym is.0.1)
+                      ∙ ap (map number_of) (unlisted_listed new)
+                      ∙ all_alike count 0
+                      ∙ ap (λ len. replicate len 0) (sym (decoded_length number_of (mut_now old) is.0)))))

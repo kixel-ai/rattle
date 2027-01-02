@@ -61,6 +61,15 @@ pub fn fill_bytes(items: &mut [u8], byte: u8)
     unsafe { intrinsics::fill_bytes(intrinsics::retype(start), byte, len) }
 }
 
+/// Keep the store behind a call even when the caller has no further uses of the slice.
+#[inline(never)]
+pub(crate) fn wipe(items: &mut [u8])
+    ensures { items.new ≡ specs.slice.replicate (length items.old) 0 }
+{
+    let MutSlice { start, len } = items;
+    unsafe { intrinsics::zeroize_bytes(intrinsics::retype(start), 0, len) }
+}
+
 /// A copy is worth its call from this many elements.
 const FIRST_COPIED: usize = 8;
 

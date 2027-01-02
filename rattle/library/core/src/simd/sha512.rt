@@ -1,0 +1,27 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! SHA-512 compression steps (FIPS 180-4, section 6.4.2). Each operation has a scalar
+//! implementation on x86-64-v3. Read a block's sixteen words most significant byte first.
+
+use crate::intrinsics;
+use crate::simd::{u64x16, u64x4, u64x8};
+
+// O3 declines a function that has either operation, so a call keeps it out of the caller.
+
+/// Four rounds. The state is the working variables from `a` to `h`, and each word is one of the schedule
+/// plus its round's constant.
+#[inline(never)]
+pub fn rounds(state: u64x8, words: u64x4) -> u64x8
+    ensures { result ≡ specs.sha512.rounds state words }
+{
+    intrinsics::simd_sha512_rounds(state, words)
+}
+
+/// The four words of the schedule that follow these sixteen.
+#[inline(never)]
+pub fn schedule(words: u64x16) -> u64x4
+    ensures { result ≡ specs.sha512.schedule words }
+{
+    intrinsics::simd_sha512_schedule(words)
+}

@@ -536,7 +536,7 @@ full_gate_targets=(
   //library/arena //library/bump
   //compiler:proved //compiler:verdicts
   # Retention of a wipe on dead storage is outside the compiler theorem.
-  //compiler/backend/tests:zeroize_test
+  //compiler/backend/tests:crypto_test //compiler/backend/tests:zeroize_test
   //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
 )
 

@@ -49,6 +49,12 @@ The intrinsics for the codec steps of vectors and for masked accesses, from `sim
 git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
 ```
 
+The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are also at the first of their two commits. Both front ends know them, but `core` has none yet, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
+
+```sh
+git log --first-parent --format=%H -S'is_target_condition' -- compiler/syntax/expand/src/conditions.rt | tail -n 1
+```
+
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh

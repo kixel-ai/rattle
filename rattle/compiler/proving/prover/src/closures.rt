@@ -421,7 +421,7 @@ fn handles_of<'a>(items: ClosedItems<'a>, made: &Made<'_>) -> Result<Vec<ItemRef
     Ok(handles)
 }
 
-/// Each closure as a block, with where that begins.
+/// Each closure as a block, with where that begins. Without parentheses, a hint could start an item.
 #[never_panics]
 fn texts_of(
     elaborated: &Elaborated,
@@ -440,8 +440,8 @@ fn texts_of(
         };
         parsed.push((
             *id,
-            span.start().saturating_sub(1),
-            closure.surrounded("{", "}"),
+            span.start().saturating_sub(2),
+            closure.surrounded("{(", ")}"),
         ));
     }
     Ok(parsed)

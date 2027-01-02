@@ -1,0 +1,45 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.erased_writer.crate.given use
+    format-impl-MiniDebug-for-Items-T-fmt-given, format-impl-MiniDebug-for-Words-fmt-given,
+    writers-impl-Write-for-Capped-write_str-given
+from Rattle.erased_writer.specs use Told, list_text, rest_text
+from Rattle.erased_writer.types use format-Word
+from Rattle.std.contracts use string-String-read-Hidden
+from RattleGenerated.Prelude use Ok
+from native.List use take
+from std.List use List, map, ◌++◌
+from Prim.Native.Nat use ℕ
+from std.Option use none, some
+from std.Path use ◌≡◌
+
+abbrev pub texts : List format-Word → List (List ℕ)
+texts words = map (λ word. word.text) words
+
+abbrev pub format-impl-MiniDebug-for-Words-fmt {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → (g : _) → format-impl-MiniDebug-for-Words-fmt-given {𝓁, _} g
+format-impl-MiniDebug-for-Words-fmt g = record {
+  loop-item = λ now. (now.list.f.new ≡ now.args.f.new)
+      × Told g.W-Write.written g.W-Write.failed (Ok tt)
+          (some λ bytes. bytes ++ rest_text now.list.is_empty (texts now.item-iterator) ≡ list_text (texts now.args.self.now.items))
+          now.args.f.old now.list.outcome now.list.f.old;
+}
+
+abbrev pub format-impl-MiniDebug-for-Items-T-fmt {𝓁} :
+    ⦃hidden : string-String-read-Hidden {𝓁}⦄ → (g : _) → format-impl-MiniDebug-for-Items-T-fmt-given {𝓁, _} g
+format-impl-MiniDebug-for-Items-T-fmt g = record {
+  loop-item = λ now. (now.list.f.new ≡ now.args.f.new)
+      × Told g.W-Write.written g.W-Write.failed (Ok tt) none now.args.f.old now.list.outcome now.list.f.old;
+}
+
+abbrev pub writers-impl-Write-for-Capped-write_str {𝓁} : writers-impl-Write-for-Capped-write_str-given {𝓁, _}
+writers-impl-Write-for-Capped-write_str = record {
+  loop-byte = λ now. (now.self.new ≡ now.args.self.new)
+      × (now.self.old.failed ≡ now.args.self.old.failed)
+      × (take now.self.old.len now.self.old.bytes ++ now.byte-iterator
+          ≡ take now.args.self.old.len now.args.self.old.bytes ++ now.args.text.now);
+}

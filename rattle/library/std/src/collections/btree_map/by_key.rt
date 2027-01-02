@@ -68,12 +68,14 @@ impl<K, V> RawMap<K, V> {
     }
 }
 
-impl<K: Drop, V: Drop> RawMap<K, V> {
+impl<K, V> RawMap<K, V> {
     /// If the key is present, this keeps the stored key and returns the old value.
     ///
     /// It stays a call, since O3 would otherwise store a whole value for a `None`.
     #[inline(never)]
     pub(crate) fn insert_by<O: Order<K>>(&mut self, key: K, value: V, order: O) -> Option<V>
+    where
+        K: Drop,
         ensures {
             (cmp : _) → Searches (λ stored. O-Order.gives (record { now = key }, stored)) cmp (cmp key)
             → IsValid cmp self.old
@@ -107,6 +109,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
     /// If the key is present, this replaces it too, and returns the old key.
     #[inline]
     pub(crate) fn replace_by<O: Order<K>>(&mut self, key: K, value: V, order: O) -> Option<K>
+    where
+        V: Drop,
         ensures {
             (cmp : _) → Searches (λ stored. O-Order.gives (record { now = key }, stored)) cmp (cmp key)
             → IsValid cmp self.old

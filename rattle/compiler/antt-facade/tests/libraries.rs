@@ -236,7 +236,7 @@ fn opaque_comparisons_are_refused_even_from_cache() {
         let mut project = Project::default();
         project.add_files(&path("std"), files(&[
             ("Lib.antt", "pub mod Path\npub mod Logic\n"),
-            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
+            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub Path : (A : Type 0) → A → A → Type 0\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\nabbrev pub PathP : (A : 𝕀 → Type 0) → A 0 → A 1 → Type 0\nPathP A a b = (i : 𝕀) → A i [ i = 0 ↦ a | i = 1 ↦ b ]\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
             ("Logic.antt", "infix 4 ◌≢◌\nabbrev pub ◌≢◌ : {A : Type 0} → A → A → Type 0\na ≢ b = ¬ (Id _ a b)\n"),
         ]));
         project.add_files(
@@ -245,7 +245,7 @@ fn opaque_comparisons_are_refused_even_from_cache() {
                 ("Lib.antt", "pub mod Prelude\n"),
                 (
                     "Prelude.antt",
-                    "pub from std.Path use ◌≡◌
+                    "pub from std.Path use Path as StdPath, PathP, ◌≡◌
 pub from std.Logic use ◌≢◌
 pub from Prim.Native.Nat use suc, ℕ
 pub data Opaque : Type 0 where
@@ -345,6 +345,24 @@ Pick false _ _ = ℕ
 abbrev pub PickBefore : {A : Type 0} → Bool → A → A → Type 0
 PickBefore true a b = a ≡ b
 PickBefore false _ _ = ℕ
+abbrev pub Pick2 : Bool → Bool → {A : Type 0} → A → A → Type 0
+Pick2 false false a b = a ≡ b
+Pick2 false true _ _ = ℕ
+Pick2 true false _ _ = ℕ
+Pick2 true true _ _ = Bool
+abbrev pub Pick2True : Bool → Bool → {A : Type 0} → A → A → Type 0
+Pick2True false false _ _ = ℕ
+Pick2True false true _ _ = Bool
+Pick2True true false _ _ = ℕ
+Pick2True true true a b = a ≡ b
+abbrev pub ExtSame : {A : Type 0} → A → A → Type 0
+ExtSame {A} a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
+abbrev pub EqExplicit : (A : Type 0) → A → A → Type 0
+EqExplicit _ a b = a ≡ b
+abbrev pub GiveEq : (((A : Type 0) → A → A → Type 0) → Type 0) → Type 0
+GiveEq k = k EqExplicit
+abbrev pub GiveEqNonTail : (((A : Type 0) → A → A → Type 0) → Type 0) → Type 0
+GiveEqNonTail k = k EqExplicit → ℕ
 abbrev pub UsesRel : {A : Type 0} → (A → A → Type 0) → Type 0
 UsesRel _ = ℕ
 pub data Steps : Type 0 where
@@ -439,6 +457,17 @@ Grow s (step ns) n x = Grow s ns (suc n) x
         // Note 2: recursive helpers permuting type parameters.
         "(ns : Steps) (n : ℕ) (x : Cell) → SwapSame ns n x",
         "(n : ℕ) (x : Cell) → SwapSame (step done) n x",
+        // Round-2 findings: two-column match, built-in Path/PathP/Id/Ext, callback receiving ◌≡◌.
+        "(p q : Bool) (x : Cell) → Pick2 p q x x",
+        "(p q : Bool) (x : Cell) → Pick2True p q x x",
+        "(x : Cell) → Path Cell x x",
+        "(x : Cell) → StdPath Cell x x",
+        "(x : Cell) → PathP (λ _. Cell) x x",
+        "(x : Cell) → Id Cell x x",
+        "(x : Cell) → (i : 𝕀) → Cell [ i = 0 ↦ x | i = 1 ↦ x ]",
+        "(x : Cell) → ExtSame x x",
+        "(x : Cell) → GiveEq (λ eq. eq Cell x x)",
+        "(x : Cell) → GiveEqNonTail (λ eq. eq Cell x x)",
     ] {
         for at in [3, 4] {
             let r = run(clause, at, "");
@@ -486,12 +515,12 @@ Grow s (step ns) n x = Grow s ns (suc n) x
         let mut project = Project::default();
         project.add_files(&path("std"), files(&[
             ("Lib.antt", "pub mod Path\npub mod Logic\n"),
-            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
+            ("Path.antt", "infix 4 ◌≡◌\nabbrev pub Path : (A : Type 0) → A → A → Type 0\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\nabbrev pub PathP : (A : 𝕀 → Type 0) → A 0 → A 1 → Type 0\nPathP A a b = (i : 𝕀) → A i [ i = 0 ↦ a | i = 1 ↦ b ]\nabbrev pub ◌≡◌ : {A : Type 0} → A → A → Type 0\na ≡ b = Id _ a b\n"),
             ("Logic.antt", "infix 4 ◌≢◌\nabbrev pub ◌≢◌ : {A : Type 0} → A → A → Type 0\na ≢ b = ¬ (Id _ a b)\n"),
         ]));
         project.add_files(&path("RattleGenerated"), files(&[
             ("Lib.antt", "pub mod Prelude\n"),
-            ("Prelude.antt", "pub from std.Path use ◌≡◌\npub data Opaque : Type 0 where\n  opaque_value : Opaque\nabbrev pub Cell : Type 0\nCell = Opaque\n"),
+            ("Prelude.antt", "pub from std.Path use Path as StdPath, PathP, ◌≡◌\npub data Opaque : Type 0 where\n  opaque_value : Opaque\nabbrev pub Cell : Type 0\nCell = Opaque\n"),
         ]));
         project.add_files(&path("Rattle.app.specs"), files(&[
             ("Lib.antt", "pub mod Cells\n"),
@@ -566,6 +595,16 @@ Grow s (step ns) n x = Grow s ns (suc n) x
         "(x : ℕ) → Local2 x x",
         "(x : Cell) → Pick false x x",
         "(b : Bool) (x : ℕ) → Pick b x x",
+        "(p q : Bool) (x : ℕ) → Pick2 p q x x",
+        "(p q : Bool) (x : ℕ) → Pick2True p q x x",
+        "(x : ℕ) → Path ℕ x x",
+        "(x : ℕ) → StdPath ℕ x x",
+        "(x : ℕ) → PathP (λ _. ℕ) x x",
+        "(x : ℕ) → Id ℕ x x",
+        "(x : ℕ) → (i : 𝕀) → ℕ [ i = 0 ↦ x | i = 1 ↦ x ]",
+        "(x : ℕ) → ExtSame x x",
+        "(x : ℕ) → GiveEq (λ eq. eq ℕ x x)",
+        "(x : ℕ) → GiveEqNonTail (λ eq. eq ℕ x x)",
         "(x : Keep Cell ℕ) → x ≡ x",
         "(ns : Steps) (n : ℕ) → SwapSame ns n n",
         "(ns : Steps) (n : ℕ) → RecSource (source ℕ Cell) ns n",

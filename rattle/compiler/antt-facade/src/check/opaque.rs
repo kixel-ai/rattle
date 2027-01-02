@@ -59,7 +59,18 @@ fn specs(library: &Library) -> bool {
 }
 
 fn is_equality(name: &str) -> bool {
-    matches!(name, "std.Path.◌≡◌" | "std.Logic.◌≢◌")
+    matches!(
+        name,
+        "std.Path.◌≡◌"
+            | "std.Logic.◌≢◌"
+            | "Prim.Path"
+            | "std.Path.Path"
+            | "std.Path.PathP"
+    )
+}
+
+fn is_id_sort(name: &str) -> bool {
+    name == "Prim.Id"
 }
 
 /// Keep the kernel terms of these definitions even on a cache hit. Generated goals and proofs
@@ -295,7 +306,7 @@ enum ExtraKey {
     Project(Name),
 }
 
-type FollowedElms = HashSet<(TmId, Scope, Vec<(usize, ExtraKey)>)>;
+type FollowedElms = HashSet<(TmId, Vec<Step>, Vec<(usize, ExtraKey)>)>;
 #[derive(Clone, Default, PartialEq, Eq)]
 struct Compared {
     places: BTreeSet<usize>,
@@ -547,6 +558,11 @@ impl Check<'_> {
                         return Some(true);
                     }
                 }
+                Tm::ExtBody(family, _) => {
+                    if self.holds_opaque((family, node.1), &mut bindings, &mut opaque)? {
+                        return Some(true);
+                    }
+                }
                 // AnTT may lift a shared solution or a case into a helper of this definition.
                 Tm::Def(id, _) => {
                     let d = g.def(id)?;
@@ -609,9 +625,17 @@ impl Check<'_> {
             }
         }
         match ts.get(head) {
-            // Both operators take the common carrier first, including when it was implicit.
+            // These operators take the common carrier first, including when it was implicit.
             Tm::Def(id, _) if is_equality(&self.g.def(id)?.name) => {
                 // The arguments are still the last one first.
+                let Some(&carrier) = arguments.last() else {
+                    return Some(false);
+                };
+                return self.holds_opaque(carrier, bindings, opaque);
+            }
+            Tm::DataTy(s, _)
+                if is_id_sort(&self.g.data(s.data)?.sorts.get(s.sort as usize)?.name) =>
+            {
                 let Some(&carrier) = arguments.last() else {
                     return Some(false);
                 };
@@ -656,12 +680,21 @@ impl Check<'_> {
                     match ts.get(t) {
                         Tm::DataTy(s, _) => {
                             let data = self.g.data(s.data)?;
+                            let sort = data.sorts.get(s.sort as usize)?;
+                            if is_id_sort(&sort.name)
+                                && let Some(Step::Apply(carrier)) = steps.last()
+                            {
+                                if self.holds_opaque(*carrier, bindings, opaque)? {
+                                    return Some(true);
+                                }
+                                continue;
+                            }
                             let Some(param_scope) =
                                 self.partial_parameters(&steps, data.nparams(), bindings)
                             else {
                                 continue;
                             };
-                            for &i in &data.sorts.get(s.sort as usize)?.cons {
+                            for &i in &sort.cons {
                                 todo.extend(
                                     self.telescope(data.cons.get(i as usize)?.fields, param_scope),
                                 );
@@ -683,20 +716,7 @@ impl Check<'_> {
                             let elim_arity = data.elim_prefix(s.sort) + 1;
                             let extra = &steps[..steps.len() - elim_arity];
                             let methods_start = data.nparams() + data.nsorts();
-                            let methods_scope = data
-                                .cons
-                                .iter()
-                                .find(|c| c.sort == s.sort)
-                                .and_then(|c| {
-                                    let idx = steps.len()
-                                        - 1
-                                        - (methods_start + c.method_index as usize);
-                                    match steps.get(idx) {
-                                        Some(Step::Apply((_, m_scope))) => Some(*m_scope),
-                                        _ => None,
-                                    }
-                                })
-                                .unwrap_or_default();
+                            let shared_start = steps.len() - data.elim_shared();
                             let mut extra_key = Vec::new();
                             for (pos, step) in extra.iter().rev().enumerate() {
                                 match step {
@@ -714,10 +734,9 @@ impl Check<'_> {
                                     _ => {}
                                 }
                             }
-                            if !followed.insert((t, methods_scope, extra_key)) {
+                            if !followed.insert((t, steps[shared_start..].to_vec(), extra_key)) {
                                 continue;
                             }
-                            let shared_start = steps.len() - data.elim_shared();
                             let nindices = data.sorts[s.sort as usize].nindices as usize;
                             let mut ih_steps = Vec::with_capacity(nindices + 1 + data.elim_shared());
                             ih_steps.resize(nindices + 1, Step::Free);
@@ -1007,6 +1026,9 @@ impl Check<'_> {
                     continue;
                 }
                 ts.push_children_under(t, under, &mut todo);
+                if let Tm::ExtBody(family, _) = ts.get(t) {
+                    self.parameters_in(family, under, count, &mut compared.places);
+                }
                 let in_tail = tails.contains(&(t, under));
                 let (mut inner, mut arguments, mut proj_here) = (t, Vec::new(), false);
                 loop {
@@ -1021,10 +1043,22 @@ impl Check<'_> {
                     }
                 }
                 arguments.reverse();
-                let inner_projected = proj_here || (in_tail && is_projected);
-                let inner_compared = if let Tm::Def(id, _) = ts.get(inner)
-                    && is_equality(&self.g.def(id)?.name)
+                if (!arguments.is_empty() || proj_here)
+                    && !matches!(
+                        ts.get(inner),
+                        Tm::Def(..) | Tm::RecordTy(..) | Tm::DataTy(..)
+                    )
                 {
+                    self.parameters_in(inner, under, count, &mut compared.places);
+                }
+                let inner_projected = proj_here || (in_tail && is_projected);
+                let inner_compared = if match ts.get(inner) {
+                    Tm::Def(id, _) => is_equality(&self.g.def(id)?.name),
+                    Tm::DataTy(s, _) => {
+                        is_id_sort(&self.g.data(s.data)?.sorts.get(s.sort as usize)?.name)
+                    }
+                    _ => false,
+                } {
                     Compared {
                         places: BTreeSet::from([0]),
                         from: None,

@@ -87,12 +87,12 @@ mod _ (table_at : ℕ → Option Table) (address : ℕ) (table : Table) where
       → cond (eqb at address) (some table) (table_at at) ≡ some own
       → ((address ≡ at) × (table ≡ own)) ⊎ (table_at at ≡ some own)
   which_name at _ has = elim (same_or_not address at) [
-    | inl same ↦ inl (same, choose_grind_qf only (same, has))
-    | inr differs ↦ inr (choose_grind_qf only (differs, has))
+    | inl same ↦ inl (same, grind_qf only (same, has))
+    | inr differs ↦ inr (grind_qf only (differs, has))
   ]
 
   is_now_named : cond (eqb address address) (some table) (table_at address) ≡ some table
-  is_now_named = choose_grind_qf
+  is_now_named = grind_qf
 
 same_low : (a b one two : ℕ)
     → one ≤ max_nesting

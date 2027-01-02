@@ -26,14 +26,14 @@ promote-tested-returns-clause-meaning known = elim known.after-match-kind.branch
                   made,
                 made.1),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr way ↦ elim way.not-then.branch [
     | inl way_2 ↦
         bridge.but known.args.b.new
           (simp (way.end-b, way.value-is) (λ has. (not_narrowed known.args.b.old _, has.0), refl))
     | inr way_2 ↦ elim way_2.matches!match-kind-then.branch [
-      | inl way_3 ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
       | inr way_3 ↦ bridge.but known.args.b.new (
           simp (way.end-b, way.value-is, way_3.value-is)
             (λ has. (not_narrowed known.args.b.old _, has.0), refl))
@@ -61,14 +61,14 @@ promote-tested-returns-clause-fine known = elim known.after-match-kind.branch [
                 idle_after_finds
                   (way.extend.ensures.meaning (has_value known.args.b.old _ left)).0),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr way ↦ elim way.not-then.branch [
     | inl way_2 ↦ bridge.but known.args.b.new (
         simp (way.end-b, way.value-is)
           (λ fine are. (refines_itself known.args.b.old fine, are, λ idle. idle), refl))
     | inr way_2 ↦ elim way_2.matches!match-kind-then.branch [
-      | inl way_3 ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
       | inr way_3 ↦ bridge.but known.args.b.new (
           simp (way.end-b, way.value-is, way_3.value-is)
             (λ fine are. (refines_itself known.args.b.old fine, are, λ idle. idle), refl))

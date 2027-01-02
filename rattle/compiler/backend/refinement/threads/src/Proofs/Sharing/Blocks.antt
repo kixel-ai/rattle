@@ -45,11 +45,11 @@ block_cases (_ ∷ rest) (suc id) = elim (block_cases rest id) [
 pub block_found_at : (memory : Memory) (id : BlockId) {block : Block}
     → get_elem? memory id ≡ some block
     → block_at memory id ≡ block
-block_found_at memory id found = choose_grind_qf only (found, block_cases memory id)
+block_found_at memory id found = grind_qf only (found, block_cases memory id)
 
 pub block_past :
     (memory : Memory) (id : BlockId) → length memory ≤ id → block_at memory id ≡ unknown_block
-block_past memory id past = choose_grind_qf only (past, block_cases memory id)
+block_past memory id past = grind_qf only (past, block_cases memory id)
 
 pub block_is_at : (test : Block → Bool) (memory : Memory) (id : BlockId)
     → test unknown_block ≡ false
@@ -123,32 +123,32 @@ block_set : (memory : Memory) (id : BlockId) (new : Block) (other : BlockId)
 unfolding block_at
 block_set [] _ _ _ inside = absurd omega
 block_set (_ ∷ _) zero _ zero _ = refl
-block_set (_ ∷ _) zero _ (suc _) _ = choose_grind_qf
-block_set (_ ∷ _) (suc _) _ zero _ = choose_grind_qf
+block_set (_ ∷ _) zero _ (suc _) _ = grind_qf
+block_set (_ ∷ _) (suc _) _ zero _ = grind_qf
 block_set (_ ∷ rest) (suc id) new (suc other) inside =
-    choose_grind_qf only (block_set rest id new other omega)
+    grind_qf only (block_set rest id new other omega)
 
 block_appended : (memory : Memory) (new : Block) (other : BlockId)
     → block_at (memory ++ [ new ]) other
       ≡ cond (eqb other (length memory)) new (block_at memory other)
 unfolding block_at
 block_appended [] _ zero = refl
-block_appended [] _ (suc _) = choose_grind_qf
-block_appended (_ ∷ _) _ zero = choose_grind_qf
-block_appended (_ ∷ rest) new (suc other) = choose_grind_qf only (block_appended rest new other)
+block_appended [] _ (suc _) = grind_qf
+block_appended (_ ∷ _) _ zero = grind_qf
+block_appended (_ ∷ rest) new (suc other) = grind_qf only (block_appended rest new other)
 
 pub set_replaces : (memory : Memory) (id : BlockId) (new : Block)
     → id < length memory
     → Replaces memory id new (set memory id new)
 set_replaces memory id new inside = record {
-  at = λ other. choose_grind_qf only (block_set memory id new other inside);
+  at = λ other. grind_qf only (block_set memory id new other inside);
   grows = omega (set_length memory id new);
 }
 
 pub append_replaces :
     (memory : Memory) (new : Block) → Replaces memory (length memory) new (memory ++ [ new ])
 append_replaces memory new = record {
-  at = λ other. choose_grind_qf only (block_appended memory new other);
+  at = λ other. grind_qf only (block_appended memory new other);
   grows = omega (append_length memory [ new ]);
 }
 

@@ -59,7 +59,7 @@ roles_later Holds {old} {new} {start} later keeps before = record {
 
 mod _ (old new : Sizes) (grows : Grows old new) where
   same_table : (new.table ≡ old.table) × (new.generics ≡ old.generics)
-  same_table = choose_grind only grows.0.0.0
+  same_table = grind only grows.0.0.0
 
   pub plain_later : (start end : ℕ) → ArePlain old.rows start end → ArePlain new.rows start end
   plain_later _ _ all id after below = omega only (all id after below, grows.0.1 (is_for id plain))
@@ -88,7 +88,7 @@ mod _ (old new : Sizes) (grows : Grows old new) where
           (state.full, grows.0.1 (how_many it.arguments.start (asked_by (world old) it.trait_id))));
     count = rw (same_world old new grows) state.count;
     fixes = fix_later old new grows state.fixes;
-    placeholders = choose_grind only (state.placeholders, grows.0.0.0);
+    placeholders = grind only (state.placeholders, grows.0.0.0);
   }
 
   pub takes_later : {it : _} → TakesWitness old it → TakesWitness new it
@@ -165,7 +165,7 @@ mod _ (old new : Sizes) (grows : Grows old new) where
     own_bound_later {it} state = record {
       own = own_later scope it.bound state.own;
       closed = omega only (state.closed, grows.0.0.0);
-      self_type = choose_grind only (state.self_type, grows.0.0.0);
+      self_type = grind only (state.self_type, grows.0.0.0);
       holder = omega only (state.holder, grows.1);
       bound = rw (same_world old new grows) state.bound;
       plain = rw (same_world old new grows) state.plain;
@@ -295,26 +295,26 @@ mod _ (old new : Sizes) (grows : Grows old new) where
 
 mod _ (old new : Sizes) (sizes : Reassigns old new) where
   pub same_world_assigned : world new ≡ world old
-  same_world_assigned = choose_grind only sizes.0.0
+  same_world_assigned = grind only sizes.0.0
 
   mod _ {scope : Scope} {id : ℕ} {role : Role} (assigns : Assigns old.rows new.rows id role) where
     pub reads_assigned : {it : _} → Reads scope old it → Reads scope new it
     reads_assigned {it} reads = record {
-      serves = choose_grind only (sizes.0, reads.serves);
+      serves = grind only (sizes.0, reads.serves);
       ids = omega only (sizes.0.0, reads.ids);
       reads = reads.reads;
       fits = reads.fits;
       supplies = (omega only (reads.supplies.0, filled_after assigns it.instance.arguments.start),
-          choose_grind only (sizes.0.0, reads.supplies.1));
+          grind only (sizes.0.0, reads.supplies.1));
     }
 
     pub reads_all_assigned : {it : _} → ReadsAll scope old it → ReadsAll scope new it
     reads_all_assigned {it} reads = record {
-      serves = choose_grind only (sizes.0, reads.serves);
+      serves = grind only (sizes.0, reads.serves);
       ids = omega only (sizes.0.0, reads.ids);
       reads = reads.reads;
       supplies = (omega only (reads.supplies.0, filled_after assigns it.within.arguments.start),
-          choose_grind only (sizes.0.0, reads.supplies.1));
+          grind only (sizes.0.0, reads.supplies.1));
     }
 
   pub filled_next : {scope : Scope} {it : Filling}

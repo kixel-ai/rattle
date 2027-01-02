@@ -56,7 +56,7 @@ pub has_only_digit :
     (bits low size : ℕ) → low < 256 → IsAll bits low size → (i : ℕ) → i < size → digit bits i ≡ low
 has_only_digit _ _ _ small all i inside =
     let cases : (i ≡ 0) ⊎ (i ≡ 1) ⊎ (i ≡ 2) ⊎ (i ≡ 3) ⊎ (i ≡ 4) ⊎ (i ≡ 5) ⊎ (i ≡ 6) ⊎ (i ≡ 7) =
-      choose_grind_qf only (all, inside) in
+      grind_qf only (all, inside) in
     elim cases [
       | inl same ↦ rw same (grind_qf only (small, all, rw same at inside))
       | inr (inl same) ↦ rw same (grind_qf only (small, all, rw same at inside))

@@ -79,8 +79,8 @@ mod _ {old : Ops} {labels : ℕ} {fixed : Fixed} {position : ℕ} {v : View} (fe
       let own : op.c < labels = was.ops.labels_exist position (rw kind refl) in
       record {
         ops = was.ops;
-        aliases = λ label. choose_grind_qf only (own, was.ahead, was.aliases label);
-        ahead = choose_grind_qf only (own, was.ahead);
+        aliases = λ label. grind_qf only (own, was.ahead, was.aliases label);
+        ahead = grind_qf only (own, was.ahead);
       }
 
   by_step : {w : View} → Step fixed position op v w → StaysMarked old labels w

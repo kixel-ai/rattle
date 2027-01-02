@@ -57,7 +57,7 @@ pub passes-inline-impl-Copier-a-copy-loop-body-init :
     goal.passes-inline-impl-Copier-a-copy-loop-body-init-goal
 passes-inline-impl-Copier-a-copy-loop-body-init known = record {
   learns = λ w h. (h, copied_none w (body_of known.args.body) known.args.out.old);
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = (known.requires.sound, refl);
   left = known.requires.names;
   tame_left = known.requires.tame;
@@ -90,7 +90,7 @@ passes-inline-impl-Copier-a-copy-returns-in-Some-clause-room known =
       let so_far = known.loop-body.invariant in
       let (room, value) =
         known.operand-renamed.ensures.room count
-          (choose_grind_qf only (h, so_far.steady.1, known.operand-renamed.ensures.steady.1)) in
+          (grind_qf only (h, so_far.steady.1, known.operand-renamed.ensures.steady.1)) in
       let target : known.loop-body.self.target < count = grind_qf only (h, so_far.steady.1) in
       λ it.
         after_assignment count _ _ _ known.copy.ensures.value ((value, tt), tt) target
@@ -145,7 +145,7 @@ passes-inline-impl-Copier-a-copy-loop-body-preserved known = record {
         copied_more w (body_of known.args.body) known.args.out.old known.loop-body.out
           known.borrow-rewrite_statement.new (rw known.in-Some.is at known.next.ensures.value.lower)
           so_far next);
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = (known.rewrite_statement.ensures.steady.0,
       known.rewrite_statement.ensures.steady.1 ∙ known.loop-body.invariant.steady.1);
   left =
@@ -191,7 +191,7 @@ passes-inline-impl-Copier-a-copy-returns-clause-room known =
     rw (ended_at known.args.self known.end-self) λ count h it.
       let so_far = known.loop-body.invariant in
       after_statement count _ _ known.push.ensures.value ((tt, tt), tt)
-        ((so_far.room count (choose_grind_qf only (h, so_far.steady.1))).1 it)
+        ((so_far.room count (grind_qf only (h, so_far.steady.1))).1 it)
 
 pub passes-inline-impl-Copier-a-copy-returns-clause-tame :
     goal.passes-inline-impl-Copier-a-copy-returns-clause-tame-goal
@@ -286,7 +286,7 @@ passes-inline-impl-Copier-a-write-returns-clause-typed known =
 
 pub passes-inline-impl-Rewriter-for-Copier-a-leaf-map_leaf-requires-clause-leaf :
     goal.passes-inline-impl-Rewriter-for-Copier-a-leaf-map_leaf-requires-clause-leaf-goal
-passes-inline-impl-Rewriter-for-Copier-a-leaf-map_leaf-requires-clause-leaf known = choose_search bounds
+passes-inline-impl-Rewriter-for-Copier-a-leaf-map_leaf-requires-clause-leaf known = search bounds
 
 pub passes-inline-impl-Rewriter-for-Copier-a-leaf-returns-else-returned :
     goal.passes-inline-impl-Rewriter-for-Copier-a-leaf-returns-else-returned-goal
@@ -297,14 +297,14 @@ passes-inline-impl-Rewriter-for-Copier-a-leaf-returns-else-returned known = reco
         λ _. copies_leaf w.site.host (callee_in w) known.args.nesting.targets it.2 (
           allows_leaf (callee_in w) (statement_of known.args.leaf) λ p. absurd (false≢true
               (sym (rw known.in-None.is at known.returned-value.ensures.value) ∙ p)))));
-  items = choose_grind usual;
-  steady = choose_grind usual;
-  room = choose_grind usual;
-  tame = choose_grind usual;
-  reads = choose_grind usual;
+  items = grind usual;
+  steady = grind usual;
+  room = grind usual;
+  tame = grind usual;
+  reads = grind usual;
   typed =
       let plain-0 = rw known.in-None.is at known.returned-value.ensures.value in
-      rw (ended_at known.args.self known.end-self) (choose_search bounds);
+      rw (ended_at known.args.self known.end-self) (search bounds);
 }
 
 pub passes-inline-impl-Rewriter-for-Copier-a-leaf-returns :
@@ -322,8 +322,8 @@ passes-inline-impl-Rewriter-for-Copier-a-leaf-returns known = record {
             known.push.ensures.value,
           λ _ _ _ _ _.
             inline_return (λ i. cond (exits refl i) (by_exit (sym target i)) never) same)));
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
   room = rw (ended_at known.args.self known.end-self) λ count (h, target).
       let (h, value) = known.operand-renamed.ensures.room count h in
       ((h, target),
@@ -334,7 +334,7 @@ passes-inline-impl-Rewriter-for-Copier-a-leaf-returns known = record {
       λ it.
         tame_after_one _ _ _ known.push.ensures.value (omega only (h refl))
           (tame_after_one _ _ _ known.copy.ensures.value tt it));
-  reads = choose_grind_qf;
+  reads = grind_qf;
   typed = rw (ended_at known.args.self known.end-self) (
       rw (rw known.in-Some.is at known.returned-value.ensures.value) λ from to h.
         let (h, value) = known.operand-renamed.ensures.typed from to h in
@@ -350,12 +350,12 @@ passes-inline-impl-Rewriter-for-Copier-a-refuse-returns known = record {
   learns =
       rw (ended_at known.args.self known.end-self)
         λ w h. absurd (known.refuse.ensures.learns (context_in w.site.host) h.0.terms).1;
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
-  reads = choose_grind_qf;
-  typed = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
+  reads = grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-inline-impl-Rewriter-for-Copier-a-storage-returns :
@@ -368,12 +368,12 @@ passes-inline-impl-Rewriter-for-Copier-a-storage-returns known = record {
           let (at, renamed) = known.local.ensures.learns w.site at in
           ((at, target, exits), (skip, writes_nothing (text known.args._out.old), (refl, renamed,
             same)));
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
-  reads = choose_grind_qf;
-  typed = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
+  reads = grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-inline-impl-Rewriter-for-Copier-a-test-returns :
@@ -381,12 +381,12 @@ pub passes-inline-impl-Rewriter-for-Copier-a-test-returns :
 passes-inline-impl-Rewriter-for-Copier-a-test-returns known = record {
   learns = rw (ended_at known.args.self known.end-self) λ w (at, target, exits).
       let (at, same) = known.operand.ensures.learns w.site at in ((at, target, exits), same);
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
-  reads = choose_grind_qf;
-  typed = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
+  reads = grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-else-leaf :
@@ -400,7 +400,7 @@ pub passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-else-leaf :
 passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-else-leaf generics known = record {
   learns = rw (ended_at known.args.self known.end-self) λ w h. (h, (_, known.push.ensures.value,
       λ _. keeps_leaf w.0 w.1 known.args.nesting.targets (statement_of known.args.leaf)));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
   room = rw (ended_at known.args.self known.end-self) (
       after_own_leaf _ _ _ known.push.ensures.value known.requires.leaf known.requires.names
@@ -428,7 +428,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-else-plain_function
       learns = rw (ended_at known.args.self known.end-self) λ w h. (h, (_,
           known.push-else-plain_function.ensures.value,
           λ _. keeps_leaf w.0 w.1 known.args.nesting.targets (statement_of known.args.leaf)));
-      items = choose_grind_qf;
+      items = grind_qf;
       steady = grind_qf;
       room = rw (ended_at known.args.self known.end-self) (
           after_own_leaf _ _ _ known.push-else-plain_function.ensures.value known.requires.leaf
@@ -456,7 +456,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-then-not-inlines ge
       learns = rw (ended_at known.args.self known.end-self) λ w h. (h, (_,
           known.push-then-not-inlines.ensures.value,
           λ _. keeps_leaf w.0 w.1 known.args.nesting.targets (statement_of known.args.leaf)));
-      items = choose_grind_qf;
+      items = grind_qf;
       steady = grind_qf;
       room = rw (ended_at known.args.self known.end-self) (
           after_own_leaf _ _ _ known.push-then-not-inlines.ensures.value known.requires.leaf
@@ -483,7 +483,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-else-get generics k
   learns = rw (ended_at known.args.self known.end-self) λ w h. (h, (_,
       known.push-else-get.ensures.value,
       λ _. keeps_leaf w.0 w.1 known.args.nesting.targets (statement_of known.args.leaf)));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
   room = rw (ended_at known.args.self known.end-self) (
       after_own_leaf _ _ _ known.push-else-get.ensures.value known.requires.leaf
@@ -513,7 +513,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns-then-not-enter gene
           (((known.enter.ensures.enters w.0 h).0, count, callees), (_,
             known.push-then-not-enter.ensures.value,
             λ _. keeps_leaf w.0 w.1 known.args.nesting.targets (statement_of known.args.leaf)));
-      items = choose_grind_qf;
+      items = grind_qf;
       steady = grind_qf;
       room = rw (ended_at known.args.self known.end-self) λ count h.
           after_own_leaf _ _ _ known.push-then-not-enter.ensures.value known.requires.leaf
@@ -571,7 +571,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns generics known = re
                 (subst (λ old. CopiesCallee it old body)
                   (ap body_of known.clone-2.ensures.value ∙ sym known.enter.ensures.body)
                   copied))));
-  items = choose_grind usual;
+  items = grind usual;
   steady = grind usual;
   room = rw (ended_at known.args.self known.end-self) λ count h.
       let own = known.args.self.old.own_locals in
@@ -586,7 +586,7 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-leaf-returns generics known = re
             omega only (target, fewer))
           (rw known.clone.ensures.value
             (all_allowed_more {P = below own} (λ _ it. omega only (it, fewer)) _ arguments)));
-  tame = choose_grind usual;
+  tame = grind usual;
   reads = grind usual;
   typed = rw (ended_at known.args.self known.end-self) (
       rw known.in-Call.is λ from to h. ((h.0,
@@ -605,12 +605,12 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-refuse-returns generics known = 
   learns =
       rw (ended_at known.args.self known.end-self)
         λ w h. absurd (known.refuse.ensures.learns (context_in w.0) h.0.terms).1;
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
-  room = choose_grind_qf;
+  room = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-storage-returns :
@@ -625,12 +625,12 @@ passes-inline-impl-Rewriter-for-Inliner-a-h-A-C-storage-returns generics known =
   learns =
       rw (ended_at known.args._out known.end-_out, ended_at known.args.self known.end-self)
         λ w h. (h, (skip, writes_nothing (text known.args._out.old), (refl, refl, refl)));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-inline-impl-Copier-a-enter-returns-clause-typed :

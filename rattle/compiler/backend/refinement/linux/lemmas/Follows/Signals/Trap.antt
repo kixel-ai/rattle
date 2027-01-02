@@ -381,7 +381,7 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
               ⊎ (trap_handler either group ≡ trap_handler either now.kernel.current) =
           λ either.
             let cases : (either ≡ is_panic) ⊎ (trap_signo either == trap_signo is_panic ≡ false) =
-              choose_grind_qf only tt in
+              grind_qf only tt in
             elim cases [
               | inl same ↦ inl (rw same usual)
               | inr differ ↦ inr (
@@ -497,7 +497,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
         trap_comes_first kernel slot group own found is_panic no_other due is_open it next in
       (has_signo kernel slot group own found is_panic no_other it
           (next_is_pending kernel slot group own found it next) trap,
-        choose_grind_qf only trap)
+        grind_qf only trap)
 
   only_dequeues :
       dequeueForDelivery slot true kernel

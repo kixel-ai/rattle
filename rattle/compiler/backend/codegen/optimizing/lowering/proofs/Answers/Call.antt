@@ -47,7 +47,7 @@ names_no_function _ _ _ never = cc only never
 
 pub call-call-returns : goal.call-call-returns-goal
 call-call-returns known = elim known.match-callee.branch [
-  | inl way ↦ choose_grind (usual, common_steps)
+  | inl way ↦ grind (usual, common_steps)
   | inr (inl way) ↦ bridge.but (way.callee-is 0) (
       simp (way.callee-is, way.callee-is_full-is)
         (rw way.in-IndirectC.is (
@@ -86,12 +86,12 @@ call-call_directly-returns known = elim known.if-not-call.branch [
 ]
 
 pub call-call_generic-returns-else-get : goal.call-call_generic-returns-else-get-goal
-call-call_generic-returns-else-get known = rw known.end-pass (choose_search declining.declines_statement)
+call-call_generic-returns-else-get known = rw known.end-pass (search declining.declines_statement)
 
 pub call-call_generic-returns-then-not-are_enough :
     goal.call-call_generic-returns-then-not-are_enough-goal
 call-call_generic-returns-then-not-are_enough known =
-    rw known.end-pass (choose_search declining.declines_statement)
+    rw known.end-pass (search declining.declines_statement)
 
 pub call-call_generic-pass_declared-arguments-requires-clause-suit :
     goal.call-call_generic-pass_declared-arguments-requires-clause-suit-goal

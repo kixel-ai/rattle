@@ -56,23 +56,23 @@ builder-impl-Builder-a-at_hand-fold-then-a-ge2147483648-requires known = (known.
 
 pub builder-impl-Builder-a-at_hand-further-requires :
     goal.builder-impl-Builder-a-at_hand-further-requires-goal
-builder-impl-Builder-a-at_hand-further-requires known = choose_search bounds
+builder-impl-Builder-a-at_hand-further-requires known = search bounds
 
 pub builder-impl-Builder-a-at_hand-returns-clause-tries :
     goal.builder-impl-Builder-a-at_hand-returns-clause-tries-goal
 builder-impl-Builder-a-at_hand-returns-clause-tries known = elim known.after-match-op.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr others ↦ elim others [
-    | inl way ↦ choose_grind usual
+    | inl way ↦ grind usual
     | inr others ↦ elim others [
-      | inl way ↦ choose_grind usual
+      | inl way ↦ grind usual
       | inr others ↦ elim others [
-        | inl way ↦ choose_grind usual
+        | inl way ↦ grind usual
         | inr way ↦ elim way.match-op.branch [
-          | inl way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (choose_search bounds)
+          | inl way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (search bounds)
           | inr others_2 ↦ elim others_2 [
-            | inl way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (choose_search bounds)
-            | inr way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (choose_search bounds)
+            | inl way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (search bounds)
+            | inr way_2 ↦ rw (ended_at known.args.self way.end-self, way.value-is) (search bounds)
           ]
         ]
       ]
@@ -83,13 +83,13 @@ builder-impl-Builder-a-at_hand-returns-clause-tries known = elim known.after-mat
 pub builder-impl-Builder-a-at_hand-returns-clause-whole :
     goal.builder-impl-Builder-a-at_hand-returns-clause-whole-goal
 builder-impl-Builder-a-at_hand-returns-clause-whole known = elim known.after-match-op.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr others ↦ elim others [
-    | inl way ↦ choose_grind usual
+    | inl way ↦ grind usual
     | inr others ↦ elim others [
-      | inl way ↦ choose_grind usual
+      | inl way ↦ grind usual
       | inr others ↦ elim others [
-        | inl way ↦ choose_grind usual
+        | inl way ↦ grind usual
         | inr way ↦ elim way.match-op.branch [
           | inl way_2 ↦
               rw (ended_at known.args.self way.end-self, way.value-is)
@@ -108,7 +108,7 @@ builder-impl-Builder-a-at_hand-returns-clause-whole known = elim known.after-mat
 
 pub builder-impl-Builder-a-emit-at_hand-requires :
     goal.builder-impl-Builder-a-emit-at_hand-requires-goal
-builder-impl-Builder-a-emit-at_hand-requires known = choose_search bounds
+builder-impl-Builder-a-emit-at_hand-requires known = search bounds
 
 pub builder-impl-Builder-a-emit-returns-clause-whole :
     goal.builder-impl-Builder-a-emit-returns-clause-whole-goal
@@ -141,7 +141,7 @@ builder-impl-Builder-a-emit-returns-clause-does known = elim known.match-at_hand
 pub builder-impl-Builder-a-emit-returns-clause-adds :
     goal.builder-impl-Builder-a-emit-returns-clause-adds-goal
 builder-impl-Builder-a-emit-returns-clause-adds known = elim known.match-at_hand.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       rw (ended_at known.args.self known.end-self, way.self-out-is, way.value-is)
         (rw (way.push.ensures.items, way.push.ensures.index,
@@ -152,7 +152,7 @@ builder-impl-Builder-a-emit-returns-clause-adds known = elim known.match-at_hand
 pub builder-impl-Builder-a-emit-returns-clause-appends :
     goal.builder-impl-Builder-a-emit-returns-clause-appends-goal
 builder-impl-Builder-a-emit-returns-clause-appends known = elim known.match-at_hand.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       rw (ended_at known.args.self known.end-self, way.self-out-is, way.value-is)
         (rw (way.push.ensures.items, way.push.ensures.index,
@@ -163,7 +163,7 @@ builder-impl-Builder-a-emit-returns-clause-appends known = elim known.match-at_h
 pub builder-impl-Builder-a-emit-returns-clause-no_leaf :
     goal.builder-impl-Builder-a-emit-returns-clause-no_leaf-goal
 builder-impl-Builder-a-emit-returns-clause-no_leaf known = elim known.match-at_hand.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       rw (ended_at known.args.self known.end-self, way.self-out-is)
         (rw (way.push.ensures.items, known.at_hand.ensures.tries.does.unless_found way.in-None.is)

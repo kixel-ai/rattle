@@ -12,7 +12,7 @@ from std.Path use refl
 
 pub from_mir-impl-Reader-scalar-operand-value-requires :
     goal.from_mir-impl-Reader-scalar-operand-value-requires-goal
-from_mir-impl-Reader-scalar-operand-value-requires known = choose_grind_qf
+from_mir-impl-Reader-scalar-operand-value-requires known = grind_qf
 
 pub from_mir-impl-Reader-scalar-scalar-requires :
     goal.from_mir-impl-Reader-scalar-scalar-requires-goal
@@ -33,5 +33,4 @@ from_mir-impl-Reader-scalar-returns-clause-reads known = bridge.but known.args.s
 pub from_mir-impl-Reader-scalar-returns-clause-exists :
     goal.from_mir-impl-Reader-scalar-returns-clause-exists-goal
 from_mir-impl-Reader-scalar-returns-clause-exists known = rw known.end-self (
-    choose_grind_qf only
-      (known.requires, known.operand-value.ensures.exists, known.scalar.ensures.exists))
+    grind_qf only (known.requires, known.operand-value.ensures.exists, known.scalar.ensures.exists))

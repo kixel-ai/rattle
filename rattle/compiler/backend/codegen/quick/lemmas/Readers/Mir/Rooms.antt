@@ -37,7 +37,7 @@ apart_or_meet : (address size start length outer span : ℕ)
           × (in_range (range start length) byte ≡ true))
 apart_or_meet address size start length _ _ positive inside =
     by_test (leb (address + size) start || leb (start + length) address)
-      (λ apart. inl (choose_grind_qf only apart))
+      (λ apart. inl (grind_qf only apart))
       λ near.
         inr (max address start, grind_qf only (near, positive, inside),
           grind_qf only (near, positive))

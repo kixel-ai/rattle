@@ -160,44 +160,44 @@ is_service value (to_use_list call found) names =
 is_service value (to_map has_size) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names,
         same_word_at 6 names)
-      (choose_grind_qf only has_size))
+      (grind_qf only has_size))
 is_service value (to_map_stack has_size) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names,
         same_word_at 6 names)
-      (choose_grind_qf only has_size))
+      (grind_qf only has_size))
 is_service value (to_unmap is_aligned has_size) names =
     by_number value (same_word_at 0 names)
-      (rw (same_word_at 1 names, same_word_at 2 names) (choose_grind_qf only (is_aligned, has_size)))
+      (rw (same_word_at 1 names, same_word_at 2 names) (grind_qf only (is_aligned, has_size)))
 is_service value (to_advise is_page has_size is_advice) names =
     by_number value (same_word_at 0 names) (
       rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names)
-        (choose_grind_qf only (is_page, has_size, is_advice)))
+        (grind_qf only (is_page, has_size, is_advice)))
 is_service value (to_discard is_aligned has_size) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names)
-      (choose_grind_qf only (is_aligned, has_size)))
+      (grind_qf only (is_aligned, has_size)))
 is_service value (to_remap grows) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names)
-      (choose_grind_qf only grows))
+      (grind_qf only grows))
 is_service value (to_clone has_stack) names =
     by_number value (same_word_at 0 names)
-      (rw (same_word_at 1 names, same_word_at 2 names) (choose_grind_qf only has_stack))
+      (rw (same_word_at 1 names, same_word_at 2 names) (grind_qf only has_stack))
 is_service value (to_read_limit has_place) names =
     by_number value (same_word_at 0 names)
-      (rw (same_word_at 1 names, same_word_at 2 names) (choose_grind_qf only has_place))
+      (rw (same_word_at 1 names, same_word_at 2 names) (grind_qf only has_place))
 is_service value (to_read_memory has_place) names =
-    by_number value (same_word_at 0 names) (rw (same_word_at 1 names) (choose_grind_qf only has_place))
+    by_number value (same_word_at 0 names) (rw (same_word_at 1 names) (grind_qf only has_place))
 is_service value (to_claim_stack has_place) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names)
-      (choose_grind_qf only has_place))
+      (grind_qf only has_place))
 is_service value to_end_thread names = by_number value (same_word_at 0 names) refl
 is_service value (to_wait is_small) names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names)
-      (choose_grind_qf only is_small))
+      (grind_qf only is_small))
 is_service value to_yield names = by_number value (same_word_at 0 names) refl
 is_service value (to_wake is_small) names =
     by_number value (same_word_at 0 names) (
       rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names)
-        (choose_grind_qf only is_small))
+        (grind_qf only is_small))
 is_service value to_exit names = by_number value (same_word_at 0 names) (rw (same_word_at 1 names))
 
 is_setting_up : (value : Regs.Gpr → ℕ) (action : ℕ)
@@ -206,7 +206,7 @@ is_setting_up : (value : Regs.Gpr → ℕ) (action : ℕ)
     → service_named value ≡ some (sets_up (range action 32))
 is_setting_up value _ is_above names = by_number value (same_word_at 0 names) (
     rw (same_word_at 1 names, same_word_at 2 names, same_word_at 3 names, same_word_at 4 names)
-      (choose_grind_qf only is_above))
+      (grind_qf only is_above))
 
 needs_no_settings : {words : List ℕ} {service : Service} (image : Image)
     → Means words service

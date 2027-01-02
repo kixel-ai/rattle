@@ -11,10 +11,10 @@ from native.List use set
 from std.Path use refl
 
 pub data-vectors-set-packed-vector-requires : goal.data-vectors-set-packed-vector-requires-goal
-data-vectors-set-packed-vector-requires known = choose_grind_qf
+data-vectors-set-packed-vector-requires known = grind_qf
 
 pub data-vectors-set-set-requires : goal.data-vectors-set-set-requires-goal
-data-vectors-set-set-requires known = choose_grind_qf
+data-vectors-set-set-requires known = grind_qf
 
 pub data-vectors-set-returns-clause-sets : goal.data-vectors-set-returns-clause-sets-goal
 data-vectors-set-returns-clause-sets known = bridge.but known.args.l.new (
@@ -42,6 +42,6 @@ data-vectors-set-returns-clause-sets known = bridge.but known.args.l.new (
         refl))
 
 pub data-vectors-set-returns-clause-exists : goal.data-vectors-set-returns-clause-exists-goal
-data-vectors-set-returns-clause-exists known = rw known.end-l (
-    choose_grind_qf only
-      (known.requires, known.packed-vector.ensures.exists, known.set.ensures.exists))
+data-vectors-set-returns-clause-exists known =
+    rw known.end-l
+      (grind_qf only (known.requires, known.packed-vector.ensures.exists, known.set.ensures.exists))

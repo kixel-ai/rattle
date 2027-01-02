@@ -43,11 +43,11 @@ unfolding AreKinded AreStrict AreWellFormed IsClosed
 handles-impl-ClosedItems-a-find-invariant_of-result known =
     let seen = world_of-nil known.args.self.items.now known.args.id in
     record {
-      is_known = known.ranges.self-invariant.is_closed.0 known.args.id _ choose_grind;
+      is_known = known.ranges.self-invariant.is_closed.0 known.args.id _ grind;
       is_formed = record {
-        shapes = known.ranges.self-invariant.are_formed.shapes known.args.id _ choose_grind;
-        kinds = known.ranges.self-invariant.are_formed.kinds known.args.id _ (seen ∙ choose_grind);
-        strict = known.ranges.self-invariant.are_formed.strict known.args.id _ (seen ∙ choose_grind);
+        shapes = known.ranges.self-invariant.are_formed.shapes known.args.id _ grind;
+        kinds = known.ranges.self-invariant.are_formed.kinds known.args.id _ (seen ∙ grind);
+        strict = known.ranges.self-invariant.are_formed.strict known.args.id _ (seen ∙ grind);
       };
     }
 
@@ -67,7 +67,7 @@ pub handles-impl-ClosedItems-a-find-returns-clause-listed :
     goal.handles-impl-ClosedItems-a-find-returns-clause-listed-goal
 unfolding sort_at
 handles-impl-ClosedItems-a-find-returns-clause-listed known =
-    choose_grind (has_its_id known.args.self.items.now known.args.id)
+    grind (has_its_id known.args.self.items.now known.args.id)
 
 pub handles-impl-ItemRef-a-outliving_types-ty-requires :
     goal.handles-impl-ItemRef-a-outliving_types-ty-requires-goal
@@ -91,7 +91,7 @@ handles-impl-ItemRef-a-outliving_types-loop-bound-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let bound-item =
       loops.counted_item bound-loop bound-same bound-steps known.in-Some.field-0.now in
-    loops.counted_step bound-loop bound-steps (choose_grind (usual, common_steps))
+    loops.counted_step bound-loop bound-steps (grind (usual, common_steps))
 
 pub handles-impl-ItemRef-a-parameters-ty-requires :
     goal.handles-impl-ItemRef-a-parameters-ty-requires-goal
@@ -128,7 +128,7 @@ handles-impl-ItemRef-a-parameters-as_bound-requires-clause-kinded known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let parameter-item =
       loops.counted_item parameter-loop parameter-same parameter-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub handles-impl-ItemRef-a-parameters-loop-parameter-preserved :
     goal.handles-impl-ItemRef-a-parameters-loop-parameter-preserved-goal
@@ -148,7 +148,7 @@ handles-impl-ItemRef-a-parameters-loop-parameter-preserved known =
         let new = (known).match-parameter.value in
         let (item, reads) : IsParameterOf known.args.self new
             × ReadsParameter known.in-Some.field-0.now new =
-          choose_grind in
+          grind in
         rw known.push.ensures.value (omega (length-append read [ new ]),
           All-push (IsParameterOf known.args.self) read new items item,
           ReadEach-push ReadsParameter known.args.self.item.now.generics.parameters read
@@ -158,7 +158,7 @@ pub handles-impl-ItemRef-a-types-loop-index-preserved :
     goal.handles-impl-ItemRef-a-types-loop-index-preserved-goal
 handles-impl-ItemRef-a-types-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub handles-impl-TypeRef-a-children_list-ty-requires :
     goal.handles-impl-TypeRef-a-children_list-ty-requires-goal
@@ -182,7 +182,7 @@ handles-impl-TypeRef-a-children_list-loop-child-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let child-item =
       loops.counted_item child-loop child-same child-steps known.in-Some.field-0.now in
-    loops.counted_step child-loop child-steps (choose_grind (usual, common_steps))
+    loops.counted_step child-loop child-steps (grind (usual, common_steps))
 
 pub handles-impl-TypeRef-a-head_ref-returns : goal.handles-impl-TypeRef-a-head_ref-returns-goal
 handles-impl-TypeRef-a-head_ref-returns known =
@@ -213,4 +213,4 @@ handles-impl-TypeRef-a-own_children-loop-child-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let child-item =
       loops.counted_item child-loop child-same child-steps known.in-Some.field-0.now in
-    loops.counted_step child-loop child-steps (choose_grind (usual, common_steps))
+    loops.counted_step child-loop child-steps (grind (usual, common_steps))

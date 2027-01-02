@@ -29,14 +29,14 @@ abbrev L : Linear {ℓ, 0} R
 L = of_field F O
 
 radius : (a ε δ : R) → 𝟘 < ε → 𝟘 < δ → 𝟘 < min δ (ε / (nat 2 * abs a + 𝟙))
-radius a ε δ h k = choose_search signs depth 30 fits 20000
+radius a ε δ h k = search signs depth 30 fits 20000
 
 largest : (a b : R) → a ≢ 𝟘 → 𝟘 < max b (abs a) * (abs b + max 𝟙 b) ^ 2
-largest a b h = choose_search signs depth 30 fits 20000
+largest a b h = search signs depth 30 fits 20000
 
 grows :
     (a b c : R) → a ≤ b → 𝟘 ≤ a → abs c * max a c + min (abs a) 𝟙 ≤ abs c * max b c + min (abs b) 𝟙
-grows a b c h k = choose_search orders depth 30 fits 20000
+grows a b c h k = search orders depth 30 fits 20000
 
 close : (x y z ε : R) → abs (x - y) < ε / nat 2 → abs (y - z) < ε / nat 2 → abs (x - z) < ε
 close x y z ε h k =

@@ -31,7 +31,7 @@ well_formed-members-impl-Tested-reach_each_member-loop-id-preserved known =
     let id-loop = known.loop-id.invariant in
     let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step id-loop id-steps (choose_grind (usual, common_steps))
+    loops.counted_step id-loop id-steps (grind (usual, common_steps))
 
 pub well_formed-members-impl-Tested-reach_member-returns-else-find-clause-complete :
     goal.well_formed-members-impl-Tested-reach_member-returns-else-find-clause-complete-goal
@@ -52,7 +52,7 @@ well_formed-members-impl-Tested-reach_member-returns-clause-seen known =
                     ((simp (way.value-is, way_2.end-self) at
                         (bridge.beside known.args.self.new known.reach.ensures.marked)).0)
                       grind_qf;
-                declared = choose_grind world_of-nil;
+                declared = grind world_of-nil;
               },
                 refl))
         | inr way_2 ↦ bridge.but (way.value-is 0) (
@@ -61,11 +61,11 @@ well_formed-members-impl-Tested-reach_member-returns-clause-seen known =
                 own =
                     (rw known.reach.ensures.items at way_2.reach-else-is_none.ensures.kept) _
                       (known.reach.ensures.marked grind_qf);
-                declared = choose_grind world_of-nil;
+                declared = grind world_of-nil;
               },
                 refl))
       ]
-      | inr way ↦ elim way.not-then-reach.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+      | inr way ↦ elim way.not-then-reach.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
     ]
 
 pub well_formed-members-impl-Tested-reach_member-returns-clause-complete :

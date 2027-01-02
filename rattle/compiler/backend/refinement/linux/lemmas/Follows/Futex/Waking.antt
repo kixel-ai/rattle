@@ -140,20 +140,20 @@ mod _ {processor : Processor} where
         subst (λ new. IsSeating seats new task_count group) both
 
     seating_wakes_few : (limit : ℕ) → IsSeating seats (first_few limit) task_count group
-    seating_wakes_few zero = same_tasks tasks (first_few 0) (λ id. choose_grind_qf only) it
+    seating_wakes_few zero = same_tasks tasks (first_few 0) (λ id. grind_qf only) it
     seating_wakes_few (suc limit) =
         by_cases (is_woken limit)
           (λ woken.
             let found = sleepers limit woken in
             let plain = sleeper_is_plain (tasks limit) found.2 in
-            let same : first_few limit limit ≡ tasks limit = choose_grind_qf only in
+            let same : first_few limit limit ≡ tasks limit = grind_qf only in
             same_tasks (assigned (first_few limit) limit (woken_up (tasks limit)))
-              (first_few (suc limit)) (λ id. choose_grind_qf only woken)
+              (first_few (suc limit)) (λ id. grind_qf only woken)
               (seating_keeps limit (woken_up (tasks limit)) found.0 (seating_wakes_few limit)
                 found.1 (ap (ends_with {processor = processor}) same ∙ plain.0)
                 (ap (is_leaving {processor = processor}) same ∙ plain.1)))
           λ skipped.
-            same_tasks (first_few limit) (first_few (suc limit)) (λ id. choose_grind_qf only skipped)
+            same_tasks (first_few limit) (first_few (suc limit)) (λ id. grind_qf only skipped)
               (seating_wakes_few limit)
 
     pub seating_wakes : IsSeating seats (waking is_woken tasks) task_count group
@@ -163,8 +163,8 @@ mod _ {processor : Processor} where
             by_cases (is_woken id)
               (λ woken.
                 let found = sleepers id woken in
-                choose_grind_qf only (woken, it.in_bounds found.0 id found.1))
-              λ skipped. choose_grind_qf only skipped)
+                grind_qf only (woken, it.in_bounds found.0 id found.1))
+              λ skipped. grind_qf only skipped)
           (seating_wakes_few task_count)
 
 abbrev pub WaitsAt : List Entry → (address slot : ℕ) → Type 0

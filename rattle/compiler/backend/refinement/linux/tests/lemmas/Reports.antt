@@ -43,8 +43,8 @@ is_in_the_table = (refl, refl)
 fills_nothing : (header list : Bytes) (operands : List Value) (it : Footprint)
     → report.footprint header list operands ≡ some it
     → it.filled ≡ []
-fills_nothing _ _ [ ptr _, int u64 (pos _) ] _ found = choose_grind_qf only found
-fills_nothing _ _ _ _ never = choose_grind_qf only never
+fills_nothing _ _ [ ptr _, int u64 (pos _) ] _ found = grind_qf only found
+fills_nothing _ _ _ _ never = grind_qf only never
 
 abbrev may_be_empty_at : (address : ℕ) → Bool
 may_be_empty_at address = is_some (

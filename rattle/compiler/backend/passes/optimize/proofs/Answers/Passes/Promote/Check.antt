@@ -49,7 +49,7 @@ passes-promote-check-after_body-returns known = elim known.match-frame.branch [
   | inr (inl way) ↦
       rw (way.leave_if.ensures.value, way.value-is, way.in-Storage.is)
         (way.go_on-in-Storage.ensures.value (left_if way.in-Storage.field-1 known.args.scope.old))
-  | inr (inr (inl way)) ↦ choose_grind usual
+  | inr (inr (inl way)) ↦ grind usual
   | inr (inr (inr (inl way))) ↦
       rw (way.end-scope, way.value-is, way.in-Arm.is)
         (rw way.extend_if.ensures.value at (way.check_next_arm.ensures.value known.args.scope.old))
@@ -76,7 +76,7 @@ passes-promote-check-check_accesses-check_all_kept-requires known =
 pub passes-promote-check-check_accesses-returns-clause-checks :
     goal.passes-promote-check-check_accesses-returns-clause-checks-goal
 passes-promote-check-check_accesses-returns-clause-checks known = elim known.match-access.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       let statement = statement_of known.args.statement.now in
       let unused = (rw way.in-None.is at known.access.ensures).access in
@@ -105,7 +105,7 @@ passes-promote-check-check_all_kept-check_kept-requires known = known.requires k
 
 pub passes-promote-check-check_clearing-returns-clause-checks :
     goal.passes-promote-check-check_clearing-returns-clause-checks-goal
-passes-promote-check-check_clearing-returns-clause-checks known = choose_grind (usual, common_steps)
+passes-promote-check-check_clearing-returns-clause-checks known = grind (usual, common_steps)
 
 pub passes-promote-check-check_inside-returns-in-Some :
     goal.passes-promote-check-check_inside-returns-in-Some-goal
@@ -505,11 +505,11 @@ pub passes-promote-check-lasting_past-lasting-requires-clause-tests :
 passes-promote-check-lasting_past-lasting-requires-clause-tests known = grind (usual, common_steps)
 
 pub passes-promote-check-go_on-returns : goal.passes-promote-check-go_on-returns-goal
-passes-promote-check-go_on-returns known = choose_grind (usual, common_steps)
+passes-promote-check-go_on-returns known = grind (usual, common_steps)
 
 pub passes-promote-check-check_leaves-check_inside-requires-clause-around :
     goal.passes-promote-check-check_leaves-check_inside-requires-clause-around-goal
-passes-promote-check-check_leaves-check_inside-requires-clause-around known = choose_grind usual
+passes-promote-check-check_leaves-check_inside-requires-clause-around known = grind usual
 
 pub passes-promote-check-impl-Machine-Rest-b-for-Checker-a-resume-returns :
     goal.passes-promote-check-impl-Machine-Rest-b-for-Checker-a-resume-returns-goal

@@ -108,7 +108,7 @@ pub walk-guards-impl-Walk-a-guard_and_bind-loop-variable-init :
     walk-guards-impl-Walk-a-guard_and_bind-loop-variable-init-goal
 walk-guards-impl-Walk-a-guard_and_bind-loop-variable-init known =
     let variable-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub walk-guards-impl-Walk-a-guard_and_bind-variable-requires-clause-known :
     walk-guards-impl-Walk-a-guard_and_bind-variable-requires-clause-known-goal
@@ -124,7 +124,7 @@ walk-guards-impl-Walk-a-guard_and_bind-variable-requires-clause-known known =
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-guards-impl-Walk-a-guard_and_bind-loop-variable-preserved :
     walk-guards-impl-Walk-a-guard_and_bind-loop-variable-preserved-goal
@@ -139,7 +139,7 @@ walk-guards-impl-Walk-a-guard_and_bind-loop-variable-preserved known =
     let variable-test = loops.counted_inside variable-loop variable-same variable-steps in
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
-    loops.counted_step variable-loop variable-steps ((choose_grind, (grind common_steps, grind bounds)))
+    loops.counted_step variable-loop variable-steps ((grind, (grind common_steps, grind bounds)))
 
 pub walk-guards-impl-Walk-a-set_variables-set_variable-requires-clause-place :
     walk-guards-impl-Walk-a-set_variables-set_variable-requires-clause-place-goal
@@ -170,7 +170,7 @@ walk-guards-impl-Walk-a-set_variables-set_variable-requires-clause-known known =
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-guards-impl-Walk-a-set_variables-loop-variable-preserved :
     walk-guards-impl-Walk-a-set_variables-loop-variable-preserved-goal
@@ -187,13 +187,13 @@ walk-guards-impl-Walk-a-set_variables-loop-variable-preserved known =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
     loops.counted_step variable-loop variable-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub walk-guards-impl-Walk-a-view_other_arms-loop-index-init :
     walk-guards-impl-Walk-a-view_other_arms-loop-index-init-goal
 walk-guards-impl-Walk-a-view_other_arms-loop-index-init known =
     let index-same : known.into_iter.result ≡ known.match-take.earlier = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub walk-guards-impl-Walk-a-view_other_arms-loop-index-preserved :
     walk-guards-impl-Walk-a-view_other_arms-loop-index-preserved-goal
@@ -211,7 +211,7 @@ walk-guards-impl-Walk-a-view_other_arms-loop-index-preserved known =
     let index-number = loops.counted_item index-loop index-same index-steps 0 in
     loops.counted_step index-loop index-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub walk-guards-impl-Walk-a-view_parts-loop-index-preserved :
     walk-guards-impl-Walk-a-view_parts-loop-index-preserved-goal

@@ -49,11 +49,11 @@ bounds-has_bound_lifetime-loop-lifetime-preserved known =
 
 pub bounds-has_bound_lifetime-loop-walk-preserved-2 :
     goal.bounds-has_bound_lifetime-loop-walk-preserved-2-goal
-bounds-has_bound_lifetime-loop-walk-preserved-2 known = choose_grind (usual, common_steps)
+bounds-has_bound_lifetime-loop-walk-preserved-2 known = grind (usual, common_steps)
 
 pub bounds-open_part-loop-walk-init : goal.bounds-open_part-loop-walk-init-goal
 bounds-open_part-loop-walk-init known =
-    (choose_grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
+    (grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
 
 pub bounds-open_part-make-copy-requires : goal.bounds-open_part-make-copy-requires-goal
 bounds-open_part-make-copy-requires known = grind (usual, common_steps)
@@ -63,28 +63,28 @@ bounds-open_part-loop-walk-preserved known = elim known.match-step.branch [
   | inl way ↦ elim way.after-if-not-has_bound_lifetime.branch [
     | inl way_2 ↦ elim way_2.after-if-not-has_bound_lifetime-in-Enter.branch [
       | inl way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+          simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
                 λ items knowledge.
                   finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                    choose_assumption choose_assumption),
+                    assumption assumption),
               refl))
       | inr way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+          simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
                 λ items knowledge.
                   finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                    choose_assumption choose_assumption),
+                    assumption assumption),
               refl))
     ]
     | inr way_2 ↦ elim way_2.not-then-inner-eq0.branch [
       | inl way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+          simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
                 λ items knowledge.
                   opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf _ _
                     _ way_2.open_with.ensures.schedule way_2.open_with.ensures.counts grind
                     λ _. refl),
               refl))
       | inr way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+          simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
                 λ items knowledge.
                   opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf _ _
                     _ way_2.open_with.ensures.schedule way_2.open_with.ensures.counts grind
@@ -97,23 +97,23 @@ bounds-open_part-loop-walk-preserved known = elim known.match-step.branch [
         (let node = λ (items : _) (knowledge : _).
               leaves _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
                 (length way.results.result.now) (grind common_steps) in
-            (choose_grind node, grind, grind,
+            (grind node, grind, grind,
               λ items knowledge.
                 finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                  choose_assumption choose_assumption),
+                  assumption assumption),
           refl))
 ]
 
 pub bounds-open_parts-loop-index-preserved : goal.bounds-open_parts-loop-index-preserved-goal
 bounds-open_parts-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub bounds-own_parameters-loop-index-preserved :
     goal.bounds-own_parameters-loop-index-preserved-goal
 bounds-own_parameters-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub bounds-trait_arguments-loop-count-preserved :
     goal.bounds-trait_arguments-loop-count-preserved-goal
@@ -136,7 +136,7 @@ bounds-unify_arguments-loop-x-preserved known =
 
 pub bounds-with_fresh_unknowns-loop-walk-init : goal.bounds-with_fresh_unknowns-loop-walk-init-goal
 bounds-with_fresh_unknowns-loop-walk-init known =
-    (choose_grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
+    (grind, grind, grind, λ items knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
 
 pub bounds-with_fresh_unknowns-with_children-copy-requires :
     goal.bounds-with_fresh_unknowns-with_children-copy-requires-goal
@@ -147,30 +147,30 @@ pub bounds-with_fresh_unknowns-loop-walk-preserved :
 bounds-with_fresh_unknowns-loop-walk-preserved known = elim known.match-step.branch [
   | inl way ↦ elim way.after-match-unknown_kind.branch [
     | inl way_2 ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind,
+        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((grind, grind,
               grind,
               λ items knowledge.
                 finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                  choose_assumption choose_assumption),
+                  assumption assumption),
             refl))
     | inr (inl way_2) ↦ elim way_2.after-if-is_empty.branch [
       | inl way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind,
+          simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((grind, grind,
                 grind,
                 λ items knowledge.
                   finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                    choose_assumption choose_assumption),
+                    assumption assumption),
               refl))
       | inr way_3 ↦ bridge.but (way.inference-is 0) (
-          simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind,
+          simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((grind, grind,
                 grind,
                 λ items knowledge.
                   finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                    choose_assumption choose_assumption),
+                    assumption assumption),
               refl))
     ]
     | inr (inr way_2) ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind,
+        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((grind, grind,
               grind,
               λ items knowledge.
                 opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf _ _ _
@@ -182,9 +182,9 @@ bounds-with_fresh_unknowns-loop-walk-preserved known = elim known.match-step.bra
         (let node = λ (items : _) (knowledge : _).
               leaves _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
                 (length way.results.result.now) (grind common_steps) in
-            (choose_grind node, grind, grind,
+            (grind node, grind, grind,
               λ items knowledge.
                 finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 items knowledge) grind_qf
-                  choose_assumption choose_assumption),
+                  assumption assumption),
           refl))
 ]

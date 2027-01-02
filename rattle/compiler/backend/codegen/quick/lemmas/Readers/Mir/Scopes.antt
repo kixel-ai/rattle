@@ -41,7 +41,7 @@ mod _ {Then : Reader → Type 1} {old : Reader} where
   pub ends_here : {body : Mir.Body} → Runs Then body old → ReadsBody old old body → Then old
   ends_here runs reads = runs.then old (record {
     meaning = reads;
-    exists = choose_grind_qf only runs.may_read.exist;
+    exists = grind_qf only runs.may_read.exist;
     flows = λ _ _ was. was;
   })
 
@@ -59,7 +59,7 @@ mod _ {Then : Reader → Type 1} {old : Reader} where
       meaning = rw next.is_taken (
           reads_then old middle new (statement_of first) (body_of rest) next.is_reached
             early.meaning late.meaning);
-      exists = choose_grind_qf only (early.exists, late.exists);
+      exists = grind_qf only (early.exists, late.exists);
       flows = λ flow may was. late.flows flow (rw early.exists.2.0 may) (early.flows flow may was);
     });
   }
@@ -92,6 +92,6 @@ read_inside old middle label body longer pushed exist inner = record {
         (reads_inside old middle label body (
           subst (λ targets. ReadsBody (nested old targets old.loops) middle body) pushed
             inner.meaning));
-  exists = choose_grind_qf only (exist, inner.exists);
+  exists = grind_qf only (exist, inner.exists);
   flows = rw pushed at inner.flows;
 }

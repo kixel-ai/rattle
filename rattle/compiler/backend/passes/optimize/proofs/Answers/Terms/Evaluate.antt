@@ -83,7 +83,7 @@ terms-evaluate-add_values-loop-terms-preserved known =
             λ depth all given.
               leads_on values next w depth known.in-Some.field-0 left all (added.learns depth w h).1
                 (leads depth all given));
-      items = choose_grind_qf only (so_far.items, added.items);
+      items = grind_qf only (so_far.items, added.items);
       accepting = λ h. added.accepting (so_far.accepting h);
       has = found_next values next _ _ added.items.1 so_far.has added.has;
       count = omega only (so_far.count, length_next values next);
@@ -190,7 +190,7 @@ terms-evaluate-apply-returns-clause-learns known = elim known.match-head.branch 
                       i)
                   (found earlier finds means.values means.has_values)),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub terms-evaluate-around-returns-clause-learns :
@@ -271,7 +271,7 @@ terms-evaluate-find_rest-returns known =
                 learns = λ w h.
                     let (h, holds) = after.learns w h in
                     ((stopped.learns w (found.learns w h).0).0, holds);
-                items = choose_grind_qf only (stopped.items, found.items, after.items);
+                items = grind_qf only (stopped.items, found.items, after.items);
                 accepting = λ h. after.accepting (found.accepting (stopped.accepting h));
                 has = after.has;
               })))
@@ -330,19 +330,19 @@ terms-evaluate-impl-Terms-a-callee-returns-clause-learns known = elim known.matc
                       ∙ gives,
                     (instance, id ∙ same)))
                 found))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub terms-evaluate-impl-Terms-a-evaluate-returns-clause-learns :
     goal.terms-evaluate-impl-Terms-a-evaluate-returns-clause-learns-goal
 terms-evaluate-impl-Terms-a-evaluate-returns-clause-learns known = elim known.match-term.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr (inl way)) ↦ choose_grind_qf
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ bridge.but (way.term-is 0) (
       simp (way.term-is, way.value-is, way.term-is_full-is)
         (λ _. simp way.in-Named.is λ w h.
@@ -359,8 +359,8 @@ terms-evaluate-impl-Terms-a-evaluate-returns-clause-learns known = elim known.ma
               λ earlier finds.
                 found earlier finds [] (ap (traverse (value_of w)) way.new-in-Impl.ensures.value)),
           refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ grind_qf
 ]
 
 pub terms-evaluate-impl-Terms-a-instantiate-returns-clause-learns :
@@ -417,7 +417,7 @@ pub terms-evaluate-impl-Terms-a-method-returns-clause-has :
 terms-evaluate-impl-Terms-a-method-returns-clause-has known =
     let plain-4 =
       rw (known.in_ok-first.is, known.clone-2.ensures.value) at known.each_value-first.ensures in
-    choose_search bounds
+    search bounds
 
 pub terms-evaluate-impl-Terms-a-values-loop-self-init :
     goal.terms-evaluate-impl-Terms-a-values-loop-self-init-goal
@@ -459,7 +459,7 @@ terms-evaluate-impl-Terms-a-values-loop-self-preserved known =
               let (h, stops) = stopped.learns w h in
               let (h, leads) = so_far.learns w h in
               (h, λ own p. stops known.args.depth _ (leads own p) next holds);
-          items = choose_grind_qf only (so_far.items, stopped.items, found.items);
+          items = grind_qf only (so_far.items, stopped.items, found.items);
           accepting = λ h. found.accepting (stopped.accepting (so_far.accepting h));
           has = found_next values next _ _ found.items.1 stopped.has found.has;
           count = omega only (so_far.count, stopped.count.0, length_next values next);

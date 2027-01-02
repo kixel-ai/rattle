@@ -61,9 +61,9 @@ walk-pair-advance-returns known = elim known.if-x-x_end.branch [
               moved = λ b. omega;
             },
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub walk-pair-body-returns : goal.walk-pair-body-returns-goal
@@ -85,7 +85,7 @@ walk-pair-body-returns known =
         })
         known.element-after-blocks.is) in
     bridge.but known.element-before-blocks.value
-      (simp (same_0, same_1, known.x_end.is, known.l_end.is, known.end-tables) (choose_grind_qf, refl))
+      (simp (same_0, same_1, known.x_end.is, known.l_end.is, known.end-tables) (grind_qf, refl))
 
 pub walk-pair-call-returns-then-in_line : goal.walk-pair-call-returns-then-in_line-goal
 walk-pair-call-returns-then-in_line known =
@@ -203,9 +203,9 @@ walk-pair-havoc_or_pair-returns known = elim known.match-insts.branch [
               moved = λ b. omega;
             },
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub walk-pair-held_or_pair-returns-in-Some : goal.walk-pair-held_or_pair-returns-in-Some-goal
@@ -284,9 +284,9 @@ walk-pair-no_drop-returns known = elim known.if-l-l_end.branch [
               moved = λ b. omega;
             },
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 abbrev pub blank : Pair
@@ -404,13 +404,13 @@ walk-pair-other_ops-returns known = elim known.match-before.branch [
                   (rw (way_4.both_before.ensures.value, way_4.after_of.ensures.value,
                       flag_view _ _ _ g, flag_view _ _ _ f)
                     at (way_4.same_halves.ensures.value q)))
-        | inr way_4 ↦ choose_grind_qf
+        | inr way_4 ↦ grind_qf
       ]
-      | inr way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ grind_qf
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub walk-pair-pair_lines-returns-then-stores : goal.walk-pair-pair_lines-returns-then-stores-goal
@@ -496,7 +496,7 @@ walk-pair-pair_lines-returns known =
 
 pub walk-pair-paired-returns : goal.walk-pair-paired-returns-goal
 walk-pair-paired-returns known = elim known.match-before.branch [
-  | inl way ↦ elim way.match-after.branch [ inl way_2 ↦ choose_grind usual | inr way_2 ↦ choose_grind usual ]
+  | inl way ↦ elim way.match-after.branch [ inl way_2 ↦ grind usual | inr way_2 ↦ grind usual ]
   | inr (inl way) ↦ elim way.match-after-in-Move.branch [
     | inl way_2 ↦
         let f = way_2.need-in-Move.ensures.value in
@@ -507,7 +507,7 @@ walk-pair-paired-returns known = elim known.match-before.branch [
               way_2.in-Move-after.src known.args.before known.args.after way.in-Move.is
               way_2.in-Move-after.is (way_2.same_plain.ensures.value a)
               (way_2.same_plain-in-Move.ensures.value b))
-    | inr way_2 ↦ choose_grind usual
+    | inr way_2 ↦ grind usual
   ]
   | inr (inr (inl way)) ↦ elim way.match-after-in-Havoc.branch [
     | inl way_2 ↦
@@ -518,7 +518,7 @@ walk-pair-paired-returns known = elim known.match-before.branch [
               known.args.after way.in-Havoc.is way_2.in-Havoc-after.is
               (way_2.same_plain-in-Havoc.ensures.value a)))
           f.did
-    | inr way_2 ↦ choose_grind usual
+    | inr way_2 ↦ grind usual
   ]
   | inr (inr (inr (inl way))) ↦ elim way.match-after-in-Address.branch [
     | inl way_2 ↦
@@ -529,13 +529,13 @@ walk-pair-paired-returns known = elim known.match-before.branch [
             (pair_address _ _ _ way.in-Address.dst way_2.in-Address-after.dst way.in-Address.at
               way_2.in-Address-after.at known.args.before known.args.after way.in-Address.is
               way_2.in-Address-after.is a b)
-    | inr way_2 ↦ choose_grind usual
+    | inr way_2 ↦ grind usual
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.match-after-in-Call.branch [
-    | inl way_2 ↦ choose_grind usual
-    | inr way_2 ↦ choose_grind usual
+    | inl way_2 ↦ grind usual
+    | inr way_2 ↦ grind usual
   ]
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr way)))) ↦ grind usual
 ]
 
 pub walk-pair-read-returns : goal.walk-pair-read-returns-goal
@@ -551,7 +551,7 @@ walk-pair-read-returns known = elim known.match-before.branch [
               rw (way_2.before_of-a.ensures.value, way_2.after_of-b.ensures.value) at
                 (way_2.same.ensures.value ok))))
           way_2.need.ensures.value
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr way ↦
       flagged_map _ _ _ _
@@ -585,7 +585,7 @@ walk-pair-write-returns known = elim known.match-before.branch [
         let e = pair_is known.args.p _ _ way.in-Xmm.is way_2.in-Xmm-after.is in
         did_map _ _ _ _ (λ g. rw (e, g.is) (Wrote.vectors x.n l.n g.below g.below_new g.adds))
           way_2.write_both.ensures.value
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr way ↦
       did_map _ _ _ _

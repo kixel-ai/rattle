@@ -90,7 +90,7 @@ walk-functions-impl-Walk-a-check_lending-check_given-requires known =
     let capture-2-item =
       loops.counted_item capture-2-loop capture-2-same capture-2-steps
         known.in-Some-next.field-0.now in
-    (choose_grind, grind bounds)
+    (grind, grind bounds)
 
 pub walk-functions-impl-Walk-a-check_lending-loop-capture-2-preserved :
     walk-functions-impl-Walk-a-check_lending-loop-capture-2-preserved-goal
@@ -115,7 +115,7 @@ walk-functions-impl-Walk-a-check_lending-loop-capture-2-preserved known =
         known.in-Some-next.field-0.now in
     loops.counted_step capture-2-loop capture-2-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub walk-functions-impl-Walk-a-check_size-add_size-size-requires-clause-known :
     walk-functions-impl-Walk-a-check_size-add_size-size-requires-clause-known-goal
@@ -213,13 +213,13 @@ walk-functions-impl-Walk-a-check_size-returns-clause-typed known =
     let field-steps : known.loop-field.field-iterator ≡ [] =
       (rw known.in-None-next.is at known.next-2.ensures.value.lower).0 in
     let field-test = loops.counted_ended field-loop field-same field-steps in
-    bridge.but known.args.self.new (simp known.end-self (choose_grind bounds, refl))
+    bridge.but known.args.self.new (simp known.end-self (grind bounds, refl))
 
 pub walk-functions-impl-Walk-a-function-loop-pattern-init :
     walk-functions-impl-Walk-a-function-loop-pattern-init-goal
 walk-functions-impl-Walk-a-function-loop-pattern-init known =
     let pattern-same : known.into_iter.result ≡ known.subpatterns.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub walk-functions-impl-Walk-a-function-parameter-parameter-requires-clause-known :
     walk-functions-impl-Walk-a-function-parameter-parameter-requires-clause-known-goal
@@ -235,7 +235,7 @@ walk-functions-impl-Walk-a-function-parameter-parameter-requires-clause-known kn
     let pattern-item =
       loops.counted_item pattern-loop pattern-same pattern-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-functions-impl-Walk-a-function-loop-pattern-preserved :
     walk-functions-impl-Walk-a-function-loop-pattern-preserved-goal
@@ -255,7 +255,7 @@ walk-functions-impl-Walk-a-function-loop-pattern-preserved known =
           (simp known.len.ensures.value at (bridge.beside known.len.result pattern-holds)).0 in
         let keeps = known.parameter-parameter.ensures.keeps in
         bridge.but known.len.result (
-          simp known.len.ensures.value ((choose_grind_qf only (kept, keeps),
+          simp known.len.ensures.value ((grind_qf only (kept, keeps),
               grind only (bounds, known.push.ensures.value, placed, keeps,
                 known.parameter-parameter.ensures.has),
               grind (usual, common_steps, known.push.ensures.value, patterns, keeps,
@@ -272,13 +272,13 @@ walk-functions-impl-Walk-a-function-push-3-requires known =
     let pattern-steps : known.loop-pattern.pattern-iterator ≡ [] =
       (rw known.in-None-next.is at known.next.ensures.value.lower).0 in
     let pattern-test = loops.counted_ended pattern-loop pattern-same pattern-steps in
-    choose_grind (usual, bounds)
+    grind (usual, bounds)
 
 pub walk-functions-impl-Walk-a-gather_captures-loop-capture-init :
     walk-functions-impl-Walk-a-gather_captures-loop-capture-init-goal
 walk-functions-impl-Walk-a-gather_captures-loop-capture-init known =
     let capture-same : known.into_iter.result ≡ known.args.captures.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub walk-functions-impl-Walk-a-gather_captures-capture-requires-clause-known :
     walk-functions-impl-Walk-a-gather_captures-capture-requires-clause-known-goal
@@ -294,7 +294,7 @@ walk-functions-impl-Walk-a-gather_captures-capture-requires-clause-known known =
     let capture-item =
       loops.counted_item capture-loop capture-same capture-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-functions-impl-Walk-a-gather_captures-loop-capture-preserved :
     walk-functions-impl-Walk-a-gather_captures-loop-capture-preserved-goal
@@ -309,7 +309,7 @@ walk-functions-impl-Walk-a-gather_captures-loop-capture-preserved known =
     let capture-test = loops.counted_inside capture-loop capture-same capture-steps in
     let capture-item =
       loops.counted_item capture-loop capture-same capture-steps known.in-Some.field-0.now in
-    loops.counted_step capture-loop capture-steps (choose_grind bounds)
+    loops.counted_step capture-loop capture-steps (grind bounds)
 
 pub walk-functions-impl-Walk-a-settle_captures-loop-capture-init :
     walk-functions-impl-Walk-a-settle_captures-loop-capture-init-goal
@@ -321,7 +321,7 @@ walk-functions-impl-Walk-a-settle_captures-loop-capture-init known =
       rest_is = refl;
       holds =
           bridge.but known.is_made.result
-            (simp (known.is_made.is, known.len.ensures.value) (choose_grind bounds, refl));
+            (simp (known.is_made.is, known.len.ensures.value) (grind bounds, refl));
     }
 
 pub walk-functions-impl-Walk-a-settle_captures-attach_capture-ty-requires-clause-places :
@@ -355,7 +355,7 @@ walk-functions-impl-Walk-a-settle_captures-attach_capture-ty-requires-clause-kno
     let capture-item =
       loops.counted_item capture-loop capture-same capture-steps known.in-Some-next.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-functions-impl-Walk-a-settle_captures-name_for-name-requires-clause-known :
     walk-functions-impl-Walk-a-settle_captures-name_for-name-requires-clause-known-goal
@@ -390,4 +390,4 @@ walk-functions-impl-Walk-a-settle_captures-loop-capture-preserved known =
       bridge.but known.is_made.result (
         simp (known.is_made.is, known.len.ensures.value, known.len-2.ensures.value,
             known.len-3.ensures.value)
-          (((grind, (choose_grind, choose_grind, choose_grind)), grind bounds), refl)))
+          (((grind, (grind, grind, grind)), grind bounds), refl)))

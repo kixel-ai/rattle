@@ -16,17 +16,17 @@ from std.Path use refl
 pub denotation-operands-impl-Evaluator-a-read_all-loop-source-preserved :
     goal.denotation-operands-impl-Evaluator-a-read_all-loop-source-preserved-goal
 denotation-operands-impl-Evaluator-a-read_all-loop-source-preserved known =
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub denotation-operands-impl-Evaluator-a-read_callee-returns :
     goal.denotation-operands-impl-Evaluator-a-read_callee-returns-goal
-denotation-operands-impl-Evaluator-a-read_callee-returns known = choose_grind (usual, elements)
+denotation-operands-impl-Evaluator-a-read_callee-returns known = grind (usual, elements)
 
 pub denotation-operands-impl-Evaluator-a-scalar_value-returns :
     goal.denotation-operands-impl-Evaluator-a-scalar_value-returns-goal
 denotation-operands-impl-Evaluator-a-scalar_value-returns known =
     elim known.after-match-view.branch [
-      | inl way ↦ choose_grind_qf
+      | inl way ↦ grind_qf
       | inr (inl way) ↦
           let grown =
             (simp (known.end-self, way.self-types-is, way.value-is) at
@@ -36,12 +36,9 @@ denotation-operands-impl-Evaluator-a-scalar_value-returns known =
                   any_bytes_fit way.borrow-layout.new known.args.ty way.new.result
                     (grown _ known.requires)),
                 refl))
-      | inr (inr way) ↦ elim way.match-view.branch [
-        | inl way_2 ↦ choose_grind_qf
-        | inr way_2 ↦ choose_grind_qf
-      ]
+      | inr (inr way) ↦ elim way.match-view.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
     ]
 
 pub denotation-operands-read_known-loop-argument-preserved :
     goal.denotation-operands-read_known-loop-argument-preserved-goal
-denotation-operands-read_known-loop-argument-preserved known = choose_grind (usual, common_steps)
+denotation-operands-read_known-loop-argument-preserved known = grind (usual, common_steps)

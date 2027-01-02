@@ -86,7 +86,7 @@ mod _ (b : Builder) (number index : ℕ) (is : IsAmongFirst b number index) wher
         (λ label from _ is_jump _ _.
           by_test (leb (suc index) from) (λ late. grind_qf only late) λ early.
             let few : (from ≡ 0) ⊎ (from ≡ 1) ⊎ (from ≡ index) =
-              choose_grind_qf only (early, is.is_early.0) in
+              grind_qf only (early, is.is_early.0) in
             absurd (elim few [
               | inl same ↦
                   cc only (rw (same, op_found whole 0 _ ends.is_shaped.starts_with_any) at is_jump)

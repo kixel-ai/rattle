@@ -61,10 +61,10 @@ unfolding follows
 ray-impl-Ray-slab-returns known f s (from, speed, nonzero) =
     let low =
       covers speed nonzero (fixed known.args.low - ε / 2 - f) known.sub-2.result
-        known.div-at_low.result assumption (check (choose_search steps) (linear tt (reify atom))) in
+        known.div-at_low.result assumption (check (search steps) (linear tt (reify atom))) in
     let high =
       covers speed nonzero (fixed known.args.high + ε / 2 - f) known.sub-3.result
-        known.div-at_high.result assumption (check (choose_search steps) (linear tt (reify atom))) in
+        known.div-at_high.result assumption (check (search steps) (linear tt (reify atom))) in
     let facts =
       low.1 & high.1 & from.1 & known.fixed.ensures.value.1 & known.fixed-2.ensures.value.1 in
     let v = real (rounded binary64 known.args.speed) in
@@ -75,13 +75,13 @@ ray-impl-Ray-slab-returns known f s (from, speed, nonzero) =
         normal = _;
         crosses = falling v (linear (facts & backward speed nonzero assumption) (reify atom));
         finite = (high.0, low.0);
-        near = (check (choose_search steps) (linear tt (reify atom)), one);
+        near = (check (search steps) (linear tt (reify atom)), one);
       })
       | inr way ↦ rw way.value-is (record {
         face = _;
         normal = _;
         crosses = rising v (linear (facts & forward speed nonzero assumption) (reify atom));
         finite = (low.0, high.0);
-        near = (check (choose_search steps) (linear tt (reify atom)), Near-neg binary64 one);
+        near = (check (search steps) (linear tt (reify atom)), Near-neg binary64 one);
       })
     ]

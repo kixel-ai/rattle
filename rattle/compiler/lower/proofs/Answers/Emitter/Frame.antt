@@ -441,7 +441,7 @@ emitter-frame-finish_with-returns known = elim known.if-is_some.branch [
           writes_plan way.set_state.ensures.writes.0
             (λ s it. some (plan.return_poll (lang s) it 1 [ operand_of known.args.value ]))
             way.return_poll.ensures.value))
-  | inr way ↦ choose_grind usual
+  | inr way ↦ grind usual
 ]
 
 pub emitter-frame-first_in-returns-then-slot-len :
@@ -637,7 +637,7 @@ emitter-frame-restore-point_into_frame-requires-clause-slot known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub emitter-frame-restore-point_into_frame-else-is_in_frame-requires-clause-slot :
     goal.emitter-frame-restore-point_into_frame-else-is_in_frame-requires-clause-slot-goal
@@ -649,7 +649,7 @@ emitter-frame-restore-point_into_frame-else-is_in_frame-requires-clause-slot kno
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variable-item =
       loops.counted_item variable-loop variable-same variable-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub emitter-frame-restore-loop-variable-preserved :
     goal.emitter-frame-restore-loop-variable-preserved-goal

@@ -17,14 +17,14 @@ from std.Path use refl, ◌≡◌
 pub scalars-intrinsics-bulk_arguments-returns-then-len-ne3-clause-exists :
     goal.scalars-intrinsics-bulk_arguments-returns-then-len-ne3-clause-exists-goal
 scalars-intrinsics-bulk_arguments-returns-then-len-ne3-clause-exists known =
-    rw known.end-l (choose_grind_qf only (known.requires, known.len.ensures.value, known.if-len-ne3.is))
+    rw known.end-l (grind_qf only (known.requires, known.len.ensures.value, known.if-len-ne3.is))
 
 pub scalars-intrinsics-bulk_arguments-returns-then-not-is_word-clause-exists :
     goal.scalars-intrinsics-bulk_arguments-returns-then-not-is_word-clause-exists-goal
 scalars-intrinsics-bulk_arguments-returns-then-not-is_word-clause-exists known =
     let spent = record known.args.l.old { arguments = known.borrow-clear.new } in
     bridge.but known.len.result (
-      simp (known.len.ensures.value, known.end-l) ((choose_grind_qf only known.requires.0,
+      simp (known.len.ensures.value, known.end-l) ((grind_qf only known.requires.0,
             has_no_arguments spent (
               (simp (known.len.ensures.value, known.end-l) at
                 (bridge.beside known.len.result known.clear.ensures.value)).0)),
@@ -160,10 +160,10 @@ scalars-intrinsics-bulk_arguments-returns-clause-meaning known = elim known.afte
               },
                 refl))
       | inr way ↦ elim way.after-match-op-2.branch [
-        | inl way_2 ↦ choose_grind_qf
+        | inl way_2 ↦ grind_qf
         | inr later_ways ↦ elim later_ways [
-          | inl way_2 ↦ choose_grind_qf
-          | inr later_ways ↦ elim later_ways [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+          | inl way_2 ↦ grind_qf
+          | inr later_ways ↦ elim later_ways [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
         ]
       ]
     ]
@@ -176,8 +176,8 @@ scalars-intrinsics-bulk_arguments-returns-clause-exists known =
     let spent = record known.args.l.old { arguments = known.borrow-clear.new } in
     let none = has_no_arguments spent known.clear.ensures.value in
     elim known.after-match-op.branch [
-      | inl way ↦ choose_grind_qf only (none, way.copy.ensures.exists)
-      | inr (inl way) ↦ choose_grind_qf only (none, way.copy_over.ensures.exists)
-      | inr (inr (inl way)) ↦ choose_grind_qf only (none, way.fill.ensures.exists)
-      | inr (inr (inr way)) ↦ rw way.end-l (choose_grind_qf only known.requires.0, none)
+      | inl way ↦ grind_qf only (none, way.copy.ensures.exists)
+      | inr (inl way) ↦ grind_qf only (none, way.copy_over.ensures.exists)
+      | inr (inr (inl way)) ↦ grind_qf only (none, way.fill.ensures.exists)
+      | inr (inr (inr way)) ↦ rw way.end-l (grind_qf only known.requires.0, none)
     ]

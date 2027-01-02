@@ -37,7 +37,7 @@ pub imports_step :
       (import >> comma CloseBrace)
       (as_a Sort.import)
       (G.import <· N.separator "," (at CloseBrace))
-imports_step cx text = choose_grind_qf
+imports_step cx text = grind_qf
 
 pub imports_fitting :
     Fitting
@@ -71,7 +71,7 @@ name_is_no_star text found = grind_qf
 
 any_import_gives : Gives any_import_steps (as_a Sort.import) G.any_import
 unfolding G.any_import
-any_import_gives cx text = choose_grind_qf (name_is_no_star (after_token text))
+any_import_gives cx text = grind_qf (name_is_no_star (after_token text))
 
 pub any_import_agrees : Agrees M.any_import (as_a Sort.import) G.any_import
 unfolding same_steps M.any_import M.name
@@ -79,7 +79,7 @@ any_import_agrees = by_steps any_import_steps (as_a Sort.import) G.any_import an
 
 any_import_fitting : Fitting any_import_steps (one_of Sort.import)
 unfolding part_fits
-any_import_fitting text before = choose_grind_qf
+any_import_fitting text before = grind_qf
 
 pub any_import_makes : (cx : Context) → Makes (M.any_import cx.deeper) (one_of Sort.import)
 unfolding same_steps M.any_import M.name

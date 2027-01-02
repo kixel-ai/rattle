@@ -120,7 +120,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind �
       → deallocating ≡ done (tt, after)
       → Freeing memory pointer size may_free after
   freeing_found after went =
-      let named : (block : BlockId) × (block_id pointer ≡ some block) = choose_grind_qf only went in
+      let named : (block : BlockId) × (block_id pointer ≡ some block) = grind_qf only went in
       elim (block_cases memory named.0) [
         | inr (missing, _, _) ↦ absurd (grind_qf only (went, named.1, missing))
         | inl (found, inside) ↦
@@ -130,7 +130,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind �
                 × (it.addresses.start ≡ pointer.address)
                 × (it.addresses.size ≡ size)
                 × (set memory named.0 (record it { live = false }) ≡ after) =
-              choose_grind_qf only (went, named.1, found) in
+              grind_qf only (went, named.1, found) in
             record {
               block = named.0;
               has_block = named.1;

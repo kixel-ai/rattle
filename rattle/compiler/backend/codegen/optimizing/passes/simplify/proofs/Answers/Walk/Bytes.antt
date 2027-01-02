@@ -118,8 +118,8 @@ walk-bytes-before-returns known = elim known.after-match-def.branch [
                   w1.in-Un.dst w1.in-Un.src known.requires.0 known.requires.1 De below),
               refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
   | inr (inr (inl w1)) ↦ elim w1.after-if-eq.branch [
     | inl way_2 ↦ elim way_2.after-if-eq-then-nth-len_of.branch [
@@ -139,7 +139,7 @@ walk-bytes-before-returns known = elim known.after-match-def.branch [
                     let is : m.op ≡ BinOp.Or = first_of (grind_qf, grind usual) in rw is by_or
                 | inr way ↦
                     let is : m.op ≡ BinOp.Add = first_of (grind_qf, grind usual) in
-                    rw is (by_add (way.are_apart.ensures.value (first_of (choose_grind_qf, choose_grind usual))))
+                    rw is (by_add (way.are_apart.ensures.value (first_of (grind_qf, grind usual))))
               ])
               way_2.side.ensures.value)
       | inr way_3 ↦
@@ -158,7 +158,7 @@ walk-bytes-before-returns known = elim known.after-match-def.branch [
                     let is : m.op ≡ BinOp.Or = first_of (grind_qf, grind usual) in rw is by_or
                 | inr way ↦
                     let is : m.op ≡ BinOp.Add = first_of (grind_qf, grind usual) in
-                    rw is (by_add (way.are_apart.ensures.value (first_of (choose_grind_qf, choose_grind usual))))
+                    rw is (by_add (way.are_apart.ensures.value (first_of (grind_qf, grind usual))))
               ])
               way_2.side.ensures.value)
     ]
@@ -181,11 +181,11 @@ walk-bytes-before-returns known = elim known.after-match-def.branch [
   ]
   | inr (inr (inr w1)) ↦ elim w1.not-in-Bin.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -221,7 +221,7 @@ pub walk-bytes-impl-Join-arranged-returns : goal.walk-bytes-impl-Join-arranged-r
 walk-bytes-impl-Join-arranged-returns known = elim known.match-order.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let j = known.args.self in
       let word = known.args.word in
@@ -327,17 +327,17 @@ walk-bytes-impl-Join-is_loaded-returns known = elim known.after-if-nth-bytes.bra
           (rw known.bytes.ensures.value at way.if-nth-bytes.is) starts.0 starts.1 near
   | inr way ↦ elim way.not-then-nth-bytes.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr (inl way_2)) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr (inr way_2)) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -381,7 +381,7 @@ walk-bytes-joined-returns known = elim known.if-are_apart.branch [
           refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-bytes-moved-returns-then-bits-eq255 : goal.walk-bytes-moved-returns-then-bits-eq255-goal
@@ -450,14 +450,14 @@ walk-bytes-moved-returns known = elim known.after-match-op.branch [
             refl))
   | inr (inr (inr way)) ↦ elim way.match-op.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -529,8 +529,8 @@ walk-bytes-side-returns known = elim known.if-is_zero.branch [
               (way.is_zero-else-is_zero.ensures.value (rw way_2.if-is_zero-else-is_zero.is tt)),
             refl))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 

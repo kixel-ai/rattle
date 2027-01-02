@@ -166,8 +166,8 @@ pub collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-preserved :
 collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-preserved _ it =
     let own = it.fields_of-node in
     let child = it.at_mut-node.result in
-    let at : HasAt own.children it.loop-rest.digit child.old = choose_grind in
-    (λ same. it.loop-rest.invariant.0 (choose_grind
+    let at : HasAt own.children it.loop-rest.digit child.old = grind in
+    (λ same. it.loop-rest.invariant.0 (grind
         (same_keys_below own.entries own.children it.loop-rest.digit child.old child.new at same)),
       λ same. it.loop-rest.invariant.1 (grind
         (same_below own.entries own.children it.loop-rest.digit child.old child.new at same)),
@@ -178,14 +178,14 @@ collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-preserved _ it =
         let next = it.split-digit-then-digit-len.ensures in
         (fewest, place, rw (next.digit, next.rest) there, λ x y has sets.
           let parts = child_place own.entries own.children _ place inner child.old x inside at has sum in
-          lifts x y (rw own.is parts.0) (choose_grind (parts.1 child.new y sets))))
+          lifts x y (rw own.is parts.0) (grind (parts.1 child.new y sets))))
 
 pub collections-btree_map-editing-impl-Node-K-V-hold_at-returns-clause-keys :
     needs.collections-btree_map-editing-impl-Node-K-V-hold_at-returns-clause-keys-goal
 collections-btree_map-editing-impl-Node-K-V-hold_at-returns-clause-keys _ it =
     let own = it.fields_of-node in
     let entry = it.hold.result in
-    it.loop-rest.invariant.0 (choose_grind (
+    it.loop-rest.invariant.0 (grind (
       same_own_key own.entries own.children _ (at_first entry) (at_last entry) it.hold.ensures.value refl))
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clause-loses :
@@ -198,9 +198,9 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clau
     also_loses (in_order own.entries own.children)
       (in_order own.entries (set own.children index child.new)) it.args.self.old.all
       it.args.self.new.all lost
-      (loses_below own.entries own.children index child.old child.new lost omega choose_grind
+      (loses_below own.entries own.children index child.old child.new lost omega grind
         it.remove_at-entry.ensures.loses)
-      choose_grind choose_grind
+      grind grind
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-loses :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-loses-goal
@@ -211,7 +211,7 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-returns-clause-loses _ it 
       (replacing it.index.result none own.entries own.children) it.args.self.old.all
       it.args.self.new.all lost
       (loses_own own.entries own.children it.index.result lost it.take_own-entry.ensures.value)
-      choose_grind choose_grind
+      grind grind
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-index-len-clause-inserts :
     needs.collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-index-len-clause-inserts-goal
@@ -223,7 +223,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-index-len-c
       (omega only (it.min-index.ensures.value, it.len.ensures.value, it.split-digit.ensures.digit))
       (into_leaf it.split-digit.result.1.field-0 it.args.entry own.entries own.children index omega
         omega)
-      choose_grind
+      grind
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_full-clause-inserts :
     needs.collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_full-clause-inserts-goal
@@ -237,7 +237,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_
       (into_child it.split-digit.result.1.field-0 it.args.entry own.entries own.children index
         child.old it.borrow-insert_at.new omega it.at_mut-child.ensures.value
         it.insert_at-position.ensures.inserts)
-      choose_grind
+      grind
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-inserts :
     needs.collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-inserts-goal
@@ -251,12 +251,12 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-inserts _
       (into_child it.split-digit.result.1.field-0 it.args.entry own.entries own.children index
         child.old it.borrow-insert_at.new omega it.at_mut-child.ensures.value
         it.insert_at-position.ensures.inserts)
-      choose_grind
+      grind
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-hold_at-returns-clause-valid :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-hold_at-returns-clause-valid-goal
 collections-btree_map-by_position-impl-RawMap-K-V-hold_at-returns-clause-valid _ it =
-    keeps_keys it.args.self.old it.args.self.new choose_grind grind
+    keeps_keys it.args.self.old it.args.self.new grind grind
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-then-not-is_too_full-clause-valid :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-then-not-is_too_full-clause-valid-goal
@@ -264,14 +264,14 @@ collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-then-not-is_
       total valid gap =
     let own = it.fields_of-self in
     gains_one cmp it.args.self.old it.args.self.new it.args.entry it.args.gap.field-0 own.root
-      own.len own.is it.insert_at-position.ensures.inserts choose_grind grind total valid gap
+      own.len own.is it.insert_at-position.ensures.inserts grind grind total valid gap
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-clause-valid :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-clause-valid-goal
 collections-btree_map-by_position-impl-RawMap-K-V-insert_at-returns-clause-valid _ it cmp total valid gap =
     let own = it.fields_of-self in
     gains_one cmp it.args.self.old it.args.self.new it.args.entry it.args.gap.field-0 own.root
-      own.len own.is it.insert_at-position.ensures.inserts choose_grind grind total valid gap
+      own.len own.is it.insert_at-position.ensures.inserts grind grind total valid gap
 
 pub collections-btree_map-by_position-impl-RawMap-K-V-2-remove_at-returns-clause-valid :
     needs.collections-btree_map-by_position-impl-RawMap-K-V-2-remove_at-returns-clause-valid-goal
@@ -280,5 +280,5 @@ collections-btree_map-by_position-impl-RawMap-K-V-2-remove_at-returns-clause-val
     let lost = it.remove_at-entry.result in
     loses_one map.old map.new lost
       (also_loses it.fields_of-self.root.all it.borrow-remove_at.new.all map.old.entries
-        map.new.entries lost it.remove_at-entry.ensures.loses choose_grind choose_grind)
+        map.new.entries lost it.remove_at-entry.ensures.loses grind grind)
       grind

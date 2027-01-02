@@ -72,13 +72,13 @@ code-impl-Store-a-bits-returns known = elim known.if-value-ge2147483648.branch [
                 ((simp way.value-is at (bridge.beside (way.value-is 0) way.item.ensures.value)).0)),
             refl),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub code-impl-Store-a-constant-returns-clause-adds :
     goal.code-impl-Store-a-constant-returns-clause-adds-goal
 code-impl-Store-a-constant-returns-clause-adds known = elim known.if-ty-eq0.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       let index = way.push.result in
       bridge.but known.args.self.new (
@@ -108,4 +108,4 @@ pub code-impl-Store-a-constant-returns-clause-there :
 code-impl-Store-a-constant-returns-clause-there known = grind (usual, common_steps)
 
 pub code-impl-Store-a-new-returns : goal.code-impl-Store-a-new-returns-goal
-code-impl-Store-a-new-returns known = choose_grind (usual, elements)
+code-impl-Store-a-new-returns known = grind (usual, elements)

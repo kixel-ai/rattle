@@ -40,19 +40,18 @@ names-arms-impl-Arms-ends_with_call-macro_at-requires known =
 pub names-arms-impl-Arms-enter-returns-clause-inner :
     goal.names-arms-impl-Arms-enter-returns-clause-inner-goal
 names-arms-impl-Arms-enter-returns-clause-inner known = elim known.match-statement.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦
       let same_2 = (way).value-is in
       let walks = way.nth_arm.ensures.body _ known.requires.enters in
-      bridge.but known.args.self.new
-        (simp (known.end-self, way.self-is, same_2) (choose_grind, refl))
-  | inr (inr (inl way)) ↦ choose_grind usual
+      bridge.but known.args.self.new (simp (known.end-self, way.self-is, same_2) (grind, refl))
+  | inr (inr (inl way)) ↦ grind usual
   | inr (inr (inr (inl way))) ↦ elim way.after-match-condition_of.branch [
-    | inl way_2 ↦ choose_grind usual
-    | inr way_2 ↦ choose_grind usual
+    | inl way_2 ↦ grind usual
+    | inr way_2 ↦ grind usual
   ]
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr way)))) ↦ grind usual
 ]
 
 pub names-arms-impl-Arms-leave_arms-last_statement-requires-clause-walks :

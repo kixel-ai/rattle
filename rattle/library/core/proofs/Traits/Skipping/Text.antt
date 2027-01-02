@@ -92,14 +92,14 @@ passes_indexed : (characters tail : List ℕ) (count position : ℕ)
 passes_indexed [] _ _ _ _ reaches = record { lower = grind only reaches }
 passes_indexed (c ∷ []) tail count position scalars reaches =
     ((count, c), at tail position,
-      record { lower = ((scalars.0, append_assoc (encode c) [] tail), refl, choose_grind only (lengths, reaches)) },
+      record { lower = ((scalars.0, append_assoc (encode c) [] tail), refl, grind only (lengths, reaches)) },
       record { lower = refl })
 passes_indexed (c ∷ d ∷ rest) tail count position scalars reaches =
     let later = encode_all (d ∷ rest) in
     let next = count + length (encode c) in
     ((count, c), at (later ++ tail) next,
       record { lower = ((scalars.0, append_assoc (encode c) later tail), refl, inl refl) },
-      passes_indexed (d ∷ rest) tail next position scalars.1 (choose_grind only (lengths, encode_length d, reaches)))
+      passes_indexed (d ∷ rest) tail next position scalars.1 (grind only (lengths, encode_length d, reaches)))
 
 skips_indexed : (text : List ℕ) (count cut position index passed : ℕ) (it : Option (ℕ × ℕ))
     (after : Enumerating (List ℕ))
@@ -195,7 +195,7 @@ str-chars-impl-CharIndices-a-nth-returns known =
     let left : known.cut_at-rest.result.1.now ≡ drop jump.result text = grind in
     rw (known.fields_of-self.is, known.fields_of-self-chars.is, known.fields_of-self-chars-rest.is, known.end-self) (
       skips_in indexed _ _ _ _ (
-        skips_indexed text known.fields_of-self.position jump.result _ _ passed _ _ grind jump.ensures.cuts choose_grind
+        skips_indexed text known.fields_of-self.position jump.result _ _ passed _ _ grind jump.ensures.cuts grind
           counted within all (rw left at known.next.ensures.value)))
 
 pub str-chars-impl-Iterator-for-Chars-last-returns : needs.str-chars-impl-Iterator-for-Chars-last-returns-goal
@@ -217,7 +217,7 @@ str-chars-impl-Iterator-for-CharIndices-last-returns _ known =
     let parts = known.split_last_char-last in
     rw (known.fields_of-self.is, known.fields_of-self-chars.is) (
       last_indexed _ parts.result.1.now _ _ _ (rw known.in_ok-last.is at parts.ensures.takes) parts.ensures.is_utf8
-        choose_grind)
+        grind)
 
 pub str-split-impl-Iterator-for-Lines-a-count-loop-self-init :
     needs.str-split-impl-Iterator-for-Lines-a-count-loop-self-init-goal
@@ -228,4 +228,4 @@ pub str-split-impl-Iterator-for-Lines-a-count-loop-self-preserved :
 str-split-impl-Iterator-for-Lines-a-count-loop-self-preserved _ known =
     let now = known.loop-self in
     turns now.self tt now.count! known.in-Some.field-0 _ tt _ now.invariant
-      (rw known.in-Some.is at known.next.ensures.value) (record { lower = choose_grind auto })
+      (rw known.in-Some.is at known.next.ensures.value) (record { lower = grind auto })

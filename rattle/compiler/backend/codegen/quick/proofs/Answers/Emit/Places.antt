@@ -184,8 +184,8 @@ emit-places-fetch-returns known = elim known.after-match-from.branch [
       writes_line (way.constant.ensures.value is_word) refl
         (fetches_constant known.args.to is_word _ grind_qf)
   | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ elim way.after-match-from-2.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
     | inr (inr (inl way_2)) ↦ bridge.but known.args.out.new (
         simp way.end-out
           (λ _. writes_nothing (fetches_nothing known.args.to known.args.from grind_qf), refl))
@@ -212,7 +212,7 @@ emit-places-fetch_as-returns known = elim known.after-match-from.branch [
         ((rw way.direct.ensures.value at way.mov.ensures.value)
           (is_size, is_word, register_is_operand way.in-Register.field-0))
         refl (fetches_part known.args.to is_word _ known.args.width is_too is_size)
-  | inr (inr way) ↦ elim way.match-from.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-from.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub emit-places-in_register-returns-in-Register-clause-holds :
@@ -270,7 +270,7 @@ emit-places-source-returns-clause-offers known = elim known.match-from.branch [
         (rw way.in-Slot.is
             λ _. writes_nothing λ _ _ _ fits can. reaches_now (spares_now _ fits, can, λ _. refl),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub emit-places-store-returns-then-fits : goal.emit-places-store-returns-then-fits-goal
@@ -278,12 +278,12 @@ emit-places-store-returns-then-fits known = rw known.in-Constant.is λ can.
     let width = can.is_width in
     writes_line
       (known.store_constant.ensures.value
-        (choose_grind_qf only (width, known.if-width-ne2.is), can.is_memory))
+        (grind_qf only (width, known.if-width-ne2.is), can.is_memory))
       refl
       (stores_small known.args.to known.args.width known.in-Constant.field-0 known.args.scratch
         (elim (known).after-if-width-lt8.branch [
-          | inl v11 ↦ choose_grind_qf only (width, known.if-width-ne2.is, v11.if-width-lt8.is)
-          | inr v11 ↦ choose_grind (usual, width, known.if-width-ne2.is, v11.if-width-lt8.is)
+          | inl v11 ↦ grind_qf only (width, known.if-width-ne2.is, v11.if-width-lt8.is)
+          | inr v11 ↦ grind (usual, width, known.if-width-ne2.is, v11.if-width-lt8.is)
         ]))
 
 pub emit-places-store-returns : goal.emit-places-store-returns-goal

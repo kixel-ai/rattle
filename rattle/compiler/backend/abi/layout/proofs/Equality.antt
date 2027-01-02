@@ -30,7 +30,7 @@ IsExact {A} eq = (a b : A) → eq a b ≡ true → a ≡ b
 pub same_lists : {A : Type 0} (eq : A → A → Bool) → IsExact eq → IsExact (list_eq eq)
 same_lists _ _ [] [] _ = refl
 same_lists eq exact (a ∷ left) (b ∷ right) same =
-    choose_grind_qf (exact a b, same_lists eq exact left right)
+    grind_qf (exact a b, same_lists eq exact left right)
 same_lists _ _ _ _ same = absurd (cc only same)
 
 pub same_options : {A : Type 0} (it : core.cmp-PartialEq-Members A)
@@ -99,7 +99,7 @@ same_contents (Held.Simd a) (Held.Simd b) same =
 same_contents (Held.Instance a) (Held.Instance b) same =
     ap {B = Contents} Held.Instance (same_shape a b grind_qf)
 same_contents Held.MaybeUninit Held.MaybeUninit _ = refl
-same_contents (Held.Shared _ _) (Held.Shared _ _) same = choose_grind_qf
+same_contents (Held.Shared _ _) (Held.Shared _ _) same = grind_qf
 same_contents _ _ same = absurd (cc only same)
 
 same_bound : {a b c d : ℕ} (low : a ≡ c) (high : b ≡ d) (first : a ≤ b) (second : c ≤ d)

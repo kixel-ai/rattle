@@ -205,7 +205,7 @@ shared_with build whole ghost id own core others mine = record {
   present = λ other theirs found.
       by_equality other id
         (λ same.
-          let is_mine : own ≡ theirs = choose_grind_qf only (found, same) in
+          let is_mine : own ≡ theirs = grind_qf only (found, same) in
           transport (λ i. Present build (global_of whole ghost) (sym same i) (is_mine i)) mine)
-        λ differs. others other theirs differs (choose_grind_qf only (found, differs));
+        λ differs. others other theirs differs (grind_qf only (found, differs));
 }

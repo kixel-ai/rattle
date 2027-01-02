@@ -35,7 +35,7 @@ mod _ {K V : Type 0} where
       → HasAt list index (key, before)
       → firsts (set list index (key, after)) ≡ firsts list
   same_key [] _ _ _ _ _ = refl
-  same_key (_ ∷ _) zero _ _ _ found = choose_grind only found
+  same_key (_ ∷ _) zero _ _ _ found = grind only found
   same_key (own ∷ rest) (suc index) key before after found =
       ap (λ it. own.0 ∷ it) (same_key rest index key before after found)
 

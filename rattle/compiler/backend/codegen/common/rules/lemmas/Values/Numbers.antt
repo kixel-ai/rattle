@@ -232,7 +232,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       let (is_word, is_image) =
         only_if_found (leb 0 pointer.address && ltb pointer.address (256 ^ 8)) _ encodes in
       (pointer.address,
-        spells _ (Value.ptr pointer) _ 8 image has_size is_image (choose_grind_qf only is_word))
+        spells _ (Value.ptr pointer) _ 8 image has_size is_image (grind_qf only is_word))
   number_of_image (Value.float own bits) image it _ =
       let (encodes, has_size) = encoded it _ (on_x86 (Mir.Ty.float own)) in
       let (is_small, is_image) =

@@ -64,7 +64,7 @@ mod _ {A : Type 0} (list : List A) where
       → slots ≡ filled list → HasAt slots i slot → slot ≡ some x → HasAt list i x
   value_at i _ same found is =
       let (_, is_some, there) = filled_at list i (ap (λ it. get_elem? it i) (sym same) ∙ found) in
-      choose_grind only (is, is_some, there)
+      grind only (is, is_some, there)
 
   exchange_reorders : (low high : ℕ) (x y : A) (swaps : Bool) → HasAt list low x → HasAt list high y
       → Reorders always_less list (set (set list low (cond swaps y x)) high (cond swaps x y))
@@ -92,7 +92,7 @@ mod _ {A : Type 0} (list : List A) where
   set_in_parts : (low high : ℕ) (x y : A) → low < high → high < length list
       → set (take high list) low x ++ set (drop high list) 0 y ≡ set (set list low x) high y
   set_in_parts low high x y apart inside =
-      choose_grind only (lengths, apart, inside, take-set high list low x, drop-set_of_lt high list low x,
+      grind only (lengths, apart, inside, take-set high list low x, drop-set_of_lt high list low x,
         set-eq-take-append-cons-drop (set list low x) high y, set-eq-take-append-cons-drop (drop high list) 0 y,
         drop-set_of_lt (suc high) list low x, drop-drop)
 
@@ -127,7 +127,7 @@ slice-sort-network-sort_by_network-closure-1-FnOnce-call_once-loop-index-init _ 
       (ap (get_elem? starts) (sym next) ∙ known.element-value-2.is) in
     let size : length old ≡ len = grind only (lengths, known.len.ensures, ap length known.requires.lower.full) in
     let (fits, sorting) = parts_of exchanges len _ _ right in
-    (old, columns len, (known.requires.lower.full, fits, choose_grind), sorting,
+    (old, columns len, (known.requires.lower.full, fits, grind), sorting,
       λ cmp start. (start, (stays _, subst (λ n. Shows cmp old (columns n) old) size (shows_start cmp old))))
 
 pub slice-sort-network-sort_by_network-closure-1-FnOnce-call_once-in_bounds-slots :
@@ -236,7 +236,7 @@ slice-sort-network-sort_by_network-closure-1-FnOnce-call_once-loop-index-preserv
       known.exchange_if.ensures.value x y (cc only (same, has_x)) (cc only (same, has_y)) in
     let is_new : known.borrow-exchange_if.new ≡ filled new = cc only (wrote, same, facts.0,
       filled_set list low (cond falls y x), filled_set half high (cond falls x y)) in
-    (new, exchanged table low high, (is_new, facts.1, choose_grind facts),
+    (new, exchanged table low high, (is_new, facts.1, grind facts),
       subst (λ i. is_sorting known.len.result (exchanged table low high)
           (drop i (take known.element-value-2.value exchanges)) ≡ true)
         (sym known.index.is) next.2,
@@ -256,7 +256,7 @@ slice-sort-network-sort_by_network-closure-1-FnOnce-call_once-returns g known =
     record {
       lower = record {
         full = is_filled list is_new;
-        stays = choose_grind facts;
+        stays = grind facts;
         sorts = λ cmp start.
             let (follows, (moves, shows)) = since cmp start in
             let row = λ (mark : _). row_of (map (is_above cmp mark) (contents slots.old)) in
@@ -283,5 +283,5 @@ pub slice-sort-network-exchange_if-returns :
     needs.slice-sort-network-exchange_if-returns-goal
 slice-sort-network-exchange_if-returns _ known x y at_low at_high =
     let it = known.args in
-    choose_grind (at_low, at_high, at_take it.slots.old it.high it.low, at_dropped it.slots.old it.high 0 it.high,
+    grind (at_low, at_high, at_take it.slots.old it.high it.low, at_dropped it.slots.old it.high 0 it.high,
       set_in_parts it.slots.old it.low it.high known.borrow-front.new known.borrow-back.new)

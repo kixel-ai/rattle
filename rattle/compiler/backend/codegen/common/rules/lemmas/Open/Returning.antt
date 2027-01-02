@@ -72,7 +72,7 @@ return_passes {it} {scope} {from} source _ fits returns = record {
       unless_fault (bind (read it.context known.locals source) flow_of) rest λ flow found.
         let (value, is_value, is_flow) =
           bind_found (read it.context known.locals source) flow_of found in
-        let same : flow ≡ returning value = choose_grind_qf only is_flow in
+        let same : flow ≡ returning value = grind_qf only is_flow in
         let leaves =
           λ (code : Code) (later : MirState) (is_later : IsLater it known now known later)
               (still : IsSettled it scope known later).

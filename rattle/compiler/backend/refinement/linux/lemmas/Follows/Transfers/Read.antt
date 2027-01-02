@@ -581,27 +581,27 @@ mod _ (setup : Setup) (caller : Caller) (old : ℕ → ℕ) where
     reads_operand pins i (Param.inArray (Extent.items _ _)) _ ready =
         reads_input pins (word i) false ready
     reads_operand pins i (Param.outReceived _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outCounted _ _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outOrCount index size) known ready =
         let has_items = is_not_a_question (argNat given index) size _ known.1 ready.has_bytes in
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf only has_items
+        gives_room pins (word i) _ _ ready λ _. grind_qf only has_items
     reads_operand pins i (Param.outChecked _ _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outStruct _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outEvenOnError _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outPartial _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outPartialSized _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outStrings _ _) _ ready =
-        gives_room pins (word i) _ _ ready λ _. choose_grind_qf
+        gives_room pins (word i) _ _ ready λ _. grind_qf
     reads_operand pins i (Param.outShaped _ _) _ ready =
         wp_bind _ _
-          (wp_bind _ _ (wp_get λ _ _. wp_pure (gives_room pins (word i) _ _ ready λ _. choose_grind_qf)))
+          (wp_bind _ _ (wp_get λ _ _. wp_pure (gives_room pins (word i) _ _ ready λ _. grind_qf)))
     reads_operand pins i (Param.descriptor _ _) _ ready =
         wp_pure (ready.next _ pins (as_narrow (word i)))
     reads_operand pins i (Param.checked _ it) known ready = reads_operand pins i it known ready

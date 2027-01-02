@@ -16,7 +16,7 @@ from std.Path use ◌≡◌
 pub parts-complete-loop-position-preserved : goal.parts-complete-loop-position-preserved-goal
 parts-complete-loop-position-preserved known =
     loops.ranged_at (known.loop-position.position + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub parts-impl-Solver-a-has_finite_types-loop-index-preserved :
     goal.parts-impl-Solver-a-has_finite_types-loop-index-preserved-goal
@@ -25,7 +25,7 @@ parts-impl-Solver-a-has_finite_types-loop-index-preserved known =
     let index-steps : known.loop-index.index-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step index-loop index-steps (choose_grind usual)
+    loops.counted_step index-loop index-steps (grind usual)
 
 pub parts-impl-Solver-a-part_by_header-matches!head_at-requires :
     goal.parts-impl-Solver-a-part_by_header-matches!head_at-requires-goal
@@ -58,7 +58,7 @@ parts-impl-Solver-a-part_by_header-loop-written-preserved known =
     let written-steps : known.loop-written.written-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step written-loop written-steps (choose_grind (usual, elements))
+    loops.counted_step written-loop written-steps (grind (usual, elements))
 
 pub parts-impl-Solver-a-part_by_header-part_bound-bound-requires-clause-arguments :
     goal.parts-impl-Solver-a-part_by_header-part_bound-bound-requires-clause-arguments-goal
@@ -105,7 +105,7 @@ parts-impl-Solver-a-part_of_built_in-part_bound-bound-requires-clause-arguments 
 
 pub parts-impl-Solver-a-solve_part-settle_or_wait-requires-clause-part :
     goal.parts-impl-Solver-a-solve_part-settle_or_wait-requires-clause-part-goal
-parts-impl-Solver-a-solve_part-settle_or_wait-requires-clause-part known = choose_search bounds
+parts-impl-Solver-a-solve_part-settle_or_wait-requires-clause-part known = search bounds
 
 pub parts-parts_with_projections-head_at-requires :
     goal.parts-parts_with_projections-head_at-requires-goal

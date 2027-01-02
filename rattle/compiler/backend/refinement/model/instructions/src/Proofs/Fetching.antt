@@ -199,7 +199,7 @@ mod _ {env : Environment} {memory : Contents} where
               (with_rip regs next)
     unfolding Parser-feed fetch within
     LeadsTo-fetch (Parser.ret result) code _ _ regs _ _ _ decodes =
-        let same : (result ≡ instruction) × (code ≡ []) = choose_grind_qf only decodes in
+        let same : (result ≡ instruction) × (code ≡ []) = grind_qf only decodes in
         (regs.rip, rw same.1 omega, rw same.0 LeadsTo_refl)
     LeadsTo-fetch (Parser.next parser) (byte ∷ code) seen held regs is_user is_current is_code
           decodes =

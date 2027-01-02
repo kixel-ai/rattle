@@ -13,23 +13,23 @@ from std.Logic use inl, inr
 
 pub matcher-match_rule-loop-ways-preserved : goal.matcher-match_rule-loop-ways-preserved-goal
 matcher-match_rule-loop-ways-preserved known = elim known.if-index-len.branch [
-  | inl way ↦ choose_grind (usual, elements)
-  | inr way ↦ choose_grind (usual, elements)
+  | inl way ↦ grind (usual, elements)
+  | inr way ↦ grind (usual, elements)
 ]
 
 pub matcher-match_rule-loop-ways-preserved-2 : goal.matcher-match_rule-loop-ways-preserved-2-goal
 matcher-match_rule-loop-ways-preserved-2 known = elim known.match-step-in-Some.branch [
-  | inl way ↦ choose_grind (usual, elements)
-  | inr (inl way) ↦ choose_grind (usual, elements)
-  | inr (inr (inl way)) ↦ choose_grind (usual, elements)
-  | inr (inr (inr (inl way))) ↦ choose_grind (usual, elements)
+  | inl way ↦ grind (usual, elements)
+  | inr (inl way) ↦ grind (usual, elements)
+  | inr (inr (inl way)) ↦ grind (usual, elements)
+  | inr (inr (inr (inl way))) ↦ grind (usual, elements)
   | inr (inr (inr (inr (inl way)))) ↦ elim way.if-is_same.branch [
-    | inl way_2 ↦ choose_grind (usual, elements)
-    | inr way_2 ↦ choose_grind (usual, elements)
+    | inl way_2 ↦ grind (usual, elements)
+    | inr way_2 ↦ grind (usual, elements)
   ]
   | inr (inr (inr (inr (inr way)))) ↦ elim way.after-try-fragment_end.branch [
-    | inl way_2 ↦ choose_grind (usual, elements)
-    | inr way_2 ↦ choose_grind (usual, elements)
+    | inl way_2 ↦ grind (usual, elements)
+    | inr way_2 ↦ grind (usual, elements)
   ]
 ]
 
@@ -41,6 +41,6 @@ matcher-match_rule-take-value-requires known =
 
 pub matcher-match_rule-loop-claims-preserved : goal.matcher-match_rule-loop-claims-preserved-goal
 matcher-match_rule-loop-claims-preserved known = elim known.after-match-pop-2.branch [
-  | inl way ↦ choose_grind usual
-  | inr way ↦ choose_grind usual
+  | inl way ↦ grind usual
+  | inr way ↦ grind usual
 ]

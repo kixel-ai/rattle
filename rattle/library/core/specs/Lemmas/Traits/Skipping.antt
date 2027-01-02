@@ -257,7 +257,7 @@ mod _ {ℓ} {A Item : Type 0} (view : Item → A) (item_of : A → Item)
       let left = ap length is ∙ length-drop count before in
       skips_in from_front before count it after
         (length front, middle, subst (λ list. Passes from_front list (length front) middle) whole (passes_front front middle),
-          step, suffices _ _ middle it (grind only passed) (λ has. grind only (passed, left, has)) (choose_grind only step.lower))
+          step, suffices _ _ middle it (grind only passed) (λ has. grind only (passed, left, has)) (grind only step.lower))
 
   pub skips_back : (before : List A) (count : ℕ) (middle : List A) (it : Option Item) (after : List A)
       → middle ≡ take (length before - count) before
@@ -274,7 +274,7 @@ mod _ {ℓ} {A Item : Type 0} (view : Item → A) (item_of : A → Item)
           subst (λ list. Passes from_back list (length back) middle) whole (passes_back middle back (length back) refl),
           step,
           suffices _ _ middle it (grind only passed) (λ has. grind only (passed, left, has))
-            (choose_grind only (step.lower, length-append)))
+            (grind only (step.lower, length-append)))
 
   pub counts_list :
       ⦃this_target : ThisTarget⦄ (list : List A) (count : ℕ) → count ≡ length list → Counts from_front list count

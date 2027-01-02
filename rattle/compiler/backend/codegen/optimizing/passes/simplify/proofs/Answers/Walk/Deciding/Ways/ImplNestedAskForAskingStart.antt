@@ -46,11 +46,11 @@ walk-deciding-ways-impl-Nested-Ask-for-Asking-start-returns-in-Imm known = recor
   ];
   descends = elim known.if-low-n.branch [
     | inl way ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
     | inr way ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
   ];
 }
 
@@ -61,9 +61,9 @@ walk-deciding-ways-impl-Nested-Ask-for-Asking-start-returns known = record {
     | inl way ↦
         let (readable, live) = rw known.in-Word.is at known.requires.lower in
         bridge.but known.args.self.new (
-          simp (known.end-self, way.depth.is, way.value-is) ((lift (readable, choose_search rules),
+          simp (known.end-self, way.depth.is, way.value-is) ((lift (readable, search rules),
                 lift (refl, readable,
-                  rw known.in-Word.is (refl, choose_search rules,
+                  rw known.in-Word.is (refl, search rules,
                     λ r.
                       Way-Select _ _ _ _ way.in-Select-def.test way.in-Select-def.dst
                         way.in-Select-def.yes way.in-Select-def.no r
@@ -95,16 +95,16 @@ walk-deciding-ways-impl-Nested-Ask-for-Asking-start-returns known = record {
   ];
   descends = elim known.after-match-def.branch [
     | inl way ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr way) ↦ elim way.match-def.branch [
-      | inl way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way_2 ↦ first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_2 ↦ first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
     ]
   ];
 }

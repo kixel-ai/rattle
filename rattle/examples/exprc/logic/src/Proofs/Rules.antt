@@ -50,7 +50,7 @@ mod _ {config : UserConfig} {start : Regs} (starting : IsStarting config start) 
   unfolding nullDataSegments HiddenRegs-initial
 
   stays_plain : after.flags.df ≡ false → IsPlain (with_integers (after_fetch start next) after).user
-  stays_plain forward = choose_assumption only (forward, starting.user)
+  stays_plain forward = assumption only (forward, starting.user)
 
   stays_unprivileged : PrivilegedUnchanged start (with_integers (after_fetch start next) after)
   stays_unprivileged = record {
@@ -95,8 +95,8 @@ mod _ {setup : Setup} {world : Outside} (still : IsStill world) {start : Process
         (steps (Meets Goal) (λ _ _. ⊥) followed)
         λ end. elim [
           | inl poised ↦
-              here setup.config world end Goal (
-                poised.seen end refl λ _ plain shows. choose_assumption only (poised, plain, shows))
+              here setup.config world end Goal
+                (poised.seen end refl λ _ plain shows. assumption only (poised, plain, shows))
           | inr (_, _, _, never) ↦ absurd never
         ]
 
@@ -180,18 +180,14 @@ mod _ {setup : Setup} {world : Outside} (still : IsStill world) {start : Process
           λ given _ memory plain rip gpr shows.
             let count : Table.get given.gpr Gpr.rdx ≡ Table.get user.gpr Gpr.rdx = rw gpr in
             handles_write setup world (going_on (Wrote fd text)) (Meets (Wrote fd text)) given
-              memory start.trace {fd = fd} {text = text} shows
-              (rw gpr (choose_assumption only asks)) passes inherited (rw count accepts)
+              memory start.trace {fd = fd} {text = text} shows (rw gpr (assumption only asks))
+              passes inherited (rw count accepts)
               λ reply junk sent replies _ heard is_ready.
                 let back = record given { gpr = Table.set given.gpr Gpr.rax reply.result } in
                 (reply, clobber back junk,
-                  is_ready bytes (IsPlain-clobber {user = back} junk (choose_assumption only plain))
-                    shows,
+                  is_ready bytes (IsPlain-clobber {user = back} junk (assumption only plain)) shows,
                   sent, rw count at replies, rw count at heard, rip,
-                  record {
-                    has_result = refl;
-                    keeps = λ _ other. rw gpr (choose_grind_qf only other);
-                  }))
+                  record { has_result = refl; keeps = λ _ other. rw gpr (grind_qf only other) }))
 
     pub exits :
         Table.get user.gpr Gpr.rax ≡ 231 # 64

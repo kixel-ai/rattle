@@ -24,22 +24,22 @@ mod _ {A : Type 0} (eq : A → A → Bool) where
 pub collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-ours :
     needs.collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-ours-goal
 collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-ours _ known =
-    choose_grind take-append-drop
+    grind take-append-drop
 
 pub collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-theirs :
     needs.collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-theirs-goal
 collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-then-len-len-clause-theirs _ known =
-    choose_grind (take-append-drop, append_assoc known.split_at-other_front.result.0.now)
+    grind (take-append-drop, append_assoc known.split_at-other_front.result.0.now)
 
 pub collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-ours :
     needs.collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-ours-goal
 collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-ours _ known =
-    choose_grind (take-append-drop, append_assoc known.split_at-front.result.0.now)
+    grind (take-append-drop, append_assoc known.split_at-front.result.0.now)
 
 pub collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-theirs :
     needs.collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-theirs-goal
 collections-vec_deque-impl-VecDeque-T-3-cut_alike-returns-clause-theirs _ known =
-    choose_grind take-append-drop
+    grind take-append-drop
 
 pub collections-vec_deque-impl-PartialEq-for-VecDeque-T-eq-returns-then-len-len :
     needs.collections-vec_deque-impl-PartialEq-for-VecDeque-T-eq-returns-then-len-len-goal
@@ -86,7 +86,7 @@ pub collections-vec_deque-impl-PartialOrd-for-VecDeque-T-partial_cmp-returns :
 collections-vec_deque-impl-PartialOrd-for-VecDeque-T-partial_cmp-returns g known =
     grind (known.loop-index.invariant.2,
       partly_ended g.T-PartialOrd.partial_cmp known.args.self.now known.args.other.now
-        known.loop-index.index omega omega choose_grind)
+        known.loop-index.index omega omega grind)
 
 pub collections-vec_deque-impl-Ord-for-VecDeque-T-cmp-returns-in_default :
     needs.collections-vec_deque-impl-Ord-for-VecDeque-T-cmp-returns-in_default-goal
@@ -109,7 +109,7 @@ pub collections-vec_deque-impl-Ord-for-VecDeque-T-cmp-returns :
 collections-vec_deque-impl-Ord-for-VecDeque-T-cmp-returns g known =
     grind (known.loop-index.invariant.2,
       one_ended g.T-Ord.cmp known.args.self.now known.args.other.now known.loop-index.index omega
-        omega choose_grind)
+        omega grind)
 
 pub collections-vec_deque-impl-Hash-for-VecDeque-T-hash-loop-index-preserved :
     needs.collections-vec_deque-impl-Hash-for-VecDeque-T-hash-loop-index-preserved-goal

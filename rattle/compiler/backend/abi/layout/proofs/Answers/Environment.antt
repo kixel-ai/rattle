@@ -33,14 +33,14 @@ environment-impl-Environment-lookup-returns-then-index-len-clause-agrees known =
     let given-fact =
       lookup_gives known.args.self.now known.args.index (Err Error.Malformed)
         (grind_qf (get_elem?-eq-none known.args.self.now {n = known.args.index})) in
-    choose_grind_qf
+    grind_qf
 
 pub environment-impl-Environment-lookup-returns-clause-agrees :
     goal.environment-impl-Environment-lookup-returns-clause-agrees-goal
 environment-impl-Environment-lookup-returns-clause-agrees known =
     let given-fact =
       lookup_gives known.args.self.now known.args.index known.at.result.now grind_qf in
-    choose_grind_qf
+    grind_qf
 
 scalar_handle : (values : List (Result Concrete Error)) (ty : Ty) (handle : Concrete)
     → ((index : ℕ) → ty ≡ Ty.Term index → ⊥)
@@ -52,7 +52,7 @@ scalar_handle _ _ _ _ same = λ i. Ok (record { index = same i })
 pub environment-impl-Environment-resolve-returns-clause-agrees :
     goal.environment-impl-Environment-resolve-returns-clause-agrees-goal
 environment-impl-Environment-resolve-returns-clause-agrees known = elim known.match-ty.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       let is =
         scalar_handle known.args.self.now known.args.ty way.scalar.result

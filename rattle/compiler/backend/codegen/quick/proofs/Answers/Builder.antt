@@ -134,7 +134,7 @@ pub builder-impl-Builder-bind-returns-then-not-is_jump-clause-meaning :
     goal.builder-impl-Builder-bind-returns-then-not-is_jump-clause-meaning-goal
 builder-impl-Builder-bind-returns-then-not-is_jump-clause-meaning known =
     elim known.if-jumps-gt0.branch [
-      | inl way ↦ choose_grind usual
+      | inl way ↦ grind usual
       | inr way ↦ bridge.but known.end.result (
           simp (known.end.is, way.end-self)
             (binds_nothing known.args.self.old known.args.label known.item-target.result
@@ -240,7 +240,7 @@ builder-impl-Builder-bind-returns-clause-meaning known = elim known.if-jumps-ne1
 pub builder-impl-Builder-bind-returns-clause-exists :
     goal.builder-impl-Builder-bind-returns-clause-exists-goal
 builder-impl-Builder-bind-returns-clause-exists known = elim known.if-jumps-ne1.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr way ↦
       let old = known.args.self.old in
       let dropped =
@@ -400,7 +400,7 @@ pub builder-impl-Builder-forget_values-loop-index-preserved :
     goal.builder-impl-Builder-forget_values-loop-index-preserved-goal
 builder-impl-Builder-forget_values-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub builder-impl-Builder-get-returns-clause-meaning :
     goal.builder-impl-Builder-get-returns-clause-meaning-goal
@@ -415,7 +415,7 @@ builder-impl-Builder-get-returns-clause-meaning known = elim known.if-since-late
               (simp (way.end-self, way.value-is) at
                 (bridge.beside known.args.self.new way.if-since-latest_loop.is)).0)),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub builder-impl-Builder-jump-returns-clause-meaning :
@@ -434,7 +434,7 @@ builder-impl-Builder-jump-returns-clause-meaning known = elim known.if-is_reache
                 jumps_away known.args.self.old way.borrow-aim.new known.args.label
                   (aimed grind_qf).0),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub builder-impl-Builder-label-returns-clause-exists :

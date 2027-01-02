@@ -26,7 +26,7 @@ from std.Path use ◌∙◌, ◌≡◌
 
 pub waves-optimize_batch-loop-worker-preserved :
     goal.waves-optimize_batch-loop-worker-preserved-goal
-waves-optimize_batch-loop-worker-preserved known = choose_grind (usual, common_steps)
+waves-optimize_batch-loop-worker-preserved known = grind (usual, common_steps)
 
 pub waves-try_batch-loop-index-preserved : goal.waves-try_batch-loop-index-preserved-goal
 waves-try_batch-loop-index-preserved known =
@@ -66,7 +66,7 @@ waves-try_batch-returns-clause-done known =
       (has_context (grind rules)) listed
 
 pub waves-in_range-loop-node-preserved : goal.waves-in_range-loop-node-preserved-goal
-waves-in_range-loop-node-preserved known = choose_grind (usual, elements)
+waves-in_range-loop-node-preserved known = grind (usual, elements)
 
 pub waves-keep-fill-requires-clause-listed : goal.waves-keep-fill-requires-clause-listed-goal
 waves-keep-fill-requires-clause-listed known =
@@ -108,14 +108,14 @@ pub waves-run_turns-join-requires : goal.waves-run_turns-join-requires-goal
 waves-run_turns-join-requires known =
     let Are : Vec Done → Type 0 = AreSettled known.args.cells.now.jobs.now in
     every_output Are known.vec!from_elem-turns.result known.map-results.result (
-      bridge.maps_each (λ _. Are) (λ _ _ post. choose_grind usual) _ _
+      bridge.maps_each (λ _. Are) (λ _ _ post. grind usual) _ _
         (rw known.deref.ensures.value at known.map-results.ensures.value))
 
 pub waves-run_again-join-requires : goal.waves-run_again-join-requires-goal
 waves-run_again-join-requires known =
     let Are : Vec Done → Type 0 = AreSettled known.args.cells.now.jobs.now in
     every_output Are known.batches.result known.map-results.result (
-      bridge.maps_each (λ _. Are) (λ _ _ post. choose_grind usual) _ _
+      bridge.maps_each (λ _. Are) (λ _ _ post. grind usual) _ _
         (rw known.deref-2.ensures.value at known.map-results.ensures.value))
 
 pub waves-join-loop-results-init : goal.waves-join-loop-results-init-goal

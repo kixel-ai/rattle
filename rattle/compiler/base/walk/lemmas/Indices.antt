@@ -16,17 +16,17 @@ from std.Path use ap, ◌∙◌, ◌≡◌
 
 mod _ {T : Type 0} where
   pub prefix : (old new : List T) (len : ℕ) → new ≡ take len old → IsPrefix old new
-  prefix old new len is = rw is (grind common_steps, choose_grind common_steps)
+  prefix old new len is = rw is (grind common_steps, grind common_steps)
 
   pub prefix_and : (old kept new : List T) (last : T)
       → IsPrefix old kept
       → new ≡ kept ++ [ last ]
       → IsPrefixAnd old new last
   prefix_and old kept new last holds is =
-      rw is (grind common_steps, choose_grind common_steps, choose_grind common_steps)
+      rw is (grind common_steps, grind common_steps, grind common_steps)
 
   pub after : (old front new : List T) → new ≡ front ++ old → IsAfter old (length front) new
-  after old front new is = rw is (grind common_steps, choose_grind common_steps)
+  after old front new is = rw is (grind common_steps, grind common_steps)
 
   pub waits : (old : Schedule T) (node : T) (pushed waiting : List T) (count : ℕ) (new : Schedule T)
       → pushed ≡ node ∷ old.waiting
@@ -34,7 +34,7 @@ mod _ {T : Type 0} where
       → Opens old waiting count new
       → Waits old node count new
   waits old node pushed waiting count new is rest opens =
-      (choose_grind common_steps, choose_grind common_steps, (grind common_steps, choose_grind common_steps))
+      (grind common_steps, grind common_steps, (grind common_steps, grind common_steps))
 
 mod _ {T A : Type 0} (part : T → A) (old new : Schedule T) (waiting : List T) (count : ℕ) where
   pub enters : (parts : List A)
@@ -60,14 +60,14 @@ mod _ {A B : Type 0} (old new : List (A × B)) where
         × IsAfter old (min (length left) (length right)) new
   zipped left right is = ((omega,
         λ k default inside.
-          choose_grind (common_steps, length-zip left right, get_or-zip left right k default omega omega)),
+          grind (common_steps, length-zip left right, get_or-zip left right k default omega omega)),
       (omega,
         λ k default inside.
-          choose_grind (common_steps, length-zip left right, get_or-zip left right k default omega omega)),
+          grind (common_steps, length-zip left right, get_or-zip left right k default omega omega)),
       rw (← length-zip left right) (after old (zip left right) new is))
 
   pub paired : (children : List A) (context : B)
       → new ≡ map (λ (child : A). (child, context)) children ++ old
       → StartsAlike (λ it. it.1) (length children) new context
-  paired children context is k default inside = choose_grind (common_steps,
+  paired children context is k default inside = grind (common_steps,
       get_or-map_of_lt children default.0 default k (λ (child : A). (child, context)) inside)

@@ -56,19 +56,19 @@ steps-derive-derive_by_parameters-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
-      holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements));
+      holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements));
     })
 
 pub steps-derive-has_part-loop-walk-preserved : steps-derive-has_part-loop-walk-preserved-goal
 steps-derive-has_part-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub steps-derive-impl-Definitions-add_inherited_by-add_beside-requires :
     steps-derive-impl-Definitions-add_inherited_by-add_beside-requires-goal
 steps-derive-impl-Definitions-add_inherited_by-add_beside-requires known =
-    let method-same : known.into_iter.result ≡ known.unwritten_methods-methods.result = choose_grind_qf in
+    let method-same : known.into_iter.result ≡ known.unwritten_methods-methods.result = grind_qf in
     let method-loop = known.loop-method.invariant in
     let method-holds = method-loop.holds in
     let method-fits = loops.counted_fits method-loop method-same in
@@ -79,12 +79,12 @@ steps-derive-impl-Definitions-add_inherited_by-add_beside-requires known =
     let method-item =
       loops.counted_item method-loop method-same method-steps known.in-Some-next.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub steps-derive-impl-Definitions-add_inherited_by-loop-method-preserved :
     steps-derive-impl-Definitions-add_inherited_by-loop-method-preserved-goal
 steps-derive-impl-Definitions-add_inherited_by-loop-method-preserved known =
-    let method-same : known.into_iter.result ≡ known.unwritten_methods-methods.result = choose_grind_qf in
+    let method-same : known.into_iter.result ≡ known.unwritten_methods-methods.result = grind_qf in
     let method-loop = known.loop-method.invariant in
     let method-holds = method-loop.holds in
     let method-fits = loops.counted_fits method-loop method-same in
@@ -95,8 +95,8 @@ steps-derive-impl-Definitions-add_inherited_by-loop-method-preserved known =
     let method-item =
       loops.counted_item method-loop method-same method-steps known.in-Some-next.field-0.now in
     loops.counted_step method-loop method-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))
 
 pub steps-derive-projects-matches!head_at-requires :
     steps-derive-projects-matches!head_at-requires-goal
@@ -153,7 +153,7 @@ pub steps-derive-push_open_parts-loop-walk-preserved :
     steps-derive-push_open_parts-loop-walk-preserved-goal
 steps-derive-push_open_parts-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub steps-derive-push_projections-loop-index-preserved :
     steps-derive-push_projections-loop-index-preserved-goal
@@ -165,8 +165,8 @@ steps-derive-push_projections-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
-      holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements));
+      holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements));
     })
 
 pub steps-derive-type_parameters-loop-index-preserved :
@@ -195,8 +195,8 @@ steps-derive-unwritten_impl_at-loop-id-preserved known =
     let id-test = loops.counted_inside id-loop id-same id-steps in
     let id-item = loops.counted_item id-loop id-same id-steps known.in-Some.field-0.now in
     loops.counted_step id-loop id-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))
 
 pub steps-derive-unwritten_methods-loop-id-preserved :
     steps-derive-unwritten_methods-loop-id-preserved-goal
@@ -211,8 +211,8 @@ steps-derive-unwritten_methods-loop-id-preserved known =
     let id-test = loops.counted_inside id-loop id-same id-steps in
     let id-item = loops.counted_item id-loop id-same id-steps known.in-Some-next.field-0.now in
     loops.counted_step id-loop id-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))
 
 pub steps-derive-without_witnesses-returns : steps-derive-without_witnesses-returns-goal
 steps-derive-without_witnesses-returns known =

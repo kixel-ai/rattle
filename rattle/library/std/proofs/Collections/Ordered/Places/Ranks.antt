@@ -73,10 +73,10 @@ mod _ {K V : Type 0} (position : ℕ) where
   into_child _ _ [] _ _ _ _ at _ = absurd (grind only at)
   into_child _ [] (_ ∷ _) (suc _) _ _ inside _ _ = absurd (grind only inside)
   into_child added [] (first ∷ _) zero old _ _ at there =
-      let same : old ≡ first = choose_grind only at in
+      let same : old ≡ first = grind only at in
       there ∙ ap (λ (it : Node K V). inserted_at it.all (it.rank position) added) same
   into_child added (entry ∷ rest) (first ∷ others) zero old _ _ at there =
-      let same : old ≡ first = choose_grind only at in
+      let same : old ≡ first = grind only at in
       ap (λ it. it ++ entry ∷ in_order rest others)
         (there ∙ ap (λ (it : Node K V). inserted_at it.all (it.rank position) added) same)
       ∙ inserted_within added first.all entry (in_order rest others) (first.rank position)
@@ -105,9 +105,9 @@ mod _ {K V : Type 0} (query : K → Ordering) where
       → BelongsAt query list rank
       → inserted_at list rank added ≡ altered query (some added) none list
   is_altered _ [] _ _ = refl
-  is_altered _ (_ ∷ _) zero less = choose_grind only less
+  is_altered _ (_ ∷ _) zero less = grind only less
   is_altered added (_ ∷ rest) (suc rank) belongs =
-      choose_grind only (belongs.0, is_altered added rest rank belongs.1)
+      grind only (belongs.0, is_altered added rest rank belongs.1)
 
   belongs_within : (front : List (K × V)) (entry : K × V) (back : List (K × V)) (rank : ℕ)
       → query entry.0 ≡ Less

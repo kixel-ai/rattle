@@ -182,11 +182,11 @@ mod _ (label : ℕ → ℕ) (place : Symbol → ℕ) where
       → FitsSigned w32 (signed by) × FitRel by
       → AreBytes (bytes_of (completed line by))
       → IsSpelling (plain (completed line by)) (bytes_of (completed line by))
-  is_spelled (jump _) _ _ _ fits = usual_is_spelled _ fits.1 (choose_grind_qf only) tt λ same. cc
-  is_spelled (entry _) _ _ _ fits = usual_is_spelled _ fits.1 (choose_grind_qf only) tt λ same. cc
-  is_spelled (jump_to _) _ _ _ fits = usual_is_spelled _ fits.1 (choose_grind_qf only) tt λ same. cc
-  is_spelled (branch _ _) _ _ _ fits = usual_is_spelled _ fits.1 (choose_grind_qf only) tt λ same. cc
-  is_spelled (branch_to _ _) _ _ _ fits = usual_is_spelled _ fits.1 (choose_grind_qf only) tt λ same. cc
+  is_spelled (jump _) _ _ _ fits = usual_is_spelled _ fits.1 (grind_qf only) tt λ same. cc
+  is_spelled (entry _) _ _ _ fits = usual_is_spelled _ fits.1 (grind_qf only) tt λ same. cc
+  is_spelled (jump_to _) _ _ _ fits = usual_is_spelled _ fits.1 (grind_qf only) tt λ same. cc
+  is_spelled (branch _ _) _ _ _ fits = usual_is_spelled _ fits.1 (grind_qf only) tt λ same. cc
+  is_spelled (branch_to _ _) _ _ _ fits = usual_is_spelled _ fits.1 (grind_qf only) tt λ same. cc
   is_spelled (call_to _) _ _ _ fits = usual_is_spelled _ fits.0 tt tt λ same. cc
   is_spelled (address_of _ _) _ _ names fits = usual_is_spelled _ fits.0 names.1 tt λ same. cc
   is_spelled _ _ _ names _ = absurd names

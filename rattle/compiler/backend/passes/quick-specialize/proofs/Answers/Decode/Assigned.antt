@@ -71,7 +71,7 @@ decode-assigned-are_read_safely-returns known = elim known.after-if-not-watch.br
             way_2.walk-else-walk.ensures.value)
           (way_2.walk.ensures.value.keeps.sound _ (starts_sound known.watch.ensures.value))
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub decode-assigned-close-returns : goal.decode-assigned-close-returns-goal
@@ -105,7 +105,7 @@ decode-assigned-close_inner-land-in-LastArm-requires known =
 
 pub decode-assigned-close_inner-returns : goal.decode-assigned-close_inner-returns-goal
 decode-assigned-close_inner-returns known = elim known.match-awaited.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦ λ it.
       let (is, opens) = rw way.in-Block.is at it.is_awaited in
       rw (known.end-w, way.w-sure-is, way.w-targets-is, is)
@@ -272,14 +272,14 @@ decode-assigned-open_statement-returns-in-Switch known = bridge.but known.args.w
 
 pub decode-assigned-open_statement-returns : goal.decode-assigned-open_statement-returns-goal
 decode-assigned-open_statement-returns known = elim known.match-statement.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ rw way.end-w (
       stops _ _ _ known.requires.0 refl λ _ _ _. elim way.in-Return.is [
         | inl it ↦ rw it.is via_return
         | inr (inl it) ↦ rw it.is via_abort
         | inr (inr it) ↦ rw it.is via_fault
       ])
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub decode-assigned-walk-returns : goal.decode-assigned-walk-returns-goal

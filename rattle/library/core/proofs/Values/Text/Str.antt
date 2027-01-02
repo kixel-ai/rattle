@@ -109,8 +109,8 @@ pub char-convert-impl-FromStr-for-char-from_str-returns :
 char-convert-impl-FromStr-for-char-from_str-returns it =
     record {
       value = λ c.
-        (choose_grind (length-eq-zero_iff it.borrow-next.new),
-          λ only. grind (takes_first c [] it.next.result it.borrow-next.new only choose_grind));
+        (grind (length-eq-zero_iff it.borrow-next.new),
+          λ only. grind (takes_first c [] it.next.result it.borrow-next.new only grind));
       rejects = λ error is. elim it.after-match-next.branch [
         | inl way ↦ absurd (cc only (is, way.value-is))
         | inr way ↦ cc only (is, way.value-is, way.is_empty-else-next.ensures.value)
@@ -133,9 +133,9 @@ slice-ascii-impl-RefSlice-a-u8-trim_ascii_start-returns it =
 
 pub slice-ascii-impl-RefSlice-a-u8-trim_ascii_end-loop-end-init :
     needs.slice-ascii-impl-RefSlice-a-u8-trim_ascii_end-loop-end-init-goal
-slice-ascii-impl-RefSlice-a-u8-trim_ascii_end-loop-end-init it = choose_grind get_elem?-eq-none
+slice-ascii-impl-RefSlice-a-u8-trim_ascii_end-loop-end-init it = grind get_elem?-eq-none
 
 pub char-unicode-impl-DoubleEndedIterator-for-CaseMapping-next_back-returns :
     needs.char-unicode-impl-DoubleEndedIterator-for-CaseMapping-next_back-returns-goal
 char-unicode-impl-DoubleEndedIterator-for-CaseMapping-next_back-returns it =
-    elim it.match-next_back.branch [ inl way ↦ choose_grind append_assoc | inr way ↦ choose_grind append-nil ]
+    elim it.match-next_back.branch [ inl way ↦ grind append_assoc | inr way ↦ grind append-nil ]

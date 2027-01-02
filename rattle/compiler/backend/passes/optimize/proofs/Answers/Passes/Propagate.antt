@@ -159,7 +159,7 @@ passes-propagate-forget-locals-preserved known = elim known.if-not-is_unnamed.br
             typed = λ count h. rw pushed (tt, known.locals.invariant.typed count h);
           },
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-propagate-impl-Propagator-assign-returns-else-known_value-clause-learns :
@@ -379,14 +379,14 @@ passes-propagate-impl-Propagator-leaf-returns-clause-typed known =
 
 pub passes-propagate-impl-Propagator-record-returns-clause-ready :
     goal.passes-propagate-impl-Propagator-record-returns-clause-ready-goal
-passes-propagate-impl-Propagator-record-returns-clause-ready known = choose_grind (usual, common_steps)
+passes-propagate-impl-Propagator-record-returns-clause-ready known = grind (usual, common_steps)
 
 pub passes-propagate-impl-Propagator-simple-returns-clause-learns :
     goal.passes-propagate-impl-Propagator-simple-returns-clause-learns-goal
 passes-propagate-impl-Propagator-simple-returns-clause-learns known =
     elim known.after-match-statement.branch [
-      | inl way ↦ choose_grind_qf
-      | inr (inl way) ↦ choose_grind_qf
+      | inl way ↦ grind_qf
+      | inr (inl way) ↦ grind_qf
       | inr (inr (inl way)) ↦
           rw (ended_at known.args.terms way.end-terms, way.value-is)
             (rw way.in-Exit.is (way.exit.ensures.learns known.args.terms.old))
@@ -396,7 +396,7 @@ passes-propagate-impl-Propagator-simple-returns-clause-learns known =
       | inr (inr (inr (inr (inl way)))) ↦
           rw (way.end-terms, way.value-is, way.in-Vector.is, way.in-ShuffleBy.is)
             (way.shuffle_by.ensures.learns known.args.terms.old)
-      | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+      | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
       | inr (inr (inr (inr (inr (inr way))))) ↦
           rw (ended_at known.args.terms way.end-terms, way.value-is)
             (way.leaf.ensures.learns known.args.terms.old)
@@ -406,8 +406,8 @@ pub passes-propagate-impl-Propagator-simple-returns-clause-typed :
     goal.passes-propagate-impl-Propagator-simple-returns-clause-typed-goal
 passes-propagate-impl-Propagator-simple-returns-clause-typed known =
     elim known.after-match-statement.branch [
-      | inl way ↦ choose_grind_qf
-      | inr (inl way) ↦ choose_grind_qf
+      | inl way ↦ grind_qf
+      | inr (inl way) ↦ grind_qf
       | inr (inr (inl way)) ↦
           rw (ended_at known.args.terms way.end-terms)
             λ count more. way.exit.ensures.typed count (known.requires.typed count more).0
@@ -495,7 +495,7 @@ passes-propagate-impl-Propagator-store-returns-clause-tame known =
 
 pub passes-propagate-impl-Propagator-store-returns-clause-notes :
     goal.passes-propagate-impl-Propagator-store-returns-clause-notes-goal
-passes-propagate-impl-Propagator-store-returns-clause-notes known = choose_search bounds
+passes-propagate-impl-Propagator-store-returns-clause-notes known = search bounds
 
 pub passes-propagate-impl-Propagator-store-returns-clause-typed :
     goal.passes-propagate-impl-Propagator-store-returns-clause-typed-goal
@@ -534,7 +534,7 @@ passes-propagate-impl-Visitor-for-Targets-statement-returns known = record {
             refl))
     | inr way ↦
         let plain-0 = rw way.in-None.is at known.target_of.ensures in
-        rw (ended_at known.args.self known.end-self, way.self-locals-is) (choose_grind common_steps)
+        rw (ended_at known.args.self known.end-self, way.self-locals-is) (grind common_steps)
   ];
   keeps = elim known.after-match-target_of.branch [
     | inl way ↦ bridge.but known.args.self.new (
@@ -547,7 +547,7 @@ passes-propagate-impl-Visitor-for-Targets-statement-returns known = record {
                   one_among targets _
                     (((rw way.in-Some.is at known.target_of.ensures).assigns targets).0 given))),
             refl))
-    | inr way ↦ choose_grind_qf
+    | inr way ↦ grind_qf
   ];
   meets = elim known.after-match-target_of.branch [
     | inl way ↦
@@ -562,7 +562,7 @@ passes-propagate-impl-Visitor-for-Targets-statement-returns known = record {
                       known.requires.names)),
                 λ _ allowed. allowed),
               refl))
-    | inr way ↦ choose_grind_qf
+    | inr way ↦ grind_qf
   ];
   reads = elim known.after-match-target_of.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ];
 }
@@ -590,7 +590,7 @@ passes-propagate-recall-returns-clause-learns known = elim known.after-match-val
         events = pushed;
         facts = ap facts_of pushed;
       })
-  | inr way ↦ choose_grind usual
+  | inr way ↦ grind usual
 ]
 
 pub passes-propagate-targets_in-returns-clause-names :
@@ -611,9 +611,9 @@ passes-propagate-targets_in-returns-clause-all known =
 
 pub passes-propagate-impl-Propagator-assign-returns-else-known_value-clause-typed :
     goal.passes-propagate-impl-Propagator-assign-returns-else-known_value-clause-typed-goal
-passes-propagate-impl-Propagator-assign-returns-else-known_value-clause-typed known = choose_grind_qf
+passes-propagate-impl-Propagator-assign-returns-else-known_value-clause-typed known = grind_qf
 
 pub passes-propagate-impl-Propagator-body-returns-clause-typed :
     goal.passes-propagate-impl-Propagator-body-returns-clause-typed-goal
 passes-propagate-impl-Propagator-body-returns-clause-typed known =
-    λ count more. let typed = known.run.ensures.value.1.lower.typed count in choose_grind
+    λ count more. let typed = known.run.ensures.value.1.lower.typed count in grind

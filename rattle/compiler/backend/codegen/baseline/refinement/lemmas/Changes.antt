@@ -382,7 +382,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         λ local value is_set.
           by_test (eqb local target) (λ is_target. absurd (grind_qf only (is_set, is_target)))
             λ is_other.
-              still_has_value after new advances local value (choose_grind_qf only (is_set, is_other))
+              still_has_value after new advances local value (grind_qf only (is_set, is_other))
                 (λ address inside. same address (local_is_own scope local address inside).0 (
                   unless_true _ λ in_target.
                     grind_qf only
@@ -420,7 +420,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
                 by_test (eqb local target) (λ is_target. absurd (grind_qf only (is_set, is_target)))
                   λ is_other.
                     still_has_value after new advances local value
-                      (choose_grind_qf only (is_set, is_other))
+                      (grind_qf only (is_set, is_other))
                       (λ address inside.
                         let (is_ours, is_low, _) = local_is_own scope local address inside in
                         below address is_ours (omega only (is_low, frame_order)))
@@ -561,10 +561,10 @@ with_value {scope} {shared} {bytes} locals target value frame has_value =
       by_test (eqb local target)
         (λ is_target.
           let same_local : target ≡ local = grind_qf only is_target in
-          let same_value : value ≡ other = choose_grind_qf only (is_set, is_target) in
+          let same_value : value ≡ other = grind_qf only (is_set, is_target) in
           subst (λ it. HasValue scope shared bytes it other) same_local
             (subst (HasValue scope shared bytes target) same_value has_value))
-        λ is_other. frame.has_values local other (choose_grind_qf only (is_set, is_other))
+        λ is_other. frame.has_values local other (grind_qf only (is_set, is_other))
 
 -- The code leaves an expression's value in `rax`.
 abbrev pub Computes : {linked : Linked} {this : Activation linked}

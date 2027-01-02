@@ -47,12 +47,12 @@ slots-impl-Slots-ask-returns-clause-asks known =
         (request_for known.args.wanted known.args.arguments.items known.args.path)
         (to_ℤ w32 (of_ℤ w32 known.slot_offset.result)) known.find_or_add-index.ensures.has
         (search rules) omega in
-    choose_grind usual
+    grind usual
 
 pub slots-impl-Slots-field_type-returns-clause-asks :
     goal.slots-impl-Slots-field_type-returns-clause-asks-goal
 slots-impl-Slots-field_type-returns-clause-asks known =
-    let copied = all_equal (both_equal same same) _ _ known.to_vec.ensures.value in choose_grind_qf
+    let copied = all_equal (both_equal same same) _ _ known.to_vec.ensures.value in grind_qf
 
 has_slot : (slots : Slots) (request : Option Request) (found : prelude-Option ℕ)
     → IfSome found (λ index. HasAt slots.own.asks index request)
@@ -65,7 +65,7 @@ has_slot slots (some _) (Some index) has =
 pub slots-impl-Slots-find_slot-returns : goal.slots-impl-Slots-find_slot-returns-goal
 slots-impl-Slots-find_slot-returns known =
     has_slot known.args.self.now (request_for known.args.wanted known.args.arguments.items [])
-      known.find.result choose_grind_qf
+      known.find.result grind_qf
 
 pub slots-impl-Slots-find_term-returns-then-term-lt16777216 :
     goal.slots-impl-Slots-find_term-returns-then-term-lt16777216-goal
@@ -75,7 +75,7 @@ slots-impl-Slots-find_term-returns-then-term-lt16777216 known = (in_argument kno
 pub slots-impl-Slots-find_term-returns : goal.slots-impl-Slots-find_term-returns-goal
 slots-impl-Slots-find_term-returns known = (in_slot known.in_ok-index.field-0,
     asks_slot known.args.self.now.own {index = known.in_ok-index.field-0}
-      {request = term_request known.args.term} choose_grind_qf,
+      {request = term_request known.args.term} grind_qf,
     search rules, omega)
 
 pub slots-impl-Slots-note_required-returns-clause-grows :
@@ -88,7 +88,7 @@ slots-impl-Slots-note_required-returns-clause-grows known = elim known.if-not-is
             ((simp (known.end-self, way.self-own-required-is, way.self-required-is) at
               (bridge.beside known.args.self.new way.push.ensures.value)).0),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub slots-impl-Slots-note_required-returns-clause-is_required :
@@ -98,13 +98,13 @@ slots-impl-Slots-note_required-returns-clause-is_required known =
       | inl way ↦
           rw (known.end-self, way.self-own-required-is)
             (subst⁻¹ (IsIn known.args.term) way.push.ensures.value (last_is_in _ known.args.term))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub slots-impl-Slots-offset-returns-clause-asks :
     goal.slots-impl-Slots-offset-returns-clause-asks-goal
 slots-impl-Slots-offset-returns-clause-asks known =
-    let copied = all_equal (both_equal same same) _ _ known.to_vec.ensures.value in choose_grind_qf
+    let copied = all_equal (both_equal same same) _ _ known.to_vec.ensures.value in grind_qf
 
 pub slots-impl-Slots-reserve_ready-returns-clause-grows :
     goal.slots-impl-Slots-reserve_ready-returns-clause-grows-goal

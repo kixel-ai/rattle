@@ -62,8 +62,8 @@ mod _ (declarations : Declarations) where
   lacks_parts (suc _) _ (simd_of _ _) _ = refl
   lacks_parts (suc _) _ (maybe_uninit_of _) _ = refl
   lacks_parts (suc _) _ (witness_of id _) lacks = elim (inspect (declarations.impls id)) [
-    | inl it ↦ choose_grind_qf only it
-    | inr it ↦ choose_grind_qf only (it.1, lacks)
+    | inl it ↦ grind_qf only it
+    | inr it ↦ grind_qf only (it.1, lacks)
   ]
 
   pub complete_is_witness :
@@ -85,7 +85,7 @@ mod _ (declarations : Declarations) where
       → length arguments ≡ generics.parameter_count
       → environment_by declarations.target (part_of declarations depth) generics arguments
         ≡ some (terms_within generics arguments depth)
-  has_terms _ _ _ as_many = choose_grind_qf only as_many
+  has_terms _ _ _ as_many = grind_qf only as_many
 
 pub in_map : {A B : Type 0} (f : A → B) (list : List A) (index : ℕ) (a : A)
     → get_elem? list index ≡ some a
@@ -235,7 +235,7 @@ mod _ (caller : Caller) where
                 has_position =
                     slot_position (impl_item it.id) _ _ (value_table witness) it.has_recipe it.has_head refl
                       (impl_units caller.is_linked it.at).words index inside;
-                has_role = choose_grind_qf only (count_of_parts, it.at.is_recipe.as_many.0, after);
+                has_role = grind_qf only (count_of_parts, it.at.is_recipe.as_many.0, after);
                 if_global = λ wrong. absurd (cc only wrong);
               })
               steps (subst⁻¹ (IsIn steps) lists is_own)
@@ -316,7 +316,7 @@ mod _ (caller : Caller) where
                   slot_position (impl_item it.id) _ _ (value_table witness) it.has_recipe it.has_head refl
                     (impl_units caller.is_linked it.at).words index
                     (omega only (inside, it.at.is_recipe.as_many.0, it.at.is_recipe.as_many.2));
-              has_role = choose_grind_qf only (count_of_parts, inside, ap is_witness_value it.is_witness);
+              has_role = grind_qf only (count_of_parts, inside, ap is_witness_value it.is_witness);
             };
           }
 

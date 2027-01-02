@@ -644,7 +644,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) (place
     moves = by_test s.gives_up gives_up_too λ running.
         by_test (eqb s.position start) (λ here. at_start (grind_qf only here) running)
           λ other.
-            let outside : Out it s.position = choose_grind_qf only (other, level.is_clear) in
+            let outside : Out it s.position = grind_qf only (other, level.is_clear) in
             elim (steps_outside s t level.alike outside running) [
               | inl stops ↦ inl stops
               | inr both ↦ inr (

@@ -17,5 +17,5 @@ library-note_storage-returns known = elim known.match-kind.branch [
         λ _ holds. (λ earlier. rw way.push.ensures.value (all_with _ _ earlier holds), λ same. same)
   | inr (inl way) ↦ rw (ended_at known.args.statics way.end-statics) λ _ holds. (λ same. same,
       λ earlier. rw way.push-in-ThreadLocal.ensures.value (all_with _ _ earlier holds))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]

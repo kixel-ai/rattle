@@ -46,23 +46,22 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
     unfolding fixed_part
     Represents-with_flags {flags} same_direction is_known =
         let same_fixed : fixed_part (with_flags regs flags) ≡ fixed_part regs = rw same_direction in
-        choose_assumption (same_fixed ∙ represents.same_fixed)
+        assumption (same_fixed ∙ represents.same_fixed)
 
     pub Represents-with_rip :
         (target : Bits 64) → Represents view env core (toNat target) (with_rip regs target) memory
     unfolding fixed_part
-    Represents-with_rip target =
-        let arrives : toNat target ≡ toNat target = refl in choose_assumption
+    Represents-with_rip target = let arrives : toNat target ≡ toNat target = refl in assumption
 
     pub Represents-with_raised :
         (raised : FloatExceptions) → Represents view env core pc (with_raised regs raised) memory
     unfolding fixed_part
-    Represents-with_raised _ = choose_assumption
+    Represents-with_raised _ = assumption
 
     pub Represents-set_mem : {bytes : ℕ → ℕ} {new : Contents}
         → HasBytes env bytes new
         → Represents view env (set_mem core bytes) pc regs new
-    Represents-set_mem has_bytes = choose_assumption
+    Represents-set_mem has_bytes = assumption
 
   -- ## Meeting the result that a meaning gave
 

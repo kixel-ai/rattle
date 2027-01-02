@@ -54,11 +54,11 @@ suits_size size =
     by_test (eqb size 0) (λ is_empty. rw is_empty (grind_qf only is_empty))
       λ not_empty.
         by_test (leb size 8)
-          (λ is_word. rw (not_empty, is_word) (choose_grind_qf only (not_empty, is_word)))
+          (λ is_word. rw (not_empty, is_word) (grind_qf only (not_empty, is_word)))
           λ not_word.
             by_test (leb size 16)
-              (λ is_two. rw (not_empty, not_word, is_two) (choose_grind_qf only (not_word, is_two)))
-              λ is_more. rw (not_empty, not_word, is_more) (choose_grind_qf only is_more)
+              (λ is_two. rw (not_empty, not_word, is_two) (grind_qf only (not_word, is_two)))
+              λ is_more. rw (not_empty, not_word, is_more) (grind_qf only is_more)
 
 pub words_fit_home : (repr : Repr) → 8 * word_count (passing_of repr) ≤ home_size repr
 words_fit_home (fixed_repr size _) = fit (passing_by_size size) (suits_size size)

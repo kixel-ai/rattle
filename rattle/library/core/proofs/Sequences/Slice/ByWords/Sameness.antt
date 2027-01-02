@@ -110,20 +110,20 @@ cmp-scalars-impl-PartialOrd-for-u8-partial_cmp_in_bulk-returns it =
 pub str-pattern-impl-Pattern-for-str-prefix_len-returns :
     needs.str-pattern-impl-Pattern-for-str-prefix_len-returns-goal
 str-pattern-impl-Pattern-for-str-prefix_len-returns it =
-    choose_grind (lengths, after_prefix it.args.text.now (length it.args.self.old.now))
+    grind (lengths, after_prefix it.args.text.now (length it.args.self.old.now))
 
 pub str-pattern-impl-Pattern-for-str-suffix_len-returns :
     needs.str-pattern-impl-Pattern-for-str-suffix_len-returns-goal
 str-pattern-impl-Pattern-for-str-suffix_len-returns it =
     let text = it.args.text.now in
-    choose_grind (lengths, before_suffix text (length text - length it.args.self.old.now) omega)
+    grind (lengths, before_suffix text (length text - length it.args.self.old.now) omega)
 
 pub str-pattern-impl-Pattern-for-str-prefix_len-returns-then-len-lt8 :
     needs.str-pattern-impl-Pattern-for-str-prefix_len-returns-then-len-lt8-goal
 str-pattern-impl-Pattern-for-str-prefix_len-returns-then-len-lt8 it =
     let text = it.args.text.now in
     let needle = it.args.self.old.now in
-    choose_grind (same_bytes needle (take (length needle) text), after_prefix text (length needle))
+    grind (same_bytes needle (take (length needle) text), after_prefix text (length needle))
 
 pub str-pattern-impl-Pattern-for-str-suffix_len-returns-then-len-lt8 :
     needs.str-pattern-impl-Pattern-for-str-suffix_len-returns-then-len-lt8-goal
@@ -131,4 +131,4 @@ str-pattern-impl-Pattern-for-str-suffix_len-returns-then-len-lt8 it =
     let text = it.args.text.now in
     let needle = it.args.self.old.now in
     let start = length text - length needle in
-    choose_grind (same_bytes needle (drop start text), before_suffix text start omega)
+    grind (same_bytes needle (drop start text), before_suffix text start omega)

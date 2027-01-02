@@ -51,7 +51,7 @@ emit-pointers-access-returns-clause-operates known = rw known.end-e (refl,
       let right : IsPlaceOf it op.b (Place.Constant 0) = rw through.1 (any_is_placed it) in
       let is_given = (is_given_in next _ _ same left right).is_given in
       let kind : (op.kind ≡ Kind.Load) ⊎ (op.kind ≡ Kind.Address) =
-        choose_grind_qf only (kinds, known.eq.ensures.value, known.if-eq.is) in
+        grind_qf only (kinds, known.eq.ensures.value, known.if-eq.is) in
       let own = op_at it.program position in
       let slot = Place.Slot known.args.slot in
       let is_held = known.args.is_held in

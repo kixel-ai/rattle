@@ -101,12 +101,12 @@ passes-promote-first_refusal-returns-clause-checked known =
     let plain-0 =
       rw (known.clone.ensures.value, known.new.ensures.value, known.new-2.ensures.value) at
         known.check_body.ensures in
-    choose_search bounds
+    search bounds
 
 pub passes-promote-impl-Rewriter-for-Promoter-a-leaf-write_leaf-requires-clause-leaf :
     goal.passes-promote-impl-Rewriter-for-Promoter-a-leaf-write_leaf-requires-clause-leaf-goal
 passes-promote-impl-Rewriter-for-Promoter-a-leaf-write_leaf-requires-clause-leaf known =
-    choose_search bounds
+    search bounds
 
 pub passes-promote-impl-Rewriter-for-Promoter-a-leaf-invariant_of-self :
     goal.passes-promote-impl-Rewriter-for-Promoter-a-leaf-invariant_of-self-goal
@@ -135,10 +135,10 @@ passes-promote-impl-Rewriter-for-Promoter-a-leaf-returns known = record {
               subst (λ plan. (rules_of plan w.1).Leaf 0 (statement_of known.args.leaf) code) same
                 it.1)),
           refl));
-  items = choose_grind usual;
+  items = grind usual;
   steady = grind usual;
-  room = choose_grind usual;
-  tame = choose_grind usual;
+  room = grind usual;
+  tame = grind usual;
   reads = grind usual;
   typed = rw (ended_at known.args.self known.end-self) λ _ to (same, has). ((same, has),
       λ leaf.
@@ -158,12 +158,12 @@ passes-promote-impl-Rewriter-for-Promoter-a-refuse-returns known = record {
                   (bridge.beside known.args.self.new known.refuse.ensures.learns)).0)
                 w.1.context h.1).1,
           refl));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
-  room = choose_grind_qf;
+  room = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-promote-impl-Rewriter-for-Promoter-a-storage-returns :
@@ -171,16 +171,16 @@ pub passes-promote-impl-Rewriter-for-Promoter-a-storage-returns :
 passes-promote-impl-Rewriter-for-Promoter-a-storage-returns known = record {
   learns =
       let (code, written, shows) = known.write_storage.ensures.starts in
-      λ w h. (choose_grind_qf, (code, written, choose_grind (usual, elements, shows w.1)));
-  items = choose_grind usual;
+      λ w h. (grind_qf, (code, written, grind (usual, elements, shows w.1)));
+  items = grind usual;
   steady = grind usual;
-  room = choose_grind usual;
-  tame = choose_grind usual;
+  room = grind usual;
+  tame = grind usual;
   reads = grind usual;
   typed = λ from to h.
       let typed = known.write_storage.ensures.typed.1 to in
       let parts = parts_more grind_qf known.args.self.old.plan known.ranges.self-invariant.parts in
-      choose_grind (usual, typed parts);
+      grind (usual, typed parts);
 }
 
 pub passes-promote-narrow-first_refusal-requires-clause-names :
@@ -200,12 +200,12 @@ passes-promote-narrow-find-refused-requires-clause-body known =
 pub passes-promote-promote-returns-clause-body :
     goal.passes-promote-promote-returns-clause-body-goal
 passes-promote-promote-returns-clause-body known =
-    rw (ended_at known.args.draft known.end-draft) choose_assumption
+    rw (ended_at known.args.draft known.end-draft) assumption
 
 pub passes-promote-promote-returns-clause-typed :
     goal.passes-promote-promote-returns-clause-typed-goal
 passes-promote-promote-returns-clause-typed known =
-    rw (ended_at known.args.draft known.end-draft) choose_assumption
+    rw (ended_at known.args.draft known.end-draft) assumption
 
 pub passes-promote-promote_in-returns-else-narrow-clause-learns :
     goal.passes-promote-promote_in-returns-else-narrow-clause-learns-goal
@@ -340,7 +340,7 @@ passes-promote-write_access-returns-clause-emits known = elim known.match-access
         λ frame declares.
           let it = shows frame declares in (it.0, λ less _. rw way.in-Store.is (it.1 less))))
   | inr (inr (inr way)) ↦
-      let (code, written, shows) = way.start.ensures.starts in (code, written, choose_grind (usual, shows))
+      let (code, written, shows) = way.start.ensures.starts in (code, written, grind (usual, shows))
 ]
 
 pub passes-promote-write_leaf-returns-else-access-clause-scoped :
@@ -469,4 +469,4 @@ passes-promote-promote_in-returns-then-not-are_orderly-clause-learns known =
 
 pub passes-promote-first_refusal-check_body-requires-clause-tame :
     goal.passes-promote-first_refusal-check_body-requires-clause-tame-goal
-passes-promote-first_refusal-check_body-requires-clause-tame known = choose_grind usual
+passes-promote-first_refusal-check_body-requires-clause-tame known = grind usual

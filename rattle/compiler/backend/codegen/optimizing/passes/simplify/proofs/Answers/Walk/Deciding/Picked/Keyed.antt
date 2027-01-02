@@ -33,7 +33,7 @@ walk-deciding-picked-keyed-flag-returns known =
       (let said =
           simp (known.held.is, known.imm-3.ensures.value, known.imm-4.ensures.value, is.1, is.0) at
             known.pick-no.ensures.value in
-        first_of (choose_grind_qf, choose_grind usual))
+        first_of (grind_qf, grind usual))
       known.pick.ensures.value
 
 pub walk-deciding-picked-keyed-of_sides-returns :
@@ -105,7 +105,7 @@ walk-deciding-picked-keyed-tied-returns known = elim known.if-asks_equal-2.branc
             refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-picked-keyed-split-returns : goal.walk-deciding-picked-keyed-split-returns-goal

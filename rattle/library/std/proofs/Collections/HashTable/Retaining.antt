@@ -60,9 +60,9 @@ collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved g it =
           (it.next.ensures.steps slot it.in-Some.is))
         overwrites.was it.keep.ensures.value
         (elim it.if-not-keep.branch [
-          | inl way ↦ choose_grind only (way.self-is, way.if-not-keep.is, way.take.ensures.empties,
+          | inl way ↦ grind only (way.self-is, way.if-not-keep.is, way.take.ensures.empties,
               overwrites.slots, set-set old.self.slots slot (some (key, value.new)) none)
-          | inr way ↦ choose_grind only (way.self-is, way.if-not-keep.is, overwrites.slots)
+          | inr way ↦ grind only (way.self-is, way.if-not-keep.is, overwrites.slots)
         ])
         λ other differs. elim it.if-not-keep.branch [
           | inl way ↦
@@ -190,7 +190,7 @@ collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-se
         (takes _ (key, value.old) value.new _
           (tested g.F-FnMut.post now.self it.args.self.new now.next _ _ true _ _
             lent.ensures.overwrites.was (rw (← it.if-test.is) it.test.ensures.value)
-            (choose_grind only (it.take.ensures.empties, lent.ensures.overwrites.slots,
+            (grind only (it.take.ensures.empties, lent.ensures.overwrites.slots,
               set-set now.self.slots now.next (some (key, value.new)) none)))))
 
 pub collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-hashes :

@@ -137,14 +137,14 @@ has_only_types _ = refl
 is_retyped : (it : Intrinsic) (types : List Ty)
     → length types ≡ length (intrinsic_parts it).mentions
     → intrinsic_parts (retyped it types) ≡ parts (intrinsic_parts it).left [] (map of_type types)
-is_retyped (wide _ _) [] p = choose_grind_qf only p
-is_retyped _ [] p = choose_grind_qf only p
+is_retyped (wide _ _) [] p = grind_qf only p
+is_retyped _ [] p = grind_qf only p
 is_retyped (wide _ _) [ _ ] _ = refl
-is_retyped _ [ _ ] p = choose_grind_qf only p
-is_retyped (wide _ _) [ _, _ ] p = choose_grind_qf only p
-is_retyped _ [ _, _ ] p = choose_grind_qf only p
-is_retyped (wide _ _) (_ ∷ _ ∷ _ ∷ _) p = choose_grind_qf only p
-is_retyped _ (_ ∷ _ ∷ _ ∷ _) p = choose_grind_qf only p
+is_retyped _ [ _ ] p = grind_qf only p
+is_retyped (wide _ _) [ _, _ ] p = grind_qf only p
+is_retyped _ [ _, _ ] p = grind_qf only p
+is_retyped (wide _ _) (_ ∷ _ ∷ _ ∷ _) p = grind_qf only p
+is_retyped _ (_ ∷ _ ∷ _ ∷ _) p = grind_qf only p
 
 abbrev RefillsIf : {A : Type 0} → (A → Option (Parts A)) → Option (Parts A) → Type 0
 RefillsIf _ none = Unit

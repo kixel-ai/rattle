@@ -46,9 +46,9 @@ vec-replacing-extract_first-loop-gap-preserved g known =
     let now = known.loop-gap in
     let lent = known.first_mut.result in
     let left = known.borrow-keep_first.new in
-    let kept : left.front ≡ now.gap.front ++ [ lent.new ] = choose_grind in
-    let rest : left.middle ≡ drop 1 now.gap.middle = choose_grind in
-    (choose_grind, λ it after later.
+    let kept : left.front ≡ now.gap.front ++ [ lent.new ] = grind in
+    let rest : left.middle ≡ drop 1 now.gap.middle = grind in
+    (grind, λ it after later.
       now.invariant.1 it after (
         passed g.F-FnMut.post now.is_chosen known.borrow-is_chosen.new now.gap.front now.gap.middle
           lent _ known.first_mut.ensures.value known.is_chosen.ensures.value it after known.if-is_chosen.is
@@ -61,7 +61,7 @@ vec-replacing-extract_first-returns-then-is_chosen-clause-chooses g known =
     now.invariant.1 _ _ (
       chosen g.F-FnMut.post now.is_chosen known.borrow-is_chosen.new now.gap.front now.gap.middle
         known.first_mut.result _ known.first_mut.ensures.value known.is_chosen.ensures.value _ _
-        known.if-is_chosen.is (choose_grind, choose_grind, choose_grind, known.end-is_chosen))
+        known.if-is_chosen.is (grind, grind, grind, known.end-is_chosen))
 
 pub vec-replacing-extract_first-returns-clause-chooses :
     needs.vec-replacing-extract_first-returns-clause-chooses-goal
@@ -74,4 +74,4 @@ vec-replacing-extract_first-returns-clause-chooses g known =
     now.invariant.1 none after (
       subst (λ list. ChoosesIn g.F-FnMut.post now.is_chosen now.gap.front list none after)
         (sym is_empty)
-        (record { lower = (refl, choose_grind, choose_grind, known.end-is_chosen) }))
+        (record { lower = (refl, grind, grind, known.end-is_chosen) }))

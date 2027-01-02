@@ -28,9 +28,9 @@ picture-impl-Tracer-sample-returns known =
         rolled dice 2 known.element-dice-3.is, rolled dice 3 known.element-dice-4.is)
       do
         (ray, tracks) ←
-            known.aim-ray.ensures.sighted _ _ (check_all (choose_search steps) (linear tt (reify atom)))
-              (check_all (choose_search steps) (linear tt (reify atom)))
-        path _ ray (check_all (choose_search steps) (linear tt (reify atom))) tracks
+            known.aim-ray.ensures.sighted _ _ (check_all (search steps) (linear tt (reify atom)))
+              (check_all (search steps) (linear tt (reify atom)))
+        path _ ray (check_all (search steps) (linear tt (reify atom))) tracks
 
 pub picture-impl-Tracer-pixel-loop-throw-init {𝓁} :
     needs.picture-impl-Tracer-pixel-loop-throw-init-goal {𝓁}
@@ -54,7 +54,7 @@ picture-impl-Tracer-pixel-returns known =
     let all : known.loop-throw.throw ≡ 289 = omega in
     let (total, summed, (near, signs)) = rw all at known.loop-throw.invariant.1 in
     let mean : AllNear (whole 32) (whole 64 * ε) known.div-mean.result (total ⊛ (𝟙 / 289)) =
-      check_all (choose_search steps) (linear tt (reify atom)) in
+      check_all (search steps) (linear tt (reify atom)) in
     let red = known.develop.ensures.value _ (mean.0, linear signs (reify atom)) in
     let green = known.develop-2.ensures.value _ (mean.1, linear signs (reify atom)) in
     let blue = known.develop-3.ensures.value _ (mean.2, linear signs (reify atom)) in
@@ -70,4 +70,4 @@ render-loop-at-preserved known = (omega,
 
 pub render-returns {𝓁} : needs.render-returns-goal {𝓁}
 unfolding follows picture
-render-returns known = (ε, linear tt (reify atom), choose_grind_qf)
+render-returns known = (ε, linear tt (reify atom), grind_qf)

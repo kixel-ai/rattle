@@ -132,7 +132,7 @@ mod _ {processor : Processor} {host : Host processor} where
     after_kernel_step (grants_thread child _ _ _) is_task =
         let is_born = it.are_born id (ap (is_present {processor = processor}) is_task) in
         let stays_as : assigned now.tasks now.task_count (ready child) id ≡ now.tasks id =
-          choose_grind_qf only is_born in
+          grind_qf only is_born in
         quietly (with_child it child) id _
           (ap (is_present {processor = processor}) (stays_as ∙ is_task))
           (ap (awaits_reply {processor = processor}) (stays_as ∙ is_task))

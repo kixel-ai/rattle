@@ -174,7 +174,7 @@ wide-planning-prepare-returns-else-find_way known =
               Gives-up _ _ known.requires.0 _ known.borrow-find_way-2.new _ _ _ _
                 (early_then _ _
                   (Gives-more _ _ _ _ _ (Gives-more _ _ _ _ _ fill.4 counted) nothing))
-                (stuck_at _ _ known.requires.0 known.borrow-keep_loads.new) choose_grind_qf),
+                (stuck_at _ _ known.requires.0 known.borrow-keep_loads.new) grind_qf),
           refl))
 
 pub wide-planning-prepare-end-2-requires : goal.wide-planning-prepare-end-2-requires-goal
@@ -351,5 +351,5 @@ wide-planning-prepare-returns known = elim known.after-if-ok.branch [
         (known.end-2.ensures.value.0, plain_at.sized, known.requires.6, (plain_at, under_at, unkept,
           left_by)) in
       rw known.end-tables all
-  | inr w1 ↦ elim w1.not-then-ok.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr w1 ↦ elim w1.not-then-ok.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]

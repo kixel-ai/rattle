@@ -84,7 +84,7 @@ NamesSeen-weaker _ _ weaker table names ty has =
 mod _ (items : Items) where
   pub world_of-nil : (id : ℕ) → world_of items [] id ≡ item_at items id
   unfolding world_of
-  world_of-nil id = choose_grind_qf
+  world_of-nil id = grind_qf
 
   local_or_not : (local : List Header) (id : ℕ) (item : Header)
       → world_of items local id ≡ Some item
@@ -104,7 +104,7 @@ mod _ (items : Items) where
       → IsSome (world_of items local id)
       → IsSome (find (has_id id) local) ⊎ IsSome (item_at items id)
   unfolding world_of
-  some_local_or_not local id some = choose_grind_qf only (some, real_or_added local id)
+  some_local_or_not local id some = grind_qf only (some, real_or_added local id)
 
   -- Only a real type can hide one of the crate's.
   kept_or_hidden : (local : List Header) (id : ℕ) (item : Header)

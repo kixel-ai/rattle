@@ -65,7 +65,7 @@ mod _ (f : Format) (s : Bool) where
   pub Proper→fits : (m : ℕ) (e : ℤ) → Proper f m e → T (fits f (fin s m e))
   unfolding fits
   Proper→fits zero _ never = absurd (omega only never.0)
-  Proper→fits (suc _) _ holds = choose_grind_qf
+  Proper→fits (suc _) _ holds = grind_qf
 
   pub zero_exp : (e : ℤ) → T (fits f (fin s zero e)) → e ≡ pos 0
   unfolding fits
@@ -86,11 +86,11 @@ prec-le-emax binary64 = omega
 
 pub finite_no_nan : (x : Float) → IsFinite x → NotNan x
 unfolding is_finite
-finite_no_nan _ finite = choose_grind_qf
+finite_no_nan _ finite = grind_qf
 
 pub finite_not_infinite : (x : Float) → IsFinite x → T (not (is_infinite x))
 unfolding is_finite is_infinite
-finite_not_infinite _ finite = choose_grind_qf
+finite_not_infinite _ finite = grind_qf
 
 pub is_sign_negative-with_sign : (s : Bool) (x : Float) → is_sign_negative (with_sign s x) ≡ s
 is_sign_negative-with_sign _ _ = grind_qf

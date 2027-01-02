@@ -19,60 +19,60 @@ from std.List use [], append-nil, append_assoc, ◌++◌, ◌∷◌
 pub collections-linked_list-impl-LinkedList-T-push_front-returns-then-len-eq1 :
     needs.collections-linked_list-impl-LinkedList-T-push_front-returns-then-len-eq1-goal
 collections-linked_list-impl-LinkedList-T-push_front-returns-then-len-eq1 _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-push_front-returns :
     needs.collections-linked_list-impl-LinkedList-T-push_front-returns-goal
 collections-linked_list-impl-LinkedList-T-push_front-returns _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-push_back-returns-then-len-eq0 :
     needs.collections-linked_list-impl-LinkedList-T-push_back-returns-then-len-eq0-goal
 collections-linked_list-impl-LinkedList-T-push_back-returns-then-len-eq0 _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-push_back-returns :
     needs.collections-linked_list-impl-LinkedList-T-push_back-returns-goal
 collections-linked_list-impl-LinkedList-T-push_back-returns _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-2-pop_front-returns-clause-rest :
     needs.collections-linked_list-impl-LinkedList-T-2-pop_front-returns-clause-rest-goal
 collections-linked_list-impl-LinkedList-T-2-pop_front-returns-clause-rest _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-pop_back-returns-clause-rest :
     needs.collections-linked_list-impl-LinkedList-T-pop_back-returns-clause-rest-goal
 collections-linked_list-impl-LinkedList-T-pop_back-returns-clause-rest _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-append-returns-clause-gains :
     needs.collections-linked_list-impl-LinkedList-T-append-returns-clause-gains-goal
 collections-linked_list-impl-LinkedList-T-append-returns-clause-gains _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-split_off-returns-clause-kept :
     needs.collections-linked_list-impl-LinkedList-T-split_off-returns-clause-kept-goal
 collections-linked_list-impl-LinkedList-T-split_off-returns-clause-kept _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-impl-LinkedList-T-split_off-returns-clause-rest :
     needs.collections-linked_list-impl-LinkedList-T-split_off-returns-clause-rest-goal
 collections-linked_list-impl-LinkedList-T-split_off-returns-clause-rest _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-value_mut-returns-clause-links :
     needs.collections-linked_list-value_mut-returns-clause-links-goal
 collections-linked_list-value_mut-returns-clause-links _ known =
     let it = known.args in
     let lent = known.get_mut.result in
-    choose_grind (links_stay it.nodes.old it.index (entry it.at lent.old) (entry it.at lent.new)
-      known.get_mut.ensures.value choose_grind)
+    grind (links_stay it.nodes.old it.index (entry it.at lent.old) (entry it.at lent.new)
+      known.get_mut.ensures.value grind)
 
 pub collections-linked_list-value_mut-returns-clause-writes_back :
     needs.collections-linked_list-value_mut-returns-clause-writes_back-goal
 collections-linked_list-value_mut-returns-clause-writes_back _ known =
-    choose_grind (value_changes known.args.nodes.old known.args.index (entry known.args.at known.get_mut.result.new))
+    grind (value_changes known.args.nodes.old known.args.index (entry known.args.at known.get_mut.result.new))
 
 pub collections-linked_list-tie-returns-clause-linked :
     needs.collections-linked_list-tie-returns-clause-linked-goal
@@ -80,17 +80,17 @@ collections-linked_list-tie-returns-clause-linked _ known =
     let it = known.args in
     tied it.nodes.old it.gap (entry it.before known.get_mut.result.old)
       (entry it.after known.get_mut-2.result.old) known.requires.inside.0 known.requires.linked
-      choose_grind_qf choose_grind_qf it.nodes.new choose_grind_qf
+      grind_qf grind_qf it.nodes.new grind_qf
 
 pub collections-linked_list-tie-returns-clause-values :
     needs.collections-linked_list-tie-returns-clause-values-goal
 collections-linked_list-tie-returns-clause-values _ known =
-    same_lists (grind on_nodes) λ i below. choose_grind on_nodes
+    same_lists (grind on_nodes) λ i below. grind on_nodes
 
 pub collections-linked_list-iter-impl-Iterator-for-Iter-a-T-next-returns :
     needs.collections-linked_list-iter-impl-Iterator-for-Iter-a-T-next-returns-goal
 collections-linked_list-iter-impl-Iterator-for-Iter-a-T-next-returns _ known =
-    record { lower = same_lists (grind on_nodes) λ i below. choose_grind on_nodes }
+    record { lower = same_lists (grind on_nodes) λ i below. grind on_nodes }
 
 pub collections-linked_list-traits-impl-Clone-for-LinkedList-T-clone-loop-rest-preserved :
     needs.collections-linked_list-traits-impl-Clone-for-LinkedList-T-clone-loop-rest-preserved-goal
@@ -99,7 +99,7 @@ collections-linked_list-traits-impl-Clone-for-LinkedList-T-clone-loop-rest-prese
     let x = known.in-Some.field-0.now in
     let more = append-clones g.T-Clone.is_clone done known.loop-rest.list [ x ] [ known.clone.result ]
       cloned (known.clone.ensures.value, tt) in
-    (done ++ [ x ], choose_grind (append_assoc done [ x ] known.borrow-next.new), choose_grind more)
+    (done ++ [ x ], grind (append_assoc done [ x ] known.borrow-next.new), grind more)
 
 pub collections-linked_list-traits-impl-PartialEq-for-LinkedList-T-eq-returns-then-len-len :
     needs.collections-linked_list-traits-impl-PartialEq-for-LinkedList-T-eq-returns-then-len-len-goal
@@ -111,35 +111,35 @@ pub collections-linked_list-impl-LinkedList-T-contains-returns-then-eq :
 collections-linked_list-impl-LinkedList-T-contains-returns-then-eq _ known =
     let (passed, _, _) = known.loop-rest.invariant in
     let x = known.in-Some.field-0.now in
-    (λ _. (length passed, x, choose_grind (at_back passed known.loop-rest.rest (length passed) 0), grind), λ _. grind)
+    (λ _. (length passed, x, grind (at_back passed known.loop-rest.rest (length passed) 0), grind), λ _. grind)
 
 pub collections-linked_list-impl-LinkedList-T-contains-loop-rest-preserved :
     needs.collections-linked_list-impl-LinkedList-T-contains-loop-rest-preserved-goal
 collections-linked_list-impl-LinkedList-T-contains-loop-rest-preserved _ known =
     let (passed, _, differ) = known.loop-rest.invariant in
     let x = known.in-Some.field-0.now in
-    (passed ++ [ x ], choose_grind append_assoc, λ i y found.
+    (passed ++ [ x ], grind append_assoc, λ i y found.
       grind (found, differ i y, at_front passed [ x ] i, at_back passed [ x ] i (i - length passed), on_nodes))
 
 pub collections-linked_list-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns :
     needs.collections-linked_list-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns-goal
 collections-linked_list-iter-impl-DoubleEndedIterator-for-Iter-a-T-next_back-returns _ known =
-    record { lower = same_lists (grind on_nodes) λ i below. choose_grind on_nodes }
+    record { lower = same_lists (grind on_nodes) λ i below. grind on_nodes }
 
 pub collections-linked_list-iter-impl-DoubleEndedIterator-for-IntoIter-T-next_back-returns :
     needs.collections-linked_list-iter-impl-DoubleEndedIterator-for-IntoIter-T-next_back-returns-goal
 collections-linked_list-iter-impl-DoubleEndedIterator-for-IntoIter-T-next_back-returns _ known =
-    record { lower = popped_last _ _ _ (choose_grind) (choose_grind) }
+    record { lower = popped_last _ _ _ (grind) (grind) }
 
 pub collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-loop-left-preserved :
     needs.collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-loop-left-preserved-goal
 collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-loop-left-preserved _ known =
-    choose_grind (lengths, append_assoc)
+    grind (lengths, append_assoc)
 
 pub collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-returns :
     needs.collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-returns-goal
 collections-linked_list-traits-impl-From-T-N-for-LinkedList-T-from-returns _ known =
-    choose_grind (append-nil, (length-eq-zero_iff known.loop-left.rest).0)
+    grind (append-nil, (length-eq-zero_iff known.loop-left.rest).0)
 
 pub collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-returns :
     needs.collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-returns-goal
@@ -149,7 +149,7 @@ collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-returns _ known 
     let rest = known.take-links.ensures.rest in
     record {
       lower = (
-        choose_grind only (was, known.end-self, rest, old), choose_grind only (was, known.end-self, rest, new), grind on_nodes);
+        grind only (was, known.end-self, rest, old), grind only (was, known.end-self, rest, new), grind on_nodes);
     }
 
 pub collections-linked_list-iter-impl-DoubleEndedIterator-for-IterMut-a-T-next_back-returns :
@@ -160,7 +160,7 @@ collections-linked_list-iter-impl-DoubleEndedIterator-for-IterMut-a-T-next_back-
     let rest = known.take-links.ensures.rest in
     record {
       lower = (
-        choose_grind only (was, known.end-self, rest, old), choose_grind only (was, known.end-self, rest, new), grind on_nodes);
+        grind only (was, known.end-self, rest, old), grind only (was, known.end-self, rest, new), grind on_nodes);
     }
 
 pub collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-invariant_of-self :
@@ -170,6 +170,6 @@ collections-linked_list-iter-impl-Iterator-for-IterMut-a-T-next-invariant_of-sel
     let rest = known.take-links.ensures.rest in
     record {
       counted = grind only (on_nodes, rest, known.invariant_of-self.counted, known.if-len-eq0);
-      linked = λ i j next below _. choose_grind only (on_nodes, rest, next, below, linked (suc i) (suc j));
-      ended = choose_grind (on_nodes, linked 0 1);
+      linked = λ i j next below _. grind only (on_nodes, rest, next, below, linked (suc i) (suc j));
+      ended = grind (on_nodes, linked 0 1);
     }

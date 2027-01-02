@@ -272,7 +272,7 @@ mod _ (lane other : Ty) (it : OnLanes) where
 
 pub emitter-vectors-operation-returns : goal.emitter-vectors-operation-returns-goal
 emitter-vectors-operation-returns known = elim known.match-len.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦
       let all = known.args.operands.now in
       let a = way.element-operands.value in
@@ -298,8 +298,8 @@ emitter-vectors-operation-returns known = elim known.match-len.branch [
             (on_three known.args.lane known.args.other known.args.it {a = a} {b = b} {c = c} all
               (sym known.len.ensures.value ∙ way.in_3.is)))
   | inr (inr (inr way)) ↦ elim way [
-    | inl w ↦ choose_grind usual
-    | inr w ↦ choose_grind_qf (bridge.element_starts known.args.operands.now 0 w.element-operands.is,
+    | inl w ↦ grind usual
+    | inr w ↦ grind_qf (bridge.element_starts known.args.operands.now 0 w.element-operands.is,
         bridge.element_starts known.args.operands.now 1 w.element-operands-2.is,
         bridge.element_starts known.args.operands.now 2 w.element-operands-3.is,
         w.of_more.ensures.value (ty_of known.args.lane) (ty_of known.args.other))

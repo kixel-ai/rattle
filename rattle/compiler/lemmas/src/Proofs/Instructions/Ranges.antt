@@ -68,14 +68,13 @@ mod _ {I : Architecture}
       → IsWellFormed core
       → read core from ≡ some value
       → FitsSource from value
-  fits_if_read _ (gpr register) (general, _, _) got = choose_grind_qf only (got, general register)
-  fits_if_read _ (vec register) (_, vectors, _) got = choose_grind_qf only (got, vectors register)
+  fits_if_read _ (gpr register) (general, _, _) got = grind_qf only (got, general register)
+  fits_if_read _ (vec register) (_, vectors, _) got = grind_qf only (got, vectors register)
   fits_if_read _ (literal _) _ got = cc only got
   fits_if_read _ (whole _ size) _ got = rw (← same_some got) (mod-lt _ (one-le-pow size 256 omega))
   fits_if_read core (mem place size) (_, _, memory) got =
-      choose_grind_qf only (got, load_bytes-lt core.mem memory size (I.address core.gpr place))
-  fits_if_read core (address_of place) _ got =
-      choose_grind_qf only (got, addresses_fit core.gpr place)
+      grind_qf only (got, load_bytes-lt core.mem memory size (I.address core.gpr place))
+  fits_if_read core (address_of place) _ got = grind_qf only (got, addresses_fit core.gpr place)
   fits_if_read _ _ _ _ = tt
 
   all_fit_if_read : (core : Core I) (reads : List (Source I)) {values : List ℕ}

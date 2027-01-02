@@ -60,7 +60,7 @@ pub emit-impl-Emitter-begin-loop-position-init : emit-impl-Emitter-begin-loop-po
 emit-impl-Emitter-begin-loop-position-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = bridge.but known.len.result (simp known.len.ensures.value (choose_grind bounds, refl));
+  holds = bridge.but known.len.result (simp known.len.ensures.value (grind bounds, refl));
 }
 
 pub emit-impl-Emitter-begin-declaration-declaration-requires-clause-it :
@@ -101,7 +101,7 @@ emit-impl-Emitter-begin-loop-position-preserved known =
             bridge.element_is known.args.types.now known.loop-position.position
               known.element-types.value (record { index = 0 }) known.element-types.is) in
           bridge.but known.len.result
-            (simp (known.len.ensures.value, same_1) (choose_grind (bounds, length-append), refl));
+            (simp (known.len.ensures.value, same_1) (grind (bounds, length-append), refl));
     })
 
 pub emit-impl-Emitter-begin-home-requires-clause-variable :
@@ -311,7 +311,7 @@ emit-impl-Emitter-end-loop-part-preserved known =
     let part-item = loops.counted_item part-loop part-same part-steps known.in-Some.field-0.now in
     loops.counted_step part-loop part-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub emit-impl-Emitter-end-is_declared-requires : emit-impl-Emitter-end-is_declared-requires-goal
 emit-impl-Emitter-end-is_declared-requires known =
@@ -377,7 +377,7 @@ emit-impl-Emitter-end-loop-place-preserved known =
       loops.counted_item place-loop place-same place-steps known.in-Some-next.field-0.now in
     loops.counted_step place-loop place-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub emit-impl-Emitter-forget_handles-invariant_of-self :
     emit-impl-Emitter-forget_handles-invariant_of-self-goal
@@ -396,7 +396,7 @@ emit-impl-Emitter-new-invariant_of-result known = grind bounds
 pub emit-impl-Emitter-signature-loop-ty-init : emit-impl-Emitter-signature-loop-ty-init-goal
 emit-impl-Emitter-signature-loop-ty-init known =
     let ty-same : known.into_iter.result ≡ known.signature_of.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub emit-impl-Emitter-signature-loop-ty-preserved :
     emit-impl-Emitter-signature-loop-ty-preserved-goal
@@ -410,7 +410,7 @@ emit-impl-Emitter-signature-loop-ty-preserved known =
     let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
     let ty-item = loops.counted_item ty-loop ty-same ty-steps known.in-Some.field-0.now in
     loops.counted_step ty-loop ty-steps
-      (bridge.but known.deref_mut-memory.result.new (simp known.end-value (choose_grind bounds, refl)))
+      (bridge.but known.deref_mut-memory.result.new (simp known.end-value (grind bounds, refl)))
 
 pub emit-impl-Emitter-write-begin-requires-clause-wrote :
     emit-impl-Emitter-write-begin-requires-clause-wrote-goal

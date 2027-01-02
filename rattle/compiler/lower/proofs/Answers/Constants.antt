@@ -97,7 +97,7 @@ reads_static _ _ _ (Some (Owner.Trait trait index, value)) other =
 reads_static _ _ _ _ _ = refl
 
 pub constants-define_reader-returns : goal.constants-define_reader-returns-goal
-constants-define_reader-returns known = choose_grind (usual, common_steps)
+constants-define_reader-returns known = grind (usual, common_steps)
 
 is_listed : (all : List ℤ) (value : ℤ) → any (int_eq value) all ≡ true → Contains all value
 is_listed all value found =
@@ -156,7 +156,7 @@ constants-discriminants_of-returns-then-not-insert known = elim known.after-if-i
   | inl way ↦
       let variant-loop = known.loop-variant.invariant in
       let variant-holds = variant-loop.holds in
-      let variant-starts = variant-loop.starts in let variant-stays = variant-loop.stays in choose_grind_qf
+      let variant-starts = variant-loop.starts in let variant-stays = variant-loop.stays in grind_qf
   | inr way ↦
       let variant-loop = known.loop-variant.invariant in
       let variant-holds = variant-loop.holds in
@@ -235,7 +235,7 @@ constants-discriminants_of-loop-variant-preserved known =
 
 pub constants-impl-Context-a-constant_reader_in-returns :
     goal.constants-impl-Context-a-constant_reader_in-returns-goal
-constants-impl-Context-a-constant_reader_in-returns known = choose_search bounds
+constants-impl-Context-a-constant_reader_in-returns known = search bounds
 
 forwards :
     (knowledge : Known) (item : Header) (parameter trait index : ℕ) {old new : Erasure} {term : ℕ}
@@ -352,7 +352,7 @@ constants-impl-Context-a-impl_constant-returns-in_err-add_term-clause-keeps know
     let given-fact =
       (rw known.in_err-add_term.is at known.add_term.ensures).runs known.args.item.now
         (sym known.table.ensures.value) in
-    choose_grind_qf
+    grind_qf
 
 pub constants-impl-Context-a-impl_constant-returns-else-slot_in_trait-clause-keeps :
     goal.constants-impl-Context-a-impl_constant-returns-else-slot_in_trait-clause-keeps-goal
@@ -552,13 +552,13 @@ constants-impl-Context-a-impl_constant-returns-clause-keeps known =
 
 pub constants-impl-Context-a-scalar_constant_in-returns :
     goal.constants-impl-Context-a-scalar_constant_in-returns-goal
-constants-impl-Context-a-scalar_constant_in-returns known = choose_search bounds
+constants-impl-Context-a-scalar_constant_in-returns known = search bounds
 
 pub constants-read_only-returns-clause-grows : goal.constants-read_only-returns-clause-grows-goal
-constants-read_only-returns-clause-grows known = choose_search bounds
+constants-read_only-returns-clause-grows known = search bounds
 
 pub constants-read_only-returns-clause-adds : goal.constants-read_only-returns-clause-adds-goal
-constants-read_only-returns-clause-adds known = choose_grind (usual, common_steps)
+constants-read_only-returns-clause-adds known = grind (usual, common_steps)
 
 same_bytes : (bytes : List ℕ) → byte_constants bytes ≡ bytes_of bytes
 same_bytes [] = refl

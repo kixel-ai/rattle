@@ -33,29 +33,29 @@ walk-words-exact-is_flag-returns known = elim known.after-match-test.branch [
           (λ t.
               rw (← (rw way_2.if-same.is at way.same.ensures.value).0 tt,
                   ← way_2.same-then-same.ensures.value.0
-                    let said = t in first_of (choose_grind_qf, choose_grind usual))
+                    let said = t in first_of (grind_qf, grind usual))
                 (IsFlag-of known.args.out.now known.args.v.now known.args.flag way.in-Int.lhs
                   way.in-Int.rhs known.in-Set.dst known.requires.0 known.requires.1
                   (rw (way.in-Int.is, way.in-Slt.is, way.in-W32.is) at
                     (rw known.in-Set.is at known.def-test.ensures.value))),
             refl))
     | inr way_2 ↦ elim way_2.not-then-same.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]
   ]
   | inr way ↦ elim way.not-in-Int.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -67,7 +67,7 @@ walk-words-exact-is_result-returns known = elim known.after-if-adds_or.branch [
             IsResult-turned known.args.out.now known.args.v.now known.args.low known.args.n
               ((rw way.if-adds_or.is at known.adds_or.ensures.value) tt)
               (way.is_made_by-then-adds_or.ensures.value
-                let said = t in first_of (choose_grind_qf, choose_grind usual)),
+                let said = t in first_of (grind_qf, grind usual)),
           refl))
   | inr way ↦ elim way.not-then-adds_or.branch [
     | inl way_2 ↦

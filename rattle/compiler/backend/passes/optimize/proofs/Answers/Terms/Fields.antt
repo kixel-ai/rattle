@@ -44,7 +44,7 @@ terms-fields-definition-returns known =
 
 pub terms-fields-find_field-type_value-value-requires-clause-in_order :
     goal.terms-fields-find_field-type_value-value-requires-clause-in_order-goal
-terms-fields-find_field-type_value-value-requires-clause-in_order known = choose_grind (usual, elements)
+terms-fields-find_field-type_value-value-requires-clause-in_order known = grind (usual, elements)
 
 pub terms-fields-find_field-returns-clause-learns :
     goal.terms-fields-find_field-returns-clause-learns-goal
@@ -126,7 +126,7 @@ terms-fields-impl-Terms-a-element-returns-clause-element known = elim known.matc
                 ∙ first_is w known.unpack-head.result.1 means.has_values
                     way.first_of-in-Simd.ensures.finds),
           refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 of_array : (element own : Concrete) (count variant index : ℕ)
@@ -205,8 +205,8 @@ terms-fields-impl-Terms-a-starts_with-returns-clause-learns known =
                   has_type = λ own found. rw (← fact-1 refl) (is_field _ own is_named found);
                 })
       | inr way ↦ elim way.not-then-is_same_type-2.branch [
-        | inl way_2 ↦ choose_grind_qf
-        | inr way_2 ↦ choose_grind_qf
+        | inl way_2 ↦ grind_qf
+        | inr way_2 ↦ grind_qf
       ]
     ]
 

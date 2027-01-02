@@ -29,7 +29,7 @@ scalars-steps-step-extend-requires known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Wrap.field-0),
           refl))
 
@@ -44,7 +44,7 @@ scalars-steps-step-apply-requires-clause-exist known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Apply.field-1,
             value_is_within known.args.values.now known.in-Apply.field-2),
           refl))
@@ -60,7 +60,7 @@ scalars-steps-step-test-requires-clause-exist known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Test.field-1,
             value_is_within known.args.values.now known.in-Test.field-2),
           refl))
@@ -76,7 +76,7 @@ scalars-steps-step-test-holds-requires-clause-exist known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Pick.field-1,
             value_is_within known.args.values.now known.in-Pick.field-2),
           refl))
@@ -97,7 +97,7 @@ scalars-steps-step-pick-requires known =
         known.element-values-4.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1, same_2, same_3)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             (simp (same_0, same_1, same_2, same_3) at
               (bridge.beside known.element-values.value known.test-holds.ensures.exists)).0,
             value_is_within known.args.values.now known.in-Pick.field-3,
@@ -111,7 +111,7 @@ scalars-steps-step-leading_zeros-requires known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Leading.field-0),
           refl))
 
@@ -122,7 +122,7 @@ scalars-steps-step-count-requires known =
         known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Count.field-1),
           refl))
 
@@ -136,7 +136,7 @@ scalars-steps-step-over-requires known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Over.field-0,
             value_is_within known.args.values.now known.in-Over.field-1),
           refl))
@@ -154,7 +154,7 @@ scalars-steps-step-over_long-requires known =
         0 known.element-values-3.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1, same_2)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-OverLong.field-0,
             value_is_within known.args.values.now known.in-OverLong.field-1,
             value_is_within known.args.values.now known.in-OverLong.field-2),
@@ -173,7 +173,7 @@ scalars-steps-step-carry-requires known =
         known.element-values-3.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1, same_2)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
             value_is_within known.args.values.now known.in-Carry.field-0,
             value_is_within known.args.values.now known.in-Carry.field-1,
             value_is_within known.args.values.now known.in-Carry.field-2),
@@ -424,12 +424,15 @@ scalars-steps-step-returns-clause-meaning known = elim known.match-step.branch [
 
 pub scalars-steps-step-returns-clause-fine : goal.scalars-steps-step-returns-clause-fine-goal
 scalars-steps-step-returns-clause-fine known = elim known.match-step.branch [
-  | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-      choose_grind (usual, elements))
-  | inr (inl way) ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-      choose_grind (usual, common_steps), choose_grind (usual, elements))
-  | inr (inr (inl way)) ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-      choose_grind (usual, common_steps), choose_grind (usual, elements))
+  | inl way ↦
+      first_of
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr (inl way) ↦
+      first_of
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
+  | inr (inr (inl way)) ↦
+      first_of
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦
       let same_0 = sym (
         bridge.element_is known.args.values.now way.in-Wrap.field-0 way.element-values.value 0
@@ -607,22 +610,22 @@ scalars-steps-step-returns-clause-fine known = elim known.match-step.branch [
 
 pub scalars-steps-step-returns-clause-exists : goal.scalars-steps-step-returns-clause-exists-goal
 scalars-steps-step-returns-clause-exists known = elim known.match-step.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr (inl way)) ↦
       let same_0 = sym (
         bridge.element_is known.args.values.now way.in-Again.field-0 way.element-values.value 0
           way.element-values.is) in
       bridge.but way.element-values.value (
         simp (same_0, way.end-b, way.value-is)
-          (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
+          (grind_qf only (known.requires.exist, known.requires.exist.0.0.has_any,
               value_is_within known.args.values.now way.in-Again.field-0),
             refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
 ]

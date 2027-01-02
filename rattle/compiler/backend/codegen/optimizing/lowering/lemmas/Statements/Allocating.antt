@@ -114,7 +114,7 @@ mod _ (address size log : ℕ) (few : log ≤ 62) where
       → aligned address size (2 ^ log) % 2 ^ log ≡ 0
   is_aligned multiple =
       by_test (eqb (slack_for size (2 ^ log)) 0)
-        (λ exact. rw exact (divides log (choose_grind_qf only exact)))
+        (λ exact. rw exact (divides log (grind_qf only exact)))
         λ loose. rw loose (mul-mod_left _ (2 ^ log))
     where
       divides : (own : ℕ) → (2 ^ own ≤ 8) ⊎ ((16 ≤ size) × (2 ^ own ≤ 16)) → address % 2 ^ own ≡ 0

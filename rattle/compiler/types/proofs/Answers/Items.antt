@@ -142,32 +142,32 @@ items-impl-Items-find-returns known = elim known.match-recall.branch [
                   (rw known.fields_of-self.is refl)
                   (rw known.fields_of-self.is (lookups_ignore_langs _ _ _ _))))),
           refl))
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub items-impl-Items-find_child-returns-in_err-item-clause-found :
     goal.items-impl-Items-find_child-returns-in_err-item-clause-found-goal
 unfolding child_at
-items-impl-Items-find_child-returns-in_err-item-clause-found known = choose_grind_qf
+items-impl-Items-find_child-returns-in_err-item-clause-found known = grind_qf
 
 pub items-impl-Items-find_child-returns-clause-known :
     goal.items-impl-Items-find_child-returns-clause-known-goal
 items-impl-Items-find_child-returns-clause-known known =
     let given-fact =
-      (IsIn-found known.args.self.now known.child.result known.in_ok-item.field-0.now choose_grind_qf).1 in
-    choose_grind_qf
+      (IsIn-found known.args.self.now known.child.result known.in_ok-item.field-0.now grind_qf).1 in
+    grind_qf
 
 pub items-impl-Items-find_child-returns-clause-found :
     goal.items-impl-Items-find_child-returns-clause-found-goal
 unfolding child_at
-items-impl-Items-find_child-returns-clause-found known = choose_grind usual
+items-impl-Items-find_child-returns-clause-found known = grind usual
 
 pub items-impl-Items-find_child-returns-clause-traits :
     goal.items-impl-Items-find_child-returns-clause-traits-goal
 unfolding HasTraits
 items-impl-Items-find_child-returns-clause-traits known =
-    λ all. let said = all known.child.result known.in_ok-item.field-0.now choose_grind_qf in choose_grind_qf
+    λ all. let said = all known.child.result known.in_ok-item.field-0.now grind_qf in grind_qf
 
 pub items-impl-Items-find_known-returns-clause-sort :
     goal.items-impl-Items-find_known-returns-clause-sort-goal
@@ -177,7 +177,7 @@ items-impl-Items-find_known-returns-clause-sort known = grind
 pub items-impl-Items-find_known-returns-clause-kind :
     goal.items-impl-Items-find_known-returns-clause-kind-goal
 unfolding sort_at table_at
-items-impl-Items-find_known-returns-clause-kind known = choose_grind
+items-impl-Items-find_known-returns-clause-kind known = grind
 
 pub items-impl-Items-find_known-returns-clause-known :
     goal.items-impl-Items-find_known-returns-clause-known-goal
@@ -197,7 +197,7 @@ pub items-impl-Items-find_known-returns-clause-traits :
     goal.items-impl-Items-find_known-returns-clause-traits-goal
 unfolding HasTraits
 items-impl-Items-find_known-returns-clause-traits known =
-    λ all. let here = all known.args.id in choose_grind
+    λ all. let here = all known.args.id in grind
 
 pub items-impl-Items-find_listed-search_once-requires :
     goal.items-impl-Items-find_listed-search_once-requires-goal
@@ -218,8 +218,8 @@ items-impl-Items-find_listed-returns-clause-found known = elim known.match-recal
                   (rw known.fields_of-self.is refl)
                   (rw known.fields_of-self.is (lookups_ignore_langs _ _ _ _))))),
           refl))
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub items-impl-Items-find_listed-returns-clause-listed :
@@ -232,8 +232,8 @@ items-impl-Items-find_listed-returns-clause-listed known = elim known.match-reca
       let placed = ap (λ it. it.0) same in
       let (there, within) = is_listed _ _ _ _ placed (ap (λ it. it.1) same) in
       bridge.but (way.value-is 0) (simp way.value-is ((placed, there, within), refl))
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub items-impl-Items-find_mut-invariant_of-self :
@@ -245,7 +245,7 @@ items-impl-Items-find_mut-invariant_of-self known =
     let old =
       items_of it.libraries it.shared it.added it.by_id [] it.by_lang
         (are_none it.changes.are_known it.changes.written it.changes.displaced) in
-    let added : known.borrow-deref_mut.new ≡ set it.added index item = choose_grind_qf in
+    let added : known.borrow-deref_mut.new ≡ set it.added index item = grind_qf in
     rw added (record {
       invariant =
           (λ are_known.
@@ -522,7 +522,7 @@ items-impl-Items-reserve-invariant_of-self known = elim known.if-not-are_known.b
             λ knowledge. absurd grind_qf,
             rw way.of-world.ensures.value at way.with_room-found.ensures.value));
   }
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub items-impl-Items-reserve_shared-invariant_of-self :

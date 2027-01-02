@@ -25,10 +25,10 @@ pub found_in_set : {A : Type 0} (list : List A) (i j : ℕ) (a new : A)
     → get_elem? (set list i new) j ≡ Some (cond (eqb i j) new a)
 found_in_set [] _ _ _ _ never = absurd (grind_qf only never)
 found_in_set (_ ∷ _) zero zero _ _ _ = refl
-found_in_set (_ ∷ _) zero (suc j) _ _ found = choose_grind_qf only found
-found_in_set (_ ∷ _) (suc i) zero _ _ found = choose_grind_qf only found
+found_in_set (_ ∷ _) zero (suc j) _ _ found = grind_qf only found
+found_in_set (_ ∷ _) (suc i) zero _ _ found = grind_qf only found
 found_in_set (_ ∷ rest) (suc i) (suc j) a new found =
-    choose_grind_qf only (found_in_set rest i j a new found)
+    grind_qf only (found_in_set rest i j a new found)
 
 pub none_open : (it : Blocks)
     → points_of it ≡ []

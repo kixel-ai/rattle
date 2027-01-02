@@ -15,9 +15,9 @@ consumers-with_main-returns known is_none =
 pub consumers-with_copies-returns : needs.consumers-with_copies-returns-goal
 consumers-with_copies-returns _ known =
     let (made, is, (xs, drains, added)) = known.extend.ensures.value in
-    choose_grind only (is, added, drains_first_by (λ x. x.now) made xs drains)
+    grind only (is, added, drains_first_by (λ x. x.now) made xs drains)
 
 pub consumers-with_all-returns : needs.consumers-with_all-returns-goal
 consumers-with_all-returns _ known =
     let (made, is, (xs, drains, added)) = known.extend.ensures.value in
-    choose_grind only (is, added, drains_first_by (λ x. x) made xs drains)
+    grind only (is, added, drains_first_by (λ x. x) made xs drains)

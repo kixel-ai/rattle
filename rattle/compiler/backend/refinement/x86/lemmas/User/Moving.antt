@@ -77,7 +77,7 @@ mod _ {source target : Range} {old new : Pages} (moved : HaveMoved source target
   pub moves_along : {A : Type 0} (blank : A) (table : ℕ → A) (address : ℕ)
       → old.is_present address ≡ true
       → after_move source target blank table (new_address source target address) ≡ table address
-  moves_along _ _ address present = choose_grind_qf only (moved.grows, moved.was_free address present)
+  moves_along _ _ address present = grind_qf only (moved.grows, moved.was_free address present)
 
   pub is_still_seen : (address : ℕ)
       → old.is_present address ≡ true

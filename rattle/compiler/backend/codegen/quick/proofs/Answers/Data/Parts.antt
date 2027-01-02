@@ -131,11 +131,11 @@ data-parts-add_field-returns-clause-exists known =
 
 pub data-parts-add_tag-returns-then-not-is_readable-clause-exists :
     goal.data-parts-add_tag-returns-then-not-is_readable-clause-exists-goal
-data-parts-add_tag-returns-then-not-is_readable-clause-exists known = choose_grind_qf
+data-parts-add_tag-returns-then-not-is_readable-clause-exists known = grind_qf
 
 pub data-parts-add_tag-constant-number-requires :
     goal.data-parts-add_tag-constant-number-requires-goal
-data-parts-add_tag-constant-number-requires known = choose_grind_qf
+data-parts-add_tag-constant-number-requires known = grind_qf
 
 pub data-parts-add_tag-add_field-requires : goal.data-parts-add_tag-add_field-requires-goal
 data-parts-add_tag-add_field-requires known =
@@ -146,7 +146,7 @@ data-parts-add_tag-add_field-requires known =
       known.low-in-Some.ensures.value, known.size-in-Some.ensures.value,
       known.tag-tag.ensures.value) in
     rw (known.at.ensures.value, width)
-      (choose_grind_qf only (known.requires, known.constant-number.ensures.exists, sized))
+      (grind_qf only (known.requires, known.constant-number.ensures.exists, sized))
 
 pub data-parts-add_tag-returns-clause-meaning : goal.data-parts-add_tag-returns-clause-meaning-goal
 data-parts-add_tag-returns-clause-meaning known = elim known.after-if-size-gt0.branch [
@@ -176,21 +176,21 @@ data-parts-add_tag-returns-clause-meaning known = elim known.after-if-size-gt0.b
                     way.constant-number.ensures.fine fit.1)
                   (grind_qf only sized, grind_qf only way.ranges-number.number)));
       }
-  | inr way ↦ elim way.not-then-size-gt0.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-then-size-gt0.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub data-parts-add_tag-returns-clause-exists : goal.data-parts-add_tag-returns-clause-exists-goal
 data-parts-add_tag-returns-clause-exists known = elim known.after-if-size-gt0.branch [
-  | inl way ↦ choose_grind_qf
-  | inr way ↦ elim way.not-then-size-gt0.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inl way ↦ grind_qf
+  | inr way ↦ elim way.not-then-size-gt0.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub data-parts-bytes_of-word-requires : goal.data-parts-bytes_of-word-requires-goal
-data-parts-bytes_of-word-requires known = choose_grind_qf
+data-parts-bytes_of-word-requires known = grind_qf
 
 pub data-parts-bytes_of-extract-requires-clause-exist :
     goal.data-parts-bytes_of-extract-requires-clause-exist-goal
-data-parts-bytes_of-extract-requires-clause-exist known = choose_grind_qf
+data-parts-bytes_of-extract-requires-clause-exist known = grind_qf
 
 pub data-parts-bytes_of-returns-then-start-le8-clause-meaning :
     goal.data-parts-bytes_of-returns-then-start-le8-clause-meaning-goal
@@ -242,25 +242,25 @@ pub data-parts-bytes_of-returns-then-start-le8-clause-exists :
 data-parts-bytes_of-returns-then-start-le8-clause-exists known = elim known.if-width-eq8.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub data-parts-bytes_of-extract-lower-requires-clause-exist :
     goal.data-parts-bytes_of-extract-lower-requires-clause-exist-goal
-data-parts-bytes_of-extract-lower-requires-clause-exist known = choose_grind_qf
+data-parts-bytes_of-extract-lower-requires-clause-exist known = grind_qf
 
 pub data-parts-bytes_of-word-upper-requires : goal.data-parts-bytes_of-word-upper-requires-goal
-data-parts-bytes_of-word-upper-requires known = choose_search bounds
+data-parts-bytes_of-word-upper-requires known = search bounds
 
 pub data-parts-bytes_of-insert-both-requires-clause-exist :
     goal.data-parts-bytes_of-insert-both-requires-clause-exist-goal
-data-parts-bytes_of-insert-both-requires-clause-exist known = choose_search bounds
+data-parts-bytes_of-insert-both-requires-clause-exist known = search bounds
 
 pub data-parts-bytes_of-extend-requires : goal.data-parts-bytes_of-extend-requires-goal
-data-parts-bytes_of-extend-requires known = choose_search bounds
+data-parts-bytes_of-extend-requires known = search bounds
 
 pub data-parts-bytes_of-returns-clause-meaning :
     goal.data-parts-bytes_of-returns-clause-meaning-goal
@@ -309,32 +309,32 @@ data-parts-bytes_of-returns-clause-meaning known = bridge.but known.args.l.new (
 
 pub data-parts-bytes_of-returns-clause-exists : goal.data-parts-bytes_of-returns-clause-exists-goal
 data-parts-bytes_of-returns-clause-exists known = rw known.end-l (
-    choose_grind_qf only (known.requires, known.word.ensures.exists, known.if-start-le8.is,
+    grind_qf only (known.requires, known.word.ensures.exists, known.if-start-le8.is,
       known.extract-lower.ensures.exists, known.word-upper.ensures.exists,
       known.insert-both.ensures.exists, known.extend.ensures.exists))
 
 pub data-parts-fill_or_store-only_byte-only-requires :
     goal.data-parts-fill_or_store-only_byte-only-requires-goal
-data-parts-fill_or_store-only_byte-only-requires known = choose_grind_qf
+data-parts-fill_or_store-only_byte-only-requires known = grind_qf
 
 pub data-parts-fill_or_store-store_each-requires :
     goal.data-parts-fill_or_store-store_each-requires-goal
-data-parts-fill_or_store-store_each-requires known = choose_grind_qf
+data-parts-fill_or_store-store_each-requires known = grind_qf
 
 pub data-parts-fill_or_store-returns-else-only_byte-clause-exists :
     goal.data-parts-fill_or_store-returns-else-only_byte-clause-exists-goal
-data-parts-fill_or_store-returns-else-only_byte-clause-exists known = choose_grind_qf
+data-parts-fill_or_store-returns-else-only_byte-clause-exists known = grind_qf
 
 pub data-parts-fill_or_store-constant-byte-requires :
     goal.data-parts-fill_or_store-constant-byte-requires-goal
-data-parts-fill_or_store-constant-byte-requires known = choose_grind_qf
+data-parts-fill_or_store-constant-byte-requires known = grind_qf
 
 pub data-parts-fill_or_store-constant-count-requires :
     goal.data-parts-fill_or_store-constant-count-requires-goal
-data-parts-fill_or_store-constant-count-requires known = choose_search bounds
+data-parts-fill_or_store-constant-count-requires known = search bounds
 
 pub data-parts-fill_or_store-fill-requires : goal.data-parts-fill_or_store-fill-requires-goal
-data-parts-fill_or_store-fill-requires known = choose_search bounds
+data-parts-fill_or_store-fill-requires known = search bounds
 
 pub data-parts-fill_or_store-returns-clause-meaning :
     goal.data-parts-fill_or_store-returns-clause-meaning-goal
@@ -379,7 +379,7 @@ data-parts-fill_or_store-returns-clause-meaning known = record {
 
 pub data-parts-fill_or_store-returns-clause-exists :
     goal.data-parts-fill_or_store-returns-clause-exists-goal
-data-parts-fill_or_store-returns-clause-exists known = choose_search bounds
+data-parts-fill_or_store-returns-clause-exists known = search bounds
 
 is_short : (form : Form) (size : _) → is_scalar form ≡ true → is_sized form size ≡ true → size ≤ 8
 is_short _ _ scalar sized = grind_qf only (scalar, sized)
@@ -396,7 +396,7 @@ data-parts-only_byte-returns known = elim known.if-is_only.branch [
       let scalar : is_scalar ty.form ≡ true =
         grind_qf only (known.is_scalar.ensures.value, known.if-not-is_scalar.is) in
       let holds = way.if-is_only.is in
-      let all : IsAll bits (bits % 256) ty.size = choose_grind_qf in
+      let all : IsAll bits (bits % 256) ty.size = grind_qf in
       bridge.but known.low.result (
         simp (known.low.is, way.value-is) ((omega only, (scalar,
               is_no_float ty.form λ same. cc only (
@@ -409,7 +409,7 @@ data-parts-only_byte-returns known = elim known.if-is_only.branch [
               bits, rw known.in_ok-bits.is at known.bits-bits.ensures.value,
               has_only_digit bits _ ty.size (omega only) all)),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub data-parts-put-returns-then-start-eq0-clause-meaning :
@@ -438,7 +438,7 @@ pub data-parts-put-returns-then-start-eq0-clause-exists :
     goal.data-parts-put-returns-then-start-eq0-clause-exists-goal
 data-parts-put-returns-then-start-eq0-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (choose_grind_qf only (known.requires,
+      (grind_qf only (known.requires,
           word_put _ _ _
             ((simp known.end-l at (bridge.beside known.args.l.new known.put.ensures.items)).0)),
         refl))
@@ -450,7 +450,7 @@ data-parts-put-insert-word-requires-clause-exist known = (known.requires.0.0,
 
 pub data-parts-put-extract-rest-requires-clause-exist :
     goal.data-parts-put-extract-rest-requires-clause-exist-goal
-data-parts-put-extract-rest-requires-clause-exist known = choose_search bounds
+data-parts-put-extract-rest-requires-clause-exist known = search bounds
 
 pub data-parts-put-returns-clause-meaning : goal.data-parts-put-returns-clause-meaning-goal
 data-parts-put-returns-clause-meaning known = elim known.if-start-gt8.branch [
@@ -559,7 +559,7 @@ pub data-parts-put-returns-clause-exists : goal.data-parts-put-returns-clause-ex
 data-parts-put-returns-clause-exists known = elim known.if-start-gt8.branch [
   | inl way ↦ bridge.but known.args.l.new (
       simp (known.end-l, way.l-b-is, way.l-words-is)
-        (choose_grind_qf only (known.requires.0,
+        (grind_qf only (known.requires.0,
             (simp (known.end-l, way.l-b-is, way.l-words-is) at
               (bridge.beside known.args.l.new known.insert-word.ensures.exists)).0,
             way.extract-rest.ensures.exists,
@@ -570,7 +570,7 @@ data-parts-put-returns-clause-exists known = elim known.if-start-gt8.branch [
           refl))
   | inr way ↦ bridge.but known.args.l.new (
       simp (known.end-l, way.l-b-is, way.l-words-is)
-        (choose_grind_qf only (known.requires.0,
+        (grind_qf only (known.requires.0,
             (simp (known.end-l, way.l-b-is, way.l-words-is) at
               (bridge.beside known.args.l.new known.insert-word.ensures.exists)).0,
             word_put _ _ _ (
@@ -581,7 +581,7 @@ data-parts-put-returns-clause-exists known = elim known.if-start-gt8.branch [
 
 pub data-parts-reread-part-requires : goal.data-parts-reread-part-requires-goal
 data-parts-reread-part-requires known =
-    choose_grind_qf only (known.requires, known.is_scalar.ensures.value, known.if-not-is_scalar.is)
+    grind_qf only (known.requires, known.is_scalar.ensures.value, known.if-not-is_scalar.is)
 
 pub data-parts-reread-returns-then-not-is_scalar-clause-meaning :
     goal.data-parts-reread-returns-then-not-is_scalar-clause-meaning-goal
@@ -590,10 +590,10 @@ data-parts-reread-returns-then-not-is_scalar-clause-meaning known =
 
 pub data-parts-reread-returns-then-not-is_scalar-clause-exists :
     goal.data-parts-reread-returns-then-not-is_scalar-clause-exists-goal
-data-parts-reread-returns-then-not-is_scalar-clause-exists known = choose_grind_qf
+data-parts-reread-returns-then-not-is_scalar-clause-exists known = grind_qf
 
 pub data-parts-reread-to_word-word-requires : goal.data-parts-reread-to_word-word-requires-goal
-data-parts-reread-to_word-word-requires known = choose_grind_qf only (known.requires,
+data-parts-reread-to_word-word-requires known = grind_qf only (known.requires,
     known.is_scalar.ensures.value, known.if-not-is_scalar.is, known.width.ensures.value)
 
 pub data-parts-reread-part-2-requires : goal.data-parts-reread-part-2-requires-goal
@@ -603,7 +603,7 @@ data-parts-reread-part-2-requires known =
       has_scalar known.args.l.old known.args.value there
         (grind_qf only (rw known.if-not-is_scalar.is at known.is_scalar.ensures.value)) in
     let pushed = word_pushed _ _ known.push-first.ensures.items in
-    rw known.at.ensures.value (choose_grind_qf only (held, known.to_word-word.ensures.exists, pushed),
+    rw known.at.ensures.value (grind_qf only (held, known.to_word-word.ensures.exists, pushed),
       grind_qf only (size, pushed, known.push-first.ensures.index), is_type)
 
 pub data-parts-reread-returns-clause-meaning : goal.data-parts-reread-returns-clause-meaning-goal
@@ -631,7 +631,7 @@ data-parts-reread-returns-clause-meaning known =
       (rw (known.at.ensures.value, known.push-first.ensures.index) at known.part-2.ensures.meaning)
 
 pub data-parts-reread-returns-clause-exists : goal.data-parts-reread-returns-clause-exists-goal
-data-parts-reread-returns-clause-exists known = choose_grind_qf only (known.to_word-word.ensures.exists,
+data-parts-reread-returns-clause-exists known = grind_qf only (known.to_word-word.ensures.exists,
     known.part-2.ensures.exists, word_pushed _ _ known.push-first.ensures.items)
 
 pub data-parts-spread-returns-then-at-eq4294967295-clause-meaning :
@@ -641,13 +641,13 @@ data-parts-spread-returns-then-at-eq4294967295-clause-meaning known =
 
 pub data-parts-spread-returns-then-at-eq4294967295-clause-exists :
     goal.data-parts-spread-returns-then-at-eq4294967295-clause-exists-goal
-data-parts-spread-returns-then-at-eq4294967295-clause-exists known = choose_grind_qf
+data-parts-spread-returns-then-at-eq4294967295-clause-exists known = grind_qf
 
 pub data-parts-spread-address-to-requires : goal.data-parts-spread-address-to-requires-goal
-data-parts-spread-address-to-requires known = choose_grind_qf
+data-parts-spread-address-to-requires known = grind_qf
 
 pub data-parts-spread-store-requires : goal.data-parts-spread-store-requires-goal
-data-parts-spread-store-requires known = choose_search bounds
+data-parts-spread-store-requires known = search bounds
 
 pub data-parts-spread-returns-then-size-size-clause-meaning :
     goal.data-parts-spread-returns-then-size-size-clause-meaning-goal
@@ -658,13 +658,13 @@ data-parts-spread-returns-then-size-size-clause-meaning known = rw (← known.if
 
 pub data-parts-spread-returns-then-size-size-clause-exists :
     goal.data-parts-spread-returns-then-size-size-clause-exists-goal
-data-parts-spread-returns-then-size-size-clause-exists known = choose_search bounds
+data-parts-spread-returns-then-size-size-clause-exists known = search bounds
 
 pub data-parts-spread-widened-wide-requires : goal.data-parts-spread-widened-wide-requires-goal
-data-parts-spread-widened-wide-requires known = choose_grind_qf
+data-parts-spread-widened-wide-requires known = grind_qf
 
 pub data-parts-spread-fill_or_store-requires : goal.data-parts-spread-fill_or_store-requires-goal
-data-parts-spread-fill_or_store-requires known = choose_search bounds
+data-parts-spread-fill_or_store-requires known = search bounds
 
 pub data-parts-spread-returns-clause-meaning : goal.data-parts-spread-returns-clause-meaning-goal
 data-parts-spread-returns-clause-meaning known =
@@ -672,29 +672,29 @@ data-parts-spread-returns-clause-meaning known =
       known.fill_or_store.ensures.meaning
 
 pub data-parts-spread-returns-clause-exists : goal.data-parts-spread-returns-clause-exists-goal
-data-parts-spread-returns-clause-exists known = choose_search bounds
+data-parts-spread-returns-clause-exists known = search bounds
 
 pub data-parts-spread_or_fill-spread-requires : goal.data-parts-spread_or_fill-spread-requires-goal
-data-parts-spread_or_fill-spread-requires known = choose_grind_qf
+data-parts-spread_or_fill-spread-requires known = grind_qf
 
 pub data-parts-spread_or_fill-returns-then-not-is_byte-clause-exists :
     goal.data-parts-spread_or_fill-returns-then-not-is_byte-clause-exists-goal
-data-parts-spread_or_fill-returns-then-not-is_byte-clause-exists known = choose_grind_qf
+data-parts-spread_or_fill-returns-then-not-is_byte-clause-exists known = grind_qf
 
 pub data-parts-spread_or_fill-constant-count-requires :
     goal.data-parts-spread_or_fill-constant-count-requires-goal
-data-parts-spread_or_fill-constant-count-requires known = choose_grind_qf
+data-parts-spread_or_fill-constant-count-requires known = grind_qf
 
 pub data-parts-spread_or_fill-fill-requires : goal.data-parts-spread_or_fill-fill-requires-goal
 data-parts-spread_or_fill-fill-requires known =
     let is_byte = known.is_byte.ensures.value (grind_qf only known.if-not-is_byte.is) in
     let (held, start, element) = known.requires in
     let there = has_scalar known.args.l.old known.args.element element (rw is_byte.0 refl) in
-    choose_grind_qf only (held, start, there.0, known.constant-count.ensures.exists)
+    grind_qf only (held, start, there.0, known.constant-count.ensures.exists)
 
 pub data-parts-spread_or_fill-returns-clause-exists :
     goal.data-parts-spread_or_fill-returns-clause-exists-goal
-data-parts-spread_or_fill-returns-clause-exists known = choose_search bounds
+data-parts-spread_or_fill-returns-clause-exists known = search bounds
 
 pub data-parts-spread_or_fill-returns-then-not-is_byte-clause-meaning :
     goal.data-parts-spread_or_fill-returns-then-not-is_byte-clause-meaning-goal
@@ -744,13 +744,13 @@ data-parts-spread_or_fill-returns-clause-meaning known = record {
 }
 
 pub data-parts-test_key-test_word-requires : goal.data-parts-test_key-test_word-requires-goal
-data-parts-test_key-test_word-requires known = choose_grind_qf
+data-parts-test_key-test_word-requires known = grind_qf
 
 pub data-parts-test_key-test_key-requires : goal.data-parts-test_key-test_key-requires-goal
-data-parts-test_key-test_key-requires known = choose_grind_qf
+data-parts-test_key-test_key-requires known = grind_qf
 
 pub data-parts-test_key-returns-clause-exists : goal.data-parts-test_key-returns-clause-exists-goal
 data-parts-test_key-returns-clause-exists known = elim known.if-is_scalar.branch [
-  | inl way ↦ choose_grind_qf
-  | inr way ↦ elim way.if-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inl way ↦ grind_qf
+  | inr way ↦ elim way.if-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]

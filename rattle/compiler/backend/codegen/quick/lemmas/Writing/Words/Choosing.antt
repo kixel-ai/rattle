@@ -115,7 +115,7 @@ unfolding compare
 decides _ = ap some (grind_qf only)
 
 pub both_apart : (place : Place) → IsHeld place → IsApart [ 0, 11 ] place
-both_apart (Place.Register _) held = choose_grind_qf only held
+both_apart (Place.Register _) held = grind_qf only held
 both_apart (Place.Constant _) _ = tt
 both_apart _ _ = λ is. omega only is
 
@@ -139,7 +139,7 @@ can_weigh op first second third (kind, valid) compares (a, b, c) =
     let fields = rw kind at valid in
     let form = λ (n : ℕ). eqb (op.x / 16) n in
     let outer = λ (n : ℕ). either IsHeld (form n) first third a c in
-    (choose_grind_qf only (fields, compares),
+    (grind_qf only (fields, compares),
       (either IsHeld (form 2) second (cond (form 4) first third) b (outer 4),
         either IsHeld (form 1) (Place.Constant (widened op.d))
           (cond (form 3) second (cond (form 5) first third)) tt
@@ -150,7 +150,7 @@ can_weigh op first second third (kind, valid) compares (a, b, c) =
 
 small_number : (bytes n : ℕ) → is_width bytes ≡ true → n % 256 ^ bytes < 2 ^ bits (width_of bytes)
 small_number bytes _ sized =
-    let cases : (bytes ≡ 1) ⊎ (bytes ≡ 2) ⊎ (bytes ≡ 4) ⊎ (bytes ≡ 8) = choose_grind_qf only sized in
+    let cases : (bytes ≡ 1) ⊎ (bytes ≡ 2) ⊎ (bytes ≡ 4) ⊎ (bytes ≡ 8) = grind_qf only sized in
     elim cases [
       | inl is ↦ rw is (omega only)
       | inr (inl is) ↦ rw is (omega only)
@@ -257,8 +257,8 @@ mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
                         turns tested.flags answer knows))
                     λ new (spares, has). record {
                       spares =
-                          spares_then (spares_less _ spared λ _ is. choose_grind_qf only is) spares
-                            λ _ is. choose_grind_qf only is;
+                          spares_then (spares_less _ spared λ _ is. grind_qf only is) spares
+                            λ _ is. grind_qf only is;
                       spells = rw has (
                           by_test answer
                             (λ set.
@@ -295,8 +295,8 @@ mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
                       (turns tested.flags answer knows))
                     λ new (spares, has). record {
                       spares =
-                          spares_then (spares_less _ spared λ _ is. choose_grind_qf only is) spares
-                            λ _ is. choose_grind_qf only is;
+                          spares_then (spares_less _ spared λ _ is. grind_qf only is) spares
+                            λ _ is. grind_qf only is;
                       spells = rw has (
                           by_test answer
                             (λ set. rw set (rw one at (has_word has_a it (rw set at found)).0))
@@ -356,7 +356,7 @@ replaces condition to first second _ _ (is_word, not_rsp, not_spare) ((_, other)
                 (word_is_offered 11 (omega only) second (is_place second other)) can))
             λ new sets.
               (spares_then
-                  (spares_then (spares_less _ moved λ _ is. choose_grind_qf only is) spent
-                    λ _ is. choose_grind_qf only is)
-                  sets.spares λ _ is. choose_grind_qf only is,
+                  (spares_then (spares_less _ moved λ _ is. grind_qf only is) spent
+                    λ _ is. grind_qf only is)
+                  sets.spares λ _ is. grind_qf only is,
                 rw (sets.has, is_there ∙ stays, start) (by_test answer (λ is. rw is) λ is. rw is))

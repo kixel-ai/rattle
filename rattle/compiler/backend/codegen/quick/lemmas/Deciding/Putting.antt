@@ -81,7 +81,7 @@ mod _ (b : Builder) (fresh : List Op) (start : ℕ) (uses : Uses)
       let (_, _, _, names) = own_names may.old from (fits, own) inside.1 in
       let op = (text_of may.old).op from in
       let fields : ((op.kind ≡ Kind.Jump) ⊎ (op.kind ≡ Kind.Branch)) × (op.c ≡ label) =
-        choose_grind_qf only is_jump in
+        grind_qf only is_jump in
       rw (← fields.1, ← may.are_of.0) (names (inr fields.0))
 
   pair_is_early : (may.old.pair.left < start) × (may.old.pair.right < start)
@@ -264,7 +264,7 @@ mod _ (b : Builder) (fresh : List Op) (start : ℕ) (uses : Uses)
                     ⊎ (op.kind ≡ Kind.Jump)
                     ⊎ (op.kind ≡ Kind.Branch))
                   × (op.c ≡ label) =
-                choose_grind_qf only names in
+                grind_qf only names in
               let inside =
                 is_inside (program_of new) position λ never. grind_qf only (never, fields.0) in
               rw (← fields.1) ((named_in new position indexed inside).3 fields.0);

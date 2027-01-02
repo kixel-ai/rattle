@@ -182,14 +182,14 @@ FitsIfValid size z =
     × (fits (signed_type size) z ≡ true → IsValid (signed size) z)
 
 signed_fits : (size : Size) (z : ℤ) → FitsIfValid size z
-signed_fits size8 (pos _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size8 (negsuc _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size16 (pos _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size16 (negsuc _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size32 (pos _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size32 (negsuc _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size64 (pos _) = (λ h. grind only h, λ h. choose_grind only h)
-signed_fits size64 (negsuc _) = (λ h. grind only h, λ h. choose_grind only h)
+signed_fits size8 (pos _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size8 (negsuc _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size16 (pos _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size16 (negsuc _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size32 (pos _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size32 (negsuc _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size64 (pos _) = (λ h. grind only h, λ h. grind only h)
+signed_fits size64 (negsuc _) = (λ h. grind only h, λ h. grind only h)
 
 decodes_signed :
     (ty : IntTy) (z : ℤ) → fits ty z ≡ true → decode_signed ty (scalar_model (int ty z)) ≡ z

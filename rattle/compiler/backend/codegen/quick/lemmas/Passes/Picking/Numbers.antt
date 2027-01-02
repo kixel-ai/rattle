@@ -52,7 +52,7 @@ pub has_answer : (condition : ℕ) (width : Width) (left right : ℕ)
 has_answer condition width left right among =
     let half = condition / 2 in
     let cases : (half ≡ 1) ⊎ (half ≡ 2) ⊎ (half ≡ 3) ⊎ (half ≡ 6) ⊎ (half ≡ 7) =
-      choose_grind_qf only among in
+      grind_qf only among in
     let by = λ (it : Cond). some (compare it width left right) in
     let Has = λ (index : ℕ).
       (answer : Bool) × (or_negated condition (
@@ -71,7 +71,7 @@ has_answer condition width left right among =
 has_operator :
     (x : ℕ) → is_among [ 0, 1, 4, 5, 6 ] x ≡ true → (operator : BinOp) × (alu_of x ≡ some operator)
 has_operator x among =
-    let cases : (x ≡ 0) ⊎ (x ≡ 1) ⊎ (x ≡ 4) ⊎ (x ≡ 5) ⊎ (x ≡ 6) = choose_grind_qf only among in
+    let cases : (x ≡ 0) ⊎ (x ≡ 1) ⊎ (x ≡ 4) ⊎ (x ≡ 5) ⊎ (x ≡ 6) = grind_qf only among in
     let Has = λ (own : ℕ). (operator : BinOp) × (alu_of own ≡ some operator) in
     elim cases [
       | inl is ↦ subst Has (sym is) (_, refl)
@@ -84,7 +84,7 @@ has_operator x among =
 has_shift :
     (x : ℕ) → is_among [ 4, 5, 7 ] x ≡ true → (operator : BinOp) × (shift_of x ≡ some operator)
 has_shift x among =
-    let cases : (x ≡ 4) ⊎ (x ≡ 5) ⊎ (x ≡ 7) = choose_grind_qf only among in
+    let cases : (x ≡ 4) ⊎ (x ≡ 5) ⊎ (x ≡ 7) = grind_qf only among in
     let Has = λ (own : ℕ). (operator : BinOp) × (shift_of own ≡ some operator) in
     elim cases [
       | inl is ↦ subst Has (sym is) (_, refl)

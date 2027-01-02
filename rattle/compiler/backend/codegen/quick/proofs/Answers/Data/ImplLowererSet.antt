@@ -19,10 +19,10 @@ from std.Path use refl, sym
 
 pub data-impl-Lowerer-set-returns-then-not-eq-clause-exists :
     goal.data-impl-Lowerer-set-returns-then-not-eq-clause-exists-goal
-data-impl-Lowerer-set-returns-then-not-eq-clause-exists known = choose_grind_qf
+data-impl-Lowerer-set-returns-then-not-eq-clause-exists known = grind_qf
 
 pub data-impl-Lowerer-set-set-requires : goal.data-impl-Lowerer-set-set-requires-goal
-data-impl-Lowerer-set-set-requires known = choose_grind_qf
+data-impl-Lowerer-set-set-requires known = grind_qf
 
 pub data-impl-Lowerer-set-returns-then-is_scalar-clause-sets :
     goal.data-impl-Lowerer-set-returns-then-is_scalar-clause-sets-goal
@@ -52,14 +52,14 @@ data-impl-Lowerer-set-returns-then-is_scalar-clause-sets known =
 pub data-impl-Lowerer-set-returns-then-is_scalar-clause-exists :
     goal.data-impl-Lowerer-set-returns-then-is_scalar-clause-exists-goal
 data-impl-Lowerer-set-returns-then-is_scalar-clause-exists known = rw known.end-self (
-    choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
+    grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
       known.is_scalar.ensures.value, known.if-is_scalar.is, known.set.ensures.exists))
 
 pub data-impl-Lowerer-set-address-to-requires : goal.data-impl-Lowerer-set-address-to-requires-goal
-data-impl-Lowerer-set-address-to-requires known = choose_grind_qf
+data-impl-Lowerer-set-address-to-requires known = grind_qf
 
 pub data-impl-Lowerer-set-store-requires : goal.data-impl-Lowerer-set-store-requires-goal
-data-impl-Lowerer-set-store-requires known = choose_search rules
+data-impl-Lowerer-set-store-requires known = search rules
 
 pub data-impl-Lowerer-set-returns-then-eq-clause-sets :
     goal.data-impl-Lowerer-set-returns-then-eq-clause-sets-goal
@@ -88,7 +88,7 @@ data-impl-Lowerer-set-returns-then-eq-clause-sets known =
 
 pub data-impl-Lowerer-set-returns-then-eq-clause-exists :
     goal.data-impl-Lowerer-set-returns-then-eq-clause-exists-goal
-data-impl-Lowerer-set-returns-then-eq-clause-exists known = choose_search rules
+data-impl-Lowerer-set-returns-then-eq-clause-exists known = search rules
 
 pub data-impl-Lowerer-set-loop-index-init : goal.data-impl-Lowerer-set-loop-index-init-goal
 data-impl-Lowerer-set-loop-index-init known = record {
@@ -97,16 +97,16 @@ data-impl-Lowerer-set-loop-index-init known = record {
   holds = record {
     meaning = (record { was_supported = λ is_so. is_so; claim = λ _ _ _ _. sets_none _ _ _ }, (refl,
         refl));
-    flows = choose_search rules;
-    exists = choose_grind_qf;
+    flows = search rules;
+    exists = grind_qf;
   };
 }
 
 pub data-impl-Lowerer-set-word-word-requires : goal.data-impl-Lowerer-set-word-word-requires-goal
-data-impl-Lowerer-set-word-word-requires known = choose_grind_qf
+data-impl-Lowerer-set-word-word-requires known = grind_qf
 
 pub data-impl-Lowerer-set-set-2-requires : goal.data-impl-Lowerer-set-set-2-requires-goal
-data-impl-Lowerer-set-set-2-requires known = choose_grind_qf
+data-impl-Lowerer-set-set-2-requires known = grind_qf
 
 pub data-impl-Lowerer-set-loop-index-preserved :
     goal.data-impl-Lowerer-set-loop-index-preserved-goal
@@ -129,8 +129,8 @@ data-impl-Lowerer-set-loop-index-preserved known =
                     known.word-word.ensures.meaning known.set-2.ensures.meaning;
             },
               index-holds.meaning.1);
-        flows = choose_search rules;
-        exists = choose_grind_qf only (index-holds.exists, known.set-2.ensures.exists);
+        flows = search rules;
+        exists = grind_qf only (index-holds.exists, known.set-2.ensures.exists);
       };
     })
 
@@ -172,4 +172,4 @@ data-impl-Lowerer-set-returns-clause-sets known =
 
 pub data-impl-Lowerer-set-returns-clause-exists :
     goal.data-impl-Lowerer-set-returns-clause-exists-goal
-data-impl-Lowerer-set-returns-clause-exists known = choose_grind_qf
+data-impl-Lowerer-set-returns-clause-exists known = grind_qf

@@ -92,11 +92,11 @@ same_place first key (one, other) =
 
 word_is_slot : (taken : Taken) → IsSlot (next_word taken)
 word_is_slot taken =
-    by_test (ltb taken.words 6) (λ free. rw free (choose_grind_qf only free)) λ full. rw full tt
+    by_test (ltb taken.words 6) (λ free. rw free (grind_qf only free)) λ full. rw full tt
 
 next_is_slot : (passing : Passing) (taken : Taken) → IsSlot (next_slot passing taken)
 next_is_slot in_float taken =
-    by_test (ltb taken.floats 8) (λ free. rw free (choose_grind_qf only free))
+    by_test (ltb taken.floats 8) (λ free. rw free (grind_qf only free))
       λ full. rw full (word_is_slot taken)
 next_is_slot _ taken = word_is_slot taken
 

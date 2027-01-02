@@ -23,7 +23,7 @@ in_two : {A : Type 0} (s : List (Option A)) (a b c : ℕ)
     → IsRun s a b × IsRun s b c × (run s a c ≡ run s a b ++ run s b c)
 in_two s a b c whole p q =
     let split = run_split s a b c p q in
-    choose_grind (lengths, short s (b - a) a b omega, short s (c - b) b c omega)
+    grind (lengths, short s (b - a) a b omega, short s (c - b) b c omega)
 
 pub vec-into_iter-impl-IntoIter-T-A-drop_front-drop_run-requires :
     needs.vec-into_iter-impl-IntoIter-T-A-drop_front-drop_run-requires-goal
@@ -46,7 +46,7 @@ vec-into_iter-impl-IntoIter-T-A-drop_front-returns _ known =
     let cut = in_two it.slots it.start (it.start + known.min.result) (length it.slots) grind grind grind in
     let kept = run_around known.drop_run.ensures.value (it.start + known.min.result) (length it.slots) grind grind in
     let later = run it.slots (it.start + known.min.result) (length it.slots) in
-    choose_grind (lengths, drop_of_length-le, drop_left (run it.slots it.start (it.start + known.min.result)) later)
+    grind (lengths, drop_of_length-le, drop_left (run it.slots it.start (it.start + known.min.result)) later)
 
 pub vec-into_iter-impl-IntoIter-T-A-drop_back-drop_run-requires :
     needs.vec-into_iter-impl-IntoIter-T-A-drop_back-drop_run-requires-goal
@@ -61,8 +61,8 @@ mod _ {A : Type 0} (old dropped new : List (Option A)) (start end : ℕ) where
       → new ≡ take end dropped
       → run new start end ≡ run old start end
   shortened inside kept is_new =
-      let same = run_same dropped new start end inside λ i _ below. choose_grind (at_take dropped end i below) in
-      choose_grind
+      let same = run_same dropped new start end inside λ i _ below. grind (at_take dropped end i below) in
+      grind
 
 pub vec-into_iter-impl-IntoIter-T-A-drop_back-invariant_of-self :
     needs.vec-into_iter-impl-IntoIter-T-A-drop_back-invariant_of-self-goal
@@ -70,9 +70,9 @@ vec-into_iter-impl-IntoIter-T-A-drop_back-invariant_of-self _ known =
     let it = known.fields_of-self in
     let cut = in_two it.slots it.start (known.end.result) (length it.slots) grind grind grind in
     let new = known.borrow-set_slot_count.new in
-    let is_new : new ≡ take known.end.result known.borrow-deref_mut.new = choose_grind (runs, lengths) in
+    let is_new : new ≡ take known.end.result known.borrow-deref_mut.new = grind (runs, lengths) in
     let kept = run_around known.drop_run.ensures.value it.start known.end.result grind grind in
-    let same = shortened it.slots known.borrow-deref_mut.new new it.start known.end.result grind choose_grind is_new in
+    let same = shortened it.slots known.borrow-deref_mut.new new it.start known.end.result grind grind is_new in
     grind lengths
 
 pub vec-into_iter-impl-IntoIter-T-A-drop_back-returns :
@@ -81,11 +81,11 @@ vec-into_iter-impl-IntoIter-T-A-drop_back-returns _ known =
     let it = known.fields_of-self in
     let cut = in_two it.slots it.start (known.end.result) (length it.slots) grind grind grind in
     let new = known.borrow-set_slot_count.new in
-    let is_new : new ≡ take known.end.result known.borrow-deref_mut.new = choose_grind (runs, lengths) in
+    let is_new : new ≡ take known.end.result known.borrow-deref_mut.new = grind (runs, lengths) in
     let kept = run_around known.drop_run.ensures.value it.start known.end.result grind grind in
-    let same = shortened it.slots known.borrow-deref_mut.new new it.start known.end.result grind choose_grind is_new in
+    let same = shortened it.slots known.borrow-deref_mut.new new it.start known.end.result grind grind is_new in
     let later = run it.slots known.end.result (length it.slots) in
-    choose_grind (lengths, take_left (run it.slots it.start known.end.result) later)
+    grind (lengths, take_left (run it.slots it.start known.end.result) later)
 
 pub vec-into_iter-impl-Iterator-for-IntoIter-T-A-nth-returns :
     needs.vec-into_iter-impl-Iterator-for-IntoIter-T-A-nth-returns-goal

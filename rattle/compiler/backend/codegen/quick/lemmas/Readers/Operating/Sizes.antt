@@ -64,11 +64,11 @@ spans (an_int u128) never = absurd never
 spans (an_int i128) never = absurd never
 spans (an_int u64) _ = whole (refl, refl)
 spans (an_int IntTy.i64) _ = whole (refl, refl)
-spans (an_int i8) _ = extended (refl, refl, refl) λ _ it. choose_grind_qf only (it.is_word, it.is_widened)
+spans (an_int i8) _ = extended (refl, refl, refl) λ _ it. grind_qf only (it.is_word, it.is_widened)
 spans (an_int IntTy.i16) _ =
-    extended (refl, refl, refl) λ _ it. choose_grind_qf only (it.is_word, it.is_widened)
+    extended (refl, refl, refl) λ _ it. grind_qf only (it.is_word, it.is_widened)
 spans (an_int IntTy.i32) _ =
-    extended (refl, refl, refl) λ _ it. choose_grind_qf only (it.is_word, it.is_widened)
+    extended (refl, refl, refl) λ _ it. grind_qf only (it.is_word, it.is_widened)
 spans _ _ = short (refl, refl, refl) λ _ it. omega only it.is_widened
 
 pub sizes : (kind : Scalar) → IsShort kind → Sizes kind

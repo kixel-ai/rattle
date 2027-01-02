@@ -123,7 +123,7 @@ mod _ (b : Builder) (names : List ℕ) (start position : ℕ) (late : start ≤ 
         let apart : ¬ (other ≡ position) = λ same. grind_qf only (rw same at binds, kind) in
         so_far.inner label other (omega only (inside, apart)) binds;
     outer = λ label none. so_far.outer label λ other inside. none other (omega only inside);
-    small = λ label. choose_grind_qf only (so_far.small label, late);
+    small = λ label. grind_qf only (so_far.small label, late);
   }
 
   pub names_one_more :
@@ -135,7 +135,7 @@ mod _ (b : Builder) (names : List ℕ) (start position : ℕ) (late : start ≤ 
           start
           (position + 1)
   names_one_more shaped kind exists =
-      let here : Binds (program_of b) position op.c = choose_grind_qf only kind in
+      let here : Binds (program_of b) position op.c = grind_qf only kind in
       record {
         size = length-set _ _ _ ∙ so_far.size;
         inner = λ label other inside binds.
@@ -161,7 +161,7 @@ mod _ (b : Builder) (names : List ℕ) (start position : ℕ) (late : start ≤ 
                 rw (same, get_or-set_same names op.c _ no_number exists) (inr (omega only late)))
               λ is_not.
                 rw (get_or-set-ne names op.c label _ no_number (grind_qf only is_not))
-                  (choose_grind_qf only (so_far.small label, late));
+                  (grind_qf only (so_far.small label, late));
       }
 
 -- ## Operations and targets
@@ -385,7 +385,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
         operands = λ position op found.
             rw (← op_found (program_of new) position op found)
               (fits position (index_in_bounds ops position op found));
-        known = λ variable known found. choose_grind_qf only (was.known variable known found, grows);
+        known = λ variable known found. grind_qf only (was.known variable known found, grows);
         logged = λ index change found. omega only (was.logged index change found, grows);
         rooms = was.rooms;
         reads_are_few = omega only (was.reads_are_few, grows);

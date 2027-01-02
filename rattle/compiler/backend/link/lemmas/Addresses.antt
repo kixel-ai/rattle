@@ -239,7 +239,7 @@ mod _ {layout : Layout} {definitions : List Definition}
           let unpadded : moved layout.sizes.widest slot ≡ 0
               → padding_in layout (symbol_of item) ≡ 0 =
             λ first. rw (item_padding, is_at, first, add-zero) (no_padding _ _ first_suits) in
-          choose_grind_qf only (item_address, is_at, unpadded, padding_is_small, is_beside,
+          grind_qf only (item_address, is_at, unpadded, padding_is_small, is_beside,
             moved-cases layout.sizes.widest slot, layout.sizes.widest.fits)
 
       local_fits :
@@ -348,7 +348,7 @@ mod _ {layout : Layout} {definitions : List Definition}
       (symbol : Symbol) → ¬ IsMarker symbol → address_in layout symbol < locals_end layout.sizes
   item_is_below_end symbol is_item =
       let cases : IsSome (find layout symbol) ⊎ (address_in layout symbol ≡ 0) =
-        choose_grind_qf only (address_in-item layout symbol is_item) in
+        grind_qf only (address_in-item layout symbol is_item) in
       elim cases [
         | inl found ↦
             let (k, it, inside, is_it, same) = is_layout.finds.has_only symbol found in

@@ -21,7 +21,7 @@ pub lanes-casts-keep-whole-vector-requires : goal.lanes-casts-keep-whole-vector-
 lanes-casts-keep-whole-vector-requires known = known.requires
 
 pub lanes-casts-keep-unpacked-requires : goal.lanes-casts-keep-unpacked-requires-goal
-lanes-casts-keep-unpacked-requires known = choose_grind_qf only known.whole-vector.ensures.exists
+lanes-casts-keep-unpacked-requires known = grind_qf only known.whole-vector.ensures.exists
 
 pub lanes-casts-keep-returns-clause-meaning : goal.lanes-casts-keep-returns-clause-meaning-goal
 lanes-casts-keep-returns-clause-meaning known = λ each ty made b c.
@@ -29,7 +29,7 @@ lanes-casts-keep-returns-clause-meaning known = λ each ty made b c.
       known.args.l.new _ known.whole-vector.ensures.meaning known.unpacked.ensures.meaning
 
 pub lanes-casts-keep-returns-clause-exists : goal.lanes-casts-keep-returns-clause-exists-goal
-lanes-casts-keep-returns-clause-exists known = choose_search bounds
+lanes-casts-keep-returns-clause-exists known = search bounds
 
 pub lanes-casts-magnitudes-whole-vector-requires :
     goal.lanes-casts-magnitudes-whole-vector-requires-goal
@@ -38,10 +38,10 @@ lanes-casts-magnitudes-whole-vector-requires known = known.requires
 pub lanes-casts-magnitudes-on_lanes-sizes-requires :
     goal.lanes-casts-magnitudes-on_lanes-sizes-requires-goal
 lanes-casts-magnitudes-on_lanes-sizes-requires known =
-    choose_grind_qf only known.whole-vector.ensures.exists
+    grind_qf only known.whole-vector.ensures.exists
 
 pub lanes-casts-magnitudes-unpacked-requires : goal.lanes-casts-magnitudes-unpacked-requires-goal
-lanes-casts-magnitudes-unpacked-requires known = choose_grind_qf only known.on_lanes-sizes.ensures.exists
+lanes-casts-magnitudes-unpacked-requires known = grind_qf only known.on_lanes-sizes.ensures.exists
 
 pub lanes-casts-magnitudes-returns-clause-meaning :
     goal.lanes-casts-magnitudes-returns-clause-meaning-goal
@@ -54,14 +54,14 @@ lanes-casts-magnitudes-returns-clause-meaning known = λ each ty made b c fits.
 
 pub lanes-casts-magnitudes-returns-clause-exists :
     goal.lanes-casts-magnitudes-returns-clause-exists-goal
-lanes-casts-magnitudes-returns-clause-exists known = choose_search bounds
+lanes-casts-magnitudes-returns-clause-exists known = search bounds
 
 pub lanes-casts-widen-extend-low-requires : goal.lanes-casts-widen-extend-low-requires-goal
 lanes-casts-widen-extend-low-requires known = known.requires
 
 pub lanes-casts-widen-extend-high-requires : goal.lanes-casts-widen-extend-high-requires-goal
 lanes-casts-widen-extend-high-requires known =
-    choose_grind_qf only (known.requires, known.extend-low.ensures.exists.0.0)
+    grind_qf only (known.requires, known.extend-low.ensures.exists.0.0)
 
 pub lanes-casts-widen-joined-requires-clause-exist :
     goal.lanes-casts-widen-joined-requires-clause-exist-goal
@@ -79,7 +79,7 @@ lanes-casts-widen-returns-clause-meaning known = λ each ty made b c.
 
 pub lanes-casts-widen-returns-clause-exists : goal.lanes-casts-widen-returns-clause-exists-goal
 lanes-casts-widen-returns-clause-exists known =
-    (choose_grind_qf only (known.extend-low.ensures.exists.0.0, known.extend-high.ensures.exists.0.0,
+    (grind_qf only (known.extend-low.ensures.exists.0.0, known.extend-high.ensures.exists.0.0,
         known.joined.ensures.exists.0.0),
       known.joined.ensures.exists.0.1)
 
@@ -87,14 +87,14 @@ pub lanes-casts-extend-whole-vector-requires : goal.lanes-casts-extend-whole-vec
 lanes-casts-extend-whole-vector-requires known = known.requires
 
 pub lanes-casts-extend-upper-above-requires : goal.lanes-casts-extend-upper-above-requires-goal
-lanes-casts-extend-upper-above-requires known = choose_grind_qf only known.whole-vector.ensures.exists
+lanes-casts-extend-upper-above-requires known = grind_qf only known.whole-vector.ensures.exists
 
 pub lanes-casts-extend-on_lanes-wide-requires : goal.lanes-casts-extend-on_lanes-wide-requires-goal
 lanes-casts-extend-on_lanes-wide-requires known =
-    choose_grind_qf only (known.whole-vector.ensures.exists, known.upper-above.ensures.exists)
+    grind_qf only (known.whole-vector.ensures.exists, known.upper-above.ensures.exists)
 
 pub lanes-casts-extend-unpacked-requires : goal.lanes-casts-extend-unpacked-requires-goal
-lanes-casts-extend-unpacked-requires known = choose_grind_qf only known.on_lanes-wide.ensures.exists
+lanes-casts-extend-unpacked-requires known = grind_qf only known.on_lanes-wide.ensures.exists
 
 pub lanes-casts-extend-returns-clause-meaning : goal.lanes-casts-extend-returns-clause-meaning-goal
 lanes-casts-extend-returns-clause-meaning known = λ made b c fits.
@@ -109,14 +109,14 @@ lanes-casts-extend-returns-clause-meaning known = λ made b c fits.
       known.unpacked.ensures.meaning made b c fits
 
 pub lanes-casts-extend-returns-clause-exists : goal.lanes-casts-extend-returns-clause-exists-goal
-lanes-casts-extend-returns-clause-exists known = (choose_search bounds, known.unpacked.ensures.exists.1)
+lanes-casts-extend-returns-clause-exists known = (search bounds, known.unpacked.ensures.exists.1)
 
 pub lanes-casts-upper-filled-zero-requires : goal.lanes-casts-upper-filled-zero-requires-goal
 lanes-casts-upper-filled-zero-requires known = known.requires.0
 
 pub lanes-casts-upper-on_lanes-requires : goal.lanes-casts-upper-on_lanes-requires-goal
 lanes-casts-upper-on_lanes-requires known =
-    choose_grind_qf only (known.requires, known.filled-zero.ensures.exists)
+    grind_qf only (known.requires, known.filled-zero.ensures.exists)
 
 pub lanes-casts-upper-returns-clause-meaning : goal.lanes-casts-upper-returns-clause-meaning-goal
 lanes-casts-upper-returns-clause-meaning known = elim known.if-is_signed.branch [
@@ -129,8 +129,8 @@ lanes-casts-upper-returns-clause-meaning known = elim known.if-is_signed.branch 
 
 pub lanes-casts-upper-returns-clause-exists : goal.lanes-casts-upper-returns-clause-exists-goal
 lanes-casts-upper-returns-clause-exists known = elim known.if-is_signed.branch [
-  | inl way ↦ choose_grind_qf
-  | inr way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub lanes-casts-narrow-whole-low-requires : goal.lanes-casts-narrow-whole-low-requires-goal
@@ -146,15 +146,15 @@ lanes-casts-narrow-whole-high-requires known =
     let there =
       half_exists known.args.l.old known.args.a known.args.a 1 (omega only)
         (fits.2, inr (refl, refl, fits.3)) known.requires.exist.1 in
-    rw known.half-2.ensures.value (choose_grind_qf only (there, known.whole-low.ensures.exists))
+    rw known.half-2.ensures.value (grind_qf only (there, known.whole-low.ensures.exists))
 
 pub lanes-casts-narrow-lower_parts-vector-requires :
     goal.lanes-casts-narrow-lower_parts-vector-requires-goal
 lanes-casts-narrow-lower_parts-vector-requires known =
-    choose_grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists)
+    grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists)
 
 pub lanes-casts-narrow-unpacked-requires : goal.lanes-casts-narrow-unpacked-requires-goal
-lanes-casts-narrow-unpacked-requires known = choose_grind_qf only known.lower_parts-vector.ensures.exists
+lanes-casts-narrow-unpacked-requires known = grind_qf only known.lower_parts-vector.ensures.exists
 
 pub lanes-casts-narrow-returns-clause-meaning : goal.lanes-casts-narrow-returns-clause-meaning-goal
 lanes-casts-narrow-returns-clause-meaning known = λ each ty b c fits.
@@ -167,7 +167,7 @@ lanes-casts-narrow-returns-clause-meaning known = λ each ty b c fits.
       (rw width at known.lower_parts-vector.ensures.meaning) known.unpacked.ensures.meaning
 
 pub lanes-casts-narrow-returns-clause-exists : goal.lanes-casts-narrow-returns-clause-exists-goal
-lanes-casts-narrow-returns-clause-exists known = choose_search bounds
+lanes-casts-narrow-returns-clause-exists known = search bounds
 
 pub lanes-casts-lower_parts-pack-requires : goal.lanes-casts-lower_parts-pack-requires-goal
 lanes-casts-lower_parts-pack-requires known = known.requires
@@ -183,11 +183,11 @@ lanes-casts-lower_parts-on_lanes-early-requires known = known.requires
 pub lanes-casts-lower_parts-on_lanes-late-requires :
     goal.lanes-casts-lower_parts-on_lanes-late-requires-goal
 lanes-casts-lower_parts-on_lanes-late-requires known =
-    choose_grind_qf only (known.requires, known.on_lanes-early.ensures.exists)
+    grind_qf only (known.requires, known.on_lanes-early.ensures.exists)
 
 pub lanes-casts-lower_parts-on_lanes-requires : goal.lanes-casts-lower_parts-on_lanes-requires-goal
 lanes-casts-lower_parts-on_lanes-requires known =
-    choose_grind_qf only (known.on_lanes-early.ensures.exists, known.on_lanes-late.ensures.exists)
+    grind_qf only (known.on_lanes-early.ensures.exists, known.on_lanes-late.ensures.exists)
 
 pub lanes-casts-lower_parts-returns-clause-meaning :
     goal.lanes-casts-lower_parts-returns-clause-meaning-goal
@@ -208,7 +208,7 @@ lanes-casts-lower_parts-returns-clause-exists known = elim known.match-width.bra
   | inl way ↦ rw way.value-is way.pack.ensures.exists
   | inr (inl way) ↦ rw way.value-is way.lower_halves.ensures.exists
   | inr (inr way) ↦ rw way.value-is (
-      choose_grind_qf only (way.on_lanes-early.ensures.exists, way.on_lanes-late.ensures.exists,
+      grind_qf only (way.on_lanes-early.ensures.exists, way.on_lanes-late.ensures.exists,
         way.on_lanes.ensures.exists))
 ]
 
@@ -217,15 +217,15 @@ lanes-casts-pack-filled-kept-requires known = known.requires.0
 
 pub lanes-casts-pack-on_lanes-first-requires : goal.lanes-casts-pack-on_lanes-first-requires-goal
 lanes-casts-pack-on_lanes-first-requires known =
-    choose_grind_qf only (known.requires, known.filled-kept.ensures.exists)
+    grind_qf only (known.requires, known.filled-kept.ensures.exists)
 
 pub lanes-casts-pack-on_lanes-second-requires : goal.lanes-casts-pack-on_lanes-second-requires-goal
-lanes-casts-pack-on_lanes-second-requires known = choose_grind_qf only (known.requires,
+lanes-casts-pack-on_lanes-second-requires known = grind_qf only (known.requires,
     known.filled-kept.ensures.exists, known.on_lanes-first.ensures.exists)
 
 pub lanes-casts-pack-on_lanes-requires : goal.lanes-casts-pack-on_lanes-requires-goal
 lanes-casts-pack-on_lanes-requires known =
-    choose_grind_qf only (known.on_lanes-first.ensures.exists, known.on_lanes-second.ensures.exists)
+    grind_qf only (known.on_lanes-first.ensures.exists, known.on_lanes-second.ensures.exists)
 
 pub lanes-casts-pack-returns-clause-meaning : goal.lanes-casts-pack-returns-clause-meaning-goal
 lanes-casts-pack-returns-clause-meaning known =
@@ -234,7 +234,7 @@ lanes-casts-pack-returns-clause-meaning known =
         (turned known.on_lanes-second.ensures.meaning) known.on_lanes.ensures.meaning)
 
 pub lanes-casts-pack-returns-clause-exists : goal.lanes-casts-pack-returns-clause-exists-goal
-lanes-casts-pack-returns-clause-exists known = choose_grind_qf only (known.filled-kept.ensures.exists,
+lanes-casts-pack-returns-clause-exists known = grind_qf only (known.filled-kept.ensures.exists,
     known.on_lanes-first.ensures.exists, known.on_lanes-second.ensures.exists,
     known.on_lanes.ensures.exists)
 

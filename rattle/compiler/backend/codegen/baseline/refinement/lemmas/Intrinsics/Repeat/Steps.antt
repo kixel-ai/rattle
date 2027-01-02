@@ -202,13 +202,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         let is_ready : IsFilling spilled = still_building site scope.bottom now spilled.bytes λ a.
           by_test (in_range (range slot 8) a)
             (λ inside. inr (inr (is_scratch a (grind_qf only inside))))
-            λ outside. inl (keeps a (choose_grind_qf only outside)) in
+            λ outside. inl (keeps a (grind_qf only outside)) in
         let keeps_array : KeepsOthers 0 0 s spilled = λ i inside.
           by_test (in_range (range slot 8) (site.start + i))
             (λ in_slot. absurd (
               omega only (inside,
                 site.avoids_scratch _ (is_scratch (site.start + i) (grind_qf only in_slot)))))
-            λ outside. keeps _ (choose_grind_qf only outside) in
+            λ outside. keeps _ (grind_qf only outside) in
         let is_hidden = λ (a : ℕ) (low : slot ≤ a) (high : a < slot + 8).
           site.is_hidden a (inr (is_scratch a (low, high))) in
         go {aim = aim} {h = h} {s = s} spill.code tt

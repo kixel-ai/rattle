@@ -46,7 +46,7 @@ pub types-is_same_term-loop-_turn-init : goal.types-is_same_term-loop-_turn-init
 types-is_same_term-loop-_turn-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind (usual, elements);
+  holds = grind (usual, elements);
 }
 
 pub types-is_same_term-loop-_turn-preserved : goal.types-is_same_term-loop-_turn-preserved-goal
@@ -79,7 +79,7 @@ types-is_same_type-returns known = elim known.after-match.branch [
               let (same, plain) = way.is_same_scalar.ensures.value holds in
               rw same (both_plain _ plain),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -111,7 +111,7 @@ types-opens_alike-returns known = elim known.after-match.branch [
                     (way_2.same_element.ensures.value (let said = holds in grind_qf) _ _ _)),
                 all),
             refl))
-    | inr way_2 ↦ elim way_2.not-then-m-n.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-m-n.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
   | inr (inr (inl way)) ↦ elim way.after-if-is_length.branch [
     | inl way_2 ↦ bridge.but (way.value-field-0-is 0) (
@@ -133,8 +133,8 @@ types-opens_alike-returns known = elim known.after-match.branch [
                 earlier),
             refl))
     | inr way_2 ↦ elim way_2.not-then-is_length.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr way_3 ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr way_3 ↦ grind_qf
     ]
   ]
   | inr (inr (inr (inl way))) ↦ bridge.but known.args.pairs.new (
@@ -170,8 +170,8 @@ types-opens_alike-returns known = elim known.after-match.branch [
                 earlier),
             refl))
     | inr way_2 ↦ elim way_2.not-then-to_bits-to_bits.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr way_3 ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr way_3 ↦ grind_qf
     ]
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.value-is λ holds all.
@@ -182,12 +182,12 @@ types-opens_alike-returns known = elim known.after-match.branch [
           (arrays (rw (way.new-in-Array.ensures.value, way.new-in-Array-2.ensures.value) at each)),
         earlier)
   | inr (inr (inr (inr (inr (inr way))))) ↦ elim way.match.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr (inl way_2)) ↦ choose_grind_qf
-    | inr (inr (inr (inl way_2))) ↦ choose_grind_qf
-    | inr (inr (inr (inr (inl way_2)))) ↦ choose_grind_qf
-    | inr (inr (inr (inr (inr way_2)))) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr (inl way_2)) ↦ grind_qf
+    | inr (inr (inr (inl way_2))) ↦ grind_qf
+    | inr (inr (inr (inr (inl way_2)))) ↦ grind_qf
+    | inr (inr (inr (inr (inr way_2)))) ↦ grind_qf
   ]
 ]
 

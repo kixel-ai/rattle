@@ -49,14 +49,14 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask)
   pub updated_own : (tasks : List KernelTask)
       → listing (updated slot f tasks) slot ≡ Option.map f (listing tasks slot)
   updated_own [] = refl
-  updated_own (first ∷ rest) = choose_grind_qf only (updated_own rest, same_thread first)
+  updated_own (first ∷ rest) = grind_qf only (updated_own rest, same_thread first)
 
   pub updated_other : (other : ℕ)
       → other ≢ slot
       → (tasks : List KernelTask) → listing (updated slot f tasks) other ≡ listing tasks other
   updated_other _ _ [] = refl
   updated_other other differ (first ∷ rest) =
-      choose_grind_qf only (differ, updated_other other differ rest, same_thread first)
+      grind_qf only (differ, updated_other other differ rest, same_thread first)
 
 pub updated_lets_through : (slot : ℕ) (f : KernelTask → KernelTask)
     → ((it : KernelTask) → (f it).seccomp ≡ it.seccomp)
@@ -80,13 +80,13 @@ own_lets_through kernel slot _ _ holds =
 
 pub removed_own : (slot : ℕ) (tasks : List KernelTask) → listing (removed slot tasks) slot ≡ none
 removed_own _ [] = refl
-removed_own slot (first ∷ rest) = choose_grind_qf (removed_own slot rest)
+removed_own slot (first ∷ rest) = grind_qf (removed_own slot rest)
 
 pub removed_other : (slot other : ℕ)
     → other ≢ slot
     → (tasks : List KernelTask) → listing (removed slot tasks) other ≡ listing tasks other
 removed_other _ _ _ [] = refl
-removed_other slot other differ (first ∷ rest) = choose_grind_qf (removed_other slot other differ rest)
+removed_other slot other differ (first ∷ rest) = grind_qf (removed_other slot other differ rest)
 
 pub contains_without : (slot other : ℕ) (threads : List ℕ)
     → List.contains (List.filter (◌!= slot) threads) other

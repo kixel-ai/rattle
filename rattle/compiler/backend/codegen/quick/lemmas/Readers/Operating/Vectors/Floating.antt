@@ -158,7 +158,7 @@ pub takes_packed : (old new : Lowerer) (side : Side) (result : ℕ)
 takes_packed old _ side result some_lane packs = record {
   was_supported = packs.was_supported;
   claim = λ supported fit (ready, shape).
-      let wide : IsSixteen side = choose_grind_qf only (shape, some_lane) in
+      let wide : IsSixteen side = grind_qf only (shape, some_lane) in
       let counted : side.count ≡ 16 / side.lane.size = grind_qf only wide in
       let (lists, _, is_vector, runs) = packs.claim supported fit ready.0 in
       (lists, is_vector,
@@ -652,12 +652,12 @@ floats_at_once old one two three new way made a b first second whole result take
           let third = unpacks.was_supported is in
           let later = operates.was_supported third in
           let (lists, is_first, early) =
-            takes.claim (also.was_supported later) fit (x_is, choose_grind_qf only fills) in
+            takes.claim (also.was_supported later) fit (x_is, grind_qf only fills) in
           let fit_one = still_fit early.writes fit in
           let (more, is_second, next) =
             also.claim later fit_one ((still_there early.writes.extends fit.1 b.value y_is.0,
                 y_is.1, y_is.2),
-              choose_grind_qf only fills_too) in
+              grind_qf only fills_too) in
           let fit_two = still_fit next.writes fit_one in
           let both : IsVector two first × IsVector two second =
             (side_stays (next.writes.extends.refines fit_one.1) is_first, is_second) in

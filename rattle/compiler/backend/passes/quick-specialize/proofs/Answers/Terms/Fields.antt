@@ -149,7 +149,7 @@ terms-fields-element-returns-clause-is known = elim known.match-kind.branch [
   | inl way ↦ rw way.value-is λ _ table.
       let terms = known.args.terms.now in
       is_element terms table known.args.ty way.known_argument.result known.known-node.result
-        known.known-node.ensures.value grind_qf (choose_search rules)
+        known.known-node.ensures.value grind_qf (search rules)
         λ inside.
           argument_of terms table known.args.ty 0 known.known-node.result
             known.known-node.ensures.value inside way.known_argument.ensures.found
@@ -639,7 +639,7 @@ terms-fields-variant_count-returns-clause-steps known = elim known.after-match-r
             let it = is.1 is_type in
             inr (_, it.definition, head_at known.args.terms.new known.args.ty there, kind,
               rw kind it.is_declared, sym it.has_length))
-  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub terms-fields-impl-Terms-a-field_count-item-requires :

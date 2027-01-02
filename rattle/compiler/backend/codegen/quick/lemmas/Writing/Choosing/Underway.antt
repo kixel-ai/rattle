@@ -101,10 +101,10 @@ mod _ (it : Setup) where
 
   mod _ {A : Type 0} (old : ℕ → A) (index : ℕ) (new : A) where
     at_new : changed old index new index ≡ new
-    at_new = choose_grind_qf
+    at_new = grind_qf
 
     at_old : (other : ℕ) → other < index → changed old index new other ≡ old other
-    at_old _ below = choose_grind_qf only below
+    at_old _ below = grind_qf only below
 
   pub walks_on : (position : ℕ) (old new : Emitter) (before after : Walk)
       → IsShort new.out.old
@@ -259,7 +259,7 @@ mod _ (it : Setup) where
         let inside = is_inside it.program position (grind_qf only is_jump) in
         let bound = target_is_bound it.program position op.c to found in
         let within = is_inside it.program to (grind_qf only bound) in
-        let (ends, _, waits, reaches) = walked.binds to op.c within (choose_grind_qf only bound) in
+        let (ends, _, waits, reaches) = walked.binds to op.c within (grind_qf only bound) in
         let was : walked.is_reached position ≡ true = grind_qf only (reached, inside) in
         let lands = reaches (
           by_test (ltb position to)
@@ -268,7 +268,7 @@ mod _ (it : Setup) where
         (ends, grind_qf only lands, waits);
     enters = λ position to label _ found aimed.
         let within = is_inside it.program to (grind_qf only aimed) in
-        let (ends, _, waits, reaches) = walked.binds to label within (choose_grind_qf only aimed) in
+        let (ends, _, waits, reaches) = walked.binds to label within (grind_qf only aimed) in
         let lands = reaches (elim aimed [
           | inl (forward, _) ↦ inr (position, forward, inr found)
           | inr loop ↦ inl loop

@@ -39,7 +39,7 @@ lanes-masks-of_four-of_two-high-requires known =
     let upper =
       part_exists known.args.l.old known.args.side known.args.side 1 (omega only)
         (known.is_halved.ensures.value known.if-not-is_halved.is).0 known.requires.1 in
-    choose_grind_qf only (upper, known.part-2.ensures.value, known.of_two-low.ensures.exists)
+    grind_qf only (upper, known.part-2.ensures.value, known.of_two-low.ensures.exists)
 
 pub lanes-masks-of_four-returns-clause-meaning :
     goal.lanes-masks-of_four-returns-clause-meaning-goal
@@ -60,7 +60,7 @@ lanes-masks-of_two-of_one-high-requires known =
     let upper =
       part_exists known.args.l.old known.args.side known.args.side 1 (omega only)
         (known.is_halved.ensures.value known.if-not-is_halved.is).0 known.requires.1 in
-    choose_grind_qf only (upper, known.part-2.ensures.value, known.of_one-low.ensures.exists)
+    grind_qf only (upper, known.part-2.ensures.value, known.of_one-low.ensures.exists)
 
 pub lanes-masks-of_two-returns-clause-meaning : goal.lanes-masks-of_two-returns-clause-meaning-goal
 lanes-masks-of_two-returns-clause-meaning known =
@@ -72,7 +72,7 @@ lanes-masks-of_two-returns-clause-meaning known =
 pub lanes-masks-of_one-returns-clause-meaning : goal.lanes-masks-of_one-returns-clause-meaning-goal
 lanes-masks-of_one-returns-clause-meaning known =
     let width : known.width.result ≡ known.args.side.lane.size = grind_qf in
-    signs_at_once _ _ _ known.args.side _ _ choose_grind_qf known.whole-lanes.ensures.meaning
+    signs_at_once _ _ _ known.args.side _ _ grind_qf known.whole-lanes.ensures.meaning
       (rw width at known.signs.ensures.meaning)
 
 pub lanes-masks-above-returns-clause-meaning : goal.lanes-masks-above-returns-clause-meaning-goal
@@ -105,35 +105,35 @@ lanes-masks-above-returns-clause-meaning known =
 
 pub lanes-masks-of_four-above-requires : goal.lanes-masks-of_four-above-requires-goal
 lanes-masks-of_four-above-requires known =
-    choose_grind_qf only
+    grind_qf only
       (known.requires.1.2, known.of_two-low.ensures.exists, known.of_two-high.ensures.exists)
 
 pub lanes-masks-of_four-returns-clause-exists : goal.lanes-masks-of_four-returns-clause-exists-goal
 lanes-masks-of_four-returns-clause-exists known =
-    choose_grind_qf only (known.of_two-low.ensures.exists, known.of_two-high.ensures.exists,
+    grind_qf only (known.of_two-low.ensures.exists, known.of_two-high.ensures.exists,
       known.above.ensures.exists)
 
 pub lanes-masks-of_two-above-requires : goal.lanes-masks-of_two-above-requires-goal
 lanes-masks-of_two-above-requires known =
-    choose_grind_qf only
+    grind_qf only
       (known.requires.1.2, known.of_one-low.ensures.exists, known.of_one-high.ensures.exists)
 
 pub lanes-masks-of_two-returns-clause-exists : goal.lanes-masks-of_two-returns-clause-exists-goal
 lanes-masks-of_two-returns-clause-exists known =
-    choose_grind_qf only (known.of_one-low.ensures.exists, known.of_one-high.ensures.exists,
+    grind_qf only (known.of_one-low.ensures.exists, known.of_one-high.ensures.exists,
       known.above.ensures.exists)
 
 pub lanes-masks-above-multiply-scaled-requires :
     goal.lanes-masks-above-multiply-scaled-requires-goal
 lanes-masks-above-multiply-scaled-requires known =
-    choose_grind_qf only (known.requires, known.constant-scale.ensures.exists)
+    grind_qf only (known.requires, known.constant-scale.ensures.exists)
 
 pub lanes-masks-above-alu-requires : goal.lanes-masks-above-alu-requires-goal
-lanes-masks-above-alu-requires known = choose_grind_qf only
+lanes-masks-above-alu-requires known = grind_qf only
       (known.requires, known.constant-scale.ensures.exists, known.multiply-scaled.ensures.exists)
 
 pub lanes-masks-above-returns-clause-exists : goal.lanes-masks-above-returns-clause-exists-goal
 lanes-masks-above-returns-clause-exists known =
     rw known.end-l (
-      choose_grind_qf only (known.requires, known.constant-scale.ensures.exists,
+      grind_qf only (known.requires, known.constant-scale.ensures.exists,
         known.multiply-scaled.ensures.exists, known.alu.ensures.exists))

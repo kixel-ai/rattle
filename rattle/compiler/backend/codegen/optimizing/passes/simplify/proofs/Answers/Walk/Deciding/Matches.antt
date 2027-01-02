@@ -58,7 +58,7 @@ walk-deciding-matches-beside-returns known =
       def_Live (out_of known.args.w.old) (values_of known.args.w.old) _ known.args.a
         known.requires.0.readable known.requires.1
         (rw known.in-Bin.is at known.def-op.ensures.value) in
-    let same : known.borrow-paired.new ≡ known.args.w.old = first_of (choose_grind_qf, choose_grind usual) in
+    let same : known.borrow-paired.new ≡ known.args.w.old = first_of (grind_qf, grind usual) in
     Regroups-left known.args.w.old known.args.w.new known.args.c known.args.a known.args.b
       known.in-Bin.lhs known.in-Bin.rhs known.in_ok-both.field-0 known.in-Bin.dst known.requires.3
       (rw (← op_is, ← size_is) (rw known.in-Bin.is at known.def-op.ensures.value)) inputs.1.0
@@ -101,9 +101,9 @@ walk-deciding-matches-chained-returns known =
     let joins-holds = joins-loop.holds in
     let joins-starts = joins-loop.starts in
     let joins-stays = joins-loop.stays in
-    let same : known.loop-joins.w ≡ known.loop-joins.w = first_of (choose_grind_qf, choose_grind usual) in
+    let same : known.loop-joins.w ≡ known.loop-joins.w = first_of (grind_qf, grind usual) in
     let so = joins-holds.0 in
-    so.same _ _ _ let said = known.plain.ensures.value in first_of (choose_grind_qf, choose_grind usual)
+    so.same _ _ _ let said = known.plain.ensures.value in first_of (grind_qf, grind usual)
 
 pub walk-deciding-matches-chained_on-returns : goal.walk-deciding-matches-chained_on-returns-goal
 walk-deciding-matches-chained_on-returns known =
@@ -133,7 +133,7 @@ walk-deciding-matches-either-returns known = elim known.match-repeated.branch [
           refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-matches-flags_of-returns : goal.walk-deciding-matches-flags_of-returns-goal
@@ -158,14 +158,14 @@ walk-deciding-matches-flags_of-returns known = elim known.after-if-eq.branch [
             refl))
   | inr way ↦ elim way.not-then-eq.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -239,7 +239,7 @@ pub walk-deciding-matches-regrouped-returns : goal.walk-deciding-matches-regroup
 walk-deciding-matches-regrouped-returns known = elim known.match-beside.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let same : known.borrow-beside.new ≡ known.args.w.old =
         rw way.in-None.is at known.beside.ensures.value in
@@ -259,7 +259,7 @@ walk-deciding-matches-sides_of-returns known =
       (record { lhs = known.in-Int.lhs; rhs = known.in-Int.rhs }) known.known_of.ensures.value omega
       (rw known.imm.ensures.value at known.simplest-s.ensures.value) known.in-Int.is
       (first_of (grind_qf, grind usual))
-      (known.fit.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
+      (known.fit.ensures.value (first_of (grind_qf, grind usual)))
 
 pub walk-deciding-matches-stacked-returns : goal.walk-deciding-matches-stacked-returns-goal
 walk-deciding-matches-stacked-returns known = elim known.match-joined.branch [

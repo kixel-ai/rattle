@@ -329,24 +329,24 @@ mod _ (context : Context) (types : List Ty) (locals : Locals) where
   rvalue_runs : (x : Local) (e : Rvalue) → IfCopied (assign x e) (leaf_parts (assign x e))
   rvalue_runs x (intrinsic name sources) = intrinsic_runs x sources name
   rvalue_runs x (function_pointer name) = pointer_runs x name
-  rvalue_runs _ (mul_add _ _ _ _ _) = choose_search
-  rvalue_runs _ (saturating_cast _ _ _) = choose_search
-  rvalue_runs _ (bit_cast _ _ _) = choose_search
-  rvalue_runs _ (rounding_cast _ _ _ _) = choose_search
-  rvalue_runs _ (choose_bits _ _) = choose_search
-  rvalue_runs _ (size_from (known _)) = choose_search
-  rvalue_runs _ (size_from _) = choose_search
-  rvalue_runs _ (align_from (known _)) = choose_search
-  rvalue_runs _ (align_from _) = choose_search
-  rvalue_runs _ (is_same (known _) (known _)) = choose_search
-  rvalue_runs _ (is_same (from_table _) (known _)) = choose_search
-  rvalue_runs _ (is_same (table_part _ _) (known _)) = choose_search
-  rvalue_runs _ (is_same _ _) = choose_search
-  rvalue_runs _ (c_function_pointer _) = choose_search
-  rvalue_runs _ (table_pointer _) = choose_search
-  rvalue_runs _ (static_pointer _) = choose_search
-  rvalue_runs _ (thread_local_pointer _) = choose_search
-  rvalue_runs _ (load (unaligned (deref _ _))) = choose_search
+  rvalue_runs _ (mul_add _ _ _ _ _) = search
+  rvalue_runs _ (saturating_cast _ _ _) = search
+  rvalue_runs _ (bit_cast _ _ _) = search
+  rvalue_runs _ (rounding_cast _ _ _ _) = search
+  rvalue_runs _ (choose_bits _ _) = search
+  rvalue_runs _ (size_from (known _)) = search
+  rvalue_runs _ (size_from _) = search
+  rvalue_runs _ (align_from (known _)) = search
+  rvalue_runs _ (align_from _) = search
+  rvalue_runs _ (is_same (known _) (known _)) = search
+  rvalue_runs _ (is_same (from_table _) (known _)) = search
+  rvalue_runs _ (is_same (table_part _ _) (known _)) = search
+  rvalue_runs _ (is_same _ _) = search
+  rvalue_runs _ (c_function_pointer _) = search
+  rvalue_runs _ (table_pointer _) = search
+  rvalue_runs _ (static_pointer _) = search
+  rvalue_runs _ (thread_local_pointer _) = search
+  rvalue_runs _ (load (unaligned (deref _ _))) = search
   rvalue_runs _ _ = tt
 
   leaf_runs : (it : Statement) → is_copied it ≡ true → IfCopied it (leaf_parts it)

@@ -116,7 +116,7 @@ collections-btree_map-lending-EntriesMut-threads-by_hand _ known a =
 -- ---- A map, by its addresses
 
 in_three : {A : Type 0} (all : List A) (i j : ℕ) → all ≡ (take i (take j all) ++ between all i j) ++ drop j all
-in_three all i j = choose_grind only (take-append-drop j all, take-append-drop i (take j all))
+in_three all i j = grind only (take-append-drop j all, take-append-drop i (take j all))
 
 lends_middle : {A B : Type 0} (f g : A → B) (all : List A) (i j : ℕ)
     → map g (take i (take j all)) ≡ map f (take i (take j all))
@@ -124,7 +124,7 @@ lends_middle : {A B : Type 0} (f g : A → B) (all : List A) (i j : ℕ)
     → LendsBetween (record { old = map f all; new = map g all }) i j
         (record { old = map f (between all i j); new = map g (between all i j) })
 lends_middle f g all i j before after =
-    choose_grind only (before, after, ap (map g) (in_three all i j), map-append, map-take f j all, map-drop f j all,
+    grind only (before, after, ap (map g) (in_three all i j), map-append, map-take f j all, map-drop f j all,
       map-take f i (take j all), map-drop f i (take j all))
 
 abbrev map_in : Model → RawMap Model Model

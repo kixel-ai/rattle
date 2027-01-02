@@ -18,7 +18,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ {A : Type 0} where
   pub set_same : (list : List A) (i : ℕ) {x : A} → HasAt list i x → set list i x ≡ list
   set_same [] _ _ = refl
-  set_same (_ ∷ _) zero found = choose_grind only found
+  set_same (_ ∷ _) zero found = grind only found
   set_same (y ∷ rest) (suc i) found = ap (λ it. y ∷ it) (set_same rest i found)
 
   set_twice : (list : List A) (i : ℕ) (x y : A) → set (set list i x) i y ≡ set list i y
@@ -52,7 +52,7 @@ mod _ {A : Type 0} where
       → HasAt (filled list) i slot
       → (x : A) × (slot ≡ some x) × HasAt list i x
   filled_at [] _ found = absurd (grind only found)
-  filled_at (x ∷ _) zero found = (x, choose_grind only found, refl)
+  filled_at (x ∷ _) zero found = (x, grind only found, refl)
   filled_at (_ ∷ rest) (suc i) found = filled_at rest i found
 
   pub is_filled : {slots : List (Option A)} (list : List A) → slots ≡ filled list → IsFilled slots
@@ -210,7 +210,7 @@ mod _ {A : Type 0} {slots : List (Option A)} where
       → start < end
       → (rest : List A) × (run ≡ x ∷ rest) × Holds slots (start + 1) end rest
   run_first (nothing _ _ same) _ _ more = absurd (omega only (same, more))
-  run_first (one_more _ _ _ run first rest) _ found _ = (run, choose_grind only (first, found), rest)
+  run_first (one_more _ _ _ run first rest) _ found _ = (run, grind only (first, found), rest)
 
   pub run_last : {start end : ℕ} {run : List A}
       → Holds slots start end run

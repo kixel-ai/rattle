@@ -53,7 +53,7 @@ pub clobber_is_harmless : (u : UserRegs) (junk : Bits 896)
     → IsOrdinary (clobber u junk)
       × ((resumes : Bool) → MayResume resumes u → MayResume resumes (clobber u junk))
 unfolding clobber clobberSegment nullDataSegments Segment.readable Segment.isCode
-clobber_is_harmless _ _ ordinary = (choose_assumption ordinary, λ _ may set. rw (may set) refl)
+clobber_is_harmless _ _ ordinary = (assumption ordinary, λ _ may set. rw (may set) refl)
 
 mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     (attempt : Attempt host image rights cpu) where

@@ -33,11 +33,11 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 pub from_code-lists-construct-shape-requires-clause-exist :
     goal.from_code-lists-construct-shape-requires-clause-exist-goal
-from_code-lists-construct-shape-requires-clause-exist known = choose_grind_qf
+from_code-lists-construct-shape-requires-clause-exist known = grind_qf
 
 pub from_code-lists-construct-shape-requires-clause-inside :
     goal.from_code-lists-construct-shape-requires-clause-inside-goal
-from_code-lists-construct-shape-requires-clause-inside known = choose_search bounds
+from_code-lists-construct-shape-requires-clause-inside known = search bounds
 
 pub from_code-lists-construct-shape-requires-clause-named :
     goal.from_code-lists-construct-shape-requires-clause-named-goal
@@ -62,7 +62,7 @@ pub from_code-lists-construct-returns-then-is_none-clause-exists :
 from_code-lists-construct-returns-then-is_none-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
       (rw known.at.ensures.value (
-          choose_grind_qf only (
+          grind_qf only (
             (simp (known.end-s, known.end-r) at
               (bridge.beside known.args.s.new known.shape.ensures.exists)).0)),
         refl))
@@ -132,7 +132,7 @@ pub from_code-lists-construct-add_field-requires :
     goal.from_code-lists-construct-add_field-requires-goal
 from_code-lists-construct-add_field-requires known = bridge.but known.is_lent.result (
     simp known.is_lent.is
-      (choose_grind_qf only (known.value-field.ensures.exists.0, known.offset-offset.ensures.exists),
+      (grind_qf only (known.value-field.ensures.exists.0, known.offset-offset.ensures.exists),
         refl))
 
 pub from_code-lists-construct-loop-index-preserved :
@@ -165,13 +165,13 @@ from_code-lists-construct-loop-index-preserved known =
                           known.may_change.ensures.value (grind_qf only unlent)))
                         (rw known.low.ensures.value at known.add_field.ensures.meaning.1)));
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.is_lent.is at (bridge.beside known.is_lent.result index-holds)).0
                         ).exists,
                       known.value-field.ensures.exists.0.0, known.offset-offset.ensures.exists,
                       known.add_field.ensures.exists);
               same =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.is_lent.is at (bridge.beside known.is_lent.result index-holds)).0
                         ).same,
                       known.value-field.ensures.same, known.offset-offset.ensures.same);
@@ -218,10 +218,10 @@ from_code-lists-construct-destination-room-requires-clause-exist known =
     let tagged : GoesOn known.loop-index.r
         (record known.args.r.old { l = (known).after-match-composite.r-l }) =
       elim (known).after-match-composite.branch [
-        | inl v11 ↦ rw v11.r-l-is (choose_grind (usual, shaped, v11.add_tag.ensures.exists))
-        | inr v11 ↦ rw v11.r-l-is let said = shaped in choose_grind_qf
+        | inl v11 ↦ rw v11.r-l-is (grind (usual, shaped, v11.add_tag.ensures.exists))
+        | inr v11 ↦ rw v11.r-l-is let said = shaped in grind_qf
       ] in
-    let said = tagged.0 in choose_grind_qf
+    let said = tagged.0 in grind_qf
 
 pub from_code-lists-construct-destination-room-requires-clause-inside :
     goal.from_code-lists-construct-destination-room-requires-clause-inside-goal
@@ -247,14 +247,14 @@ from_code-lists-construct-construct-requires known =
     let tagged : GoesOn known.loop-index.r
         (record known.args.r.old { l = (known).after-match-composite.r-l }) =
       elim (known).after-match-composite.branch [
-        | inl v11 ↦ rw v11.r-l-is (choose_grind (usual, shaped, v11.add_tag.ensures.exists))
-        | inr v11 ↦ rw v11.r-l-is let said = shaped in choose_grind_qf
+        | inl v11 ↦ rw v11.r-l-is (grind (usual, shaped, v11.add_tag.ensures.exists))
+        | inr v11 ↦ rw v11.r-l-is let said = shaped in grind_qf
       ] in
     let placed : GoesOnWith (record known.args.r.old { l = (known).after-match-composite.r-l })
         known.if-eq.r known.if-eq.room =
       elim (known).if-eq.branch [
         | inl v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) v11.destination-room.ensures.exists
-        | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (choose_grind (usual, tagged.0))
+        | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (grind (usual, tagged.0))
       ] in
     (placed.0.0.0, known.requires.exist.1, placed.1)
 
@@ -313,18 +313,18 @@ from_code-lists-construct-returns-clause-exists known = elim known.if-eq.branch 
       let tagged : GoesOn known.loop-index.r
           (record known.args.r.old { l = (known).after-match-composite.r-l }) =
         elim (known).after-match-composite.branch [
-          | inl v11 ↦ rw v11.r-l-is (choose_grind (usual, shaped, v11.add_tag.ensures.exists))
-          | inr v11 ↦ rw v11.r-l-is let said = shaped in choose_grind_qf
+          | inl v11 ↦ rw v11.r-l-is (grind (usual, shaped, v11.add_tag.ensures.exists))
+          | inr v11 ↦ rw v11.r-l-is let said = shaped in grind_qf
         ] in
       let placed : GoesOnWith (record known.args.r.old { l = (known).after-match-composite.r-l })
           (known).if-eq.r (known).if-eq.room =
         elim (known).if-eq.branch [
           | inl v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) v11.destination-room.ensures.exists
-          | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (choose_grind (usual, tagged.0))
+          | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (grind (usual, tagged.0))
         ] in
       bridge.but known.args.r.new (
         simp known.end-r
-          (choose_grind_qf only
+          (grind_qf only
               (((simp known.end-r at (bridge.beside known.args.r.new index-holds)).0).exists.1,
                 tagged.1, placed.0, known.construct.ensures.exists),
             refl))
@@ -337,18 +337,18 @@ from_code-lists-construct-returns-clause-exists known = elim known.if-eq.branch 
       let tagged : GoesOn known.loop-index.r
           (record known.args.r.old { l = (known).after-match-composite.r-l }) =
         elim (known).after-match-composite.branch [
-          | inl v11 ↦ rw v11.r-l-is (choose_grind (usual, shaped, v11.add_tag.ensures.exists))
-          | inr v11 ↦ rw v11.r-l-is let said = shaped in choose_grind_qf
+          | inl v11 ↦ rw v11.r-l-is (grind (usual, shaped, v11.add_tag.ensures.exists))
+          | inr v11 ↦ rw v11.r-l-is let said = shaped in grind_qf
         ] in
       let placed : GoesOnWith (record known.args.r.old { l = (known).after-match-composite.r-l })
           (known).if-eq.r (known).if-eq.room =
         elim (known).if-eq.branch [
           | inl v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) v11.destination-room.ensures.exists
-          | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (choose_grind (usual, tagged.0))
+          | inr v11 ↦ simp (v11.r-is, v11.room-is, v11.room-is) (grind (usual, tagged.0))
         ] in
       bridge.but known.args.r.new (
         simp (known.end-r, way.end-s)
-          (choose_grind_qf only
+          (grind_qf only
               (((simp (known.end-r, way.end-s) at (bridge.beside known.args.r.new index-holds)).0
                   ).exists.1,
                 tagged.1, placed.0, known.construct.ensures.exists),
@@ -383,7 +383,7 @@ from_code-lists-construct-returns-clause-flows known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
     let tagged : KeepsFlow known.borrow-composite.new.l.b (known).after-match-composite.r-l.b =
-      choose_grind usual in
+      grind usual in
     let placed : KeepsFlow (known).after-match-composite.r-l.b known.if-eq.r.l.b =
       elim known.if-eq.branch [
         | inl w ↦ rw w.r-is w.destination-room.ensures.flows

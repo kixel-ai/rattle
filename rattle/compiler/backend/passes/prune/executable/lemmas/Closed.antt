@@ -70,8 +70,8 @@ mod _ (id : FunctionId) (arguments : List GenericArg) where
         → IsIn id (in_statement it)
     statement_names_it (Mir.assign _ (Mir.function_pointer (Mir.function _ _))) (inl same) =
         inl (ap is_function same)
-    statement_names_it (Mir.assign _ (Mir.function_pointer _)) (inl never) = choose_grind_qf only never
-    statement_names_it (Mir.call _ (Mir.method _ _ _ _) _) (inl never) = choose_grind_qf only never
+    statement_names_it (Mir.assign _ (Mir.function_pointer _)) (inl never) = grind_qf only never
+    statement_names_it (Mir.call _ (Mir.method _ _ _ _) _) (inl never) = grind_qf only never
     statement_names_it (Mir.call _ (Mir.function _ (_ ∷ _)) _) (inl same) =
         inl (ap is_function same)
     statement_names_it (Mir.assign _ (Mir.function_pointer _)) (inr never) = absurd never

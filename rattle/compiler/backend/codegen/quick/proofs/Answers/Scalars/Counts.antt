@@ -48,8 +48,8 @@ scalars-counts-leading_zeros-returns-clause-meaning known = λ value.
     let less = known.alu.ensures.meaning (still (grows unused) _ zeros.has) unused.1 in
     (grows_then (grows bits) (grows_then zeros (grows_then (grows unused) (grows less))),
       λ x sized.
-        so (narrow_leading known.args.width x (choose_grind_qf only (sized, known.if-width-ge4.is)))
-          (then
+        so (narrow_leading known.args.width x (grind_qf only (sized, known.if-width-ge4.is))) (
+          then
             (extends false _ (narrower known.args.width sized first) sized
               (is_cut x known.args.width) bits.0.1)
             (grows bits, omega only)
@@ -86,7 +86,7 @@ scalars-counts-ones-returns-clause-meaning known = λ value.
     let appends = known.count-2.ensures.meaning in
     (grows_then (grows bits) (grows_by_one (pushed appends) (has_any _ _ bits.1) (refl, refl)),
       λ x sized.
-        so (narrow_ones known.args.width x (choose_grind_qf only (sized, known.if-width-ge4.is))) (
+        so (narrow_ones known.args.width x (grind_qf only (sized, known.if-width-ge4.is))) (
           then
             (extends false _ (narrower known.args.width sized first) sized
               (is_cut x known.args.width) bits.0.1)
@@ -122,7 +122,7 @@ scalars-counts-trailing_zeros-returns-clause-meaning known = λ value.
       λ x sized.
         so
           (narrow_trailing known.args.width known.bit_above.result x
-            (known.bit_above.ensures.value (choose_grind_qf only (sized, known.if-width-ge4.is))))
+            (known.bit_above.ensures.value (grind_qf only (sized, known.if-width-ge4.is))))
           (then
             (extends false _ (narrower known.args.width sized first) sized
               (is_cut x known.args.width) bits.0.1)
@@ -147,12 +147,12 @@ scalars-counts-trailing_zeros-returns-clause-fine known = λ fine (value, sized)
 
 pub scalars-counts-ones-returns-then-width-ge4-clause-fine :
     goal.scalars-counts-ones-returns-then-width-ge4-clause-fine-goal
-scalars-counts-ones-returns-then-width-ge4-clause-fine known = choose_grind usual
+scalars-counts-ones-returns-then-width-ge4-clause-fine known = grind usual
 
 pub scalars-counts-trailing_zeros-returns-then-width-ge4-clause-fine :
     goal.scalars-counts-trailing_zeros-returns-then-width-ge4-clause-fine-goal
-scalars-counts-trailing_zeros-returns-then-width-ge4-clause-fine known = choose_grind usual
+scalars-counts-trailing_zeros-returns-then-width-ge4-clause-fine known = grind usual
 
 pub scalars-counts-leading_zeros-returns-then-width-ge4-clause-fine :
     goal.scalars-counts-leading_zeros-returns-then-width-ge4-clause-fine-goal
-scalars-counts-leading_zeros-returns-then-width-ge4-clause-fine known = choose_grind usual
+scalars-counts-leading_zeros-returns-then-width-ge4-clause-fine known = grind usual

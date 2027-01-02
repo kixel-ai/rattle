@@ -26,32 +26,32 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌
 pub from_code-roads-operation-operation-requires-clause-exist :
     goal.from_code-roads-operation-operation-requires-clause-exist-goal
 from_code-roads-operation-operation-requires-clause-exist known =
-    choose_grind_qf only
+    grind_qf only
       (known.requires.exist, known.requires.inside, known.requires.listed, known.in-Moves.is)
 
 pub from_code-roads-operation-operation-requires-clause-inside :
     goal.from_code-roads-operation-operation-requires-clause-inside-goal
-from_code-roads-operation-operation-requires-clause-inside known = choose_search bounds
+from_code-roads-operation-operation-requires-clause-inside known = search bounds
 
 pub from_code-roads-operation-returns-in-Moves-clause-exists :
     goal.from_code-roads-operation-returns-in-Moves-clause-exists-goal
-from_code-roads-operation-returns-in-Moves-clause-exists known = choose_search bounds
+from_code-roads-operation-returns-in-Moves-clause-exists known = search bounds
 
 pub from_code-roads-operation-returns-in-Moves-clause-same :
     goal.from_code-roads-operation-returns-in-Moves-clause-same-goal
-from_code-roads-operation-returns-in-Moves-clause-same known = choose_search bounds
+from_code-roads-operation-returns-in-Moves-clause-same known = search bounds
 
 pub from_code-roads-operation-sides_of-sides-requires-clause-exist :
     goal.from_code-roads-operation-sides_of-sides-requires-clause-exist-goal
-from_code-roads-operation-sides_of-sides-requires-clause-exist known = choose_search bounds
+from_code-roads-operation-sides_of-sides-requires-clause-exist known = search bounds
 
 pub from_code-roads-operation-sides_of-sides-requires-clause-inside :
     goal.from_code-roads-operation-sides_of-sides-requires-clause-inside-goal
-from_code-roads-operation-sides_of-sides-requires-clause-inside known = choose_search bounds
+from_code-roads-operation-sides_of-sides-requires-clause-inside known = search bounds
 
 pub from_code-roads-operation-operation-then-is_quick-requires-clause-exist :
     goal.from_code-roads-operation-operation-then-is_quick-requires-clause-exist-goal
-from_code-roads-operation-operation-then-is_quick-requires-clause-exist known = choose_search bounds
+from_code-roads-operation-operation-then-is_quick-requires-clause-exist known = search bounds
 
 pub from_code-roads-operation-operation-then-is_quick-requires-clause-inside :
     goal.from_code-roads-operation-operation-then-is_quick-requires-clause-inside-goal
@@ -72,15 +72,15 @@ from_code-roads-operation-returns-then-is_quick-clause-meaning known =
 
 pub from_code-roads-operation-returns-then-is_quick-clause-exists :
     goal.from_code-roads-operation-returns-then-is_quick-clause-exists-goal
-from_code-roads-operation-returns-then-is_quick-clause-exists known = choose_search bounds
+from_code-roads-operation-returns-then-is_quick-clause-exists known = search bounds
 
 pub from_code-roads-operation-returns-then-is_quick-clause-same :
     goal.from_code-roads-operation-returns-then-is_quick-clause-same-goal
-from_code-roads-operation-returns-then-is_quick-clause-same known = choose_search bounds
+from_code-roads-operation-returns-then-is_quick-clause-same known = search bounds
 
 pub from_code-roads-operation-slowly-requires-clause-exist :
     goal.from_code-roads-operation-slowly-requires-clause-exist-goal
-from_code-roads-operation-slowly-requires-clause-exist known = choose_search bounds
+from_code-roads-operation-slowly-requires-clause-exist known = search bounds
 
 pub from_code-roads-operation-slowly-requires-clause-inside :
     goal.from_code-roads-operation-slowly-requires-clause-inside-goal
@@ -99,15 +99,15 @@ from_code-roads-operation-returns-clause-meaning known =
 
 pub from_code-roads-operation-returns-clause-exists :
     goal.from_code-roads-operation-returns-clause-exists-goal
-from_code-roads-operation-returns-clause-exists known = choose_search bounds
+from_code-roads-operation-returns-clause-exists known = search bounds
 
 pub from_code-roads-operation-returns-clause-same :
     goal.from_code-roads-operation-returns-clause-same-goal
-from_code-roads-operation-returns-clause-same known = choose_search bounds
+from_code-roads-operation-returns-clause-same known = search bounds
 
 pub from_code-roads-side_at-type_of-term-requires-clause-exist :
     goal.from_code-roads-side_at-type_of-term-requires-clause-exist-goal
-from_code-roads-side_at-type_of-term-requires-clause-exist known = choose_grind_qf
+from_code-roads-side_at-type_of-term-requires-clause-exist known = grind_qf
 
 pub from_code-roads-side_at-type_of-term-requires-clause-inside :
     goal.from_code-roads-side_at-type_of-term-requires-clause-inside-goal
@@ -128,11 +128,11 @@ from_code-roads-side_at-type_of-term-requires-clause-named known =
 
 pub from_code-roads-side_at-side-requires-clause-exist :
     goal.from_code-roads-side_at-side-requires-clause-exist-goal
-from_code-roads-side_at-side-requires-clause-exist known = choose_search bounds
+from_code-roads-side_at-side-requires-clause-exist known = search bounds
 
 pub from_code-roads-side_at-side-requires-clause-inside :
     goal.from_code-roads-side_at-side-requires-clause-inside-goal
-from_code-roads-side_at-side-requires-clause-inside known = choose_search bounds
+from_code-roads-side_at-side-requires-clause-inside known = search bounds
 
 pub from_code-roads-side_at-returns-clause-meaning :
     goal.from_code-roads-side_at-returns-clause-meaning-goal
@@ -147,34 +147,34 @@ from_code-roads-side_at-returns-clause-meaning known = elim known.if-index-b.bra
                   ∙ way.listed-operand.ensures.value)
                 (_, typed, described),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub from_code-roads-side_at-returns-clause-exists :
     goal.from_code-roads-side_at-returns-clause-exists-goal
 from_code-roads-side_at-returns-clause-exists known = elim known.if-index-b.branch [
   | inl way ↦ rw way.value-is (
-      choose_grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is,
+      grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is,
         way.type_of-term.ensures.exists, way.side.ensures.exists))
   | inr way ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is))
+        (grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is))
 ]
 
 pub from_code-roads-side_at-returns-clause-same :
     goal.from_code-roads-side_at-returns-clause-same-goal
 from_code-roads-side_at-returns-clause-same known = elim known.if-index-b.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦ rw (way.end-r, way.end-s) ((known.requires.inside.0.0, (refl, refl)), refl, refl)
 ]
 
 pub from_code-roads-sides_of-side-made-requires-clause-exist :
     goal.from_code-roads-sides_of-side-made-requires-clause-exist-goal
-from_code-roads-sides_of-side-made-requires-clause-exist known = choose_grind_qf
+from_code-roads-sides_of-side-made-requires-clause-exist known = grind_qf
 
 pub from_code-roads-sides_of-side-made-requires-clause-inside :
     goal.from_code-roads-sides_of-side-made-requires-clause-inside-goal
-from_code-roads-sides_of-side-made-requires-clause-inside known = choose_search bounds
+from_code-roads-sides_of-side-made-requires-clause-inside known = search bounds
 
 pub from_code-roads-sides_of-side-made-requires-clause-named :
     goal.from_code-roads-sides_of-side-made-requires-clause-named-goal
@@ -198,7 +198,7 @@ from_code-roads-sides_of-side_at-a-requires-clause-inside known =
 
 pub from_code-roads-sides_of-side_at-b-requires-clause-exist :
     goal.from_code-roads-sides_of-side_at-b-requires-clause-exist-goal
-from_code-roads-sides_of-side_at-b-requires-clause-exist known = choose_search bounds
+from_code-roads-sides_of-side_at-b-requires-clause-exist known = search bounds
 
 pub from_code-roads-sides_of-side_at-b-requires-clause-inside :
     goal.from_code-roads-sides_of-side_at-b-requires-clause-inside-goal
@@ -206,13 +206,13 @@ from_code-roads-sides_of-side_at-b-requires-clause-inside known =
     let (fitting, is) = known.requires.inside in
     (still_fitting known.args.r.old known.args.s.old known.borrow-side_at.new
         known.borrow-side_at-2.new
-        (choose_grind_qf only (known.side-made.ensures.same, known.side_at-a.ensures.same))
+        (grind_qf only (known.side-made.ensures.same, known.side_at-a.ensures.same))
         known.args.position known.args.it fitting,
       is)
 
 pub from_code-roads-sides_of-side_at-c-requires-clause-exist :
     goal.from_code-roads-sides_of-side_at-c-requires-clause-exist-goal
-from_code-roads-sides_of-side_at-c-requires-clause-exist known = choose_search bounds
+from_code-roads-sides_of-side_at-c-requires-clause-exist known = search bounds
 
 pub from_code-roads-sides_of-side_at-c-requires-clause-inside :
     goal.from_code-roads-sides_of-side_at-c-requires-clause-inside-goal
@@ -220,7 +220,7 @@ from_code-roads-sides_of-side_at-c-requires-clause-inside known =
     let (fitting, is) = known.requires.inside in
     (still_fitting known.args.r.old known.args.s.old known.borrow-side_at-4.new
         known.borrow-side_at-3.new
-        (choose_grind_qf only (known.side-made.ensures.same, known.side_at-a.ensures.same,
+        (grind_qf only (known.side-made.ensures.same, known.side_at-a.ensures.same,
           known.side_at-b.ensures.same))
         known.args.position known.args.it fitting,
       is)
@@ -237,7 +237,7 @@ from_code-roads-sides_of-returns-clause-meaning known =
 
 pub from_code-roads-sides_of-returns-clause-exists :
     goal.from_code-roads-sides_of-returns-clause-exists-goal
-from_code-roads-sides_of-returns-clause-exists known = choose_grind_qf only (known.requires.exist,
+from_code-roads-sides_of-returns-clause-exists known = grind_qf only (known.requires.exist,
     known.requires.inside, known.side-made.ensures.exists, known.side_at-a.ensures.exists,
     known.side_at-b.ensures.exists, known.side_at-c.ensures.exists)
 
@@ -258,7 +258,7 @@ from_code-roads-slowly-returns-in-Other-clause-exists known =
     let exist = known.requires.exist.0 in
     rw (known.end-r, known.at.ensures.value, known.decline.ensures.declines,
         known.decline.ensures.any)
-      (choose_grind_qf only (exist, exist.0.0.0.has_any))
+      (grind_qf only (exist, exist.0.0.0.has_any))
 
 pub from_code-roads-slowly-returns-in-Other-clause-same :
     goal.from_code-roads-slowly-returns-in-Other-clause-same-goal
@@ -267,7 +267,7 @@ from_code-roads-slowly-returns-in-Other-clause-same known =
 
 pub from_code-roads-slowly-arguments-requires-clause-exist :
     goal.from_code-roads-slowly-arguments-requires-clause-exist-goal
-from_code-roads-slowly-arguments-requires-clause-exist known = choose_grind_qf
+from_code-roads-slowly-arguments-requires-clause-exist known = grind_qf
 
 pub from_code-roads-slowly-arguments-requires-clause-inside :
     goal.from_code-roads-slowly-arguments-requires-clause-inside-goal
@@ -277,7 +277,7 @@ from_code-roads-slowly-arguments-requires-clause-inside known =
 pub from_code-roads-slowly-on_arguments-requires-clause-exist :
     goal.from_code-roads-slowly-on_arguments-requires-clause-exist-goal
 from_code-roads-slowly-on_arguments-requires-clause-exist known =
-    choose_grind_qf only (known.requires.exist, known.requires.sides, known.arguments.ensures.exists)
+    grind_qf only (known.requires.exist, known.requires.sides, known.arguments.ensures.exists)
 
 pub from_code-roads-slowly-returns-clause-meaning :
     goal.from_code-roads-slowly-returns-clause-meaning-goal
@@ -297,7 +297,7 @@ pub from_code-roads-slowly-returns-clause-exists :
     goal.from_code-roads-slowly-returns-clause-exists-goal
 from_code-roads-slowly-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-r at (bridge.beside known.args.r.new known.arguments.ensures.exists)).0,
             known.on_arguments.ensures.exists),
         refl))

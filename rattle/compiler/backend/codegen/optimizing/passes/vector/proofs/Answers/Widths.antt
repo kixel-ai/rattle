@@ -27,7 +27,7 @@ widths-impl-Widths-fill-sum-requires known =
     let same_1 = sym (
       bridge.element_is known.args.r.now.of known.row.result known.element-r-of.value
         (vector-types.Step (mid-types.Reg (record { id = 0 })) 0) known.element-r-of.is) in
-    bridge.but known.row.result (simp (known.row.is, same_1) (choose_grind usual, refl))
+    bridge.but known.row.result (simp (known.row.is, same_1) (grind usual, refl))
 
 single : (f : Float) → the_tag f ≡ 0 → Precise f Width.W32
 single Float.F32 e = Precise.singles
@@ -46,14 +46,14 @@ widths-of_float-returns known = elim known.match-f.branch [
 pub widths-of_ints-returns : goal.widths-of_ints-returns-goal
 widths-of_ints-returns known = elim known.match-of_difference.branch [
   | inl way ↦ elim way.narrower.ensures.value [
-    | inl kept ↦ choose_grind_qf
+    | inl kept ↦ grind_qf
     | inr took ↦
         rw (way.value-is, took.0)
           (inr (inl (known.of_difference.ensures.value way.in-Some.field-0 way.in-Some.is)))
   ]
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub widths-scaled-returns-then-count-ge16 : goal.widths-scaled-returns-then-count-ge16-goal

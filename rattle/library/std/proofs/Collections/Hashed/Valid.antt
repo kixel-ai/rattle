@@ -68,7 +68,7 @@ pub collections-hash_map-lawful-impl-LawfulMap-K-V-S-make_room-returns-clause-is
     needs.collections-hash_map-lawful-impl-LawfulMap-K-V-S-make_room-returns-clause-is_new-goal
 collections-hash_map-lawful-impl-LawfulMap-K-V-S-make_room-returns-clause-is_new g it =
     rw it.end-self (by_fields g.S-BuildHasher.starts g.K-Hash.hash it.fields_of-self.is it.requires.0,
-      λ fixed. choose_grind (it.requires.1 fixed,
+      λ fixed. grind (it.requires.1 fixed,
         (moved g.K-Eq.laws (it.invariant_of-self.is_valid fixed).is_map
             it.make_room.ensures.keeps.moves).lookups
           it.args.key.now))
@@ -91,7 +91,7 @@ pub collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-claus
     needs.collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-clause-is_new-goal
 collections-hash_map-lawful-impl-LawfulMap-K-V-S-try_make_room-returns-clause-is_new g it =
     rw it.end-self (by_fields g.S-BuildHasher.starts g.K-Hash.hash it.fields_of-self.is it.requires.0,
-      λ fixed. choose_grind (it.requires.1 fixed,
+      λ fixed. grind (it.requires.1 fixed,
         (moved g.K-Eq.laws (it.invariant_of-self.is_valid fixed).is_map
             it.try_reserve.ensures.keeps.moves).lookups
           it.args.key.now))
@@ -109,7 +109,7 @@ collections-hash_map-lawful-impl-LawfulMap-K-V-S-put-invariant_of-self g it = re
   is_valid = λ fixed. record {
     is_map =
         (inserts g.K-Eq.laws it.args.entry (it.invariant_of-self.is_valid fixed).is_map
-          (choose_grind (it.requires.is_new.1 fixed)) it.put.ensures.puts.moves).0.is_map;
+          (grind (it.requires.is_new.1 fixed)) it.put.ensures.puts.moves).0.is_map;
     is_hashed =
         after_putting it.put.ensures.puts
           (by_fields g.S-BuildHasher.starts g.K-Hash.hash it.fields_of-self.is it.requires.is_new.0)
@@ -122,7 +122,7 @@ pub collections-hash_map-lawful-impl-LawfulMap-K-V-S-put-returns-clause-inserts 
 collections-hash_map-lawful-impl-LawfulMap-K-V-S-put-returns-clause-inserts g it fixed =
     rw (it.fields_of-self.is, it.end-self)
       (inserts g.K-Eq.laws it.args.entry (it.invariant_of-self.is_valid fixed).is_map
-        (choose_grind (it.requires.is_new.1 fixed)) it.put.ensures.puts.moves)
+        (grind (it.requires.is_new.1 fixed)) it.put.ensures.puts.moves)
 
 pub collections-hash_map-lawful-impl-LawfulMap-K-V-S-value_at-invariant_of-self :
     needs.collections-hash_map-lawful-impl-LawfulMap-K-V-S-value_at-invariant_of-self-goal

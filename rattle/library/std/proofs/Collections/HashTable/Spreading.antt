@@ -142,13 +142,13 @@ mod _ {κ} {K V : Type 0} {hash : K → ℕ → Type κ} {table : Table}
               | inl same ↦ elim placed [
                 | inl pending ↦ inl (cc only (same, pending))
                 | inr finds ↦
-                    let is_entry : entry ≡ x = choose_grind only (same, now) in
+                    let is_entry : entry ≡ x = grind only (same, now) in
                     inr (number, subst (λ (z : K × V). hash z.0 number) is_entry is_hash,
                       subst (Reaches new number) (sym same) finds)
               ]
               | inr other ↦
                   let was : is_used table i ≡ true = grind only (other, used, toggle.uses i) in
-                  elim (it.each i x (has_content slots i (choose_grind only (other, now))) was) [
+                  elim (it.each i x (has_content slots i (grind only (other, now))) was) [
                     | inl pending ↦ inl (toggle.pending i other (grind only was) pending)
                     | inr (n, gives, finds) ↦ inr (n, gives, toggle.others n i other finds)
                   ]
@@ -201,13 +201,13 @@ mod _ {κ} {K V : Type 0} {hash : K → ℕ → Type κ} {table : Table}
             let now = sym (after i) ∙ content_at _ i is_there in
             elim (same_or_not i to) [
               | inl same ↦
-                  let is_entry : entry ≡ x = choose_grind only (same, now) in
+                  let is_entry : entry ≡ x = grind only (same, now) in
                   inr (number, subst (λ (z : K × V). hash z.0 number) is_entry is_hash,
                     subst (Reaches new number) (sym same) step.finds)
               | inr other ↦
                   let stays : i ≢ from = λ e. grind only (e, other, now) in
                   let was : HasAt slots i (some x) =
-                    has_content slots i (choose_grind only (other, now)) in
+                    has_content slots i (grind only (other, now)) in
                   let low : i < slot_count table = omega only (at_bound slots i was, it.as_many) in
                   elim (it.each i x was) [
                     | inl (late, pending) ↦ inl (omega only (stays, is_first i late low pending),

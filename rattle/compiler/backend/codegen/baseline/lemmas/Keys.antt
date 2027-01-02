@@ -82,7 +82,7 @@ mod _ {T : Type 0} where
       → i < length cases
       → target_of cases default (get_or cases i d).0 ≡ (get_or cases i d).1
   found [] _ _ _ _ is_index = absurd (omega only is_index)
-  found (_ ∷ _) _ zero _ _ _ = choose_grind_qf only
+  found (_ ∷ _) _ zero _ _ _ = grind_qf only
   found (one ∷ rest) default (suc i) d rising is_index =
       let differs : eqb (get_or rest i d).0 one.0 ≡ false =
         grind_qf only (rising 0 (suc i) d (omega only) is_index) in
@@ -122,7 +122,7 @@ mod _ {T : Type 0} where
           λ (other : T). found kept other (length kept - 1) next rising (omega only ends.0) in
         let ignores : target_of kept default bits
             ≡ target_of kept (cond (eqb bits next.0) next.1 default) bits =
-          choose_grind_qf only (last default, last next.1, ends.1 next) in
+          grind_qf only (last default, last next.1, ends.1 next) in
         ignores ∙ so_far.same _ bits ∙ sym (target_of-append seen [ next ] default bits);
     among = All_weaken _ _ (Contains-append_left seen [ next ]) kept so_far.among;
   }

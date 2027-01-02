@@ -232,7 +232,7 @@ mod _ (model : CpuModel) (apx : Bool) (lane : Width) (register : ℕ) where
   is_valid : register < 16 → Needs model (between lane) → IsValid seen
   unfolding empty little
   is_valid small has =
-      let ordinary : IsOrdinary seen.head = choose_grind_qf only in
+      let ordinary : IsOrdinary seen.head = grind_qf only in
       let top = top_field 0 register 5 (omega only) in
       let low = low_field 0 register 5 in
       let spelt = z32 64 (back lane) (omega only) (grind_qf only) in

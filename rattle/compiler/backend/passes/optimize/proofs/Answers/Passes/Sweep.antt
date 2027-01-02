@@ -45,7 +45,7 @@ pub passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns :
 passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
   learns = elim known.match-leaf.branch [
     | inl way ↦ elim way.if-not-is_dropped.branch [
-      | inl way_2 ↦ choose_grind_qf
+      | inl way_2 ↦ grind_qf
       | inr way_2 ↦
           rw (ended_at known.args.self known.end-self, ended_at known.args.out way_2.end-out)
             λ w h. (h, (skip, writes_nothing (text known.args.out.old),
@@ -53,9 +53,9 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
                   ← (rw way_2.if-not-is_dropped.is at way.is_dropped.ensures.value))
                 refl))
     ]
-    | inr (inl way) ↦ choose_grind_qf
+    | inr (inl way) ↦ grind_qf
     | inr (inr (inl way)) ↦ elim way.if-not-is_dropped_vector.branch [
-      | inl way_2 ↦ choose_grind_qf
+      | inl way_2 ↦ grind_qf
       | inr way_2 ↦ bridge.but known.args.self.new (
           simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is,
               way_2.end-out, way_2.operation-is_full-is)
@@ -75,20 +75,17 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
         simp (known.end-self, way.end-out, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
           (rw way.in-Label.is λ w h. (h, (skip, writes_nothing (text known.args.out.old), refl)),
             refl))
-    | inr (inr (inr (inr way))) ↦ choose_grind_qf
+    | inr (inr (inr (inr way))) ↦ grind_qf
   ];
   items = elim known.match-leaf.branch [
-    | inl way ↦ elim way.if-not-is_dropped.branch [
-      | inl way_2 ↦ choose_grind_qf
-      | inr way_2 ↦ choose_grind_qf
-    ]
-    | inr (inl way) ↦ choose_grind_qf
+    | inl way ↦ elim way.if-not-is_dropped.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
+    | inr (inl way) ↦ grind_qf
     | inr (inr (inl way)) ↦ elim way.if-not-is_dropped_vector.branch [
-      | inl way_2 ↦ choose_grind_qf
-      | inr way_2 ↦ choose_grind_qf
+      | inl way_2 ↦ grind_qf
+      | inr way_2 ↦ grind_qf
     ]
-    | inr (inr (inr (inl way))) ↦ choose_grind_qf
-    | inr (inr (inr (inr way))) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ grind_qf
+    | inr (inr (inr (inr way))) ↦ grind_qf
   ];
   steady = elim known.match-leaf.branch [
     | inl way ↦ elim way.if-not-is_dropped.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
@@ -107,7 +104,7 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
             names_receiver (below (length known.args.self.old.fates)) way.in-Assign.field-0
               way_2.receiver-receiver.result (rvalue_of way.in-Assign.field-1)
               (rw way.in-Assign.is at known.requires.names) way_2.receiver-receiver.ensures.below))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
     | inr (inl way) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
@@ -138,9 +135,9 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
                         named.0.1),
                       named.1)),
               refl))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
-    | inr (inr (inr (inl way))) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ grind_qf
     | inr (inr (inr (inr way))) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
           (λ count h. (h,
@@ -154,7 +151,7 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
           simp (known.end-self, way.self-inventory-is, way_2.self-inventory-is, way.leaf-is,
               way.leaf-is_full-is, way_2.rvalue-is_full-is)
             (λ _ _. (tt, tame_after_one _ _ _ way_2.assign.ensures.value tt), refl))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
     | inr (inl way) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
@@ -167,9 +164,9 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
                 tame_after_one _ _ _ way_2.push-then-not-is_dropped_vector.ensures.value
                   (rw way.in-Vector.is at known.requires.leaf)),
               refl))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
-    | inr (inr (inr (inl way))) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ grind_qf
     | inr (inr (inr (inr way))) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
           (in_more_blocks _ _ known.requires.leaf
@@ -196,7 +193,7 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
                   typed_after_assignment to _ _ _ way_2.assign.ensures.value
                     (rw (way.in-Assign.is, h.0) at leaf)),
               refl))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
     | inr (inl way) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
@@ -214,9 +211,9 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-leaf-returns known = record {
                   typed_after_one to _ _ way_2.push-then-not-is_dropped_vector.ensures.value
                     (rw (way.in-Vector.is, h.0) at leaf, tt)),
               refl))
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
-    | inr (inr (inr (inl way))) ↦ choose_grind_qf
+    | inr (inr (inr (inl way))) ↦ grind_qf
     | inr (inr (inr (inr way))) ↦ bridge.but known.args.self.new (
         simp (known.end-self, way.self-inventory-is, way.leaf-is, way.leaf-is_full-is)
           (λ _ to h. (h,
@@ -238,9 +235,9 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-refuse-returns known = record {
                   (bridge.beside known.args.self.new known.refuse.ensures.learns)).0)
                 w.0 h.0).1,
           refl));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
-  room = choose_grind_qf;
+  room = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
   typed = grind_qf;
@@ -252,12 +249,12 @@ passes-sweep-impl-Rewriter-for-Sweeper-a-storage-returns known = record {
   learns = bridge.but known.args._out.new (
       simp (known.end-_out, known.end-self)
         (λ w h. (h, (skip, writes_nothing (text known.args._out.old), (refl, refl, refl))), refl));
-  items = choose_grind_qf;
+  items = grind_qf;
   steady = grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-sweep-sweep-returns-clause-body : goal.passes-sweep-sweep-returns-clause-body-goal

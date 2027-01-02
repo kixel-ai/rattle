@@ -115,7 +115,7 @@ place-tag-compare_tags-loop-variant-init known = (known.no_variant.result,
                   known.untagged.ensures.value
               ∙ last_variant known.args.shape.now _ known.variant_count.result
                   (operand sample.last known.args.bits) known.variant_count.ensures.value));
-      exists = choose_grind_qf;
+      exists = grind_qf;
     })
 
 pub place-tag-compare_tags-loop-variant-preserved :
@@ -163,7 +163,7 @@ place-tag-compare_tags-loop-variant-preserved known = bridge.but known.variant.r
                       (first fit is_small)
                   ∙ earlier_variant shape missing index known.loop-variant.variant
                       (operand regs known.args.bits) (grind rules);
-          exists = choose_grind_qf;
+          exists = grind_qf;
         }),
       refl))
 
@@ -205,7 +205,7 @@ place-tag-decode_tag-returns known = elim known.after-match-of.branch [
                   (256 ^ size_for own) known.args.bits way.compare_tags.result)
               (sym known.in-Some.is) way.compare_tags.ensures.value,
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -224,7 +224,7 @@ place-tag-read_variant-returns known =
 
 pub place-tag-variant_at-returns-else-shape : goal.place-tag-variant_at-returns-else-shape-goal
 place-tag-variant_at-returns-else-shape known =
-    rw known.end-pass (choose_search declining.declines_statement)
+    rw known.end-pass (search declining.declines_statement)
 
 pub place-tag-variant_at-locate-found-requires :
     goal.place-tag-variant_at-locate-found-requires-goal
@@ -297,11 +297,11 @@ place-tag-variant_of-parts_of-shape-requires known =
 pub place-tag-variant_of-returns-else-parts_of :
     goal.place-tag-variant_of-returns-else-parts_of-goal
 place-tag-variant_of-returns-else-parts_of known =
-    rw known.end-pass (choose_search declining.declines_statement)
+    rw known.end-pass (search declining.declines_statement)
 
 pub place-tag-variant_of-returns-else-source : goal.place-tag-variant_of-returns-else-source-goal
 place-tag-variant_of-returns-else-source known =
-    rw known.end-pass (choose_search declining.declines_statement)
+    rw known.end-pass (search declining.declines_statement)
 
 pub place-tag-variant_of-variant_of_any-variant-requires-clause-near :
     goal.place-tag-variant_of-variant_of_any-variant-requires-clause-near-goal

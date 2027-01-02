@@ -45,7 +45,7 @@ pub stored_byte : (count start word : ℕ) (bytes : ℕ → ℕ) (address : ℕ)
 unfolding stored
 stored_byte zero _ _ _ _ = inl refl
 stored_byte (suc count) start word bytes address =
-    choose_grind_qf only (stored_byte count (start + 1) (word / 256) bytes address)
+    grind_qf only (stored_byte count (start + 1) (word / 256) bytes address)
 
 pub stored_changes : {writable : ℕ → Bool} (count start word : ℕ) (bytes : ℕ → ℕ)
     → AllPass writable (range start count)

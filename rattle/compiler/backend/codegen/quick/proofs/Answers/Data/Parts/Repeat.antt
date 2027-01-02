@@ -26,11 +26,11 @@ pub data-parts-gather-loop-index-init : goal.data-parts-gather-loop-index-init-g
 data-parts-gather-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind_qf;
+  holds = grind_qf;
 }
 
 pub data-parts-gather-add_field-requires : goal.data-parts-gather-add_field-requires-goal
-data-parts-gather-add_field-requires known = choose_grind_qf
+data-parts-gather-add_field-requires known = grind_qf
 
 pub data-parts-gather-loop-index-preserved : goal.data-parts-gather-loop-index-preserved-goal
 data-parts-gather-loop-index-preserved known =
@@ -44,13 +44,13 @@ data-parts-gather-loop-index-preserved known =
             λ given room.
               lists_more _ _ _ _ known.loop-index.index (index-holds.meaning.1 given room)
                 known.add_field.ensures.meaning);
-        flows = choose_search rules;
-        exists = choose_grind_qf only (index-holds.exists, known.add_field.ensures.exists);
+        flows = search rules;
+        exists = grind_qf only (index-holds.exists, known.add_field.ensures.exists);
       };
     })
 
 pub data-parts-gather-construct-requires : goal.data-parts-gather-construct-requires-goal
-data-parts-gather-construct-requires known = choose_grind_qf
+data-parts-gather-construct-requires known = grind_qf
 
 pub data-parts-gather-returns-clause-meaning : goal.data-parts-gather-returns-clause-meaning-goal
 data-parts-gather-returns-clause-meaning known =
@@ -74,13 +74,13 @@ data-parts-gather-returns-clause-meaning known =
     }
 
 pub data-parts-gather-returns-clause-exists : goal.data-parts-gather-returns-clause-exists-goal
-data-parts-gather-returns-clause-exists known = choose_grind_qf
+data-parts-gather-returns-clause-exists known = grind_qf
 
 pub data-parts-repeat-room-start-requires : goal.data-parts-repeat-room-start-requires-goal
-data-parts-repeat-room-start-requires known = choose_grind_qf
+data-parts-repeat-room-start-requires known = grind_qf
 
 pub data-parts-repeat-spread_or_fill-requires : goal.data-parts-repeat-spread_or_fill-requires-goal
-data-parts-repeat-spread_or_fill-requires known = choose_grind_qf
+data-parts-repeat-spread_or_fill-requires known = grind_qf
 
 pub data-parts-repeat-returns-then-eq-clause-meaning :
     goal.data-parts-repeat-returns-then-eq-clause-meaning-goal
@@ -139,8 +139,8 @@ data-parts-repeat-returns-then-eq-clause-exists known =
         × ValueExists known.args.l.new.b known.if-room-eq0.start =
       elim (known).if-room-eq0.branch [
         | inl v11 ↦
-            rw v11.start-is (choose_grind_qf only (v11.room-start.ensures.exists, rw v11.l-is at spreads))
-        | inr v11 ↦ rw v11.start-is (choose_grind_qf only (room, rw v11.l-is at spreads))
+            rw v11.start-is (grind_qf only (v11.room-start.ensures.exists, rw v11.l-is at spreads))
+        | inr v11 ↦ rw v11.start-is (grind_qf only (room, rw v11.l-is at spreads))
       ] in
     rw known.at.ensures.value (done.0, (rw form (grind_qf only done.1), is_type))
 
@@ -192,16 +192,16 @@ pub data-parts-repeat-returns-then-size-size-clause-exists :
 data-parts-repeat-returns-then-size-size-clause-exists known = known.gather-then-size-size.ensures.exists
 
 pub data-parts-repeat-widened-wide-requires : goal.data-parts-repeat-widened-wide-requires-goal
-data-parts-repeat-widened-wide-requires known = choose_grind_qf only known.requires
+data-parts-repeat-widened-wide-requires known = grind_qf only known.requires
 
 pub data-parts-repeat-gather-2-requires : goal.data-parts-repeat-gather-2-requires-goal
 data-parts-repeat-gather-2-requires known =
-    choose_grind_qf only (known.requires, known.widened-wide.ensures.exists)
+    grind_qf only (known.requires, known.widened-wide.ensures.exists)
 
 pub data-parts-repeat-returns-clause-exists : goal.data-parts-repeat-returns-clause-exists-goal
 data-parts-repeat-returns-clause-exists known =
-    choose_grind_qf only (known.widened-wide.ensures.exists, known.gather-2.ensures.exists)
+    grind_qf only (known.widened-wide.ensures.exists, known.gather-2.ensures.exists)
 
 pub data-parts-repeat-returns-then-eq-2-clause-exists :
     goal.data-parts-repeat-returns-then-eq-2-clause-exists-goal
-data-parts-repeat-returns-then-eq-2-clause-exists known = choose_grind_qf
+data-parts-repeat-returns-then-eq-2-clause-exists known = grind_qf

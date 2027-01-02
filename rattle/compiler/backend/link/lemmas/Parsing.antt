@@ -40,7 +40,7 @@ pub File-get-at : {bytes part : List ℕ} {offset : ℕ}
     → (i : ℕ) → i < length part
     → File-get (file_of bytes) (offset + i) ≡ Bits.ofNat 8 (get_or part i 0)
 unfolding File-get
-File-get-at has i inside = choose_grind_qf (has.fits, has.byte i inside)
+File-get-at has i inside = grind_qf (has.fits, has.byte i inside)
 
 File-bytes-at : {bytes : List ℕ} (part : List ℕ) (offset : ℕ)
     → HasAt bytes offset part
@@ -205,7 +205,7 @@ mod _ {bytes : List ℕ} (bounds : Bounds) (entry : ℕ) (sections : Sections)
       rw (read64 entry (omega in_order.fits) (HasAt-slice has 24 8 omega),
           File-uint-at (HasAt-slice has 32 8 omega), second, third, stay_mapped)
         (simp first (
-          choose_grind_qf only (in_order.are_pages, in_order.increase, in_order.fits, has_entry, in_file)))
+          grind_qf only (in_order.are_pages, in_order.increase, in_order.fits, has_entry, in_file)))
 
   has_room : Elf.fitsWith (parsed bounds entry) 0 ≡ true
   unfolding Elf.fitsWith Elf.needs taskSize Elf.totalSize Elf.stop Elf.start Elf.Segment-pageEnd

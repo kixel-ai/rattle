@@ -393,7 +393,7 @@ num-elementary-lanes-at_once-mended-requires-clause-right g it i within set =
       both_bits it.guess-values.result.sure.lanes it.usual.result.lanes grind_qf set in
     let right =
       it.guess-values.ensures.value i within sure (it.usual.ensures.value i within usual) in
-    choose_grind_qf
+    grind_qf
 
 pub num-elementary-lanes-unguessed-returns-then-bits-every_lane :
     needs.num-elementary-lanes-unguessed-returns-then-bits-every_lane-goal
@@ -401,13 +401,13 @@ num-elementary-lanes-unguessed-returns-then-bits-every_lane g it i within =
     let right =
       it.edges-values.ensures.value i within
         (grind_qf (bit_at it.edges-values.result.sure.lanes i, test_bit-two-pow-sub-one g.N i)) in
-    unfold lane in choose_grind_qf
+    unfold lane in grind_qf
 
 pub num-elementary-lanes-unguessed-returns : needs.num-elementary-lanes-unguessed-returns-goal
 num-elementary-lanes-unguessed-returns g it i within =
     let right = it.edges-values.ensures.value i within in
     let filled = it.filled_in.ensures.value zero i within in
-    unfold flag lane in choose_grind_qf (bit_at it.edges-values.result.sure.lanes i)
+    unfold flag lane in grind_qf (bit_at it.edges-values.result.sure.lanes i)
 
 pub num-elementary-lanes-mended-returns : needs.num-elementary-lanes-mended-returns-goal
 num-elementary-lanes-mended-returns g it i within =
@@ -417,13 +417,13 @@ num-elementary-lanes-mended-returns g it i within =
     let own = chosen (bools edges.sure.lanes) edges.values.lanes it.args.guess.now i in
     let filled = it.filled_in.ensures.value zero i within in
     unfold flag lane in
-    choose_grind_qf (bit_at edges.sure.lanes i, test_bit-bit_or it.args.sure it.to_bitmask.result i)
+    grind_qf (bit_at edges.sure.lanes i, test_bit-bit_or it.args.sure it.to_bitmask.result i)
 
 pub num-elementary-lanes-filled_in-loop-i-preserved :
     needs.num-elementary-lanes-filled_in-loop-i-preserved-goal
 num-elementary-lanes-filled_in-loop-i-preserved g it or j within right known =
     let earlier = it.loop-i.invariant or j within right in
-    let skipped = it.next_zero-i.ensures.skipped j in choose_grind (by_lanes, elements)
+    let skipped = it.next_zero-i.ensures.skipped j in grind (by_lanes, elements)
 
 pub num-elementary-lanes-filled_in-returns : needs.num-elementary-lanes-filled_in-returns-goal
 num-elementary-lanes-filled_in-returns g it or i within right =

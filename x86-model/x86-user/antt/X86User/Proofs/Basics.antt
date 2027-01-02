@@ -283,9 +283,9 @@ pub get?_map_range' : {α : Type 0} (f : Nat → α) (start size k : Nat) {y : �
     → List.get? (List.map f (List.range' start size)) k ≡ some y
     → (k < size) × (f (start + k) ≡ y)
 get?_map_range' f start zero k h = absurd cc
-get?_map_range' f start (suc size) zero h = (omega, choose_grind_qf)
+get?_map_range' f start (suc size) zero h = (omega, grind_qf)
 get?_map_range' f start (suc size) (suc k) h =
-    let (within, e) = get?_map_range' f (suc start) size k h in (omega within, choose_grind_qf e)
+    let (within, e) = get?_map_range' f (suc start) size k h in (omega within, grind_qf e)
 
 pub mem_of_any : {α : Type 0} (f : α → Bool) (xs : List α)
     → List.any xs f ≡ true
@@ -305,7 +305,7 @@ pub of_find? : {α : Type 0} (p : α → Bool) (xs : List α) {x : α}
     → (x ∈ xs) × (p x ≡ true)
 of_find? p [] h = absurd cc
 of_find? p (y ∷ xs) {x} h =
-    by_cases (p y) (λ c. let same : x ≡ y = choose_grind_qf in rw same (◌∈◌.head, c))
+    by_cases (p y) (λ c. let same : x ≡ y = grind_qf in rw same (◌∈◌.head, c))
       λ c. let (member, holds) = of_find? p xs (rw c at h) in (◌∈◌.tail member, holds)
 
 pub not_any_eq_all_not :
@@ -396,7 +396,7 @@ module _ {α β : Type 0} where
   pub filterMap_append : (f : α → Option β) (xs ys : List α)
       → List.filterMap f (xs ++ ys) ≡ List.filterMap f xs ++ List.filterMap f ys
   filterMap_append f [] ys = refl
-  filterMap_append f (x ∷ xs) ys = choose_grind_qf (filterMap_append f xs ys)
+  filterMap_append f (x ∷ xs) ys = grind_qf (filterMap_append f xs ys)
 
   pub get?_map : (f : α → β) (xs : List α) (k : Nat)
       → List.get? (List.map f xs) k ≡ Option.map f (List.get? xs k)

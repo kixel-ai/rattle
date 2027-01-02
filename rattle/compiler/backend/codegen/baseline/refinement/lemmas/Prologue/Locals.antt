@@ -160,7 +160,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         (record {
           holds =
               holds_moves _ is_stored.holds
-                λ i is_below. same _ (choose_grind_qf only (is_below, has_room, alone));
+                λ i is_below. same _ (grind_qf only (is_below, has_room, alone));
           is_extended = λ is_scalar.
               subst⁻¹ (λ n. Represents (PublicIn this (first_heap this).shared) n value)
                 (same_word_at (value_at repr local) old new λ a inside.
@@ -235,7 +235,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         waiting = λ other (is_left, is_parameter).
             let differs : ¬ (other ≡ local) = λ same. grind_qf only (is_left, same, unlent) in
             still_received this this.plan
-              (set_up.waiting other (choose_grind_qf only is_left, is_parameter)) after.bytes
+              (set_up.waiting other (grind_qf only is_left, is_parameter)) after.bytes
               λ a inside.
                 let is_local = parameter_exists this.plan other is_parameter in
                 omega only (changes.writes a, inside, limits, set_up.fits_stack,

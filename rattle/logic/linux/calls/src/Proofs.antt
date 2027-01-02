@@ -168,7 +168,7 @@ in_map :
           (λ (it : String × Option SystemCall). it.1)
           (map (λ (it : String × A). (it.0, f it)) entries)
 in_map _ _ [] = refl
-in_map name f (_ ∷ rest) = choose_grind_qf only (in_map name f rest)
+in_map name f (_ ∷ rest) = grind_qf only (in_map name f rest)
 
 as_allowed : (name : String)
     → look_up name (λ (it : String × SystemCall). some it.1) own_calls

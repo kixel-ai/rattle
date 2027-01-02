@@ -63,7 +63,7 @@ collections-hash_map-growing-impl-RawMap-K-V-move_by-loop-rest-preserved _ it =
     let now = it.loop-rest in
     (grind, grind,
       one_moved now.rest _ _ _ it.in-Some.field-0 now.invariant.2
-        (choose_grind only (it.next.ensures, it.in-Some.is)) it.put.ensures.puts.moves,
+        (grind only (it.next.ensures, it.in-Some.is)) it.put.ensures.puts.moves,
       after_putting it.put.ensures.puts it.hash_of.ensures.value now.invariant.3)
 
 pub collections-hash_map-growing-impl-RawMap-K-V-move_by-returns-clause-keeps :
@@ -71,14 +71,14 @@ pub collections-hash_map-growing-impl-RawMap-K-V-move_by-returns-clause-keeps :
 collections-hash_map-growing-impl-RawMap-K-V-move_by-returns-clause-keeps _ it =
     let now = it.loop-rest in
     all_moved _ _ now.rest (now.invariant.2, now.invariant.3)
-      (choose_grind only (it.next.ensures, it.in-None.is)) it.end-self
+      (grind only (it.next.ensures, it.in-None.is)) it.end-self
 
 -- ---- Moving them in place
 
 pub collections-hash_map-growing-relocate-returns :
     needs.collections-hash_map-growing-relocate-returns-goal
 collections-hash_map-growing-relocate-returns _ it =
-    choose_grind (content_at it.args.slots.old it.args.from it.element-slots.is)
+    grind (content_at it.args.slots.old it.args.from it.element-slots.is)
 
 pub collections-hash_map-growing-spread-loop-cursor-init :
     needs.collections-hash_map-growing-spread-loop-cursor-init-goal
@@ -169,7 +169,7 @@ unmoved _ _ same = rw same (not_moved _)
 pub collections-hash_map-growing-impl-RawMap-K-V-widen-returns-else-try_grow-clause-hashes :
     needs.collections-hash_map-growing-impl-RawMap-K-V-widen-returns-else-try_grow-clause-hashes-goal
 collections-hash_map-growing-impl-RawMap-K-V-widen-returns-else-try_grow-clause-hashes _ it =
-    let same : it.args.self.new ≡ it.args.self.old = choose_grind in rw same (same_hashes _)
+    let same : it.args.self.new ≡ it.args.self.old = grind in rw same (same_hashes _)
 
 pub collections-hash_map-growing-impl-RawMap-K-V-widen-invariant_of-self-2 :
     needs.collections-hash_map-growing-impl-RawMap-K-V-widen-invariant_of-self-2-goal
@@ -177,7 +177,7 @@ collections-hash_map-growing-impl-RawMap-K-V-widen-invariant_of-self-2 _ it =
     let slots = it.fields_of-self.slots in
     let layout = it.invariant_of-self.is_laid_out in
     let more = it.args.count - length slots in
-    let grown : it.borrow-try_grow.new ≡ slots ++ vacant more = choose_grind in
+    let grown : it.borrow-try_grow.new ≡ slots ++ vacant more = grind in
     record {
       is_laid_out = record {
         as_many = grind (auto, grown, layout.as_many);
@@ -190,12 +190,12 @@ collections-hash_map-growing-impl-RawMap-K-V-widen-invariant_of-self-2 _ it =
 pub collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-entries :
     needs.collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-entries-goal
 collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-entries _ it =
-    choose_grind (more_entries it.fields_of-self.slots (it.args.count - length it.fields_of-self.slots))
+    grind (more_entries it.fields_of-self.slots (it.args.count - length it.fields_of-self.slots))
 
 pub collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-hashes :
     needs.collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-hashes-goal
 collections-hash_map-growing-impl-RawMap-K-V-widen-returns-clause-hashes _ it =
-    let same : it.args.self.new ≡ widened it.args.self.old it.args.count = choose_grind in
+    let same : it.args.self.new ≡ widened it.args.self.old it.args.count = grind in
     rw same (stays_hashed _ _)
 
 pub collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-else-next_slots-clause-keeps :
@@ -216,7 +216,7 @@ collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-else-try_grow-claus
 pub collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-else-try_grow-2-clause-keeps :
     needs.collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-else-try_grow-2-clause-keeps-goal
 collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-else-try_grow-2-clause-keeps _ it =
-    unmoved _ _ choose_grind
+    unmoved _ _ grind
 
 pub collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-then-can_widen-clause-keeps :
     needs.collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-then-can_widen-clause-keeps-goal
@@ -231,7 +231,7 @@ pub collections-hash_map-growing-impl-RawMap-K-V-grow_by-spread-requires-clause-
 collections-hash_map-growing-impl-RawMap-K-V-grow_by-spread-requires-clause-are_full _ it slot =
     let slots = it.fields_of-self.slots in
     let more = it.in-Ok.field-0 - length slots in
-    let grown : it.as_mut_slice.result.old ≡ slots ++ vacant more = choose_grind in
+    let grown : it.as_mut_slice.result.old ≡ slots ++ vacant more = grind in
     it.invariant_of-self.is_laid_out.which slot ∙ cc only (grown, more_content slots more slot)
 
 has_grown :
@@ -242,9 +242,9 @@ has_grown :
 has_grown _ it =
     let slots = it.fields_of-self.slots in
     let before : contents slots ≡ contents it.as_mut_slice.result.old =
-      choose_grind (more_entries slots (it.in-Ok.field-0 - length slots)) in
-    let between : it.borrow.new ≡ it.as_mut_slice-2.result.old = choose_grind in
-    (choose_grind,
+      grind (more_entries slots (it.in-Ok.field-0 - length slots)) in
+    let between : it.borrow.new ≡ it.as_mut_slice-2.result.old = grind in
+    (grind,
       Permᴰ.trans {l₂ = contents it.borrow.new} (rw before it.spread.ensures.moves.moves)
         (rw between it.settle.ensures.moves.moves))
 
@@ -275,7 +275,7 @@ collections-hash_map-growing-impl-RawMap-K-V-grow_by-returns-clause-keeps g it =
 pub collections-hash_map-growing-impl-RawMap-K-V-grow_or_abort-invariant_of-self :
     needs.collections-hash_map-growing-impl-RawMap-K-V-grow_or_abort-invariant_of-self-goal
 collections-hash_map-growing-impl-RawMap-K-V-grow_or_abort-invariant_of-self _ it = record {
-  is_laid_out = vacant_layout _ _ it.smallest-table.ensures.is_unused choose_grind;
+  is_laid_out = vacant_layout _ _ it.smallest-table.ensures.is_unused grind;
 }
 
 pub collections-hash_map-growing-impl-RawMap-K-V-grow_or_abort-returns-then-additional-le4-clause-keeps :
@@ -285,7 +285,7 @@ collections-hash_map-growing-impl-RawMap-K-V-grow_or_abort-returns-then-addition
     let slots = it.fields_of-self.slots in
     let was : contents slots ≡ [] =
       no_entries slots λ i. grind (it.invariant_of-self.is_laid_out.which i) in
-    let is : entries it.args.self.new ≡ [] = choose_grind (none_in_vacant {A = g.K.Value × g.V.Value} 4) in
+    let is : entries it.args.self.new ≡ [] = grind (none_in_vacant {A = g.K.Value × g.V.Value} 4) in
     record {
       moves = rw (is, it.fields_of-self.is, was) (Permᴰ.refl _);
       hashes = λ _. when_empty _ (is_empty it.args.self.new is);

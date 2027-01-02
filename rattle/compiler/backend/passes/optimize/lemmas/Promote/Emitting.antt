@@ -52,9 +52,9 @@ mod _ {A : Type 0} where
   get_pushed : (list : Items A) (j : ℕ) (a : A)
       → get_elem? (list ++ [ a ]) j ≡ cond (eqb j (length list)) (some a) (get_elem? list j)
   get_pushed [] zero _ = refl
-  get_pushed [] (suc _) _ = choose_grind_qf
-  get_pushed (_ ∷ _) zero _ = choose_grind_qf
-  get_pushed (_ ∷ rest) (suc j) a = choose_grind_qf (get_pushed rest j a)
+  get_pushed [] (suc _) _ = grind_qf
+  get_pushed (_ ∷ _) zero _ = grind_qf
+  get_pushed (_ ∷ rest) (suc j) a = grind_qf (get_pushed rest j a)
 
   all_by_index : (test : A → Bool) (list : Items A)
       → ((i : ℕ) (a : A) → get_elem? list i ≡ some a → test a ≡ true)
@@ -137,7 +137,7 @@ mod _ (old : Items Written) (P : NewLocals → ℕ → Body → Type 0) where
               λ variant body found.
                 let which : ((length arms ≡ variant) × (code ≡ body))
                     ⊎ (get_elem? arms variant ≡ some body) =
-                  choose_grind_qf only (found, get_pushed arms variant code) in
+                  grind_qf only (found, get_pushed arms variant code) in
                 elim which [
                   | inl (p, q) ↦
                       subst (P frame variant) q (

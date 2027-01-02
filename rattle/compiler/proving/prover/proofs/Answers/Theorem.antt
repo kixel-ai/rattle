@@ -22,17 +22,17 @@ from std.Path use refl
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-krate :
     goal.theorem-impl-Encode-for-Theorem-decode-returns-in_err-krate-goal
 theorem-impl-Encode-for-Theorem-decode-returns-in_err-krate known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-mir :
     goal.theorem-impl-Encode-for-Theorem-decode-returns-in_err-mir-goal
 theorem-impl-Encode-for-Theorem-decode-returns-in_err-mir known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-left_out :
     goal.theorem-impl-Encode-for-Theorem-decode-returns-in_err-left_out-goal
 theorem-impl-Encode-for-Theorem-decode-returns-in_err-left_out known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-opaque_count :
     goal.theorem-impl-Encode-for-Theorem-decode-returns-in_err-opaque_count-goal
@@ -47,7 +47,7 @@ theorem-impl-Encode-for-Theorem-decode-returns-in_err-opaque_count known =
               Reads-bind _ (rw known.in_ok-left_out.is at known.decode-left_out.ensures.value) (
                 Reads-bind_fails _
                   (rw known.in_err-opaque_count.is at known.decode-opaque_count.ensures.value)
-                  choose_grind_qf))),
+                  grind_qf))),
           refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-hidden_parts :
@@ -65,7 +65,7 @@ theorem-impl-Encode-for-Theorem-decode-returns-in_err-hidden_parts known =
                   (rw known.in_ok-opaque_count.is at known.decode-opaque_count.ensures.value)
                   (Reads-bind_fails _
                     (rw known.in_err-hidden_parts.is at known.decode-hidden_parts.ensures.value)
-                    choose_grind_qf)))),
+                    grind_qf)))),
           refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-headers :
@@ -85,7 +85,7 @@ theorem-impl-Encode-for-Theorem-decode-returns-in_err-headers known =
                     (rw known.in_ok-hidden_parts.is at known.decode-hidden_parts.ensures.value)
                     (Reads-bind_fails _
                       (rw known.in_err-headers.is at known.decode-headers.ensures.value)
-                      choose_grind_qf))))),
+                      grind_qf))))),
           refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns-in_err-named :
@@ -106,7 +106,7 @@ theorem-impl-Encode-for-Theorem-decode-returns-in_err-named known =
                     (Reads-bind _ (rw known.in_ok-headers.is at known.decode-headers.ensures.value)
                       (Reads-bind_fails _
                         (rw known.in_err-named.is at known.decode-named.ensures.value)
-                        choose_grind_qf)))))),
+                        grind_qf)))))),
           refl))
 
 pub theorem-impl-Encode-for-Theorem-decode-returns :
@@ -385,4 +385,4 @@ theorem-impl-Encode-for-Theorem-encode-returns known = Writes-bind _ known.encod
                                   Writes-bind _ known.encode-16.ensures.value (
                                     Writes-bind _ known.encode-17.ensures.value (
                                       Writes-bind _ known.encode-18.ensures.value
-                                        (Writes-return _ choose_grind_qf grind_qf)))))))))))))))))))
+                                        (Writes-return _ grind_qf grind_qf)))))))))))))))))))

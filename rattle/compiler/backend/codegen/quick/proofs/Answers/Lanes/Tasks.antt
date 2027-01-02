@@ -21,7 +21,7 @@ lanes-tasks-in_each_lane-returns known = elim known.match-recipe_of.branch [
   | inl way ↦
       let (sources, recipe) = rw way.in-Some.is at known.recipe_of.ensures.value in
       rw way.value-is (sources, IsTask.computes _ _ sources recipe)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub lanes-tasks-recipe_of-returns : goal.lanes-tasks-recipe_of-returns-goal
@@ -53,7 +53,7 @@ lanes-tasks-recipe_of-returns known = elim known.match-value.branch [
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦
       bridge.but (way.value-is 0)
         (simp way.value-is (rw way.in-BitCast.is (_, IsRecipe.reinterprets _ _ _), refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
 ]
 
 pub lanes-tasks-task_of-returns : goal.lanes-tasks-task_of-returns-goal
@@ -67,7 +67,7 @@ lanes-tasks-task_of-returns known = elim known.after-match-op.branch [
         bridge.but (way.op-is 0) (
           simp (way.op-is, way.value-is, way_2.value-is, way.op-is_full-is)
             (rw way.in-AllOnesIf.is (sources, IsTask.tests _ _ sources recipe), refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ bridge.but (way.op-is 0) (
       simp (way.op-is, way.value-is, way.op-is_full-is)
@@ -97,7 +97,7 @@ lanes-tasks-task_of-returns known = elim known.after-match-op.branch [
       simp (way.op-is, way.value-is, way.op-is_full-is)
         (rw way.in-ToBitmask.is (_, IsTask.takes_signs _), refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))))) ↦ elim way.match-op.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]

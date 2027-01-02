@@ -125,11 +125,11 @@ shared-wrapper-assemble-returns known =
 
 pub shared-wrapper-borrow_registers-returns-clause-appends :
     goal.shared-wrapper-borrow_registers-returns-clause-appends-goal
-shared-wrapper-borrow_registers-returns-clause-appends known = choose_grind (usual, appending)
+shared-wrapper-borrow_registers-returns-clause-appends known = grind (usual, appending)
 
 pub shared-wrapper-find_table-returns-clause-appends :
     goal.shared-wrapper-find_table-returns-clause-appends-goal
-shared-wrapper-find_table-returns-clause-appends known = choose_grind (usual, appending)
+shared-wrapper-find_table-returns-clause-appends known = grind (usual, appending)
 
 pub shared-wrapper-forward_words-loop-index-preserved :
     goal.shared-wrapper-forward_words-loop-index-preserved-goal
@@ -147,7 +147,7 @@ shared-wrapper-forward_words-loop-index-preserved known =
     })
 
 pub shared-wrapper-lower_all-loop-index-init : goal.shared-wrapper-lower_all-loop-index-init-goal
-shared-wrapper-lower_all-loop-index-init known = choose_grind (usual, appending, common_steps)
+shared-wrapper-lower_all-loop-index-init known = grind (usual, appending, common_steps)
 
 pub shared-wrapper-lower_all-loop-index-preserved :
     goal.shared-wrapper-lower_all-loop-index-preserved-goal
@@ -169,11 +169,11 @@ shared-wrapper-lower_all-loop-index-preserved known =
 
 pub shared-wrapper-make_room-returns-clause-appends :
     goal.shared-wrapper-make_room-returns-clause-appends-goal
-shared-wrapper-make_room-returns-clause-appends known = choose_grind (usual, appending)
+shared-wrapper-make_room-returns-clause-appends known = grind (usual, appending)
 
 pub shared-wrapper-restore-returns-clause-appends :
     goal.shared-wrapper-restore-returns-clause-appends-goal
-shared-wrapper-restore-returns-clause-appends known = choose_grind (usual, appending)
+shared-wrapper-restore-returns-clause-appends known = grind (usual, appending)
 
 pub shared-wrapper-restore_all-loop-place-preserved :
     goal.shared-wrapper-restore_all-loop-place-preserved-goal
@@ -185,11 +185,11 @@ shared-wrapper-restore_all-loop-place-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let place-item =
       loops.counted_item place-loop place-same place-steps known.in-Some.field-0.now in
-    loops.counted_step place-loop place-steps (choose_grind (usual, appending, common_steps))
+    loops.counted_step place-loop place-steps (grind (usual, appending, common_steps))
 
 pub shared-wrapper-save-returns-clause-appends :
     goal.shared-wrapper-save-returns-clause-appends-goal
-shared-wrapper-save-returns-clause-appends known = choose_grind (usual, appending)
+shared-wrapper-save-returns-clause-appends known = grind (usual, appending)
 
 pub shared-wrapper-save_all-loop-place-preserved :
     goal.shared-wrapper-save_all-loop-place-preserved-goal
@@ -201,7 +201,7 @@ shared-wrapper-save_all-loop-place-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let place-item =
       loops.counted_item place-loop place-same place-steps known.in-Some.field-0.now in
-    loops.counted_step place-loop place-steps (choose_grind (usual, appending, common_steps))
+    loops.counted_step place-loop place-steps (grind (usual, appending, common_steps))
 
 pub shared-wrapper-saved-add_saved-requires-clause-place :
     goal.shared-wrapper-saved-add_saved-requires-clause-place-goal
@@ -291,7 +291,7 @@ shared-wrapper-saved-returns-clause-few known =
 
 pub shared-wrapper-stack_words-loop-first-init :
     goal.shared-wrapper-stack_words-loop-first-init-goal
-shared-wrapper-stack_words-loop-first-init known = choose_grind (usual, appending, common_steps)
+shared-wrapper-stack_words-loop-first-init known = grind (usual, appending, common_steps)
 
 pub shared-wrapper-stack_words-loop-first-preserved :
     goal.shared-wrapper-stack_words-loop-first-preserved-goal
@@ -420,5 +420,5 @@ shared-wrapper-take_storage-returns-clause-appends known = elim known.if-len-gt0
               ▸ (rw (way.in_list.ensures.value, way.descriptor_depth.ensures.value) at
                   way.emit-then-len-gt0.ensures.appends)),
           refl))
-  | inr way ↦ choose_grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]

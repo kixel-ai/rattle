@@ -82,7 +82,7 @@ decisions-decide-loop-planner-init known =
     let index-starts = index-loop.starts in
     let index-stays = index-loop.stays in
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.len-2.ensures.value) (choose_grind bounds, refl))
+      (simp (known.len.ensures.value, known.len-2.ensures.value) (grind bounds, refl))
 
 pub decisions-decide-invariant_of-planner-2 : decisions-decide-invariant_of-planner-2-goal
 decisions-decide-invariant_of-planner-2 known =
@@ -110,7 +110,7 @@ decisions-decide-loop-planner-preserved known =
     let index-stays = index-loop.stays in
     let looks = known.loop-planner.planner.«open» in
     let is = sym known.pop-look.ensures.last ∙ known.in-Some.is in
-    choose_grind (bounds, bound-element looks _ _ (λ it. bound it.rows λ row. row_patterns row.now) is,
+    grind (bounds, bound-element looks _ _ (λ it. bound it.rows λ row. row_patterns row.now) is,
       bound-element looks _ _ (λ it. bound it.rows λ row. row_exprs row.now) is)
 
 pub decisions-impl-Plan-add_leaf-returns-clause-patterns :

@@ -422,8 +422,8 @@ mod _ (enum : Enum) (plan : Plan) (layouts : List (List Layout)) (words : Words)
                 first < count × n < count
                 → count ≤ moved
                   ⊎ (eqb ((first + moved) % count) n ≡ eqb ((n + 2 ^ 64 - first) % count) moved))
-              size is_width positive (λ low. choose_grind_qf only low, λ low. choose_grind_qf only low,
-                λ low. choose_grind_qf only low, λ low. choose_grind_qf only low)
+              size is_width positive (λ low. grind_qf only low, λ low. grind_qf only low,
+                λ low. grind_qf only low, λ low. grind_qf only low)
 
   mod _ (kind : words plan_word ≡ tag_in_front) (repr : Repr) (has_repr : HasRepr repr enum)
       (has_width : plan.tag.size ≡ cond
@@ -497,7 +497,7 @@ mod _ (enum : Enum) (plan : Plan) (layouts : List (List Layout)) (words : Words)
             → n < 2 ^ 64
               × (((low ≡ 0) × n < count) ⊎ (0 < low × (n < count / 2 ⊎ 2 ^ 64 ≤ n + count / 2)))
         fits_chosen _ _ _ _ _ _ _ _ _ inhabited is_word at_most counted chosen =
-            choose_grind_qf only (inhabited, is_word, at_most, counted, chosen)
+            grind_qf only (inhabited, is_word, at_most, counted, chosen)
 
         either_order : (f : ℕ → ℕ)
             → ((a b : ℕ) → a < b × b < enum.count → ¬ (f a ≡ f b))

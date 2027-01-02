@@ -100,7 +100,7 @@ mod _ {sizes : Sizes} {IsWanted : Symbol → Type 0} {old : Symbol → Option En
         ]);
     has_only = λ symbol found.
         let cases : (key_of (symbol_of added) ≡ key_of symbol) ⊎ IsSome (old symbol) =
-          choose_grind_qf only (found, updated symbol) in
+          grind_qf only (found, updated symbol) in
         elim cases [
           | inl same ↦ Any-push _ before added (key_of-injective (symbol_of added) symbol same)
           | inr earlier ↦ still_has symbol earlier

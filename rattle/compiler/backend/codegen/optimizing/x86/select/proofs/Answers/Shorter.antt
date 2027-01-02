@@ -68,7 +68,7 @@ shorter-at_entry-loop-row-preserved known =
 
 pub shorter-at_exit-returns : goal.shorter-at_exit-returns-goal
 shorter-at_exit-returns known = elim known.match-term.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦
       let same_0 = sym (
         bridge.element_is known.args.f.now.blocks known.args.label.id known.element-f-blocks.value
@@ -123,9 +123,9 @@ shorter-at_exit-returns known = elim known.match-term.branch [
                         way.need-in-JccEither-2.ensures.value))
               (λ y g. g) λ m h. h,
             refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr way)))) ↦ grind usual
 ]
 
 -- the rows from row to end are done
@@ -436,7 +436,7 @@ off false e = refl
 pub shorter-shorter-returns : goal.shorter-shorter-returns-goal
 shorter-shorter-returns known = elim known.after-match-op.branch [
   | inl way ↦
-      let is : known.args.op ≡ Op.Const way.in-Const.dst 0 = choose_grind_qf in
+      let is : known.args.op ≡ Op.Const way.in-Const.dst 0 = grind_qf in
       let to = Op.Alu AluOp.Xor Width.W32 way.in-Const.dst (Rm.Reg way.in-Const.dst) in
       bridge.but (way.value-is 0) (
         simp way.value-is
@@ -456,9 +456,9 @@ shorter-shorter-returns known = elim known.after-match-op.branch [
                 (way.counted.ensures.value (reads_of known.args.next)
                   (off _ let said = way.if-not-carry.is in grind_qf)),
               refl))
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr (inl way_2)) ↦ choose_grind_qf
-    | inr (inr (inr way_2)) ↦ choose_grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr (inl way_2)) ↦ grind_qf
+    | inr (inr (inr way_2)) ↦ grind_qf
   ]
   | inr (inr way) ↦ elim way.not-in-AluImm.branch [
     | inl way_2 ↦

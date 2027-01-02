@@ -33,13 +33,13 @@ recur-crates-returns known =
 
 pub recur-functions-returns : goal.recur-functions-returns-goal
 recur-functions-returns known = each_of_zip _ known.map.result (
-    maps_each IsReplaced (λ _ _ post. choose_grind usual) known.args.functions.now known.map.result
+    maps_each IsReplaced (λ _ _ post. grind usual) known.args.functions.now known.map.result
       known.map.ensures.value)
 
 pub recur-copies-loop-it-preserved : goal.recur-copies-loop-it-preserved-goal
 recur-copies-loop-it-preserved known =
     yielded_step known.loop-it.invariant (rw known.in-Some.is at known.next.ensures.value.lower)
-      let before = known.loop-it.invariant.holds in choose_grind usual
+      let before = known.loop-it.invariant.holds in grind usual
 
 pub recur-copies-returns : goal.recur-copies-returns-goal
 recur-copies-returns known =

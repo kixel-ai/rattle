@@ -14,20 +14,20 @@ from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
 pub lanes-picks-weave-pick-requires : goal.lanes-picks-weave-pick-requires-goal
-lanes-picks-weave-pick-requires known = choose_grind_qf
+lanes-picks-weave-pick-requires known = grind_qf
 
 pub lanes-picks-weave-pick-then-first-requires :
     goal.lanes-picks-weave-pick-then-first-requires-goal
-lanes-picks-weave-pick-then-first-requires known = choose_grind_qf
+lanes-picks-weave-pick-then-first-requires known = grind_qf
 
 pub lanes-picks-weave-pick-some-requires : goal.lanes-picks-weave-pick-some-requires-goal
-lanes-picks-weave-pick-some-requires known = choose_grind_qf
+lanes-picks-weave-pick-some-requires known = grind_qf
 
 pub lanes-picks-weave-pick-others-requires : goal.lanes-picks-weave-pick-others-requires-goal
-lanes-picks-weave-pick-others-requires known = choose_grind_qf
+lanes-picks-weave-pick-others-requires known = grind_qf
 
 pub lanes-picks-weave-on_lanes-requires : goal.lanes-picks-weave-on_lanes-requires-goal
-lanes-picks-weave-on_lanes-requires known = choose_grind_qf
+lanes-picks-weave-on_lanes-requires known = grind_qf
 
 pub lanes-picks-weave-returns-clause-meaning : goal.lanes-picks-weave-returns-clause-meaning-goal
 lanes-picks-weave-returns-clause-meaning known = elim known.if-second.branch [
@@ -48,8 +48,8 @@ lanes-picks-weave-returns-clause-meaning known = elim known.if-second.branch [
 
 pub lanes-picks-weave-returns-clause-exists : goal.lanes-picks-weave-returns-clause-exists-goal
 lanes-picks-weave-returns-clause-exists known = elim known.if-second.branch [
-  | inl way ↦ choose_search bounds
-  | inr way ↦ elim way.if-first.branch [ inl way_2 ↦ choose_search bounds | inr way_2 ↦ choose_search bounds ]
+  | inl way ↦ search bounds
+  | inr way ↦ elim way.if-first.branch [ inl way_2 ↦ search bounds | inr way_2 ↦ search bounds ]
 ]
 
 pub lanes-picks-weave-returns-in-Some-clause-meaning :
@@ -68,4 +68,4 @@ lanes-picks-join_halves-returns-clause-meaning known =
 
 pub lanes-picks-join_halves-returns-clause-exists :
     goal.lanes-picks-join_halves-returns-clause-exists-goal
-lanes-picks-join_halves-returns-clause-exists known = choose_search bounds
+lanes-picks-join_halves-returns-clause-exists known = search bounds

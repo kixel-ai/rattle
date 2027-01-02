@@ -404,7 +404,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       → Expressions.read (the_context this) locals source ≡ some value
       → Expressions.read (the_context this) (without locals target) source ≡ some value
   read_without (Mir.constant _ _) _ is_read = is_read
-  read_without (Mir.copy local) differs is_read = choose_grind_qf only (differs local refl, is_read)
+  read_without (Mir.copy local) differs is_read = grind_qf only (differs local refl, is_read)
 
   -- An array isn't its own element.
   still_read : (source : Operand)

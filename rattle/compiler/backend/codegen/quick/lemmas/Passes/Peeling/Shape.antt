@@ -129,7 +129,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
         (name < it.first_label) × (it.fresh name < it.first_label + it.len)
   new_label_fits position is =
       let op = op_at old position in
-      let either : (is_label op.c op ≡ true) ⊎ (is_jump_to op.c op ≡ true) = choose_grind_qf only is in
+      let either : (is_label op.c op ≡ true) ⊎ (is_jump_to op.c op ≡ true) = grind_qf only is in
       let named : (to : ℕ)
           → Binds old to op.c
           → (op.c < it.first_label) × (it.fresh op.c < it.first_label + it.len) =
@@ -605,7 +605,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
         let nest =
           shaped.loops_nest outer inner a b c d around inside
             (grind_qf only (earlier, is_a, is_c)) in
-        choose_grind_qf only (nest, is_b, is_c, is_d);
+        grind_qf only (nest, is_b, is_c, is_d);
     jumps_stay_inside = stay_inside;
     jumps_go_forward = jumps_go_forward;
     scopes_come_first = rw it.header.objects shaped.scopes_come_first;

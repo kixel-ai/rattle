@@ -48,8 +48,8 @@ unfolding repeat
 repeat_step stop rule initial count current = elim (lt-or-ge count MAX_FILE_BYTES) [
   | inl below ↦
       let fuel : MAX_FILE_BYTES - count ≡ suc (MAX_FILE_BYTES - (count + 1)) = omega in
-      rw fuel choose_grind_qf
-  | inr above ↦ let fuel : MAX_FILE_BYTES - count ≡ 0 = omega in rw fuel choose_grind_qf
+      rw fuel grind_qf
+  | inr above ↦ let fuel : MAX_FILE_BYTES - count ≡ 0 = omega in rw fuel grind_qf
 ]
 
 -- The same for a task, which counts down.
@@ -59,7 +59,7 @@ pub repeat_down : (limit : ℕ) (stop : Test) (rule : Rule) (state : State)
           unlimited state
 unfolding repeat
 repeat_down zero stop rule state = refl
-repeat_down (suc limit) stop rule state = choose_grind_qf
+repeat_down (suc limit) stop rule state = grind_qf
 
 pub braced_call_step : (limit : ℕ) (input : Input)
     → continues_braced_call limit input ≡ (

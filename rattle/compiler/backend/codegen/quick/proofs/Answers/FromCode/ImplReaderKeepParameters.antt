@@ -31,8 +31,8 @@ from_code-impl-Reader-keep_parameters-loop-index-init known = record {
       simp known.len.ensures.value
         (record {
           meaning = (keeps_none known.args.self.old known.args.copies known.args.until, refl);
-          flows = choose_search rules;
-          exists = choose_search rules;
+          flows = search rules;
+          exists = search rules;
           same = (refl, refl, refl, refl, refl);
           made = known.requires.made;
         },
@@ -104,7 +104,7 @@ from_code-impl-Reader-keep_parameters-loop-index-preserved known =
             elim joined.branch [
               | inl w ↦
                   rw (w.self-l-is, w.value-is)
-                    (choose_grind_qf only (before.exists, w.copied-value.ensures.exists))
+                    (grind_qf only (before.exists, w.copied-value.ensures.exists))
               | inr w ↦ rw (w.self-l-is, w.value-is) (before.exists, has)
             ] in
           let (code, values, owners, variables, uses) = before.same in
@@ -117,7 +117,7 @@ from_code-impl-Reader-keep_parameters-loop-index-preserved known =
                       before.meaning.0 stays,
                     lists ∙ before.meaning.1);
             flows = flows;
-            exists = choose_grind_qf only (kept, entry_put _ _ _ known.put.ensures.items kept.1.1);
+            exists = grind_qf only (kept, entry_put _ _ _ known.put.ensures.items kept.1.1);
             same =
                 rw (known.put.ensures.items, known.put-2.ensures.items)
                   (code, length-set _ _ _ ∙ values, length-set _ _ _ ∙ owners, variables, uses);

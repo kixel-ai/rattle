@@ -74,7 +74,7 @@ erasure-adding-impl-Erasure-leaf-returns-then-is_marker-clause-erases known =
       let is : head table known.args.ty ≡ known.head_at.result = sym known.head_at.ensures.value in
       rw known.end-self (
         marker_becomes facts generics table plan fresh (
-          marks_by_trait facts generics table known.args.ty (rw is (choose_grind_qf only known.in-Impl.is))
+          marks_by_trait facts generics table known.args.ty (rw is (grind_qf only known.in-Impl.is))
           ∙ sym (known.is_marker.ensures.value ∙ ap (is_marker_trait facts) shown)
           ∙ known.if-is_marker.is))
 
@@ -125,7 +125,7 @@ erasure-adding-impl-Erasure-leaf-returns-else-head_at-clause-erases known = reco
             let shown =
               w.trait_shown.ensures.value generics tracks.is_ordered
                 (shows_by_parameters facts generics table plan tracks) in
-            marks_by_trait facts generics table ty (rw is (choose_grind_qf only w.in-Impl.is))
+            marks_by_trait facts generics table ty (rw is (grind_qf only w.in-Impl.is))
             ∙ sym (w.is_marker.ensures.value ∙ ap (is_marker_trait facts) shown)
             ∙ w.if-is_marker.is
         | inr w ↦
@@ -171,11 +171,11 @@ erasure-adding-impl-Erasure-leaf-returns-clause-ready known =
       let is = sym known.head_at.ensures.value in
       let plain : ShowsNothing known.head_at.result = elim (known).after-match-head_at.branch [
         | inl v11 ↦ rw v11.in-Named.is tt
-        | inr (inl v11) ↦ choose_grind_qf only v11.in-Reference.is
+        | inr (inl v11) ↦ grind_qf only v11.in-Reference.is
         | inr (inr (inl v11)) ↦ rw v11.in-Pointer.is tt
         | inr (inr (inr (inl v11))) ↦ rw v11.in-Scalar.is tt
         | inr (inr (inr (inr (inl v11)))) ↦ rw v11.in-Scalar.is tt
-        | inr (inr (inr (inr (inr v11)))) ↦ choose_grind_qf only v11.in-Dyn.is
+        | inr (inr (inr (inr (inr v11)))) ↦ grind_qf only v11.in-Dyn.is
       ] in
       by_plain cx table old ty _ known.requires.ready _ is plain known.scalar.ensures.sound
         known.scalar.ensures.made in
@@ -195,11 +195,11 @@ erasure-adding-impl-Erasure-leaf-returns-clause-suits known =
       let is = sym known.head_at.ensures.value in
       let plain : ShowsNothing known.head_at.result = elim (known).after-match-head_at.branch [
         | inl v11 ↦ rw v11.in-Named.is tt
-        | inr (inl v11) ↦ choose_grind_qf only v11.in-Reference.is
+        | inr (inl v11) ↦ grind_qf only v11.in-Reference.is
         | inr (inr (inl v11)) ↦ rw v11.in-Pointer.is tt
         | inr (inr (inr (inl v11))) ↦ rw v11.in-Scalar.is tt
         | inr (inr (inr (inr (inl v11)))) ↦ rw v11.in-Scalar.is tt
-        | inr (inr (inr (inr (inr v11)))) ↦ choose_grind_qf only v11.in-Dyn.is
+        | inr (inr (inr (inr (inr v11)))) ↦ grind_qf only v11.in-Dyn.is
       ] in
       by_plain cx table old ty _ known.requires.ready _ is plain known.scalar.ensures.sound
         known.scalar.ensures.made in

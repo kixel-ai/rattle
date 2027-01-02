@@ -200,7 +200,7 @@ pub spliced-unsplice-returns-then-end-position :
 spliced-unsplice-returns-then-end-position known =
     let left = known.saturating_sub-most.result - known.loop-_piece._piece in
     let none =
-      none_left known.args.bytes.now known.loop-_piece.position known.args.end left choose_grind in
+      none_left known.args.bytes.now known.loop-_piece.position known.args.end left grind in
     grind (none, append-nil known.loop-_piece.text)
 
 pub spliced-unsplice-returns-then-end-next : goal.spliced-unsplice-returns-then-end-next-goal
@@ -208,14 +208,14 @@ spliced-unsplice-returns-then-end-next known =
     let left = known.saturating_sub-most.result - known.loop-_piece._piece in
     grind (
       at_damage known.args.bytes.now known.loop-_piece.position known.args.end left grind grind
-        choose_grind)
+        grind)
 
 pub spliced-unsplice-returns-in_err-piece_at : goal.spliced-unsplice-returns-in_err-piece_at-goal
 spliced-unsplice-returns-in_err-piece_at known =
     let left = known.saturating_sub-most.result - known.loop-_piece._piece in
     grind (
       at_damage known.args.bytes.now known.loop-_piece.position known.args.end left grind grind
-        choose_grind)
+        grind)
 
 pub spliced-unsplice-loop-_piece-preserved : goal.spliced-unsplice-loop-_piece-preserved-goal
 spliced-unsplice-loop-_piece-preserved known =
@@ -238,7 +238,7 @@ pub spliced-unsplice-returns : goal.spliced-unsplice-returns-goal
 spliced-unsplice-returns known =
     let left = known.saturating_sub-most.result - known.loop-_piece._piece in
     let none =
-      none_left known.args.bytes.now known.loop-_piece.position known.args.end left choose_grind in
+      none_left known.args.bytes.now known.loop-_piece.position known.args.end left grind in
     grind (none, append-nil known.loop-_piece.text)
 
 pub spliced-piece_at-overflow_add-result-then-first-ge224 :

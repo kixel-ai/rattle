@@ -286,7 +286,7 @@ ints-carry-at_zero-returns known = elim known.after-match-rhs.branch [
           (borrow_same g _ _ known.args.below _ way.under_next.ensures.value
               λ ρ. rw zero (zero_test g.w (truncate (width g.w) (operand ρ g.lhs))),
             refl))
-  | inr way ↦ elim way.not-in-Imm.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-in-Imm.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub ints-carry-below_of-newer_term-b-requires : goal.ints-carry-below_of-newer_term-b-requires-goal
@@ -302,7 +302,7 @@ ints-carry-below_of-newer_term-b-requires known =
 
 pub ints-carry-borrow_of-returns : goal.ints-carry-borrow_of-returns-goal
 ints-carry-borrow_of-returns known = elim known.match-cond.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let g = known.args.flag in
       bridge.but (way.value-is 0) (
@@ -311,7 +311,7 @@ ints-carry-borrow_of-returns known = elim known.match-cond.branch [
               uge_turned (width g.w) (truncate (width g.w) (operand ρ g.lhs))
                 (truncate (width g.w) (operand ρ g.rhs)))),
           refl))
-  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
   | inr (inr (inr (inl way))) ↦
       let g = known.args.flag in
       bridge.but (way.value-is 0) (
@@ -320,7 +320,7 @@ ints-carry-borrow_of-returns known = elim known.match-cond.branch [
               ugt_turned (width g.w) (truncate (width g.w) (operand ρ g.lhs))
                 (truncate (width g.w) (operand ρ g.rhs))),
             refl))
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inl way))))) ↦
       let g = known.args.flag in
       bridge.but (way.value-is 0) (
@@ -329,7 +329,7 @@ ints-carry-borrow_of-returns known = elim known.match-cond.branch [
               ne_turned (width g.w) (truncate (width g.w) (operand ρ g.lhs))
                 (truncate (width g.w) (operand ρ g.rhs))),
             refl))
-  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]
 
 set_code : (pre : List LowInst) (dst g : XReg) (k : XCond)
@@ -402,7 +402,7 @@ ints-carry-newer_term-returns known =
                 λ area ρ m p.
                   other_term d.s _ _ _ (rw op at (e.1.2 area ρ m p) ∙ add_turned d.s _ _))
       ] in
-    (Did-then chip e.0 known.by_any_bin.ensures.value.0, let said = same in choose_grind usual)
+    (Did-then chip e.0 known.by_any_bin.ensures.value.0, let said = same in grind usual)
 
 pub ints-carry-number_in_chain-returns-then-is_carry :
     goal.ints-carry-number_in_chain-returns-then-is_carry-goal

@@ -62,7 +62,7 @@ pub update-attempt-returns-clause-finds :
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.update-attempt-returns-clause-finds-goal
 update-attempt-returns-clause-finds generics known = elim known.match-check_reads.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let stale =
         (rw (way.in-Unknown.is, known.entries-entries.ensures.same) at
@@ -77,7 +77,7 @@ update-attempt-returns-clause-finds generics known = elim known.match-check_read
                   known.entries-entries.ensures.sound has_key stale.1),
               rw way.new.ensures.value λ _ _ inside. absurd omega),
             refl))
-  | inr (inr way) ↦ elim way.match-run.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-run.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 each_logged : (P : ℕ → Type 0) (slots : List ℕ)
@@ -125,7 +125,7 @@ update-check_reads-returns-else-current-clause-unknown generics known =
     let read-test = loops.counted_inside read-loop read-same read-steps in
     let read-item =
       loops.counted_item read-loop read-same read-steps known.in-Some-next.field-0.now in
-    λ read same. choose_grind_qf (known.requires.reads known.args.slot known.in-Some.field-0,
+    λ read same. grind_qf (known.requires.reads known.args.slot known.in-Some.field-0,
       below_end known.in-Some-slots.field-0.now read-loop.index,
       get_or_of_read known.in-Some-slots.field-0.now read-loop.index known.in-Some-next.field-0.now
         read-test read-item 0)

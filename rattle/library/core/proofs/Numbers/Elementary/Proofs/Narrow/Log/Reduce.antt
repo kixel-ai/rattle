@@ -244,7 +244,7 @@ mod _ (m : ℚ) (f j : ℕ) (significand : m ≡ 𝟙 + nat f * bit 52) (short :
           N.◌≤◌ j 128
           → (N.◌≤◌ e 1198 ⊎ N.◌≤◌ 1201 e)
             ⊎ (((e ≡ 1199) × (N.◌≤◌ j 127 ⊎ (j ≡ 128))) ⊎ ((e ≡ 1200) × (N.◌≤◌ 1 j ⊎ (j ≡ 0))))
-      cases few = choose_grind_qf only few
+      cases few = grind_qf only few
 
   cut : (x : ℚ) (e : ℕ) (exponent : Float)
       → x ≡ m * power e
@@ -446,4 +446,4 @@ narrow_cut x fit =
     cases : (top : ℕ)
         → (exponent_of top ≡ out)
           ⊎ ((N.◌<◌ 0 top × N.◌<◌ top 255) × (exponent_of top ≡ nat top - nat 127))
-    cases top = choose_grind_qf
+    cases top = grind_qf

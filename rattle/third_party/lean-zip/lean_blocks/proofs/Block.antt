@@ -99,7 +99,7 @@ block-write_dynamic-returns-clause-block known done =
         (rw (same.0 ∙ parts.front, same.1 ∙ parts.rest, ← head) known.write.ensures.value.2))
 
 pub block-write_parts-parts-init : needs.block-write_parts-parts-init-goal
-block-write_parts-parts-init known = choose_grind span-nil
+block-write_parts-parts-init known = grind span-nil
 
 pub block-write_parts-write_dynamic-requires : needs.block-write_parts-write_dynamic-requires-goal
 block-write_parts-write_dynamic-requires known =
@@ -149,8 +149,8 @@ block-write_planned-returns-clause-blocks known =
         | inr it ↦ rw (it.sink-is, it.is_written-is) it.write_parts-is_written.ensures.block
       ] in
     elim known.if-not-is_written.branch [
-      | inl it ↦ choose_grind_qf
-      | inr it ↦ choose_grind_qf (
+      | inl it ↦ grind_qf
+      | inr it ↦ grind_qf (
           added it.if-not-is_written.is _ 0 known.requires.tokens.0
             (rw known.requires.open no_blocks))
     ]

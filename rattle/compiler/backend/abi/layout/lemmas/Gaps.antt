@@ -37,7 +37,7 @@ last_is_best score (first ∷ rest) (suc index) last long found each =
       last_is_best score rest index last omega found
         (each_rest (λ a. score a ≤ score last) first rest each) in
     let no_better : ltb (score last) (score first) ≡ false = grind_qf only (each first (0, refl)) in
-    choose_grind_qf only (later, no_better)
+    grind_qf only (later, no_better)
 
 smallest_is_greatest : (f : ℕ → ℕ) (bound at_most : ℕ) (list : List ℕ)
     → bound ≤ at_most

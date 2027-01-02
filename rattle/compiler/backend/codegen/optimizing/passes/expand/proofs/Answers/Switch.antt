@@ -190,9 +190,9 @@ switch-impl-Nested-Task-for-Func-resume-returns known = record {
           λ how.
             let (can, then) = rw way.in-ForYes.is at (how.awaits.lower _ _ how.returned.lower) in
             (lift can, lift then)
-    | inr way ↦ choose_grind usual
+    | inr way ↦ grind usual
   ];
-  descends = elim known.match-frame.branch [ inl way ↦ choose_grind usual | inr way ↦ choose_grind usual ];
+  descends = elim known.match-frame.branch [ inl way ↦ grind usual | inr way ↦ grind usual ];
 }
 
 pub switch-in_set-returns-then-mask-key : goal.switch-in_set-returns-then-mask-key-goal
@@ -305,7 +305,7 @@ switch-rebase-returns known =
         known.args.least fit.fits (rw known.imm.ensures.value at known.bin.ensures.value.1))
 
 pub switch-rows-loop-k-init : goal.switch-rows-loop-k-init-goal
-switch-rows-loop-k-init known = record { starts = omega; stays = grind_qf; holds = choose_search bounds }
+switch-rows-loop-k-init known = record { starts = omega; stays = grind_qf; holds = search bounds }
 
 pub switch-rows-loop-key-init : goal.switch-rows-loop-key-init-goal
 switch-rows-loop-key-init known =

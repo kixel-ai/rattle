@@ -165,9 +165,9 @@ mod _ (image : Image) (registers : Registers) (service : Service)
             → has 1 (trap_byte is_panic) ≡ true
             → (ends_process (trap_status is_panic) ≡ service)
               × (is_panic ≡ false → has_byte image (toNat registers.rip) 0xcc ≡ true))
-  by_bytes _ same = (grind_qf only same, λ byte. choose_grind_qf only (same, byte),
+  by_bytes _ same = (grind_qf only same, λ byte. grind_qf only (same, byte),
       λ _ byte.
-        (choose_grind_qf only (same, byte), λ is_overflow. grind_qf only (same, byte, is_overflow)))
+        (grind_qf only (same, byte), λ is_overflow. grind_qf only (same, byte, is_overflow)))
 
   service_facts :
       (is_kernel_entry image (toNat registers.rip) ≡ true)

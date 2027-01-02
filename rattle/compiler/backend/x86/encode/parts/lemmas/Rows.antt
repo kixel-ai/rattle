@@ -24,11 +24,11 @@ pub shape : (i : Inst)
     → Encodable i
     → Passes (roomy (parts_of i).opcode (parts_of i).operands)
       × Passes (short (parts_of i).prefix (parts_of i).operands (parts_of i).tail)
-shape (Inst.Op Coding.Plain (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = choose_grind_qf
-shape (Inst.Op Coding.Vex (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = choose_grind_qf
+shape (Inst.Op Coding.Plain (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = grind_qf
+shape (Inst.Op Coding.Vex (Op.Vector (Whole.Lanes LaneOp.Add w) d x p)) fit ok = grind_qf
 shape (Inst.Op Coding.Vex (Op.Long (Long.Vector (Whole.Lanes LaneOp.Add w) d x p))) fit ok =
-    choose_grind_qf
-shape i fit ok = choose_grind_qf
+    grind_qf
+shape i fit ok = grind_qf
 
 fits : (i : Inst) → Fit i → Encodable i → length (bytes_of i) ≤ 15
 fits i fit ok = omega ((lay-Puts (parts_of i) (shape i fit ok).1).1 [])

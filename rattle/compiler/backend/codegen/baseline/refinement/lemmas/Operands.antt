@@ -670,7 +670,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           by_test (in_range (range address 8) a)
             (λ inside. inr (inr (ap (λ it. in_range it a) has_place ∙ inside)))
             λ outside. inl (
-              (stored_writes 8 address (s.register Rax) s.bytes).keeps a (choose_grind_qf only outside)) in
+              (stored_writes 8 address (s.register Rax) s.bytes).keeps a (grind_qf only outside)) in
         let in_word =
           holds_of_represents (the_declarations this) this.host.is_linked.is_for_x86
             (DescribedIn this h.shared.tables) h.shared.memory (s.register Rax) value represents in

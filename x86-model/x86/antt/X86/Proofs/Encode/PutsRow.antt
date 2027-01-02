@@ -121,7 +121,7 @@ unfolding sides monad Ctx-stateWith Form.head
 Puts-Row-jmpabs {m} h =
     let test : Puts [ Slot.addr ] (DecodeM.◌>>=◌ DecodeM.head λ x. DecodeM.require (! x.prefix67))
         tt Operands-blank =
-      Puts-of id [] choose_search refl λ f c p k. record { out = choose_grind_qf k.same } in
+      Puts-of id [] search refl λ f c p k. record { out = grind_qf k.same } in
     Puts-skip (λ _. m) test h
 
 pub Puts-Row-ptwrite :
@@ -171,7 +171,7 @@ unfolding rules sides bits Operands-merge EncField.inReg EncField.anyRegister Fo
     Operands-RegField-number DecodeM.mayRejectUnless
 Puts-Row-hreset {o} {m} h k =
     let reg : Puts [ Slot.reg ] (DecodeM.pure tt) tt (EncField.inReg (RegField.plain 0)) =
-      Puts-of id [] choose_search refl λ _ _ _ _. Reads-pure in
+      Puts-of id [] search refl λ _ _ _ _. Reads-pure in
     let low : 0 + (0 + o.low) ≡ 0 + o.low = omega in
     rw low (
       like
@@ -181,7 +181,7 @@ Puts-Row-hreset {o} {m} h k =
           let e = ap (λ o. o.rm) x.same in
           let same : c.m == 0xC0 # 8 ≡ true =
             grind_qf (zero_rm c e, c.digit, ap (λ o. o.reg) x.same, BitVec.toNat_lt c.m) in
-          let twice : Pos-sawModrm p ≡ Pos-sawModrm (Pos-sawModrm p) = choose_grind_qf in
+          let twice : Pos-sawModrm p ≡ Pos-sawModrm (Pos-sawModrm p) = grind_qf in
           Reads-bind _ (Reads-modrm (x.modrm refl)) (
             Reads-bind _ (rw same Reads-pure) (
               Reads-bind _ (skips c e _) (
@@ -250,7 +250,7 @@ pub Puts-Row-pclmulqdq : {x : Unmasked} {l r : Half}
         (Instr.crypto (Crypto.pclmulqdq x l r))
         (Operands-join [ EncField.imm8 (Prefixes.byte (Half-index l + 16 * Half-index r)) ])
 unfolding rules bits DecSimdField.halfAt Half-index
-Puts-Row-pclmulqdq = Puts-last (Puts-to (Puts-map _ Puts-imm8) choose_grind_qf)
+Puts-Row-pclmulqdq = Puts-last (Puts-to (Puts-map _ Puts-imm8) grind_qf)
 
 pub Puts-Row-sm3 : {n : Bits 5} {dst left : VReg} {src : VecMem}
     → Puts

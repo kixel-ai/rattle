@@ -98,13 +98,14 @@ walk-deciding-picked-impl-Nested-Wanted-for-Walk-start-returns known = record {
     ]
   ];
   descends = elim known.after-match-def.branch [
-    | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements))
+    | inl way ↦
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr way ↦ elim way.not-in-Select.branch [
-      | inl way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-          choose_grind (usual, common_steps), choose_grind (usual, elements))
-      | inr way_2 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds,
-          choose_grind (usual, common_steps), choose_grind (usual, elements))
+      | inl way_2 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_2 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]
   ];
 }

@@ -21,10 +21,10 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌
 
 pub data-vectors-get-get-vector-requires : goal.data-vectors-get-get-vector-requires-goal
-data-vectors-get-get-vector-requires known = choose_grind_qf
+data-vectors-get-get-vector-requires known = grind_qf
 
 pub data-vectors-get-unpacked-requires : goal.data-vectors-get-unpacked-requires-goal
-data-vectors-get-unpacked-requires known = choose_search bounds
+data-vectors-get-unpacked-requires known = search bounds
 
 pub data-vectors-get-returns-clause-meaning : goal.data-vectors-get-returns-clause-meaning-goal
 data-vectors-get-returns-clause-meaning known = record {
@@ -40,13 +40,13 @@ data-vectors-get-returns-clause-meaning known = record {
 }
 
 pub data-vectors-get-returns-clause-exists : goal.data-vectors-get-returns-clause-exists-goal
-data-vectors-get-returns-clause-exists known = choose_search bounds
+data-vectors-get-returns-clause-exists known = search bounds
 
 pub data-vectors-load-load-vector-requires : goal.data-vectors-load-load-vector-requires-goal
-data-vectors-load-load-vector-requires known = choose_grind_qf
+data-vectors-load-load-vector-requires known = grind_qf
 
 pub data-vectors-load-unpacked-requires : goal.data-vectors-load-unpacked-requires-goal
-data-vectors-load-unpacked-requires known = choose_grind_qf
+data-vectors-load-unpacked-requires known = grind_qf
 
 pub data-vectors-load-returns-clause-loads : goal.data-vectors-load-returns-clause-loads-goal
 data-vectors-load-returns-clause-loads known = record {
@@ -63,16 +63,16 @@ data-vectors-load-returns-clause-loads known = record {
 }
 
 pub data-vectors-load-returns-clause-exists : goal.data-vectors-load-returns-clause-exists-goal
-data-vectors-load-returns-clause-exists known = choose_grind_qf
+data-vectors-load-returns-clause-exists known = grind_qf
 
 pub data-vectors-store-whole-requires : goal.data-vectors-store-whole-requires-goal
-data-vectors-store-whole-requires known = choose_grind_qf
+data-vectors-store-whole-requires known = grind_qf
 
 pub data-vectors-store-store-requires : goal.data-vectors-store-store-requires-goal
-data-vectors-store-store-requires known = choose_grind_qf
+data-vectors-store-store-requires known = grind_qf
 
 pub data-vectors-store-store-in-None-requires : goal.data-vectors-store-store-in-None-requires-goal
-data-vectors-store-store-in-None-requires known = choose_grind_qf
+data-vectors-store-store-in-None-requires known = grind_qf
 
 pub data-vectors-store-returns-clause-stores : goal.data-vectors-store-returns-clause-stores-goal
 data-vectors-store-returns-clause-stores known = elim known.match-whole.branch [
@@ -98,13 +98,13 @@ data-vectors-store-returns-clause-stores known = elim known.match-whole.branch [
                   λ _ _ _ _ moving mark target source image _. moving mark target source image);
         },
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub data-vectors-store-returns-clause-exists : goal.data-vectors-store-returns-clause-exists-goal
 data-vectors-store-returns-clause-exists known = elim known.match-whole.branch [
-  | inl way ↦ choose_search bounds
-  | inr way ↦ choose_search bounds
+  | inl way ↦ search bounds
+  | inr way ↦ search bounds
 ]
 
 pub data-vectors-suits-loop-bytes-preserved : goal.data-vectors-suits-loop-bytes-preserved-goal
@@ -118,11 +118,11 @@ data-vectors-suits-loop-bytes-preserved known =
 
 pub data-vectors-unpacked-get_lane-low-requires :
     goal.data-vectors-unpacked-get_lane-low-requires-goal
-data-vectors-unpacked-get_lane-low-requires known = choose_grind_qf
+data-vectors-unpacked-get_lane-low-requires known = grind_qf
 
 pub data-vectors-unpacked-get_lane-high-requires :
     goal.data-vectors-unpacked-get_lane-high-requires-goal
-data-vectors-unpacked-get_lane-high-requires known = choose_grind_qf
+data-vectors-unpacked-get_lane-high-requires known = grind_qf
 
 pub data-vectors-unpacked-returns-clause-meaning :
     goal.data-vectors-unpacked-returns-clause-meaning-goal
@@ -162,7 +162,7 @@ pub data-vectors-unpacked-returns-clause-exists :
     goal.data-vectors-unpacked-returns-clause-exists-goal
 data-vectors-unpacked-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (choose_grind_qf only (known.requires,
+      (grind_qf only (known.requires,
           (simp known.end-l at
             (bridge.beside known.args.l.new known.get_lane-low.ensures.exists)).0,
           known.get_lane-high.ensures.exists,
@@ -176,10 +176,10 @@ data-vectors-unpacked-returns-clause-exists known = bridge.but known.args.l.new 
 
 pub data-vectors-store_packed-packed-vector-requires :
     goal.data-vectors-store_packed-packed-vector-requires-goal
-data-vectors-store_packed-packed-vector-requires known = choose_grind_qf
+data-vectors-store_packed-packed-vector-requires known = grind_qf
 
 pub data-vectors-store_packed-store-requires : goal.data-vectors-store_packed-store-requires-goal
-data-vectors-store_packed-store-requires known = choose_search bounds
+data-vectors-store_packed-store-requires known = search bounds
 
 pub data-vectors-store_packed-returns-clause-stores :
     goal.data-vectors-store_packed-returns-clause-stores-goal
@@ -191,4 +191,4 @@ data-vectors-store_packed-returns-clause-stores known = rw known.end-l (
 pub data-vectors-store_packed-returns-clause-exists :
     goal.data-vectors-store_packed-returns-clause-exists-goal
 data-vectors-store_packed-returns-clause-exists known =
-    rw known.end-l (choose_grind_qf only (known.packed-vector.ensures.exists, known.store.ensures.exists))
+    rw known.end-l (grind_qf only (known.packed-vector.ensures.exists, known.store.ensures.exists))

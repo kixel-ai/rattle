@@ -238,7 +238,7 @@ mod _ {linked : Linked} {chip : Chip} (follows : Follows chip) (linking : Linkin
                     omega only (started.is_back.0, calling.has_pushed.0, has_room, on_stack.1),
                     saved 5 ∙ calling.keeps.2 ∙ on_stack.2, saved 4 ∙ calling.keeps.1 ∙ on_stack.3,
                     on_stack.4)
-                  still λ address. choose_grind_qf only (pushed address, changes address))
+                  still λ address. grind_qf only (pushed address, changes address))
 
   pub starts_items : (ids : List ℕ) {from to : ℕ}
       → StartsItems ids at from to
@@ -258,4 +258,4 @@ mod _ {linked : Linked} {chip : Chip} (follows : Follows chip) (linking : Linkin
                   | inl same ↦ still_started linking.executable further (first other (inl same))
                   | inr listed ↦ started other listed
                 ])
-                last_on last λ address. choose_grind_qf only (changes address, more address)
+                last_on last λ address. grind_qf only (changes address, more address)

@@ -80,7 +80,7 @@ pub sweep-impl-Sweeper-begin-returns-clause-begins :
     goal.sweep-impl-Sweeper-begin-returns-clause-begins-goal
 sweep-impl-Sweeper-begin-returns-clause-begins known = elim known.match-kind.branch [
   | inl way ↦ rw (way.value-is, way.end-b) way.get.ensures.begins
-  | inr (inl way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr (inl way)) ↦ bridge.but known.args.b.new (
       simp (way.end-b, way.value-is)
         (ends_as known.args.b.old known.args.self.new known.args.at.new refl refl
@@ -103,7 +103,7 @@ sweep-impl-Sweeper-begin-returns-clause-begins known = elim known.match-kind.bra
               (bridge.beside known.args.b.new way.enter.ensures.enters)).0)
             refl (enters way.in-EndLoop.is),
           refl))
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr way))))) ↦ bridge.but known.args.b.new (
       simp (way.end-b, way.end-at, way.value-is)
         (let (is_life, kept_on) = known.requires.life in
@@ -266,7 +266,7 @@ sweep-impl-Sweeper-jump-returns-then-is_dead_end-clause-begins known =
               (bridge.beside known.args.self.new known.aim-target.ensures.aims)).0 in
           let only_jumps : OnlyJumps (fixed_of known.args.b.old) known.args.position known.args.op
               (view_of known.args.b.old known.args.self.old known.args.at.old) =
-            choose_grind_qf in
+            grind_qf in
           bridge.but known.args.self.new (
             simp way.end-self
               (ends_as known.args.b.new known.borrow-aim.new known.args.at.new refl
@@ -469,11 +469,11 @@ sweep-impl-Sweeper-restart-returns-clause-ready known =
           refl))
 
 pub sweep-impl-Sweeper-run-restart-requires : goal.sweep-impl-Sweeper-run-restart-requires-goal
-sweep-impl-Sweeper-run-restart-requires known = choose_search bounds
+sweep-impl-Sweeper-run-restart-requires known = search bounds
 
 pub sweep-impl-Sweeper-run-settle-requires-clause-ready :
     goal.sweep-impl-Sweeper-run-settle-requires-clause-ready-goal
-sweep-impl-Sweeper-run-settle-requires-clause-ready known = choose_search bounds
+sweep-impl-Sweeper-run-settle-requires-clause-ready known = search bounds
 
 pub sweep-impl-Sweeper-run-sweep-requires-clause-ready :
     goal.sweep-impl-Sweeper-run-sweep-requires-clause-ready-goal

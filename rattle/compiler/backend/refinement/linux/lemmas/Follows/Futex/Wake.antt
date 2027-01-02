@@ -119,7 +119,7 @@ same_filter : {A : Type 0} (test other : A → Bool) (items : List A)
     → List.filter test items ≡ List.filter other items
 same_filter _ _ [] _ = refl
 same_filter test other (first ∷ rest) each =
-    choose_grind_qf only (each first head, same_filter test other rest λ it member. each it (tail member))
+    grind_qf only (each first head, same_filter test other rest λ it member. each it (tail member))
 
 keys_overlap :
     (a b : U64) → FutexKey-overlaps (private_key a) (private_key b) ≡ eqb (toNat a) (toNat b)

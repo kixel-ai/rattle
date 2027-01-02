@@ -217,7 +217,7 @@ mod _ (it : Run) (scope : Scope) (l : Lowerer) (held : Datum) where
                         λ clear.
                           goes_less it (covers_itself it _ _)
                             (λ _ _ _ (points, may, (holds, _)). (points, may, holds))
-                            (storing λ _. choose_grind_qf only clear) λ _ _ _ under. under
+                            (storing λ _. grind_qf only clear) λ _ _ _ under. under
                 ];
           })
 
@@ -452,7 +452,7 @@ either (inr apart) = inr apart
 apart_unless : (first second size : ℕ)
     → ¬ ((first < second + size) × (second < first + size))
     → (first + size ≤ second) ⊎ (second + size ≤ first)
-apart_unless _ _ _ far = choose_grind_qf only far
+apart_unless _ _ _ far = grind_qf only far
 
 is_shown : (frame : Frame) (owner : Owner)
     → (owner ≡ Owner.Program)
@@ -562,7 +562,7 @@ gets_in_place old new pointer operand to held gets cannot =
                                       is_scope start regs is_ready.well_formed has_base
                                       (rw has_word digits) in
                                   either (
-                                    choose_grind_qf only (first,
+                                    grind_qf only (first,
                                       all_or_none it new.r.l scope held.at size whole context.is_end
                                         is_scope target (there.well_formed, still) lies))
                             ]
@@ -672,7 +672,7 @@ gets_copy old middle l pointer operand to held copy gets in_memory copied_by =
                                 λ part. rw part inside)))
                         λ _ _ _ (holds, aims). (aims, (holds,
                           λ _ _ there _ in_block _. inr (
-                            choose_grind_qf only (
+                            grind_qf only (
                               clear_of_aside it _ (start_of it object) copy.ty.size object there
                                 in_block
                                 (aside, rw copied.has_type (_, room, omega only, omega only)))))));

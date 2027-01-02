@@ -47,7 +47,7 @@ lanes-weaving-are_from-loop-_done-preserved known =
             by_test (eqb index done)
               (λ is.
                 let same : index ≡ done = grind_qf only is in
-                rw (same, ← from) (choose_grind_qf only known.after-if-first-from-3.branch))
+                rw (same, ← from) (grind_qf only known.after-if-first-from-3.branch))
               λ other. so_far.named index (grind_qf only (other, inside));
       };
     })
@@ -68,16 +68,16 @@ lanes-weaving-from_two-packed-right-requires known =
     let there =
       (source_exists known.args.made known.args.a known.args.b known.requires.fit.0
         known.args.sources.1 known.args.l.old (a, b)).0 in
-    rw known.source-2.ensures.value (choose_grind_qf only (there, known.packed-left.ensures.exists))
+    rw known.source-2.ensures.value (grind_qf only (there, known.packed-left.ensures.exists))
 
 pub lanes-weaving-from_two-weave-woven-requires :
     goal.lanes-weaving-from_two-weave-woven-requires-goal
 lanes-weaving-from_two-weave-woven-requires known =
-    choose_grind_qf only (known.packed-left.ensures.exists, known.packed-right.ensures.exists)
+    grind_qf only (known.packed-left.ensures.exists, known.packed-right.ensures.exists)
 
 pub lanes-weaving-from_two-unpacked-requires :
     goal.lanes-weaving-from_two-unpacked-requires-goal
-lanes-weaving-from_two-unpacked-requires known = choose_grind_qf only known.weave-woven.ensures.exists
+lanes-weaving-from_two-unpacked-requires known = grind_qf only known.weave-woven.ensures.exists
 
 pub lanes-weaving-from_two-returns-clause-meaning :
     goal.lanes-weaving-from_two-returns-clause-meaning-goal
@@ -102,7 +102,7 @@ lanes-weaving-from_two-returns-clause-meaning known =
 pub lanes-weaving-from_two-returns-clause-exists :
     goal.lanes-weaving-from_two-returns-clause-exists-goal
 lanes-weaving-from_two-returns-clause-exists known =
-    (choose_search bounds, known.unpacked.ensures.exists.1)
+    (search bounds, known.unpacked.ensures.exists.1)
 
 pub lanes-weaving-shuffle-from_two-low-requires-clause-exist :
     goal.lanes-weaving-shuffle-from_two-low-requires-clause-exist-goal
@@ -111,7 +111,7 @@ lanes-weaving-shuffle-from_two-low-requires-clause-exist known = known.requires.
 pub lanes-weaving-shuffle-from_two-high-requires-clause-exist :
     goal.lanes-weaving-shuffle-from_two-high-requires-clause-exist-goal
 lanes-weaving-shuffle-from_two-high-requires-clause-exist known =
-    choose_grind_qf only (known.requires.exist, known.from_two-low.ensures.exists.0.0)
+    grind_qf only (known.requires.exist, known.from_two-low.ensures.exists.0.0)
 
 pub lanes-weaving-shuffle-joined-requires-clause-exist :
     goal.lanes-weaving-shuffle-joined-requires-clause-exist-goal
@@ -137,7 +137,7 @@ lanes-weaving-shuffle-returns-in-Some-clause-meaning known =
 pub lanes-weaving-shuffle-returns-in-Some-clause-exists :
     goal.lanes-weaving-shuffle-returns-in-Some-clause-exists-goal
 lanes-weaving-shuffle-returns-in-Some-clause-exists known =
-    (choose_grind_qf only (known.from_two-low.ensures.exists.0.0, known.from_two-high.ensures.exists.0.0,
+    (grind_qf only (known.from_two-low.ensures.exists.0.0, known.from_two-high.ensures.exists.0.0,
         known.joined.ensures.exists.0.0),
       known.joined.ensures.exists.0.1)
 

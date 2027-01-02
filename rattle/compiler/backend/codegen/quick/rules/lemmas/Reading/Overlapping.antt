@@ -57,7 +57,7 @@ pub same_or_apart : (first second size : ℕ)
     → (first ≡ second) ⊎ (first + size ≤ second) ⊎ (second + size ≤ first)
 same_or_apart first second size near =
     by_test (eqb first second || leb (first + size) second || leb (second + size) first)
-      (λ is. choose_grind_qf only is) λ other. absurd (near (grind_qf only other) (grind_qf only other))
+      (λ is. grind_qf only is) λ other. absurd (near (grind_qf only other) (grind_qf only other))
 
 has_shared : (first second size : ℕ) (is_whole : Bool)
     → (first < second + size) × (second < first + size)

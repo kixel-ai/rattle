@@ -60,7 +60,7 @@ spelling-impl-Spelling-a-spell-returns-clause-few k =
 pub spelling-impl-Spelling-a-spell-returns-clause-says :
     spelling-impl-Spelling-a-spell-returns-clause-says-goal
 spelling-impl-Spelling-a-spell-returns-clause-says k =
-    choose_grind (ops, (entries k.at-overflow_mul-rest).2.2)
+    grind (ops, (entries k.at-overflow_mul-rest).2.2)
 
 pub spelling-spell_firsts-overflow_sub-firsts : spelling-spell_firsts-overflow_sub-firsts-goal
 spelling-spell_firsts-overflow_sub-firsts k = grind (length_symbol-holds k.len.result)
@@ -72,7 +72,7 @@ spelling-spell_firsts-lengths-preserved k = (omega,
       (elim k.after-if-symbol-len.branch [
         | inl b ↦
             length_entry _ _ _ _ _ k.requires.assigns omega (grind ops) (grind ops) (grind ops)
-        | inr b ↦ choose_grind ops
+        | inr b ↦ grind ops
       ]))
 
 pub spelling-spell_seconds-distances-preserved : spelling-spell_seconds-distances-preserved-goal
@@ -83,11 +83,11 @@ spelling-spell_seconds-distances-preserved k = (omega,
         | inl b ↦
             distance_entry _ _ _ _ _ _ _ k.requires.assigns.1 omega (grind ops) (grind ops)
               (grind ops) (grind ops)
-        | inr b ↦ choose_grind ops
+        | inr b ↦ grind ops
       ]))
 
 pub spelling-spell_seconds-literals-preserved : spelling-spell_seconds-literals-preserved-goal
 spelling-spell_seconds-literals-preserved k =
     second_more _ _ k.literals.times k.literals.less k.literals.totals _ _ _ (256 + k.literals.byte)
       _ omega k.literals.invariant (grind ops)
-      (literal_entry _ _ _ _ _ _ _ k.requires.assigns.0 omega (grind ops) (choose_grind ops))
+      (literal_entry _ _ _ _ _ _ _ k.requires.assigns.0 omega (grind ops) (grind ops))

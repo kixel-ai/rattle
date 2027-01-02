@@ -111,7 +111,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
       let which =
         λ (position : ℕ) (p : also last own position ≡ true)
             (readable : can_be_read (at visit.guest.frame position).op ≡ true).
-          let either : (position ≡ last) ⊎ (own position ≡ true) = choose_grind_qf only p in
+          let either : (position ≡ last) ⊎ (own position ≡ true) = grind_qf only p in
           let earlier : left position ≡ true = elim either [
             | inl same ↦ absurd (false≢true (sym unread ∙ rw same at readable))
             | inr mine ↦ among position mine
@@ -123,7 +123,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
           is_reachable = reachable;
           are_bound = λ position p q. (static reachable).0 position (which position p q) q;
           below = λ value p.
-              let either : (value ≡ last) ⊎ (own value ≡ true) = choose_grind_qf only p in
+              let either : (value ≡ last) ⊎ (own value ≡ true) = grind_qf only p in
               elim either [
                 | inl same ↦ omega only same
                 | inr mine ↦ (static reachable).1 value (among value mine)

@@ -24,13 +24,13 @@ from std.Logic use inl, inr
 from std.Path use subst⁻¹, ◌∙◌, ◌≡◌
 
 pub place-tag-pick_counted-returns : goal.place-tag-pick_counted-returns-goal
-place-tag-pick_counted-returns known = choose_grind (usual, appending)
+place-tag-pick_counted-returns known = grind (usual, appending)
 
 pub place-tag-read_tag-returns : goal.place-tag-read_tag-returns-goal
-place-tag-read_tag-returns known = choose_grind (usual, appending)
+place-tag-read_tag-returns known = grind (usual, appending)
 
 pub place-tag-read_variant-returns-2 : goal.place-tag-read_variant-returns-2-goal
-place-tag-read_variant-returns-2 known = choose_grind (usual, appending)
+place-tag-read_variant-returns-2 known = grind (usual, appending)
 
 pub place-tag-search_tags-returns : goal.place-tag-search_tags-returns-goal
 place-tag-search_tags-returns known = (grind_qf,
@@ -59,14 +59,14 @@ place-tag-search_tags-returns known = (grind_qf,
 pub place-tag-subtract_first-returns : goal.place-tag-subtract_first-returns-goal
 place-tag-subtract_first-returns known =
     let is_positive : eqb known.args.first 0 ≡ false = grind_qf only known.if-first-eq0.is in
-    (choose_grind_qf,
+    (grind_qf,
       rw (is_positive, ← known.word-first.ensures.source)
         (known.word-first.ensures.adds.1 ▸ known.emit.ensures.value.1
           ▸ known.zero_extend.ensures.value.1),
       grind_qf)
 
 pub place-tag-test_tag-returns : goal.place-tag-test_tag-returns-goal
-place-tag-test_tag-returns known = choose_grind (usual, appending)
+place-tag-test_tag-returns known = grind (usual, appending)
 
 pub place-tag-test_tags-loop-variant-preserved :
     goal.place-tag-test_tags-loop-variant-preserved-goal
@@ -82,15 +82,15 @@ place-tag-test_tags-loop-variant-preserved known =
               let next =
                 next_tag plan known.args.shape known.loop-variant.variant known.args.pass.old.asm
                   known.loop-variant.pass.asm known.borrow-test_tag.new.asm in
-              Prim.choose_search (appending, rules));
+              Prim.search (appending, rules));
         frame = rw known.test_tag.ensures.value.0 variant-holds.frame;
       };
     })
 
 pub place-tag-write_any_tag-returns-2 : goal.place-tag-write_any_tag-returns-2-goal
 place-tag-write_any_tag-returns-2 known = elim known.after-match-ty.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr way ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]
 
 pub place-tag-write_landings-loop-variant-preserved :
@@ -183,4 +183,4 @@ place-tag-write_landings-loop-variant-preserved known = elim known.after-match-t
 ]
 
 pub place-tag-write_tag-returns : goal.place-tag-write_tag-returns-goal
-place-tag-write_tag-returns known = choose_grind (usual, appending)
+place-tag-write_tag-returns known = grind (usual, appending)

@@ -108,7 +108,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (to : ℕ) where
 
   pub may_change :
       (register : ℕ) → (register ≡ to) ⊎ IsIn register scratch → AreAmong [ register ] changed
-  may_change _ either _ is = choose_grind_qf only (either, is)
+  may_change _ either _ is = grind_qf only (either, is)
 
   pub yields_float : {old new : Core} (result width bits : ℕ)
       → IsXmm result × IsSize width × (op.class ≡ 16)
@@ -141,9 +141,9 @@ mod _ (program : Program) (op : Op) (first second : Place)
       let sides = rw kind at given.has_right_sides in
       let class : op.class ≡ 16 = grind_qf only sides in
       record {
-        is_size = choose_grind_qf only sides;
-        is_opcode = choose_grind_qf only (rw kind at given.is_valid);
-        is_operator = choose_grind_qf only (rw kind at given.is_valid);
+        is_size = grind_qf only sides;
+        is_opcode = grind_qf only (rw kind at given.is_valid);
+        is_operator = grind_qf only (rw kind at given.is_valid);
         is_float = float_target program op to is_target class;
         class = class;
         left =
@@ -188,8 +188,8 @@ mod _ (program : Program) (op : Op) (first second : Place)
                 (float_operation op.x op.width result (operand_for (offered second 30))) ])
   binary_computes to result fetching offering kind facts which shares fetches offers =
       let is_float : IsXmm result × ¬ (result ≡ 30) = omega only (which, facts.is_float) in
-      let own = may_change program op first second to result (choose_grind_qf only which) in
-      let spare = may_change program op first second to 30 (inr choose_grind_qf) in
+      let own = may_change program op first second to result (grind_qf only which) in
+      let spare = may_change program op first second to 30 (inr grind_qf) in
       (is_float.0.1, grind_qf only (is_float, facts.is_float),
         λ symbol it placement now place core are_low fits (has_a, has_b, (_, _, found, _)).
           after (float_operator_of op.x) _
@@ -247,7 +247,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
   apart_computes to own offering kind facts (held, is_own, apart) offers =
       let is_float = facts.is_float in
       let changes = may_change program op first second to to (inl refl) in
-      let spare = may_change program op first second to 30 (inr choose_grind_qf) in
+      let spare = may_change program op first second to 30 (inr grind_qf) in
       (is_float.0.1, grind_qf only is_float,
         λ symbol it placement now place core are_low fits (has_a, has_b, (_, _, found, _)).
           after (float_operator_of op.x) _
@@ -308,7 +308,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
     is_on_float kind =
         let sides = rw kind at given.has_right_sides in
         record {
-          is_size = choose_grind_qf only sides;
+          is_size = grind_qf only sides;
           operand = from_float (grind_qf only sides);
           target = to_float (grind_qf only sides);
         }
@@ -317,7 +317,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
     makes_float kind =
         let sides = given.has_right_sides in
         record {
-          is_size = choose_grind_qf only (kind, sides);
+          is_size = grind_qf only (kind, sides);
           operand = from_word (grind_qf only (kind, sides));
           target = to_float (grind_qf only (kind, sides));
         }
@@ -327,7 +327,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
     makes_word kind =
         let sides = given.has_right_sides in
         record {
-          is_size = choose_grind_qf only (kind, sides);
+          is_size = grind_qf only (kind, sides);
           operand = from_float (grind_qf only (kind, sides));
           target = to_word (grind_qf only (kind, sides));
         }
@@ -427,7 +427,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
                           spares =
                               spares_then
                                 (spares_less _ (spares_less [ 0 ] spares (spent_is_scratch first 0))
-                                  (may_change program op first second to 0 (inr choose_grind_qf)))
+                                  (may_change program op first second to 0 (inr grind_qf)))
                                 spared (may_change program op first second to to (inl refl));
                           spells = spells_low_part op.width _ _ own (has_word has_a own is_word).0 (
                               rw (float_register new to is_float,
@@ -519,7 +519,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
                               spares_then
                                 (spares_less _
                                   (spares_less [ 31 ] spares (spent_is_scratch first 31))
-                                  (may_change program op first second to 31 (inr choose_grind_qf)))
+                                  (may_change program op first second to 31 (inr grind_qf)))
                                 sets.spares (may_change program op first second to to (inl refl));
                           spells = rw has (
                               spells_unless_blank op.width low own _ (
@@ -577,7 +577,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
                           λ two cleared.
                             (spares_then
                                 (spares_less _ (spares_less [ 0 ] spares (spent_is_scratch first 0))
-                                  (may_change program op first second to 0 (inr choose_grind_qf)))
+                                  (may_change program op first second to 0 (inr grind_qf)))
                                 cleared own,
                               still_readable cleared.0 (grind_qf only is_float) from reads,
                               word_kept cleared from (word_is_apart to is_float from is_word)
@@ -630,7 +630,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
                         spares =
                             spares_then
                               (spares_less _ spares
-                                (may_change program op first second to 31 (inr choose_grind_qf)))
+                                (may_change program op first second to 31 (inr grind_qf)))
                               sets.spares (may_change program op first second to to (inl refl));
                         spells = spells;
                         fits =
@@ -654,7 +654,7 @@ mod _ (program : Program) (op : Op) (first second : Place)
     is_comparison kind =
         let sides = given.has_right_sides in
         record {
-          is_size = choose_grind_qf only (kind, sides, on_floats);
+          is_size = grind_qf only (kind, sides, on_floats);
           condition = grind_qf only (kind, given.is_valid);
           left =
               is_float_place program given.any_is_zero op.a first given.has_first
@@ -707,12 +707,12 @@ mod _ (program : Program) (op : Op) (first second : Place)
                             ∙ sym (has_float has_a op.width left is_left).1 in
                           let in_second : word_at one second % 256 ^ op.width ≡ right =
                             ap (λ n. n % 256 ^ op.width)
-                              (word_kept (spares_less scratch spares λ _ is. choose_grind_qf only is)
+                              (word_kept (spares_less scratch spares λ _ is. grind_qf only is)
                                 second (suited_is_apart program op.b second given.has_second))
                             ∙ sym (has_float has_b op.width right is_right).1 in
                           (spares_then
-                              (spares_then (spares_less scratch spares λ _ is. choose_grind_qf only is)
-                                spared λ _ is. choose_grind_qf only is)
+                              (spares_then (spares_less scratch spares λ _ is. grind_qf only is)
+                                spared λ _ is. grind_qf only is)
                               kept λ _ never. absurd never,
                             rw flags (
                               compares_alike op.width facts.is_size op.x _ _ answer facts.condition

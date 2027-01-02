@@ -31,7 +31,7 @@ from std.Path use refl, ◌∙◌
 
 pub from_code-impl-Reader-value-compute-value-requires-clause-exist :
     goal.from_code-impl-Reader-value-compute-value-requires-clause-exist-goal
-from_code-impl-Reader-value-compute-value-requires-clause-exist known = choose_grind_qf
+from_code-impl-Reader-value-compute-value-requires-clause-exist known = grind_qf
 
 pub from_code-impl-Reader-value-compute-value-requires-clause-inside :
     goal.from_code-impl-Reader-value-compute-value-requires-clause-inside-goal
@@ -56,7 +56,7 @@ from_code-impl-Reader-value-return_value-requires known =
 pub from_code-impl-Reader-value-note_placed-requires-clause-exist :
     goal.from_code-impl-Reader-value-note_placed-requires-clause-exist-goal
 from_code-impl-Reader-value-note_placed-requires-clause-exist known =
-    choose_grind_qf only (known.compute-value.ensures.exists, known.return_value.ensures.exists)
+    grind_qf only (known.compute-value.ensures.exists, known.return_value.ensures.exists)
 
 pub from_code-impl-Reader-value-returns-in-Return-clause-meaning :
     goal.from_code-impl-Reader-value-returns-in-Return-clause-meaning-goal
@@ -78,7 +78,7 @@ pub from_code-impl-Reader-value-returns-in-Return-clause-exists :
     goal.from_code-impl-Reader-value-returns-in-Return-clause-exists-goal
 from_code-impl-Reader-value-returns-in-Return-clause-exists known = bridge.but known.args.s.new (
     simp known.end-s
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-s at
               (bridge.beside known.args.s.new known.compute-value.ensures.exists)).0,
             known.return_value.ensures.exists, known.note_placed.ensures.exists),
@@ -131,7 +131,7 @@ from_code-impl-Reader-value-returns-in-Return-clause-made known =
 pub from_code-impl-Reader-value-note_placed-then-is_placed-requires-clause-exist :
     goal.from_code-impl-Reader-value-note_placed-then-is_placed-requires-clause-exist-goal
 from_code-impl-Reader-value-note_placed-then-is_placed-requires-clause-exist known =
-    choose_grind (usual, known.compute-value.ensures.exists)
+    grind (usual, known.compute-value.ensures.exists)
 
 pub from_code-impl-Reader-value-settle-kept-requires-clause-exist :
     goal.from_code-impl-Reader-value-settle-kept-requires-clause-exist-goal
@@ -224,7 +224,7 @@ from_code-impl-Reader-value-returns-clause-meaning known = elim known.if-is_plac
                         ]))
                       λ inside. has_value middle.r _ _ (rw (length-set _ _ _) at inside))),
                 refl))
-      | inr way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ grind_qf
     ]
   ]
 ]
@@ -232,13 +232,13 @@ from_code-impl-Reader-value-returns-clause-meaning known = elim known.if-is_plac
 pub from_code-impl-Reader-value-returns-clause-exists :
     goal.from_code-impl-Reader-value-returns-clause-exists-goal
 from_code-impl-Reader-value-returns-clause-exists known = elim known.if-is_placed.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ elim way.after-if-eq.branch [
     | inl way_2 ↦
         let kept = way_2.settle-kept.ensures.exists in
         bridge.but known.args.self.new (
           simp (way.end-self, way.value-is, way_2.self-is)
-            (choose_grind_qf only
+            (grind_qf only
                 ((simp (way.end-self, way.value-is, way_2.self-is) at
                     (bridge.beside known.args.self.new known.compute-value.ensures.exists)).0,
                   kept, entry_put _ _ _ way_2.put.ensures.items kept.1.1),
@@ -250,13 +250,13 @@ from_code-impl-Reader-value-returns-clause-exists known = elim known.if-is_place
               (bridge.beside known.args.self.new known.compute-value.ensures.exists)).0 in
           bridge.but known.args.self.new (
             simp (way.end-self, way.value-is, way_2.end-s, way_2.self-is)
-              (choose_grind_qf only
+              (grind_qf only
                   (computed, entry_put _ _ _ way_2.put-else-eq.ensures.items computed.1.1),
                 refl))
       | inr way_3 ↦
           let computed = known.compute-value.ensures.exists in
           rw (way.end-self, way_2.self-is)
-            (choose_grind_qf only (computed, entry_put _ _ _ way_2.put-else-eq.ensures.items computed.1.1))
+            (grind_qf only (computed, entry_put _ _ _ way_2.put-else-eq.ensures.items computed.1.1))
     ]
   ]
 ]
@@ -335,7 +335,7 @@ from_code-impl-Reader-value-returns-clause-same known = elim known.if-is_placed.
                             known.compute-value.ensures.exists.0.1.1.1)).0))
                       plain orderly (is_listed old known.args.s.old _ _ row)),
                 refl))
-      | inr way_3 ↦ choose_grind usual
+      | inr way_3 ↦ grind usual
     ]
   ]
 ]

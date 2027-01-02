@@ -201,9 +201,9 @@ witnesses-meeting-impl-Wanted-show-returns known =
 
 pub witnesses-meeting-meet_fixed-returns : goal.witnesses-meeting-meet_fixed-returns-goal
 witnesses-meeting-meet_fixed-returns known = elim known.match-argument.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
   | inr (inr (inr (inl way))) ↦
       let old = known.args.relations.old.tables in
       let (serves, shown, _, fixes) = known.requires in
@@ -248,5 +248,5 @@ witnesses-meeting-meet_fixed-returns known = elim known.match-argument.branch [
                     growth_since old new grows));
           },
             refl))
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr way)))) ↦ grind_qf
 ]

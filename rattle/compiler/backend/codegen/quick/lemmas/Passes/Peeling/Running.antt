@@ -372,7 +372,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
                     (near_as _ b) it.header.objects it.floats (it.fresh op.c) op.kind is
                     λ is_jump to lands. (nearer shaped it to,
                       rw place (lands_nearer shaped it s.position op.c to is_low.0 is_jump lands),
-                      choose_grind_qf only)))
+                      grind_qf only)))
               λ is_not.
                 let same : cond (has_third op.kind) (near op.c) op.c ≡ op.c =
                   by_test (has_third op.kind)
@@ -501,7 +501,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
             → IsAs old new placement s t index (on index)
         further_as index (operand, earlier) outside =
             let values = λ (gives : Gives index).
-              agree index (choose_grind_qf only (earlier, late, outside, order shaped it)) gives in
+              agree index (grind_qf only (earlier, late, outside, order shaped it)) gives in
             by_test (ltb index it.start)
               (λ early.
                 let before : index < it.start = grind_qf only early in
@@ -522,7 +522,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
                   (own : it.start ≤ a.position ⊎ index < it.start) (gives : Gives index).
                 now.values index (
                   were_same on agree (rw is_moved) (λ _ ahead. grind_qf only (ahead, place, late))
-                    index a changes (seen.0, λ _. choose_grind_qf only (seen, own, outside)) gives) in
+                    index a changes (seen.0, λ _. grind_qf only (seen, own, outside)) gives) in
             by_test (ltb a.position it.start)
               (λ back. first (grind_qf only (back, placed, order shaped it)) λ index seen gives.
                 let same : near index ≡ on index = grind_qf only (seen.0, back, order shaped it) in
@@ -538,13 +538,13 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
             let at : IsAt old new placement symbol moved s.position t.position = rw place (record {
               same = λ _. grind_qf only late;
               earlier = λ _. grind_qf only late;
-              next = choose_grind_qf only late;
+              next = grind_qf only late;
             }) in
             follow moved _ (λ _. tt) stays_further (is_moved, omega only (place, inside, it.size.0))
               (refl, grind_qf only (order shaped it))
               (matches old new placement symbol moved s other
-                (choose_grind_qf only (order shaped it, it.size.0))
-                (alike on IsFurther (choose_grind_qf only (place, late))) at op
+                (grind_qf only (order shaped it, it.size.0))
+                (alike on IsFurther (grind_qf only (place, late))) at op
                 (further_as _ a λ past. (private past).0) (further_as _ b λ past. (private past).1)
                 it.header.objects it.floats op.kind
                 (λ has. rw has (further_as op.c (rw has at c) λ past. rw has at (private past).2))

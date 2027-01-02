@@ -95,7 +95,7 @@ mod _ (word : ℕ → U64) (given : List U64) (bytes : ℕ → ℕ) (sized_room 
   has_buffer i (Param.pollfds index) _ =
       let size : 8 * argNat given index ≡ argNat given index * 8 = omega in
       ap (buffer_for AccessKind.read (word i)) size
-  has_buffer _ _ known = choose_grind_qf only known
+  has_buffer _ _ known = grind_qf only known
 
   has_no_size : (start : U64) (param : Param)
       → is_sized param ≡ true

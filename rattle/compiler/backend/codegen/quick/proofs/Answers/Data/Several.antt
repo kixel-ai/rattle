@@ -47,7 +47,7 @@ data-several-joined-loop-index-init known = record {
   stays = grind_qf;
   holds = record {
     meaning = λ _ _. gathers_none _ _ _ _ _;
-    exists = choose_grind_qf only known.requires.exist.0;
+    exists = grind_qf only known.requires.exist.0;
   };
 }
 
@@ -95,7 +95,7 @@ data-several-joined-loop-index-preserved known =
                 | inl way ↦ rw way.word-is way.word-word.ensures.exists
                 | inr way ↦ rw way.word-is way.word-word-else-index-count.ensures.exists
               ] in
-            choose_grind_qf only (holds.exists, word, word_pushed _ _ known.push.ensures.items);
+            grind_qf only (holds.exists, word, word_pushed _ _ known.push.ensures.items);
       };
     })
 
@@ -129,15 +129,15 @@ data-several-load_four-load_both-low-requires known = known.requires
 
 pub data-several-load_four-advance-next-requires :
     goal.data-several-load_four-advance-next-requires-goal
-data-several-load_four-advance-next-requires known = choose_search bounds
+data-several-load_four-advance-next-requires known = search bounds
 
 pub data-several-load_four-load_both-high-requires :
     goal.data-several-load_four-load_both-high-requires-goal
-data-several-load_four-load_both-high-requires known = choose_search bounds
+data-several-load_four-load_both-high-requires known = search bounds
 
 pub data-several-load_four-joined-requires-clause-exist :
     goal.data-several-load_four-joined-requires-clause-exist-goal
-data-several-load_four-joined-requires-clause-exist known = choose_search bounds
+data-several-load_four-joined-requires-clause-exist known = search bounds
 
 pub data-several-load_four-returns-clause-loads :
     goal.data-several-load_four-returns-clause-loads-goal
@@ -183,7 +183,7 @@ data-several-load_four-returns-clause-loads known = record {
 
 pub data-several-load_four-returns-clause-exists :
     goal.data-several-load_four-returns-clause-exists-goal
-data-several-load_four-returns-clause-exists known = choose_search bounds
+data-several-load_four-returns-clause-exists known = search bounds
 
 pub data-several-load_eight-load_four-low-requires :
     goal.data-several-load_eight-load_four-low-requires-goal
@@ -191,15 +191,15 @@ data-several-load_eight-load_four-low-requires known = known.requires
 
 pub data-several-load_eight-advance-next-requires :
     goal.data-several-load_eight-advance-next-requires-goal
-data-several-load_eight-advance-next-requires known = choose_search bounds
+data-several-load_eight-advance-next-requires known = search bounds
 
 pub data-several-load_eight-load_four-high-requires :
     goal.data-several-load_eight-load_four-high-requires-goal
-data-several-load_eight-load_four-high-requires known = choose_search bounds
+data-several-load_eight-load_four-high-requires known = search bounds
 
 pub data-several-load_eight-joined-requires-clause-exist :
     goal.data-several-load_eight-joined-requires-clause-exist-goal
-data-several-load_eight-joined-requires-clause-exist known = choose_search bounds
+data-several-load_eight-joined-requires-clause-exist known = search bounds
 
 pub data-several-load_eight-returns-clause-loads :
     goal.data-several-load_eight-returns-clause-loads-goal
@@ -245,7 +245,7 @@ data-several-load_eight-returns-clause-loads known = record {
 
 pub data-several-load_eight-returns-clause-exists :
     goal.data-several-load_eight-returns-clause-exists-goal
-data-several-load_eight-returns-clause-exists known = choose_search bounds
+data-several-load_eight-returns-clause-exists known = search bounds
 
 pub data-several-store_four-store_both-requires-clause-exist :
     goal.data-several-store_four-store_both-requires-clause-exist-goal
@@ -256,14 +256,14 @@ data-several-store_four-store_both-requires-clause-exist known =
 
 pub data-several-store_four-advance-next-requires :
     goal.data-several-store_four-advance-next-requires-goal
-data-several-store_four-advance-next-requires known = choose_search bounds
+data-several-store_four-advance-next-requires known = search bounds
 
 pub data-several-store_four-store_both-2-requires-clause-exist :
     goal.data-several-store_four-store_both-2-requires-clause-exist-goal
 data-several-store_four-store_both-2-requires-clause-exist known =
     let (_, _, there) = known.requires.exist in
     rw (known.part-2.ensures.value, known.requires.typed) (
-      choose_grind_qf only (known.store_both.ensures.exists, known.advance-next.ensures.exists,
+      grind_qf only (known.store_both.ensures.exists, known.advance-next.ensures.exists,
         rw known.requires.typed at there.0.1))
 
 pub data-several-store_four-returns-clause-stores :
@@ -311,7 +311,7 @@ data-several-store_four-returns-clause-stores known = record {
 
 pub data-several-store_four-returns-clause-exists :
     goal.data-several-store_four-returns-clause-exists-goal
-data-several-store_four-returns-clause-exists known = choose_search bounds
+data-several-store_four-returns-clause-exists known = search bounds
 
 pub data-several-store_eight-store_four-requires-clause-exist :
     goal.data-several-store_eight-store_four-requires-clause-exist-goal
@@ -322,14 +322,14 @@ data-several-store_eight-store_four-requires-clause-exist known =
 
 pub data-several-store_eight-advance-next-requires :
     goal.data-several-store_eight-advance-next-requires-goal
-data-several-store_eight-advance-next-requires known = choose_search bounds
+data-several-store_eight-advance-next-requires known = search bounds
 
 pub data-several-store_eight-store_four-2-requires-clause-exist :
     goal.data-several-store_eight-store_four-2-requires-clause-exist-goal
 data-several-store_eight-store_four-2-requires-clause-exist known =
     let (_, _, there) = known.requires.exist in
     rw (known.part-2.ensures.value, known.requires.typed) (
-      choose_grind_qf only (known.store_four.ensures.exists, known.advance-next.ensures.exists,
+      grind_qf only (known.store_four.ensures.exists, known.advance-next.ensures.exists,
         rw known.requires.typed at there.0.1))
 
 pub data-several-store_eight-returns-clause-stores :
@@ -377,4 +377,4 @@ data-several-store_eight-returns-clause-stores known = record {
 
 pub data-several-store_eight-returns-clause-exists :
     goal.data-several-store_eight-returns-clause-exists-goal
-data-several-store_eight-returns-clause-exists known = choose_search bounds
+data-several-store_eight-returns-clause-exists known = search bounds

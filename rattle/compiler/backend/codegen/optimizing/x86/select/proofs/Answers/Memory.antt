@@ -68,7 +68,7 @@ memory-alu_of-returns known = elim known.match-op.branch [
       bridge.but (way.value-is 0) (simp way.value-is (rw way.in-Or.is ors, refl))
   | inr (inr (inr (inr (inl way)))) ↦
       bridge.but (way.value-is 0) (simp way.value-is (rw way.in-Xor.is xors, refl))
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr way)))) ↦ grind_qf
 ]
 
 -- the rule, at the register and the place that the code named
@@ -385,7 +385,7 @@ memory-update-returns-in-Some known = elim known.after-if-bytes-bytes.branch [
         let e = Did-then chip d (way.update_by.ensures.value.0 (rw way_2.if-update_by.is tt)) in
         let u = way_2.update_by-then-not-eq.ensures.value in
         bridge.but (way.value-is 0) (
-          simp way.value-is ((λ z. Did-then chip e (u.0 let said = z in choose_grind usual),
+          simp way.value-is ((λ z. Did-then chip e (u.0 let said = z in grind usual),
               λ z.
                 fold_line c₀ way.borrow-update_by.new known.args.cx.new known.args.w known.args.addr
                   known.args.from known.in-Reg.reg _ _ _ _ _ _ _ _ _ known.requires.0
@@ -393,12 +393,12 @@ memory-update-returns-in-Some known = elim known.after-if-bytes-bytes.branch [
                   (inr (refl, refl,
                     Commutes-of _ _ pair
                       λ e. true≢false (sym let said = way.if-bytes-bytes.is in grind usual)))
-                  wide e def (u.1 let said = z in choose_grind usual)),
+                  wide e def (u.1 let said = z in grind usual)),
             refl))
   ]
   | inr way ↦ elim way.not-then-bytes-bytes.branch [
-    | inl way_2 ↦ choose_grind usual
-    | inr (inl way_2) ↦ choose_grind usual
+    | inl way_2 ↦ grind usual
+    | inr (inl way_2) ↦ grind usual
     | inr (inr way_2) ↦
         let c₀ = known.args.cx.old in
         let d = known.sole_def.ensures.value.0 in
@@ -411,7 +411,7 @@ memory-update-returns-in-Some known = elim known.after-if-bytes-bytes.branch [
         let e = Did-then chip d (way_2.update_by.ensures.value.0 (rw way_2.if-update_by.is tt)) in
         let u = way_2.update_by-then-not-eq.ensures.value in
         bridge.but (way.value-is 0) (
-          simp way.value-is ((λ z. Did-then chip e (u.0 let said = z in choose_grind usual),
+          simp way.value-is ((λ z. Did-then chip e (u.0 let said = z in grind usual),
               λ z.
                 fold_line c₀ way_2.borrow-update_by.new known.args.cx.new known.args.w
                   known.args.addr known.args.from known.in-Reg.reg _ _ _ _ _ _ _ _ _
@@ -419,7 +419,7 @@ memory-update-returns-in-Some known = elim known.after-if-bytes-bytes.branch [
                   (inr (refl, refl,
                     Commutes-of _ _ pair
                       λ e. true≢false (sym let said = way_2.if-bytes-bytes.is in grind usual)))
-                  wide e def (u.1 let said = z in choose_grind usual)),
+                  wide e def (u.1 let said = z in grind usual)),
             refl))
   ]
 ]

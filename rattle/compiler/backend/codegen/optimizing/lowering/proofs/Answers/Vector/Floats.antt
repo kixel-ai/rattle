@@ -37,7 +37,7 @@ pub vector-floats-in_pair-returns : goal.vector-floats-in_pair-returns-goal
 vector-floats-in_pair-returns known = elim known.after-match-recipe.branch [
   | inl way ↦
       rw (way.value-is, way.in-Unary.is, way.in-Float.is)
-        (choose_grind only (way.pair_at-own.ensures.value known.args.made, way.unary.ensures.value))
+        (grind only (way.pair_at-own.ensures.value known.args.made, way.unary.ensures.value))
   | inr (inl way) ↦
       rw (way.value-is, way.in-Binary.is, way.in-Float-recipe.is)
         λ ((same, left, right), fills). record {
@@ -156,10 +156,10 @@ vector-floats-unary-returns known = elim known.after-match-op.branch [
   | inr (inr (inr (inr (inl way)))) ↦
       bridge.but (way.value-is 0)
         (simp way.value-is (rw way.in-Sqrt.is way.function.ensures.value, refl))
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ grind_qf
 ]
 
 pub vector-floats-unless_nan-returns : goal.vector-floats-unless_nan-returns-goal

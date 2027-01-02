@@ -144,7 +144,7 @@ pub only_scratch :
 only_scratch _ start size changes is_scratch a =
     by_test (in_range (range start size) a)
       (λ is_inside. inr (is_scratch a (grind_qf only is_inside) (grind_qf only is_inside)))
-      λ is_outside. inl (changes.keeps a (choose_grind_qf only is_outside))
+      λ is_outside. inl (changes.keeps a (grind_qf only is_outside))
 
 pub kept_when_back : (back : ℕ) (s t : Core)
     → 8 ≤ s.register Rsp

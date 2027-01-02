@@ -278,21 +278,21 @@ flags-impl-Nested-Side-for-Finder-start-returns known = record {
               refl))
     | inr (inr way) ↦ elim way.match-row.branch [
       | inl way_2 ↦ elim way_2.not-then-depth-gt0.branch [
-        | inl way_3 ↦ choose_grind_qf
-        | inr way_3 ↦ choose_grind_qf
+        | inl way_3 ↦ grind_qf
+        | inr way_3 ↦ grind_qf
       ]
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
   ];
   descends = elim known.after-match-row.branch [
-    | inl way ↦ choose_grind_qf
-    | inr (inl way) ↦ choose_grind_qf
+    | inl way ↦ grind_qf
+    | inr (inl way) ↦ grind_qf
     | inr (inr way) ↦ elim way.match-row.branch [
       | inl way_2 ↦ elim way_2.not-then-depth-gt0.branch [
-        | inl way_3 ↦ choose_grind_qf
-        | inr way_3 ↦ choose_grind_qf
+        | inl way_3 ↦ grind_qf
+        | inr way_3 ↦ grind_qf
       ]
-      | inr way_2 ↦ choose_grind_qf
+      | inr way_2 ↦ grind_qf
     ]
   ];
 }
@@ -319,7 +319,7 @@ flags-impl-Nested-Wanted-for-Body-resume-returns known = record {
                 _ way.joined.ensures.value),
             refl))
   ];
-  descends = elim known.match-frame.branch [ inl way ↦ choose_grind_qf | inr way ↦ choose_grind_qf ];
+  descends = elim known.match-frame.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ];
 }
 
 pub flags-impl-Nested-Wanted-for-Body-start-unwrap-row-allowed :
@@ -474,7 +474,7 @@ flags-impl-Nested-Wanted-for-Body-start-returns known = record {
               refl))
   ];
   descends = elim known.match-row.branch [
-    | inl way ↦ choose_grind_qf
+    | inl way ↦ grind_qf
     | inr way ↦
         let line : FlagLine (scene_of known.args.self.old) known.args.task.w
             (Lower (scene_of known.args.self.old) known.args.task.w known.args.task.depth)
@@ -538,7 +538,7 @@ flags-joined-returns known =
             got (λ j. not (s j)) (λ j. not (t j)) (flip_masks _ ρ x s cx) (flip_masks _ ρ y t cy))))
 
 pub flags-mask_of-returns : goal.flags-mask_of-returns-goal
-flags-mask_of-returns known = choose_search bounds
+flags-mask_of-returns known = search bounds
 
 shifted :
     (n : ℕ) → n < 3 → (1 * 2 ^ n % 2 ^ 32 < 32) × (1 * 2 ^ (1 * 2 ^ n % 2 ^ 32) % 2 ^ 32 ≡ room n)
@@ -574,7 +574,7 @@ flags-tested-returns known = elim known.match-cond.branch [
                 known.in-Int.w way.mask_of-in-Eq.result way.mask_of-in-Eq.ensures.value.0
                 known.in-Int.rhs (rw way.in-Eq.is at known.in-Int.is) zero),
             refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub flags-differ-returns : goal.flags-differ-returns-goal
@@ -617,4 +617,4 @@ flags-of_two-returns known =
     ]
 
 pub flags-joined-returns-then-and : goal.flags-joined-returns-then-and-goal
-flags-joined-returns-then-and known = rw known.if-and.is choose_grind_qf
+flags-joined-returns-then-and known = rw known.if-and.is grind_qf

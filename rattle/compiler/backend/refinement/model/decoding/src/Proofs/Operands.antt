@@ -67,7 +67,7 @@ modrm_field = record {
   can_read = λ it _. has_modrm it.fields.operand;
   value = λ it. it.fields.modrm;
   advance = λ it before. record before { stage = past_modrm before.stage it.fields.operand };
-  reads = λ _ _ valid can_read. choose_grind_qf only (can_read, valid.operand);
+  reads = λ _ _ valid can_read. grind_qf only (can_read, valid.operand);
 }
 
 pub read_modrm : Reader DecodeM.modrm
@@ -81,7 +81,7 @@ unfoldable pub mode_field : FieldReader DecodeM.isRegister
 unfolding refined modrm_field
 mode_field =
     refined modrm_field _ always (λ it. is_in_register it.fields.operand)
-      λ _ _ valid can_read _. choose_grind_qf only (can_read, valid.operand)
+      λ _ _ valid can_read _. grind_qf only (can_read, valid.operand)
 
 pub read_mode : Reader DecodeM.isRegister
 read_mode = read_field mode_field
@@ -98,7 +98,7 @@ unfolding modrm_field When-holds
 read_modrm_test wanted = read_field (
     refined modrm_field _ (λ it. it.fields.reg % 8 != wanted / 8 % 8) (λ _. false)
       λ it _ valid can_read differs.
-        choose_grind_qf only (differs, (valid.reg can_read).0, field_eq it.fields.modrm 3 3))
+        grind_qf only (differs, (valid.reg can_read).0, field_eq it.fields.modrm 3 3))
 
 -- ## Register numbers
 
@@ -126,7 +126,7 @@ unfolding mode_field Field.rmNumber
 rm_number = record {
   number =
       refined modrm_field _ (is_register_below 16) (λ it. number_of it.fields.operand)
-        λ _ _ valid _ is_register. choose_grind_qf only (is_register, valid.operand);
+        λ _ _ valid _ is_register. grind_qf only (is_register, valid.operand);
   limit = λ it. it.operand_limit;
   is_low = λ it. it.fields.is_operand_low;
   is_register = λ _ _ valid can_read. grind_qf only (can_read, valid.operand);
@@ -137,7 +137,7 @@ unfolding rm_number Field.registerOnly
 checked_rm_number = record {
   number =
       refined mode_field _ (is_register_below 16) rm_number.number.value
-        λ _ _ valid _ is_register. choose_grind_qf only (is_register, valid.operand);
+        λ _ _ valid _ is_register. grind_qf only (is_register, valid.operand);
   limit = rm_number.limit;
   is_low = rm_number.is_low;
   is_register = λ it before valid can_read. rm_number.is_register it before valid grind_qf;
@@ -187,7 +187,7 @@ mod _ (action : DecodeM ℕ) (register : RegisterReader action) where
       refined register.number _ (λ it. leb (register.limit it) 16)
         (λ it. Gpr-ofNumber (register.number.value it))
         λ it before valid can_read is_few.
-          choose_grind_qf only (is_few, (register.is_register it before valid can_read).0)
+          grind_qf only (is_few, (register.is_register it before valid can_read).0)
 
   pub read_gpr : Reader (Field.gpr action)
   read_gpr = read_field gpr_field
@@ -198,7 +198,7 @@ mod _ (action : DecodeM ℕ) (register : RegisterReader action) where
       refined register.number _ register.is_low
         (λ it. Reg.low (Gpr-ofNumber (register.number.value it)))
         λ it before valid can_read is_low.
-          choose_grind_qf only ((register.is_register it before valid can_read).1 is_low))
+          grind_qf only ((register.is_register it before valid can_read).1 is_low))
   read_sized_register _ = read_bind _ (λ gpr. pure (Reg.low gpr)) read_gpr λ _. read_pure _
 
 pub read_gpr_beside_vector : Reader Field.vectorGpr
@@ -207,7 +207,7 @@ read_gpr_beside_vector =
     let gpr = gpr_field _ checked_rm_number in
     read_field (
       refined gpr _ always (λ it. GprMem.reg (gpr.value it))
-        λ _ _ valid can_read _. choose_grind_qf only (can_read, valid.operand))
+        λ _ _ valid can_read _. grind_qf only (can_read, valid.operand))
 
 pub read_vector_reg : Reader Field.vecReg
 unfolding reg_number Field.vec Field.vecReg
@@ -215,7 +215,7 @@ read_vector_reg =
     let number =
       refined reg_number.number _ (λ it. leb it.reg_limit 32) reg_number.number.value
         λ it before valid can_read is_few.
-          choose_grind_qf only
+          grind_qf only
             (is_few, valid.head.no_apx.0, (reg_number.is_register it before valid can_read).0) in
     read_bind _ (λ n. pure (ofNat 5 n)) (read_field number) λ _. read_pure _
 
@@ -224,7 +224,7 @@ unfolding checked_rm_number Field.registerOnly Field.vec Field.vecRm
 read_vector_rm =
     let number =
       refined mode_field _ mode_field.value rm_number.number.value
-        λ _ _ valid _ is_register. choose_grind_qf only (is_register, valid.operand) in
+        λ _ _ valid _ is_register. grind_qf only (is_register, valid.operand) in
     read_bind _ (λ n. pure (ofNat 5 n)) (read_field number) λ _. read_pure _
 
 -- ## Addresses
@@ -284,7 +284,7 @@ read_address_size = read_field (record {
   can_read = λ _ _. true;
   value = λ it. address_size it.fields.head;
   advance = λ _ progress. progress;
-  reads = λ _ _ _ _. choose_grind_qf only tt;
+  reads = λ _ _ _ _. grind_qf only tt;
 })
 
 -- ## Immediates

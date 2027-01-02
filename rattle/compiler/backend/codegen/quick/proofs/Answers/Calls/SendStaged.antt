@@ -24,8 +24,8 @@ calls-send_staged-loop-index-init known = record {
       simp known.len.ensures.value
         (record {
           meaning = pushed_nothing known.args.l.old;
-          flows = choose_search rules;
-          exists = choose_grind_qf;
+          flows = search rules;
+          exists = grind_qf;
         },
           refl));
 }
@@ -103,10 +103,10 @@ calls-send_staged-loop-index-preserved known =
                       (bridge.beside known.len.result index-holds)).0
                     ).flows
                       flow was);
-              exists = choose_grind_qf;
+              exists = grind_qf;
             },
               refl));
     })
 
 pub calls-send_staged-returns-clause-meaning : goal.calls-send_staged-returns-clause-meaning-goal
-calls-send_staged-returns-clause-meaning known = choose_grind (usual, common_steps)
+calls-send_staged-returns-clause-meaning known = grind (usual, common_steps)

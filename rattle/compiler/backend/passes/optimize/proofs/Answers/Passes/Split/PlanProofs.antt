@@ -76,7 +76,7 @@ passes-split-plan-add_part-returns-else-shape-clause-shaped known =
 
 pub passes-split-plan-add_part-returns-else-shape-clause-planned :
     goal.passes-split-plan-add_part-returns-else-shape-clause-planned-goal
-passes-split-plan-add_part-returns-else-shape-clause-planned known = choose_grind (usual, elements)
+passes-split-plan-add_part-returns-else-shape-clause-planned known = grind (usual, elements)
 
 pub passes-split-plan-add_part-returns-else-shape-clause-typed :
     goal.passes-split-plan-add_part-returns-else-shape-clause-typed-goal
@@ -148,7 +148,7 @@ passes-split-plan-can_open-returns known = elim known.match-at.branch [
               (rw (← way.in-Some.is) known.at.ensures.value) way.field.ensures.value
               (grind_qf only (found, way.is_some.ensures.value)),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 all_set : {A : Type 0} (P : A → Type 0) (items : List A) (index : ℕ) (new : A)
@@ -173,7 +173,7 @@ passes-split-plan-drop_if_lacking-returns-clause-scoped known = elim known.if-no
       rw new (
         all_set (λ held. IfSome held λ part. IsBelow it (part_in part)) known.args.parts.old
           known.args.opening.local none all tt)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-split-plan-drop_if_lacking-returns-clause-shaped :
@@ -185,12 +185,12 @@ passes-split-plan-drop_if_lacking-returns-clause-shaped known = elim known.if-no
       rw new (
         all_set (λ held. IfSome held λ part. get_elem? it part.shape ≡ some (outline_of part))
           known.args.parts.old known.args.opening.local none all tt)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-split-plan-drop_if_lacking-returns-clause-opens :
     goal.passes-split-plan-drop_if_lacking-returns-clause-opens-goal
-passes-split-plan-drop_if_lacking-returns-clause-opens known = choose_grind (usual, elements)
+passes-split-plan-drop_if_lacking-returns-clause-opens known = grind (usual, elements)
 
 pub passes-split-plan-drop_if_lacking-returns-clause-typed :
     goal.passes-split-plan-drop_if_lacking-returns-clause-typed-goal
@@ -201,7 +201,7 @@ passes-split-plan-drop_if_lacking-returns-clause-typed known = elim known.if-not
       rw new (
         all_set (λ held. IfSome held λ part. IsTypeBelow it part.ty) known.args.parts.old
           known.args.opening.local none all tt)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-split-plan-drop_lacking-drop_if_lacking-requires :
@@ -264,7 +264,7 @@ passes-split-plan-field_types-loop-variant-preserved known =
                   each_with (IsRow context known.args.ty) known.loop-variant.rows _
                     known.loop-variant.variant _ known.push.ensures.value variant-holds.learns.0
                     each is_row));
-        items = choose_grind_qf;
+        items = grind_qf;
         typed =
             all_then _ _ _ known.push.ensures.value
               (rows_more (rw known.in_ok-row.is at known.variant_types-row.ensures).items.1 _
@@ -278,7 +278,7 @@ pub passes-split-plan-impl-Plan-new-loop-local-init :
 passes-split-plan-impl-Plan-new-loop-local-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub passes-split-plan-impl-Plan-new-loop-local-preserved :
@@ -312,7 +312,7 @@ passes-split-plan-impl-Plan-new-loop-local-preserved known =
             spares = λ x passed. known.add_part.ensures.spares x (before.spares x passed) λ here.
                 found.spares
                   (grind_qf only (passed, here, before.learns.0, known.item.ensures.value));
-            items = choose_grind_qf;
+            items = grind_qf;
             old_types = old_types;
             field_types = field_types;
             typed =
@@ -381,7 +381,7 @@ passes-split-plan-multiplies-loop-fields-preserved known =
     let weighed = known.weight_of-weight.ensures in
     record {
       learns = λ context fits. before.learns context (weighed.learns context fits).0;
-      items = choose_grind_qf;
+      items = grind_qf;
       typed = types_more weighed.items.1 _ (
           popped_types _ _ _ (rw known.in-Some.is at known.pop.ensures.value) before.typed).0;
     }
@@ -409,7 +409,7 @@ passes-split-plan-shape_of-returns-clause-variants known = bridge.but known.len-
 
 pub passes-split-plan-shape_of-returns-clause-found :
     goal.passes-split-plan-shape_of-returns-clause-found-goal
-passes-split-plan-shape_of-returns-clause-found known = choose_grind (usual, elements)
+passes-split-plan-shape_of-returns-clause-found known = grind (usual, elements)
 
 pub passes-split-plan-shape_of-returns-clause-keeps :
     goal.passes-split-plan-shape_of-returns-clause-keeps-goal
@@ -456,7 +456,7 @@ passes-split-plan-variant_types-loop-index-preserved known =
                   each_with (IsField context known.args.ty known.args.variant) known.loop-index.row
                     _ known.loop-index.index _ known.push.ensures.items index-holds.learns.0 each
                     is_field));
-        items = choose_grind_qf;
+        items = grind_qf;
         typed =
             types_pushed _ known.loop-index.row known.in_ok-field.field-0 known.push.ensures.items
               fact-0.has (types_more fact-0.items.1 known.loop-index.row index-holds.typed);
@@ -468,7 +468,7 @@ pub passes-split-plan-weight_of-loop-_turn-init :
 passes-split-plan-weight_of-loop-_turn-init known =
     record {
       learns = λ _ fits. (fits, tt);
-      items = choose_grind_qf;
+      items = grind_qf;
       typed =
           types_pushed _ known.new.result known.args.ty known.push.ensures.items known.requires
             (rw known.new.ensures.value (All-nil _));
@@ -499,6 +499,6 @@ passes-split-plan-weight_of-loop-_turn-preserved known =
     let added = known.add_fields.ensures in
     record {
       learns = λ context fits. before.learns context (added.learns context fits).0;
-      items = choose_grind_qf;
+      items = grind_qf;
       typed = added.inside;
     }

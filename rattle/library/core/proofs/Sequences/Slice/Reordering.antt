@@ -22,7 +22,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ {A : Type 0} where
   set_again : (list : List A) (i : ℕ) {x : A} → HasAt list i x → set list i x ≡ list
   set_again [] _ _ = refl
-  set_again (_ ∷ _) zero found = choose_grind only found
+  set_again (_ ∷ _) zero found = grind only found
   set_again (y ∷ rest) (suc i) found = ap (λ it. y ∷ it) (set_again rest i found)
 
   set_in_back : (list : List A) (high : ℕ) (x : A) → take high list ++ set (drop high list) 0 x ≡ set list high x
@@ -75,9 +75,9 @@ mod _ {A : Type 0} where
       (grind only (is_next, half_size, length-set half (high - 1) x, size),
         omega only (sum, below),
         λ i from to.
-          choose_grind only (from, to, is_next, at_set_other half (high - 1) i x, at_set_other list low i y, middle i),
+          grind only (from, to, is_next, at_set_other half (high - 1) i x, at_set_other list low i y, middle i),
         λ i j mirror outside.
-          choose_grind only (mirror, outside, below, sum, is_next, is_x, is_y, at_high, at_low,
+          grind only (mirror, outside, below, sum, is_next, is_x, is_y, at_high, at_low,
             at_set_other half (high - 1) i x, at_set_other list low i y, middle low, middle (high - 1),
             outer i j))
 
@@ -87,7 +87,7 @@ mod _ {A : Type 0} where
       → list ≡ reverse old
   all_reversed old list low high ends met = same_elements list (reverse old) λ i.
       let j = length old - 1 - i in
-      choose_grind only (met, ends.0, ends.1, ends.2 i, ends.3 i j, at_reverse old i j, length-reverse old,
+      grind only (met, ends.0, ends.1, ends.2 i, ends.3 i j, at_reverse old i j, length-reverse old,
         get_elem?-eq-none list {n = i}, get_elem?-eq-none (reverse old) {n = i})
 
 pub slice-edit-swap_large-returns-then-low-high :
@@ -96,7 +96,7 @@ slice-edit-swap_large-returns-then-low-high _ known =
     let list = known.args.items.old in
     let same : known.args.other ≡ known.args.one = grind in
     let (x, found) = has_some list known.args.one grind in
-    (x, x, found, ap (get_elem? list) same ∙ found, choose_grind (set_again list known.args.one found))
+    (x, x, found, ap (get_elem? list) same ∙ found, grind (set_again list known.args.one found))
 
 pub slice-edit-swap_large-returns : needs.slice-edit-swap_large-returns-goal
 slice-edit-swap_large-returns _ known =
@@ -106,13 +106,13 @@ slice-edit-swap_large-returns _ known =
     let x = known.element-front.value in
     let y = known.element-back.value in
     let below : low < high = grind in
-    let is_x : HasAt list low x = choose_grind (at_take list high low below) in
-    let is_y : HasAt list high y = choose_grind (at_drop list high) in
+    let is_x : HasAt list low x = grind (at_take list high low below) in
+    let is_y : HasAt list high y = grind (at_drop list high) in
     let is_new : known.args.items.new ≡ set (set list low y) high x =
-        choose_grind (set_in_both list low high x y below) in
+        grind (set_in_both list low high x y below) in
     elim known.if-one-other.branch [
-      | inl way ↦ (x, y, choose_grind, choose_grind, choose_grind)
-      | inr way ↦ (y, x, choose_grind, choose_grind, choose_grind (set_comm list low high y x))
+      | inl way ↦ (x, y, grind, grind, grind)
+      | inr way ↦ (y, x, grind, grind, grind (set_comm list low high y x))
     ]
 
 pub slice-edit-impl-MutSlice-a-T-swap_ends-loop-low-init :
@@ -122,8 +122,8 @@ slice-edit-impl-MutSlice-a-T-swap_ends-loop-low-init _ known =
     let front = known.split_at_mut-front.result.0 in
     let back = known.split_at_mut-front.result.1 in
     let whole : old ≡ front.old ++ back.old =
-      choose_grind (both_parts old (known.args.len - known.half.result)) in
-    (choose_grind, grind lengths, grind lengths, omega,
+      grind (both_parts old (known.args.len - known.half.result)) in
+    (grind, grind lengths, grind lengths, omega,
       subst (λ list. EndsAreReversed old list 0 (length old - 0)) whole
         (refl, omega, λ _ _ _. refl, λ i j mirror outside. absurd (omega only (mirror, outside))))
 
@@ -143,7 +143,7 @@ slice-edit-impl-MutSlice-a-T-swap_ends-loop-low-preserved _ known =
     let swaps : Swaps (record { old = it.front ++ it.back; new = next }) it.low (high - 1) =
         (x, y, at_front it.front it.back it.low inside ∙ known.element-front.is,
           at_back it.front it.back (high - 1) j omega ∙ known.element-back.is,
-          choose_grind only (mirror, known.swap.ensures, set_each it.front it.back it.low j x y inside)) in
+          grind only (mirror, known.swap.ensures, set_each it.front it.back it.low j x y inside)) in
     (lent, grind lengths, grind lengths, omega,
       subst (λ low. EndsAreReversed old next low (length old - low)) (sym known.low.is)
         (subst (EndsAreReversed old next (it.low + 1)) {x = high - 1} omega
@@ -155,5 +155,5 @@ slice-edit-impl-MutSlice-a-T-swap_ends-returns _ known =
     let it = known.loop-low in
     let old = known.args.self.old in
     let (lent, _, front_size, _, ends) = it.invariant in
-    choose_grind only (known.end-self, known.end-front, known.end-back, lent,
+    grind only (known.end-self, known.end-front, known.end-back, lent,
       all_reversed old _ it.low (length old - it.low) ends grind)

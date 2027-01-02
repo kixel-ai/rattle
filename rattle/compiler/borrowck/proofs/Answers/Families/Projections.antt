@@ -19,7 +19,7 @@ families-projections-at_choices-loop-step-preserved known =
     let step-steps : known.loop-step.step-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step step-loop step-steps choose_grind_qf
+    loops.counted_step step-loop step-steps grind_qf
 
 pub families-projections-impl-Relations-flow_from_nested-flow-requires-clause-to :
     goal.families-projections-impl-Relations-flow_from_nested-flow-requires-clause-to-goal
@@ -37,7 +37,7 @@ families-projections-impl-Relations-flow_from_nested-regions-preserved known =
       at_next (CanFlow known.borrow-flow.new.tables) _ _ _
         (rw known.in-Some-pop.is at known.pop-rest.ensures.value)
         (can_still_flow _ _ known.flow.ensures.value _ outer) in
-    (choose_grind only (grows, known.flow.ensures.value), (next.0, grind next.1), rest)
+    (grind only (grows, known.flow.ensures.value), (next.0, grind next.1), rest)
 
 pub families-projections-promise_of-promises-requires :
     goal.families-projections-promise_of-promises-requires-goal
@@ -58,7 +58,7 @@ families-projections-promise_of-loop-bound-preserved known =
     let bound-steps : known.loop-bound.bound-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step bound-loop bound-steps choose_grind_qf
+    loops.counted_step bound-loop bound-steps grind_qf
 
 pub families-projections-choices-loop-pending-preserved :
     goal.families-projections-choices-loop-pending-preserved-goal
@@ -74,4 +74,4 @@ families-projections-choices-loop-pending-preserved-2 known =
     let given-fact =
       (at_next Each _ _ _ (rw known.in-Some.is at known.pop.ensures.value)
         known.loop-pending.invariant).1 in
-    choose_grind usual
+    grind usual

@@ -66,13 +66,13 @@ pub search-impl-Search-compact-loop-k-preserved :
     goal.search-impl-Search-compact-loop-k-preserved-goal
 search-impl-Search-compact-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub search-impl-Search-end_round-loop-k-preserved :
     goal.search-impl-Search-end_round-loop-k-preserved-goal
 search-impl-Search-end_round-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 abbrev pub On : Search → ℕ → Visit → Type 0
 On s n v = (v.block.id < n) × (v.taken ≤ (edges_at s v.block.id).len)
@@ -112,7 +112,7 @@ search-impl-Search-descend-loop-depth-init known =
 
 pub search-impl-Search-descend-loop-depth-preserved :
     goal.search-impl-Search-descend-loop-depth-preserved-goal
-search-impl-Search-descend-loop-depth-preserved known = choose_grind (usual, elements)
+search-impl-Search-descend-loop-depth-preserved known = grind (usual, elements)
 
 pub search-impl-Search-descend-loop-depth-smaller :
     goal.search-impl-Search-descend-loop-depth-smaller-goal
@@ -336,7 +336,7 @@ search-impl-Search-descend-loop-depth-preserved-2 known = elim known.if-not-seen
                 set_keeps (On s n) path d new no_visit (d + 1) (simp length-set omega)
                   (inside, omega) λ i h other. stepped i omega),
             refl))
-  | inr way ↦ choose_grind (usual, elements)
+  | inr way ↦ grind (usual, elements)
 ]
 
 pub search-impl-Search-descend-loop-depth-smaller-2 :
@@ -513,7 +513,7 @@ search-impl-Search-descend-loop-depth-smaller-2 known = elim known.if-not-seen.b
 ]
 
 pub search-impl-Search-keep-compact-requires : goal.search-impl-Search-keep-compact-requires-goal
-search-impl-Search-keep-compact-requires known = choose_grind (usual, elements)
+search-impl-Search-keep-compact-requires known = grind (usual, elements)
 
 pub search-impl-Search-keep-returns : goal.search-impl-Search-keep-returns-goal
-search-impl-Search-keep-returns known = choose_search bounds
+search-impl-Search-keep-returns known = search bounds

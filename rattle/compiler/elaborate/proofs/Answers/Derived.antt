@@ -60,7 +60,7 @@ derived-clone_method-loop-index-init known =
                 ≡ known.loop-variant.variant =
               first_of (grind_qf, grind usual) in
             behind in
-          bridge.but (same_0 0) (simp same_0 (choose_grind bounds, refl));
+          bridge.but (same_0 0) (simp same_0 (grind bounds, refl));
     }
 
 pub derived-clone_method-ty-field_ty-requires : derived-clone_method-ty-field_ty-requires-goal
@@ -130,7 +130,7 @@ derived-clone_method-loop-index-preserved known =
               ≡ known.loop-variant.variant =
             first_of (grind_qf, grind usual) in
           behind in
-        bridge.but (same_0 0) (simp same_0 (choose_grind bounds, refl))
+        bridge.but (same_0 0) (simp same_0 (grind bounds, refl))
 
 pub derived-closure_as_function-add_values-requires :
     derived-closure_as_function-add_values-requires-goal
@@ -147,7 +147,7 @@ derived-closure_as_function-call-result-requires-clause-known known = grind boun
 pub derived-default_method-loop-index-init : derived-default_method-loop-index-init-goal
 derived-default_method-loop-index-init known =
     let index-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub derived-default_method-call_with-value-requires-clause-operands :
     derived-default_method-call_with-value-requires-clause-operands-goal
@@ -191,7 +191,7 @@ derived-default_method-loop-index-preserved known =
     let index-test = loops.counted_inside index-loop index-same index-steps in
     let index-item =
       loops.counted_item index-loop index-same index-steps known.in-Some.field-0.now in
-    loops.counted_step index-loop index-steps (choose_grind bounds)
+    loops.counted_step index-loop index-steps (grind bounds)
 
 pub derived-drop_method-push-2-requires : derived-drop_method-push-2-requires-goal
 derived-drop_method-push-2-requires known =
@@ -233,7 +233,7 @@ derived-drop_method-loop-field-preserved known =
       loops.counted_item field-loop field-same field-steps known.in-Some.field-0.now in
     loops.counted_step field-loop field-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub derived-dyn_call_method-add_values-operands-requires :
     derived-dyn_call_method-add_values-operands-requires-goal
@@ -241,7 +241,7 @@ derived-dyn_call_method-add_values-operands-requires known = grind bounds
 
 pub derived-dyn_call_method-returns-clause-typed :
     derived-dyn_call_method-returns-clause-typed-goal
-derived-dyn_call_method-returns-clause-typed known = choose_grind bounds
+derived-dyn_call_method-returns-clause-typed known = grind bounds
 
 pub derived-gather_parameters-loop-ty-init : derived-gather_parameters-loop-ty-init-goal
 derived-gather_parameters-loop-ty-init known =
@@ -303,7 +303,7 @@ derived-impl-Method-lent_dyn-add_values-operands-requires known = grind bounds
 pub derived-impl-Method-lent_dyn-returns-clause-typed :
     derived-impl-Method-lent_dyn-returns-clause-typed-goal
 derived-impl-Method-lent_dyn-returns-clause-typed known = 
-    bridge.but known.args.cx.new (simp (known.end-cx, known.end-self) (choose_grind bounds, refl))
+    bridge.but known.args.cx.new (simp (known.end-cx, known.end-self) (grind bounds, refl))
 
 pub derived-impl-Method-raw_tag_of-add_values-list-requires :
     derived-impl-Method-raw_tag_of-add_values-list-requires-goal
@@ -312,10 +312,10 @@ derived-impl-Method-raw_tag_of-add_values-list-requires known = grind bounds
 pub derived-impl-Method-raw_tag_of-returns-clause-typed :
     derived-impl-Method-raw_tag_of-returns-clause-typed-goal
 derived-impl-Method-raw_tag_of-returns-clause-typed known =
-    bridge.but known.args.cx.new (simp (known.end-cx, known.end-self) (choose_grind bounds, refl))
+    bridge.but known.args.cx.new (simp (known.end-cx, known.end-self) (grind bounds, refl))
 
 pub derived-pass_on-loop-ty-init : derived-pass_on-loop-ty-init-goal
-derived-pass_on-loop-ty-init known = choose_grind bounds
+derived-pass_on-loop-ty-init known = grind bounds
 
 pub derived-pass_on-loop-ty-preserved : derived-pass_on-loop-ty-preserved-goal
 derived-pass_on-loop-ty-preserved known =

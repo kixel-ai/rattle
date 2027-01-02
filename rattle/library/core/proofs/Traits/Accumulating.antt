@@ -23,8 +23,8 @@ pub iter-accumulate-sum-returns :
 iter-accumulate-sum-returns _ known =
     inr (known.loop-terms.terms, known.borrow-next.new, known.loop-terms.so_far, known.loop-terms.invariant.0,
       elim known.after-loop-terms.branch [
-        | inl way ↦ inr (way.in-Some-next.field-0, choose_grind, choose_grind)
-        | inr way ↦ inl (choose_grind, way.so_far-is)
+        | inl way ↦ inr (way.in-Some-next.field-0, grind, grind)
+        | inr way ↦ inl (grind, way.so_far-is)
       ])
 
 pub iter-accumulate-product-loop-factors-preserved :
@@ -41,8 +41,8 @@ pub iter-accumulate-product-returns :
 iter-accumulate-product-returns _ known =
     inr (known.loop-factors.factors, known.borrow-next.new, known.loop-factors.so_far, known.loop-factors.invariant.0,
       elim known.after-loop-factors.branch [
-        | inl way ↦ inr (way.in-Some-next.field-0, choose_grind, choose_grind)
-        | inr way ↦ inl (choose_grind, way.so_far-is)
+        | inl way ↦ inr (way.in-Some-next.field-0, grind, grind)
+        | inr way ↦ inl (grind, way.so_far-is)
       ])
 
 pub iter-accumulate-sum-next-allowed : needs.iter-accumulate-sum-next-allowed-goal

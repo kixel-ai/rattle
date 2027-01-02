@@ -112,8 +112,8 @@ mod _ (tracer : Tracer) (it : Pixel) {b : ℕ} {new : List Rays} (ready : IsRead
         cond (live k) (IsLive HaveFlown b (nth tracer k) s) (IsOver (nth tracer k) s)
   all_flown {live} early all cast k =
       let step =
-        cast (all_tracked λ j is. flying_tracked b (nth tracer j) (slot it j) (choose_grind_qf (all j))) in
-      choose_grind (all k, step.changed k, flown b (nth tracer k) (slot it k) {rays = packet new k})
+        cast (all_tracked λ j is. flying_tracked b (nth tracer j) (slot it j) (grind_qf (all j))) in
+      grind (all k, step.changed k, flown b (nth tracer k) (slot it k) {rays = packet new k})
 
   pub all_looked : {landed asked : Set}
       → AllLinger tracer b landed asked it
@@ -123,5 +123,5 @@ mod _ (tracer : Tracer) (it : Pixel) {b : ℕ} {new : List Rays} (ready : IsRead
         cond (landed k) (Basks b (nth tracer k) s) (IsOver (nth tracer k) s)
   all_looked {landed} {asked} all cast k =
       let step =
-        cast (all_tracked λ j is. seeking_tracked b (nth tracer j) (slot it j) (choose_grind (all j))) in
+        cast (all_tracked λ j is. seeking_tracked b (nth tracer j) (slot it j) (grind (all j))) in
       basks b (nth tracer k) (slot it k) (landed k) (asked k) (all k) (step.changed k) (step.kept k)

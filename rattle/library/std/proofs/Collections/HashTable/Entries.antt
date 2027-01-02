@@ -56,10 +56,10 @@ collections-hash_map-slots-impl-RawMap-K-V-at-returns _ it =
     let slots = it.fields_of-self.slots in
     elim it.if-is_used.branch [
       | inl way ↦
-          choose_grind only
+          grind only
             (way.value-is, it.fields_of-self.is, content_at slots it.args.slot way.at.ensures.value)
       | inr way ↦ elim (by_option (content slots it.args.slot)) [
-        | inl e ↦ choose_grind only (e, way.value-is, it.fields_of-self.is)
+        | inl e ↦ grind only (e, way.value-is, it.fields_of-self.is)
         | inr (_, e) ↦ absurd (
             grind only (e, way.if-is_used.is, it.is_used.ensures.value,
               it.invariant_of-self.is_laid_out.which it.args.slot))
@@ -124,17 +124,17 @@ collections-hash_map-slots-impl-RawMap-K-V-take-returns-clause-takes _ it =
 pub collections-hash_map-slots-impl-RawMap-K-V-at_mut-returns-clause-writes :
     needs.collections-hash_map-slots-impl-RawMap-K-V-at_mut-returns-clause-writes-goal
 collections-hash_map-slots-impl-RawMap-K-V-at_mut-returns-clause-writes _ it =
-    writes (record { was = choose_grind; slots = choose_grind; table = grind }) it.requires
+    writes (record { was = grind; slots = grind; table = grind }) it.requires
 
 pub collections-hash_map-slots-impl-RawMap-K-V-exchange-returns :
     needs.collections-hash_map-slots-impl-RawMap-K-V-exchange-returns-goal
 collections-hash_map-slots-impl-RawMap-K-V-exchange-returns _ it =
-    writes (record { was = choose_grind; slots = choose_grind; table = grind }) it.requires
+    writes (record { was = grind; slots = grind; table = grind }) it.requires
 
 pub collections-hash_map-impl-RawMap-K-V-with_capacity-invariant_of-result :
     needs.collections-hash_map-impl-RawMap-K-V-with_capacity-invariant_of-result-goal
 collections-hash_map-impl-RawMap-K-V-with_capacity-invariant_of-result _ it = record {
-  is_laid_out = vacant_layout _ _ it.with_capacity-table.ensures.is_unused choose_grind;
+  is_laid_out = vacant_layout _ _ it.with_capacity-table.ensures.is_unused grind;
 }
 
 pub collections-hash_map-impl-RawMap-K-V-clear-invariant_of-self :
@@ -155,13 +155,13 @@ pub collections-hash_map-impl-RawMap-K-V-clear-returns-then-len-eq0 :
 collections-hash_map-impl-RawMap-K-V-clear-returns-then-len-eq0 _ it =
     let slots = it.fields_of-self.slots in
     is_empty it.args.self.new
-      (choose_grind (no_entries slots (none_full slots (grind it.invariant_of-self.is_laid_out.counts))))
+      (grind (no_entries slots (none_full slots (grind it.invariant_of-self.is_laid_out.counts))))
 
 pub collections-hash_map-impl-RawMap-K-V-clear-returns :
     needs.collections-hash_map-impl-RawMap-K-V-clear-returns-goal
 collections-hash_map-impl-RawMap-K-V-clear-returns g it =
     let none_left = none_in_vacant {A = g.K.Value × g.V.Value} (length it.fields_of-rest.slots) in
-    is_empty it.args.self.new (choose_grind only (it.end-self, it.vacated-slots.ensures.value, none_left))
+    is_empty it.args.self.new (grind only (it.end-self, it.vacated-slots.ensures.value, none_left))
 
 pub collections-hash_map-slots-impl-RawMap-K-V-used-returns :
     needs.collections-hash_map-slots-impl-RawMap-K-V-used-returns-goal
@@ -195,13 +195,13 @@ pub collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-invariant_of-self 
     needs.collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-invariant_of-self-goal
 collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-invariant_of-self _ it =
     let same : it.args.table ≡ it.borrow-replace-2.new = grind in
-    record { is_laid_out = vacant_layout _ _ (subst IsUnused same it.requires.table) choose_grind }
+    record { is_laid_out = vacant_layout _ _ (subst IsUnused same it.requires.table) grind }
 
 pub collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-returns-clause-empty :
     needs.collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-returns-clause-empty-goal
 collections-hash_map-slots-impl-RawMap-K-V-2-swap_entries-returns-clause-empty g it =
     is_empty it.args.self.new
-      (choose_grind (none_in_vacant {A = g.K.Value × g.V.Value} (slot_count it.args.table)))
+      (grind (none_in_vacant {A = g.K.Value × g.V.Value} (slot_count it.args.table)))
 
 pub collections-hash_map-slots-key_at-returns : needs.collections-hash_map-slots-key_at-returns-goal
 collections-hash_map-slots-key_at-returns _ it =
@@ -211,7 +211,7 @@ pub collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-
     needs.collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-result-goal
 collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-invariant_of-result _ it = record {
   is_laid_out = vacant_layout _ _ (it.try_with_capacity-table.ensures.value _ it.in_ok-table.is).0
-      (choose_grind (it.try_with_capacity-slots.ensures.value _ it.in_ok-slots.is));
+      (grind (it.try_with_capacity-slots.ensures.value _ it.in_ok-slots.is));
 }
 
 pub collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-returns :
@@ -220,4 +220,4 @@ collections-hash_map-growing-impl-RawMap-K-V-try_with_capacity-returns g it made
     let empty = is_empty
       (record { table = it.in_ok-table.field-0; slots = it.in_ok-slots.field-0 })
       (ap filled (it.try_with_capacity-slots.ensures.value _ it.in_ok-slots.is) ∙ none_in_vacant _) in
-    choose_grind
+    grind

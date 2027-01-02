@@ -35,7 +35,7 @@ references-check_imports-returns-in_err-check_import known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let import-item =
       loops.counted_item import-loop import-same import-steps known.in-Some.field-0.now in
-    choose_grind (usual, sizes_fields, widest_fields)
+    grind (usual, sizes_fields, widest_fields)
 
 pub references-check_imports-loop-import-preserved :
     goal.references-check_imports-loop-import-preserved-goal
@@ -50,15 +50,15 @@ references-check_imports-loop-import-preserved known =
     loops.counted_step import-loop import-steps (
       All-take_next (Provides known.args.layout.now) known.args.imports.now import-loop.index
         known.in-Some.field-0.now (loops.counted_inside import-loop import-same import-steps)
-        import-loop.holds (choose_grind usual))
+        import-loop.holds (grind usual))
 
 pub references-check_imports-returns : goal.references-check_imports-returns-goal
-references-check_imports-returns known = choose_grind (usual, elements)
+references-check_imports-returns known = grind (usual, elements)
 
 pub references-impl-Declared-a-check-returns-in_err-check_targets-clause-ok :
     goal.references-impl-Declared-a-check-returns-in_err-check_targets-clause-ok-goal
 references-impl-Declared-a-check-returns-in_err-check_targets-clause-ok known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -74,7 +74,7 @@ references-impl-Declared-a-check-returns-in_err-check_targets-clause-ok known =
 pub references-impl-Declared-a-check-loop-item-preserved :
     goal.references-impl-Declared-a-check-loop-item-preserved-goal
 references-impl-Declared-a-check-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
@@ -95,7 +95,7 @@ references-impl-Declared-a-check-loop-item-preserved known =
 pub references-impl-Declared-a-check-returns-clause-ok :
     goal.references-impl-Declared-a-check-returns-clause-ok-goal
 references-impl-Declared-a-check-returns-clause-ok known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-holds = item-loop.holds in
     let item-steps : known.loop-item.item-iterator ≡ [] =
@@ -125,7 +125,7 @@ references-impl-Declared-a-check_targets-returns-in_err-check_target-clause-ok k
     let relocation-item =
       loops.counted_item relocation-loop relocation-same relocation-steps
         known.in-Some.field-0.now in
-    choose_grind (usual, sizes_fields, widest_fields)
+    grind (usual, sizes_fields, widest_fields)
 
 pub references-impl-Declared-a-check_targets-loop-relocation-preserved :
     goal.references-impl-Declared-a-check_targets-loop-relocation-preserved-goal
@@ -141,15 +141,15 @@ references-impl-Declared-a-check_targets-loop-relocation-preserved known =
     loops.counted_step relocation-loop relocation-steps
       let here : IsKnownIn known.args.layout.now known.args.self.now.owner.object.now
             known.in-Some.field-0.now.target =
-          choose_grind usual in
+          grind usual in
         let at =
           loops.counted_item relocation-loop refl relocation-steps known.in-Some.field-0.now in
         (RattleLemmas.Proofs.Quantifiers.All-take_next
             (λ it. IsKnownIn known.args.layout.now known.args.self.now.owner.object.now it.target)
             known.into_iter.result relocation-loop.index known.in-Some.field-0.now
             (loops.counted_inside relocation-loop refl relocation-steps) relocation-loop.holds.0
-            (choose_grind_qf only (here, at)),
-          choose_grind_qf, grind_qf)
+            (grind_qf only (here, at)),
+          grind_qf, grind_qf)
 
 pub references-impl-Declared-a-check_targets-returns-in_err-check_target-2-clause-ok :
     goal.references-impl-Declared-a-check_targets-returns-in_err-check_target-2-clause-ok-goal
@@ -165,7 +165,7 @@ references-impl-Declared-a-check_targets-returns-in_err-check_target-2-clause-ok
       rw known.in-Some-next.is at known.next-2.ensures.value.lower in
     let pointer-item =
       loops.counted_item pointer-loop pointer-same pointer-steps known.in-Some-next.field-0.now in
-    choose_grind (usual, sizes_fields, widest_fields)
+    grind (usual, sizes_fields, widest_fields)
 
 pub references-impl-Declared-a-check_targets-loop-pointer-preserved :
     goal.references-impl-Declared-a-check_targets-loop-pointer-preserved-goal
@@ -259,7 +259,7 @@ references-impl-Declared-a-known_address-returns-clause-address known =
     let given-fact =
       found_address layout target _ grind_qf
         (rw known.in_ok-entry.is at known.find-entry.ensures.value) in
-    choose_grind_qf
+    grind_qf
 
 pub references-keys_of-loop-import-preserved : goal.references-keys_of-loop-import-preserved-goal
 references-keys_of-loop-import-preserved known =
@@ -285,4 +285,4 @@ references-keys_of-loop-import-preserved known =
             refl)))
 
 pub references-keys_of-returns : goal.references-keys_of-returns-goal
-references-keys_of-returns known = choose_grind (usual, sizes_fields, widest_fields, common_steps)
+references-keys_of-returns known = grind (usual, sizes_fields, widest_fields, common_steps)

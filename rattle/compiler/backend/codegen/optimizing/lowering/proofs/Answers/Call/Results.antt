@@ -31,7 +31,7 @@ call-results-give_back-returns known =
     elim known.match-passing.branch [
       | inl way ↦
           rw (way.in-Nothing.is, way.value-is, way.new.ensures.value, way.end-out)
-            (record { are_earlier = refl; moves = choose_search bounds })
+            (record { are_earlier = refl; moves = search bounds })
       | inr (inl way) ↦
           let read = way.vec!read in
           rw (way.in-Word.is, way.value-is, way.vec!from_array.ensures.value)
@@ -103,7 +103,7 @@ call-results-return_by_address-returns known = bridge.but known.args.pass.new (
 pub call-results-return_in_registers-returns-in-Address :
     goal.call-results-return_in_registers-returns-in-Address-goal
 call-results-return_in_registers-returns-in-Address known =
-    rw known.end-pass (choose_search declining.declines_statement)
+    rw known.end-pass (search declining.declines_statement)
 
 pub call-results-return_in_registers-list_operands-values-requires :
     goal.call-results-return_in_registers-list_operands-values-requires-goal
@@ -143,7 +143,7 @@ call-results-return_in_registers-returns known =
 
 pub call-results-room_for-returns : goal.call-results-room_for-returns-goal
 call-results-room_for-returns known = elim known.match-source.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (in_scratch way.max.result (grind (usual, way.max.ensures.value)) grind_qf

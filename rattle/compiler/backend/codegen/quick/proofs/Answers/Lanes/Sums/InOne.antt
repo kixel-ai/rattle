@@ -10,7 +10,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from std.Path use ◌≡◌
 
 pub lanes-sums-in_one-whole-requires : goal.lanes-sums-in_one-whole-requires-goal
-lanes-sums-in_one-whole-requires known = choose_grind_qf
+lanes-sums-in_one-whole-requires known = grind_qf
 
 pub lanes-sums-in_one-returns-then-count-clause-meaning :
     goal.lanes-sums-in_one-returns-then-count-clause-meaning-goal
@@ -28,7 +28,7 @@ lanes-sums-in_one-whole-low-requires known =
     let (there, sized, few) = known.requires.exist.1 in
     let four = ((one_or_two known.args.lanes known.requires.fills).1 known.if-count.is).1 in
     rw known.half_of.ensures.value
-      (choose_grind_qf, (grind (usual, rw four at there.0.1), sized, omega only few))
+      (grind_qf, (grind (usual, rw four at there.0.1), sized, omega only few))
 
 pub lanes-sums-in_one-whole-high-requires : goal.lanes-sums-in_one-whole-high-requires-goal
 lanes-sums-in_one-whole-high-requires known =
@@ -39,7 +39,7 @@ lanes-sums-in_one-whole-high-requires known =
 
 pub lanes-sums-in_one-on_lanes-requires : goal.lanes-sums-in_one-on_lanes-requires-goal
 lanes-sums-in_one-on_lanes-requires known =
-    choose_grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists)
+    grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists)
 
 pub lanes-sums-in_one-returns-clause-meaning : goal.lanes-sums-in_one-returns-clause-meaning-goal
 lanes-sums-in_one-returns-clause-meaning known =
@@ -55,5 +55,5 @@ lanes-sums-in_one-returns-clause-meaning known =
 
 pub lanes-sums-in_one-returns-clause-exists : goal.lanes-sums-in_one-returns-clause-exists-goal
 lanes-sums-in_one-returns-clause-exists known =
-    choose_grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists,
+    grind_qf only (known.whole-low.ensures.exists, known.whole-high.ensures.exists,
       known.on_lanes.ensures.exists)

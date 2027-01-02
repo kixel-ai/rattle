@@ -177,7 +177,7 @@ mod _ (it : Run) (made : Made) (from : Code it) (bound : ℕ) (l : Lowerer)
             known now target second n
     transfers BulkOp.CopyNonoverlapping _ (is_one, is_int) wide fetched does = λ source same.
         copies_where (λ a b c. (b ≡ a) ⊎ AreApart b c a c) source (is_one, wide, is_int)
-          (rw same at fetched) (λ low apart. inr (choose_grind_qf only (apart, low.0, low.1))) does
+          (rw same at fetched) (λ low apart. inr (grind_qf only (apart, low.0, low.1))) does
     transfers BulkOp.CopyBytes _ (is_one, is_int) wide fetched does = λ source same.
         copies_where (λ _ _ _. Unit) source (is_one, wide, is_int) (rw same at fetched) (λ _ _. tt)
           does

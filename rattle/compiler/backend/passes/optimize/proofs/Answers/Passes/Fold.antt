@@ -36,7 +36,7 @@ passes-fold-bits_of-returns-clause-own known = elim known.match-operand.branch [
   | inl way ↦
       bridge.but (way.value-is 0) (
         simp way.value-is ((ty_of way.in-Constant.field-0, ap operand_of way.in-Constant.is), refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 as_number : (holds : Bool) → of_bool holds ≡ cond holds 1 0
@@ -79,7 +79,7 @@ passes-fold-impl-Integer-binary-returns-clause-learns known = elim known.if-bits
                 known.in_ok-bits.field-0
                 (rw known.in_ok-bits.is at known.compute-bits.ensures.value) way.if-bits-count.is),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-fold-impl-Integer-cast-returns-clause-learns :
@@ -163,15 +163,15 @@ passes-fold-impl-Integer-compute-returns known = elim known.after-match-op.branc
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
       bridge.but (way.value-is 0) (simp way.value-is (rw way.in-BitXor.is computes_xor, refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ elim way.match-op.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 
 pub passes-fold-impl-Integer-new-returns-clause-narrow :
     goal.passes-fold-impl-Integer-new-returns-clause-narrow-goal
-passes-fold-impl-Integer-new-returns-clause-narrow known = choose_search bounds
+passes-fold-impl-Integer-new-returns-clause-narrow known = search bounds
 
 abbrev sized : ℕ → Bool → Scalar
 sized bits has_sign = record {
@@ -242,7 +242,7 @@ passes-fold-impl-Integer-of-returns-clause-own known = elim known.match-ty.branc
               subst₂ (λ a b. IsScalar (some (scalar (int ty))) (sized a b))
                 (sym way.width.ensures.value) (sym way.is_signed.ensures.value)
                 (an_int ty (omega only (is_narrow, way.width.ensures.value)))))
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub passes-fold-impl-Integer-unary-returns-clause-learns :
@@ -266,11 +266,11 @@ passes-fold-impl-Integer-unary-returns-clause-learns known = elim known.match-op
               (complement_folds context (ty_of known.args.self.ty) _ kind own
                 known.in_ok-bits.field-0),
           refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub passes-fold-impl-Integer-weight-returns : goal.passes-fold-impl-Integer-weight-returns-goal
-passes-fold-impl-Integer-weight-returns known = choose_search bounds
+passes-fold-impl-Integer-weight-returns known = search bounds
 
 pub passes-fold-impl-Integer-wrap-returns : goal.passes-fold-impl-Integer-wrap-returns-goal
 passes-fold-impl-Integer-wrap-returns known = elim known.if-number-count.branch [

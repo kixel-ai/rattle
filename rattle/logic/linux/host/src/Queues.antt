@@ -104,13 +104,13 @@ mod _ (own : String) where
       → sender.allows [] (record call { result = result }) ≡ true
       → IsAnswer sends_message (record call { result = result }) result
   was_sent _ (pos _) h = (grind_qf only h, tt)
-  was_sent _ (negsuc _) h = choose_grind_qf only h
+  was_sent _ (negsuc _) h = grind_qf only h
 
   was_received : (call : Exchange) (result : ℤ)
       → receiver.allows [] (record call { result = result }) ≡ true
       → IsAnswer receives_message (record call { result = result }) result
   was_received _ (pos _) h = (grind_qf only h, grind_qf only h, tt)
-  was_received _ (negsuc _) h = choose_grind_qf only h
+  was_received _ (negsuc _) h = grind_qf only h
 
   mod _ (plain : command_of own ≡ []) {table : String → Option SystemCall} {name : String} where
     pub has_sender :

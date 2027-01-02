@@ -307,7 +307,7 @@ slice-iter-impl-Iterator-for-IterMut-a-T-nth-returns _ known =
 pub slice-iter-impl-Iterator-for-IterMut-a-T-count-returns :
     needs.slice-iter-impl-Iterator-for-IterMut-a-T-count-returns-goal
 slice-iter-impl-Iterator-for-IterMut-a-T-count-returns _ known =
-    counts_mut known.args.self known.len.result grind choose_grind
+    counts_mut known.args.self known.len.result grind grind
 
 pub array-iter-impl-Iterator-for-IntoIter-T-N-count-returns :
     needs.array-iter-impl-Iterator-for-IntoIter-T-N-count-returns-goal
@@ -324,7 +324,7 @@ pub slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-nth_back-returns :
 slice-iter-impl-DoubleEndedIterator-for-Iter-a-T-nth_back-returns g known =
     skips_back (λ (x : RefValue g.T.Value). x.now) (λ x. record { now = x }) (λ _. refl)
       known.args.self.old known.args.index known.iter-self.result known.next_back.result
-      known.args.self.new choose_grind known.next_back.ensures.value
+      known.args.self.new grind known.next_back.ensures.value
 
 pub slice-iter-impl-DoubleEndedIterator-for-IterMut-a-T-nth_back-returns :
     needs.slice-iter-impl-DoubleEndedIterator-for-IterMut-a-T-nth_back-returns-goal
@@ -336,12 +336,12 @@ slice-iter-impl-DoubleEndedIterator-for-IterMut-a-T-nth_back-returns _ known =
 pub slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-left :
     needs.slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-left-goal
 slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-left _ known =
-    choose_grind drop_of_length-le
+    grind drop_of_length-le
 
 pub slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-kept :
     needs.slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-kept-goal
 slice-iter-impl-IterMut-a-T-pass_front-returns-then-len-count-clause-kept _ known =
-    choose_grind (take_of_length-le, append-nil)
+    grind (take_of_length-le, append-nil)
 
 pub str-chars-impl-Iterator-for-Bytes-nth-returns :
     needs.str-chars-impl-Iterator-for-Bytes-nth-returns-goal
@@ -372,13 +372,13 @@ iter-counting-impl-Skip-I-nth_of_rest-returns g known =
     let it = known.args.self in
     skips_spent g.I-Iterator.next_gives it.old known.args.index known.nth.result it.new grind grind
       (skips_same g.I-Iterator.next_gives known.args.index {start = known.fields_of-self.iter}
-        {end = known.borrow-nth.new} choose_grind refl choose_grind known.nth.ensures.value)
+        {end = known.borrow-nth.new} grind refl grind known.nth.ensures.value)
 
 pub iter-counting-impl-Iterator-for-Skip-I-nth-returns-then-index-eq0 :
     needs.iter-counting-impl-Iterator-for-Skip-I-nth-returns-then-index-eq0-goal
 iter-counting-impl-Iterator-for-Skip-I-nth-returns-then-index-eq0 g known =
     let steps = Skips g.I-Iterator.next_gives in
-    skips_same steps known.args.index {end = known.borrow-next.new} refl refl choose_grind
+    skips_same steps known.args.index {end = known.borrow-next.new} refl refl grind
       (skips_nothing steps known.args.self.old known.args.index known.next-first.result known.borrow-next.new
         known.next-first.ensures.value (all_suffice 0 known.args.index known.next-first.result grind))
 
@@ -386,9 +386,9 @@ pub iter-counting-impl-Iterator-for-Skip-I-nth-returns-in_err-first :
     needs.iter-counting-impl-Iterator-for-Skip-I-nth-returns-in_err-first-goal
 iter-counting-impl-Iterator-for-Skip-I-nth-returns-in_err-first g known =
     let steps = Skips g.I-Iterator.next_gives in
-    skips_same steps known.args.index {end = known.borrow-next.new} refl known.in_err-first.is choose_grind
+    skips_same steps known.args.index {end = known.borrow-next.new} refl known.in_err-first.is grind
       (skips_nothing steps known.args.self.old known.args.index known.next-first.result known.borrow-next.new
-        known.next-first.ensures.value choose_grind)
+        known.next-first.ensures.value grind)
 
 pub iter-counting-impl-Iterator-for-Skip-I-nth-returns :
     needs.iter-counting-impl-Iterator-for-Skip-I-nth-returns-goal
@@ -470,9 +470,9 @@ iter-traits-impl-DoubleEndedIterator-for-MutDyn-D-nth_back-returns _ _ =
 pub iter-counting-impl-DoubleEndedIterator-for-StepBy-I-next_back-returns :
     needs.iter-counting-impl-DoubleEndedIterator-for-StepBy-I-next_back-returns-goal
 iter-counting-impl-DoubleEndedIterator-for-StepBy-I-next_back-returns g it =
-    choose_grind running
+    grind running
 
 pub iter-counting-impl-ExactSizeIterator-for-StepBy-I-len-returns :
     needs.iter-counting-impl-ExactSizeIterator-for-StepBy-I-len-returns-goal
 iter-counting-impl-ExactSizeIterator-for-StepBy-I-len-returns g it =
-    choose_grind running
+    grind running

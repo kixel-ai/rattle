@@ -39,7 +39,7 @@ base-may_rebase-returns known = elim known.after-match-operand.branch [
               (sym known.operand.ensures.value ∙ way.in-Some.is) grind_qf
               (way.writes.ensures.value grind_qf),
           refl))
-  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub base-writes-loop-index-preserved : goal.base-writes-loop-index-preserved-goal
@@ -50,7 +50,7 @@ base-writes-loop-index-preserved known = elim known.after-match-locs.branch [
       let index-starts = index-loop.starts in
       let index-stays = index-loop.stays in
       loops.ranged_at (known.loop-index.index + 1) (grind usual)
-        (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+        (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
   | inr way ↦
       let index-loop = known.loop-index.invariant in
       let index-holds = index-loop.holds in

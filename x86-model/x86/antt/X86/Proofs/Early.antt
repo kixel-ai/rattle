@@ -245,7 +245,7 @@ EarlyRead-seen shared ks = cut shared (List.filterMap Label-dataAccess ks)
 EarlyRead-seen_cons : {n : Nat} (shared : PAddr → Bool) (l : Label n) (ks : List (Label n))
     → EarlyRead-seen shared (l ∷ ks)
       ≡ cut shared (List.ofOption (Label-dataAccess l)) ++ EarlyRead-seen shared ks
-EarlyRead-seen_cons shared l ks = choose_grind_qf
+EarlyRead-seen_cons shared l ks = grind_qf
 
 abbrev tag : {n : Nat} → Fin n → List MemEvent → List (Fin n × MemEvent)
 tag i = List.map λ e. (i, e)
@@ -579,8 +579,8 @@ quiet_lease : (c d : Processor) (e : MemEvent)
     → Processor.useLease c e ≡ some d
     → (EarlyRead-quiet (ProcessorEvent.speculative e) ≡ true) × (d.readAhead ≡ c.readAhead)
 unfolding Processor.useLease
-quiet_lease c d (rmw implicit [ _ ]) h = (refl, choose_grind_qf)
-quiet_lease c d (MemEvent.load _) h = (refl, choose_grind_qf)
+quiet_lease c d (rmw implicit [ _ ]) h = (refl, grind_qf)
+quiet_lease c d (MemEvent.load _) h = (refl, grind_qf)
 quiet_lease c d _ h = absurd cc
 
 EarlyRead-effect :
@@ -718,7 +718,7 @@ module _ {α : Type 0} {ok : α → α → Bool} where
 
 passed_event :
     (e : MemEvent) → EarlyRead-passed e ≡ true → ProcessorEvent.memory e ≡ EarlyRead-event e
-passed_event e ok = choose_grind_qf
+passed_event e ok = grind_qf
 
 EarlyRead-Uses-moves : {rs : List Bytes} {es : List MemEvent}
     → EarlyRead-Uses rs es
@@ -766,7 +766,7 @@ module _ {n : Nat} where
         (P : EarlyRead-Aside n) (a : List MemEvent) → EarlyRead-mine (others P ++ tag j a) j ≡ a
     unfolding EarlyRead-mine
     parts_same [] = elim [ [] ↦ refl | e ∷ (a → ih) ↦ mine_same e (tag j a) ∙ ap (e ∷◌) ih ]
-    parts_same (x ∷ P) = λ a. choose_grind_qf (parts_same P a)
+    parts_same (x ∷ P) = λ a. grind_qf (parts_same P a)
 
     parts_other : (P : EarlyRead-Aside n) (a : List MemEvent) (i : Fin n)
         → j ≢ i
@@ -776,7 +776,7 @@ module _ {n : Nat} where
       | [] ↦ λ i h. refl
       | e ∷ (a → ih) ↦ λ i h. mine_other e (tag j a) i h ∙ ih i h
     ]
-    parts_other (x ∷ P) = λ a i h. choose_grind_qf (parts_other P a i h, eq_of_beq x.0 i, eq_of_beq x.0 j)
+    parts_other (x ∷ P) = λ a i h. grind_qf (parts_other P a i h, eq_of_beq x.0 i, eq_of_beq x.0 j)
 
     future_other : (P R : EarlyRead-Aside n)
         → ((i : Fin n) → j ≢ i → EarlyRead-mine R i ≡ EarlyRead-mine P i)
@@ -839,7 +839,7 @@ Served p m j (some y) t = Memory.Serve p m (Agent.processor j) y t
 
 alone : (e : ProcessorEvent) → ProcessorEvent-isLocal e ≡ true → ProcessorEvent-access e ≡ none
 unfolding ProcessorEvent-isLocal ProcessorEvent-access
-alone e h = choose_grind_qf
+alone e h = grind_qf
 
 served :
     {n : Nat} {cfg : Config n} {p : Profile} {s : X86Machine n} {j : Fin n} {e : ProcessorEvent}
@@ -1159,7 +1159,7 @@ unused : (shared : PAddr → Bool) (x : Option ReadAhead)
     → (EarlyRead-reads x ≡ []) × EarlyRead-Clean shared x
 unfolding ReadAhead-unused
 unused shared none h = (refl, tt)
-unused shared (some y) h = (choose_grind_qf, λ a k. unmarked shared k grind_qf)
+unused shared (some y) h = (grind_qf, λ a k. unmarked shared k grind_qf)
 
 none_aside : {n : Nat} (P : EarlyRead-Aside n)
     → ((i : Fin n) → EarlyRead-Uses [] (EarlyRead-mine P i))

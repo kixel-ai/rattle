@@ -112,10 +112,10 @@ node-impl-Branch-leaves-loop-i-preserved known =
         | inl way ↦
             rw (way.leaves-is, way.push.ensures.value)
               (together (forest tree) (plant item _ (rw way.in-Some.is at known.leaf.ensures.value))
-                λ it h. choose_grind among)
+                λ it h. grind among)
         | inr way ↦ rw way.leaves-is (
             together (skip item (rw way.in-None.is at known.leaf.ensures.value)) (forest tree)
-              λ it h. choose_grind among)
+              λ it h. grind among)
       ])
 
 pub node-impl-Branch-leaves-returns {𝓁} : needs.node-impl-Branch-leaves-returns-goal {𝓁}
@@ -131,7 +131,7 @@ node-impl-Branch-hull-loop-i-preserved known = λ i sane.
       known.join-all.ensures.value i so_far (sane _ (member _ _ known.element-branches.is)) in
     (both,
       λ n it shape early found h. joins shape (elim (same_or_not n known.loop-i.i) [
-        | inl same ↦ let is : known.element-branches.value ≡ it = choose_grind_qf in inr (rw is h)
+        | inl same ↦ let is : known.element-branches.value ≡ it = grind_qf in inr (rw is h)
         | inr apart ↦ inl (encloses n it shape omega found h)
       ]))
 

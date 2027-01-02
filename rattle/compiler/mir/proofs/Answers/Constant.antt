@@ -51,7 +51,7 @@ constant-impl-ConstantBuf-append-returns known =
       constants_of_joined known.invariant_of-self.invariant.0 known.invariant_of-later.invariant.0 (
         items_joined _ known.invariant_of-self.invariant.0 known.invariant_of-later.invariant.0
           it.count it.appends) in
-    choose_grind_qf
+    grind_qf
 
 pub constant-impl-ConstantBuf-as_constants-invariant_of-result :
     goal.constant-impl-ConstantBuf-as_constants-invariant_of-result-goal
@@ -109,9 +109,8 @@ constant-impl-ConstantBuf-push_aggregate-invariant_of-self known = record {
       ((items_last Grammar.constant {new = known.borrow-move_part-2.new}
           {last = Constant-variants.Aggregate known.args.ty known.args.variant
             known.fields_of-fields.raw}
-          known.invariant_of-self.invariant.0 omega (choose_search writing depth 12)).0,
-        SpellsAll-more _ known.invariant_of-self.invariant.1 omega
-          (choose_search spelling depth 12));
+          known.invariant_of-self.invariant.0 omega (search writing depth 12)).0,
+        SpellsAll-more _ known.invariant_of-self.invariant.1 omega (search spelling depth 12));
 }
 
 pub constant-impl-ConstantBuf-push_aggregate-returns :
@@ -122,8 +121,8 @@ constant-impl-ConstantBuf-push_aggregate-returns known =
       Constant-variants.Aggregate known.args.ty known.args.variant known.fields_of-fields.raw in
     let given-fact = constants_of_last last known.invariant_of-self.invariant.0 (
       items_last Grammar.constant {new = known.borrow-move_part-2.new} {last = last}
-        known.invariant_of-self.invariant.0 omega (choose_search writing depth 12)) in
-    choose_grind_qf
+        known.invariant_of-self.invariant.0 omega (search writing depth 12)) in
+    grind_qf
 
 pub constant-impl-ConstantBuf-push_repeat-invariant_of-element :
     goal.constant-impl-ConstantBuf-push_repeat-invariant_of-element-goal
@@ -145,9 +144,8 @@ constant-impl-ConstantBuf-push_repeat-invariant_of-self known = record {
       ((items_last Grammar.constant {new = known.borrow-move_part-2.new}
           {last = Constant-variants.Repeat known.args.ty known.args.count
             known.fields_of-element.raw}
-          known.invariant_of-self.invariant.0 omega (choose_search writing depth 12)).0,
-        SpellsAll-more _ known.invariant_of-self.invariant.1 omega
-          (choose_search spelling depth 12));
+          known.invariant_of-self.invariant.0 omega (search writing depth 12)).0,
+        SpellsAll-more _ known.invariant_of-self.invariant.1 omega (search spelling depth 12));
 }
 
 pub constant-impl-ConstantBuf-push_repeat-returns :
@@ -158,8 +156,8 @@ constant-impl-ConstantBuf-push_repeat-returns known =
       Constant-variants.Repeat known.args.ty known.args.count known.fields_of-element.raw in
     let given-fact = constants_of_last last known.invariant_of-self.invariant.0 (
       items_last Grammar.constant {new = known.borrow-move_part-2.new} {last = last}
-        known.invariant_of-self.invariant.0 omega (choose_search writing depth 12)) in
-    choose_grind_qf
+        known.invariant_of-self.invariant.0 omega (search writing depth 12)) in
+    grind_qf
 
 pub constant-impl-Constants-a-as_bytes-returns :
     goal.constant-impl-Constants-a-as_bytes-returns-goal
@@ -169,7 +167,7 @@ constant-impl-Constants-a-as_bytes-returns known = elim known.if-len-eq0.branch 
         (rw (way.bytes.ensures.value, known.fields_of-self.is)
             (constants_of_bytes known.fields_of-self.raw grind_qf),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub constant-impl-Constants-a-empty-invariant_of-result :
@@ -273,7 +271,7 @@ constant-impl-Pack-a-for-Constants-a-read-returns known = grind_qf
 pub constant-impl-Pack-a-for-Constants-a-write-returns :
     goal.constant-impl-Pack-a-for-Constants-a-write-returns-goal
 constant-impl-Pack-a-for-Constants-a-write-returns known = record {
-  value = choose_grind_qf;
+  value = grind_qf;
   shape =
       Spells-inner Kind.constants known.write.ensures.value known.write.ensures.shape
         known.invariant_of-self.invariant;
@@ -313,7 +311,7 @@ constant-impl-Pack-a-for-Repeated-a-read-returns known = grind_qf
 pub constant-impl-Pack-a-for-Repeated-a-write-returns :
     goal.constant-impl-Pack-a-for-Repeated-a-write-returns-goal
 constant-impl-Pack-a-for-Repeated-a-write-returns known = record {
-  value = choose_grind_qf;
+  value = grind_qf;
   shape =
       Spells-single Kind.constants known.write.ensures.value known.write.ensures.shape
         known.invariant_of-self.invariant.0 known.invariant_of-self.invariant.1;
@@ -419,19 +417,19 @@ pub constant-impl-crate-pack-Pack-a-for-Constant-a-write-returns :
 unfolding Grammar.constant Shapes.constant
 constant-impl-crate-pack-Pack-a-for-Constant-a-write-returns known = record {
   value = elim known.match-self!.branch [
-    | inl way ↦ choose_search writing depth 12
-    | inr (inl way) ↦ choose_search writing depth 12
-    | inr (inr (inl way)) ↦ choose_search writing depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inl way)))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr way)))) ↦ choose_search writing depth 12
+    | inl way ↦ search writing depth 12
+    | inr (inl way) ↦ search writing depth 12
+    | inr (inr (inl way)) ↦ search writing depth 12
+    | inr (inr (inr (inl way))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inl way)))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr way)))) ↦ search writing depth 12
   ];
   shape = elim known.match-self!.branch [
-    | inl way ↦ choose_search spelling depth 12
-    | inr (inl way) ↦ choose_search spelling depth 12
-    | inr (inr (inl way)) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inl way)))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr way)))) ↦ choose_search spelling depth 12
+    | inl way ↦ search spelling depth 12
+    | inr (inl way) ↦ search spelling depth 12
+    | inr (inr (inl way)) ↦ search spelling depth 12
+    | inr (inr (inr (inl way))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inl way)))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr way)))) ↦ search spelling depth 12
   ];
 }

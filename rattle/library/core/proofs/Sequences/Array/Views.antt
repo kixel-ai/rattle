@@ -20,7 +20,7 @@ mod _ {T : Type 0} where
       → take (suc count) slots ≡ some x ∷ rest
       → (later : List (Option T)) × (slots ≡ some x ∷ later) × (take count later ≡ rest)
   first_of _ _ _ [] never = absurd (grind only never)
-  first_of _ _ _ (slot ∷ later) same = (later, choose_grind_qf only same, choose_grind_qf only same)
+  first_of _ _ _ (slot ∷ later) same = (later, grind_qf only same, grind_qf only same)
 
   -- Slots that are full of these values hold them.
   holds : (slots : List (Option T)) (start : ℕ) (values : List T)
@@ -30,9 +30,9 @@ mod _ {T : Type 0} where
   holds slots start (x ∷ values) full =
       let (later, first, others) = first_of (length values) x (filled values) (drop start slots) full in
       let is_first : get_or slots start none ≡ some x =
-        choose_grind_qf only (get_or-drop start slots 0 none, first) in
+        grind_qf only (get_or-drop start slots 0 none, first) in
       let is_later : drop (start + 1) slots ≡ later = sym (drop-drop 1 start slots) ∙ ap (drop 1) first in
-      choose_grind_qf only (is_first, holds slots (start + 1) values (ap (take (length values)) is_later ∙ others))
+      grind_qf only (is_first, holds slots (start + 1) values (ap (take (length values)) is_later ∙ others))
 
   -- What was cut out of the slots is what the iterator holds.
   cut_out : (slots : List (Option T)) (start end : ℕ) (values : List T)

@@ -19,14 +19,14 @@ mod _ {n : ℕ} where
 
   pub Shines-black : Shines n (record { x = nought; y = nought; z = nought }) black
   Shines-black =
-      (check_all (choose_search steps) (linear (whole_nonneg ℝ n) (reify atom)), linear tt (reify atom))
+      (check_all (search steps) (linear (whole_nonneg ℝ n) (reify atom)), linear tt (reify atom))
 
   pub Shines-color : {v : Vec3} (c : Color) → v ≋ color c → Shines n v (color c)
   Shines-color c near =
-      (check_all (choose_search steps) (linear (whole_nonneg ℝ n) (reify atom)), IsLight-color c)
+      (check_all (search steps) (linear (whole_nonneg ℝ n) (reify atom)), IsLight-color c)
 
   pub Shines-more : (j : ℕ) {v : Vec3} (a : Vec) → Shines j v a → j Nat.≤ n → Shines n v a
-  Shines-more j a h room = (check_all (choose_search steps) (linear (up_to n j room) (reify atom)), h.1)
+  Shines-more j a h room = (check_all (search steps) (linear (up_to n j room) (reify atom)), h.1)
 
   pub Shines-sum : (j k : ℕ) {u v w : Vec3} {a b : Vec}
       → Shines j u a
@@ -40,7 +40,7 @@ mod _ {n : ℕ} where
         & whole_nonneg ℝ k
         & up_to _ _ room.1
         & simp whole-add at (up_to _ _ room.0) in
-      (check_all (choose_search steps) (linear sizes (reify atom)),
+      (check_all (search steps) (linear sizes (reify atom)),
         linear (first.1 & second.1) (reify atom))
 
   pub Shines-tinted : {u v w : Vec3} {a : Vec} (c : Color)
@@ -50,5 +50,5 @@ mod _ {n : ℕ} where
       → n Nat.≤ 9999
       → Shines (suc n) w (color c ⊙ a)
   Shines-tinted c tint light is room =
-      (check_all (choose_search steps) (linear (up_to _ _ room & of_≡ (whole-suc n)) (reify atom)),
+      (check_all (search steps) (linear (up_to _ _ room & of_≡ (whole-suc n)) (reify atom)),
         linear (IsLight-color c ✕ light.1) (reify atom))

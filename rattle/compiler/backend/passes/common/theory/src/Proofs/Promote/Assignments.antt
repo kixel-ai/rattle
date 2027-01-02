@@ -30,12 +30,12 @@ from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
 
 pub update-same :
     (locals : Locals) (x y : Local) (value : Value) → y ≡ x → update locals x value y ≡ some value
-update-same _ _ _ _ e = choose_grind_qf only e
+update-same _ _ _ _ e = grind_qf only e
 
 pub update-other : (locals : Locals) (x y : Local) (value : Value)
     → (y ≡ x → ⊥)
     → update locals x value y ≡ locals y
-update-other _ _ _ _ differs = choose_grind_qf only differs
+update-other _ _ _ _ differs = grind_qf only differs
 
 pub both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold a b = grind_qf

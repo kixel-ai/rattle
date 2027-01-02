@@ -26,7 +26,7 @@ from std.Path use refl, sym, ◌≡◌
 both : {a b : Bool} {P Q : Type 0} → Decides a P → Decides b Q → Decides (a && b) (P × Q)
 both {a = true} first second =
     (λ passes. (first.0 refl, second.0 passes), λ holds. second.1 holds.1)
-both {a = false} first second = (λ passes. choose_grind, λ holds. first.1 holds.0)
+both {a = false} first second = (λ passes. grind, λ holds. first.1 holds.0)
 
 pub each : {X : Type 0} {test : X → Bool} {P : X → Type 0}
     → ((x : X) → Decides (test x) (P x))

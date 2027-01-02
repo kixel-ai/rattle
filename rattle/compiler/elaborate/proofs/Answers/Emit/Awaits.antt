@@ -94,7 +94,7 @@ pub emit-awaits-impl-Emitter-live_variables-loop-value-init :
     emit-awaits-impl-Emitter-live_variables-loop-value-init-goal
 emit-awaits-impl-Emitter-live_variables-loop-value-init known =
     let value-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    record { index = 0; fits = omega; rest_is = refl; holds = choose_grind bounds }
+    record { index = 0; fits = omega; rest_is = refl; holds = grind bounds }
 
 pub emit-awaits-impl-Emitter-live_variables-is_needed-requires :
     emit-awaits-impl-Emitter-live_variables-is_needed-requires-goal
@@ -156,7 +156,7 @@ emit-awaits-impl-Emitter-live_variables-loop-value-preserved known =
       loops.counted_item value-loop value-same value-steps known.in-Some.field-0.now in
     loops.counted_step value-loop value-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub emit-awaits-impl-Emitter-find_resident-root_of-variable-requires :
     emit-awaits-impl-Emitter-find_resident-root_of-variable-requires-goal

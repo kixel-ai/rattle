@@ -66,7 +66,7 @@ is_count : (sends : Bool) (call : Exchange) (result : ℤ)
     → IsAnswer (returns_count [ takes_u32, cond sends sends_bytes fills_bytes ]) call result
 is_count true call (pos n) h = (at_most n (length (get_or call.request.sent 0 [])) h, tt)
 is_count false call (pos n) h = (at_most n (length (get_or call.received 0 [])) h, tt)
-is_count _ _ (negsuc _) h = choose_grind_qf only h
+is_count _ _ (negsuc _) h = grind_qf only h
 
 mod _ (target : Target) (table : String → Option SystemCall) where
   abbrev HasFootprint : (name : String) → List Parameter → Type 0

@@ -576,10 +576,9 @@ mod _ (caller : Caller) where
                   register = λ other own holds. elim (either_way (eqb other index)) [
                     | inl same ↦ (grind_qf only (same, small),
                         both value _ found own (grind_qf only (same, is_at))
-                          (choose_grind_qf only (same, holds)) stands)
+                          (grind_qf only (same, holds)) stands)
                     | inr differs ↦
-                        let before =
-                          it.register other own (choose_grind_qf only (differs, holds)) in
+                        let before = it.register other own (grind_qf only (differs, holds)) in
                         (before.0,
                           both (memory.scratch_word (frame + 2 + other)) _ own own
                             (grind_qf only (differs, is_at)) refl before.1)
@@ -637,9 +636,9 @@ mod _ (caller : Caller) where
                             (sym is_same)
                           ∙ filled.holds,
                         subst (Stands caller.executable after.tables.view filled.n)
-                          (let equal : found ≡ wanted = choose_grind_qf only (same, holds) in equal)
+                          (let equal : found ≡ wanted = grind_qf only (same, holds) in equal)
                           (own after.tables.view filled.n filled.plays))
-                  | inr differs ↦ before.slot other wanted (choose_grind_qf only (differs, holds))
+                  | inr differs ↦ before.slot other wanted (grind_qf only (differs, holds))
                 ];
               };
               below = keeps_all filled.scratch;

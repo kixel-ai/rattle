@@ -51,9 +51,9 @@ vectors-blend-is_test-returns known = elim known.match-op.branch [
           rw (way.in-FloatTest.is, double)
             (Tests-float way.in-FloatTest.cond Width.W64 Floating.double)
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub vectors-blend-on_masks-returns : goal.vectors-blend-on_masks-returns-goal
@@ -68,9 +68,9 @@ vectors-blend-on_masks-returns known = elim known.after-match-op.branch [
       let key : way.in-Vector.op ≡ VectorOp.AndNot = grind_qf in
       rw (rw key at way.in-Vector.is) λ φ w a b x y. Mask-and_not φ w Width.W8 a b x y
   | inr (inr (inr way)) ↦ elim way.match-op.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 

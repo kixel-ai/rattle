@@ -173,19 +173,19 @@ fine_part known = λ fine (value, to). elim known.after-if-eq.branch [
 ]
 
 pub scalars-convert-other_format-requires : goal.scalars-convert-other_format-requires-goal
-scalars-convert-other_format-requires known = choose_grind_qf
+scalars-convert-other_format-requires known = grind_qf
 
 pub scalars-convert-large_to_float-requires : goal.scalars-convert-large_to_float-requires-goal
-scalars-convert-large_to_float-requires known = choose_grind_qf
+scalars-convert-large_to_float-requires known = grind_qf
 
 pub scalars-convert-signed_to_float-requires : goal.scalars-convert-signed_to_float-requires-goal
-scalars-convert-signed_to_float-requires known = choose_grind_qf
+scalars-convert-signed_to_float-requires known = grind_qf
 
 pub scalars-convert-float_to_large-requires : goal.scalars-convert-float_to_large-requires-goal
-scalars-convert-float_to_large-requires known = choose_grind_qf
+scalars-convert-float_to_large-requires known = grind_qf
 
 pub scalars-convert-float_to_signed-requires : goal.scalars-convert-float_to_signed-requires-goal
-scalars-convert-float_to_signed-requires known = choose_grind_qf
+scalars-convert-float_to_signed-requires known = grind_qf
 
 pub scalars-convert-returns-clause-meaning : goal.scalars-convert-returns-clause-meaning-goal
 scalars-convert-returns-clause-meaning known = meaning_part known
@@ -202,21 +202,21 @@ pub scalars-convert-returns-clause-exists : goal.scalars-convert-returns-clause-
 scalars-convert-returns-clause-exists known = elim known.after-if-eq.branch [
   | inl w ↦
       rw (known.end-l, w.value-is)
-        (choose_grind_qf only (known.requires.exist, w.other_format.ensures.exists))
+        (grind_qf only (known.requires.exist, w.other_format.ensures.exists))
   | inr (inl w) ↦
       rw (known.end-l, w.value-is)
-        (choose_grind_qf only (known.requires.exist, w.large_to_float.ensures.exists))
+        (grind_qf only (known.requires.exist, w.large_to_float.ensures.exists))
   | inr (inr (inl w)) ↦
       rw (known.end-l, w.value-is)
-        (choose_grind_qf only (known.requires.exist, w.signed_to_float.ensures.exists))
+        (grind_qf only (known.requires.exist, w.signed_to_float.ensures.exists))
   | inr (inr (inr (inl w))) ↦
       rw (known.end-l, w.value-is)
-        (choose_grind_qf only (known.requires.exist, w.float_to_large.ensures.exists))
+        (grind_qf only (known.requires.exist, w.float_to_large.ensures.exists))
   | inr (inr (inr (inr (inl w)))) ↦
       rw (known.end-l, w.value-is)
-        (choose_grind_qf only (known.requires.exist, w.float_to_signed.ensures.exists))
+        (grind_qf only (known.requires.exist, w.float_to_signed.ensures.exists))
   | inr (inr (inr (inr (inr w)))) ↦ elim w.not-then-eq-else-eq.branch [
-    | inl v ↦ rw (known.end-l, v.end-b, w.value-is) (choose_grind_qf only known.requires.exist)
-    | inr v ↦ rw (known.end-l, v.end-b, w.value-is) (choose_grind_qf only known.requires.exist)
+    | inl v ↦ rw (known.end-l, v.end-b, w.value-is) (grind_qf only known.requires.exist)
+    | inr v ↦ rw (known.end-l, v.end-b, w.value-is) (grind_qf only known.requires.exist)
   ]
 ]

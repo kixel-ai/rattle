@@ -20,12 +20,12 @@ mod _ {A : Type 0} where
   pub drop_one : (list : List A) (i : ℕ) (x : A)
       → get_elem? list i ≡ some x
       → drop i list ≡ x ∷ drop (i + 1) list
-  drop_one list i x found = let next : i + 1 ≡ suc i = omega in choose_grind only (next, drop_at list i found)
+  drop_one list i x found = let next : i + 1 ≡ suc i = omega in grind only (next, drop_at list i found)
 
   pub found_inserted : (list : List A) (i : ℕ) (x y : A)
       → get_elem? (take i list ++ x ∷ drop i list) i ≡ some y
       → y ≡ x
-  found_inserted _ zero _ _ found = choose_grind only found
+  found_inserted _ zero _ _ found = grind only found
   found_inserted [] (suc _) _ _ found = absurd (grind only found)
   found_inserted (_ ∷ rest) (suc i) x y found = found_inserted rest i x y found
 
@@ -38,7 +38,7 @@ mod _ {A : Type 0} where
 
   pub set_again : (list : List A) (i : ℕ) (x : A) → get_elem? list i ≡ some x → set list i x ≡ list
   set_again [] _ _ _ = refl
-  set_again (_ ∷ _) zero _ found = choose_grind only found
+  set_again (_ ∷ _) zero _ found = grind only found
   set_again (y ∷ rest) (suc i) x found = ap (λ it. y ∷ it) (set_again rest i x found)
 
   pub none_between : (list : List A) (i : ℕ) → drop i (take i list) ≡ []
@@ -51,7 +51,7 @@ mod _ {A : Type 0} where
       → get_elem? list i ≡ some x
       → drop start (take (suc i) list) ≡ drop start (take i list) ++ [ x ]
   next_between [] _ _ _ _ found = absurd (grind only found)
-  next_between (_ ∷ _) zero zero _ _ found = choose_grind only found
+  next_between (_ ∷ _) zero zero _ _ found = grind only found
   next_between (y ∷ rest) zero (suc i) x _ found =
       ap (λ it. y ∷ it) (next_between rest zero i x omega found)
   next_between (_ ∷ _) (suc _) zero _ fits _ = absurd (omega only fits)
@@ -63,7 +63,7 @@ mod _ {A : Type 0} where
       → get_elem? list i ≡ some x
       → drop start (take (i + 1) list) ≡ drop start (take i list) ++ [ x ]
   one_more_between list start i x fits found =
-      let next : i + 1 ≡ suc i = omega in choose_grind only (next, next_between list start i x fits found)
+      let next : i + 1 ≡ suc i = omega in grind only (next, next_between list start i x fits found)
 
   pub repeat_once : (list : List A) (count : ℕ)
       → 0 < count
@@ -84,9 +84,9 @@ mod _ {A : Type 0} (is_clone : Relation A) where
       → start ≤ i × i < length old × (get_elem? now i ≡ some x) × (next ≡ i + 1) × (new ≡ now ++ [ y ])
       → Appends is_clone old (drop start (take next old)) new
   appends_next old _ _ start i _ x y (made, all, appended) cloned (started, fits, found, stepped, pushed) =
-      let longer = one_more_between old start i x started (choose_grind (auto, at_front)) in
+      let longer = one_more_between old start i x started (grind (auto, at_front)) in
       let more = append-clones is_clone (drop start (take i old)) made [ x ] [ y ] all (cloned, tt) in
-      (made ++ [ y ], choose_grind only (longer, more, stepped), choose_grind only (append_assoc, appended, pushed))
+      (made ++ [ y ], grind only (longer, more, stepped), grind only (append_assoc, appended, pushed))
 
 pub ruleset joining = (auto, append-nil, append_assoc, drop_one, drop_of_length-le,
     length-eq-zero_iff, repeat_none, repeat_once, cloned_all, cloned_first, cloned_more, cloned_none)

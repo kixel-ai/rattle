@@ -87,7 +87,7 @@ all_none {ℓ} : {F A : Type 0} (gives : F → ℕ → Option A → F → Type �
 all_none _ _ _ _ [] _ _ _ found = absurd (grind only found)
 all_none _ _ _ [] (_ ∷ _) never _ _ _ = absurd never.lower
 all_none _ each f (index ∷ _) (first ∷ _) (next, gave, _) zero _ found =
-    choose_grind only (found, each f index first next gave)
+    grind only (found, each f index first next gave)
 all_none gives each _ (_ ∷ indices) (_ ∷ rest) (next, _, steps) (suc i) value found =
     all_none gives each next indices rest steps i value found
 
@@ -107,14 +107,14 @@ pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-loop-index-init :
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-loop-index-init _ it = (λ _ _. refl,
     λ _ _ _ low. absurd (omega only low),
     λ i value _.
-      all_none _ (λ _ _ _ _ gave. choose_grind only gave) _ _ _ it.from_fn-values.ensures.value i value,
+      all_none _ (λ _ _ _ _ gave. grind only gave) _ _ _ it.from_fn-values.ensures.value i value,
     omega)
 
 pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-take-requires :
     needs.collections-hash_map-disjoint-impl-RawMap-K-V-values_at-take-requires-goal
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-take-requires _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
     let slot = it.in-Some.field-0 in
     let here = is_there it.args.slots it.loop-index.index _ it.element-slots.is ∙ it.in-Some.is in
     let was_full =
@@ -156,7 +156,7 @@ collections-hash_map-disjoint-impl-RawMap-K-V-values_at-loop-index-preserved _ i
               let loan = way.take.result in
               let written = ap (get_elem? next.values) (sym same) ∙ has_value in
               rw is_slot ((loan.0.now, loan.1),
-                choose_grind only (written, way.values-is, way.end-value-field-1,
+                grind only (written, way.values-is, way.end-value-field-1,
                   at_set_same now.values now.index (some loan.1) omega),
                 sym (now.invariant.0 _ (way.is_among.ensures.value way.if-is_among.is))
                   ∙ way.take.ensures.was)
@@ -173,16 +173,16 @@ pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-invariant_of-self :
     needs.collections-hash_map-disjoint-impl-RawMap-K-V-values_at-invariant_of-self-goal
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-invariant_of-self _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
     record { is_laid_out = layout_stays loans before after it.invariant_of-self.is_laid_out }
 
 pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-keeps :
     needs.collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-keeps-goal
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-keeps _ it =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
     rw (it.fields_of-self.is, it.end-self) (refl, keys_stay loans before after)
 
 pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-each :
@@ -190,8 +190,8 @@ pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-each 
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-each _ it index slot value
       has_slot has_value =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
     let inside = at_bound it.args.slots index has_slot in
     rw (it.fields_of-self.is, it.end-self, ← before, ← after)
       (to_loan loans slot value
@@ -201,11 +201,11 @@ pub collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-other
     needs.collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-others-goal
 collections-hash_map-disjoint-impl-RawMap-K-V-values_at-returns-clause-others _ it slot absent =
     let loans = it.new-entries.result in
-    let before : as_lent loans ≡ it.fields_of-self.slots = choose_grind in
-    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = choose_grind in
+    let before : as_lent loans ≡ it.fields_of-self.slots = grind in
+    let after : as_returned loans ≡ it.borrow-as_mut_slice.new = grind in
     let now = it.loop-index in
     let inside = now.invariant.3 in
-    choose_grind only (it.fields_of-self.is, it.end-self, before, after, it.drop-entries.lower,
+    grind only (it.fields_of-self.is, it.end-self, before, after, it.drop-entries.lower,
       now.invariant.0 slot λ i low. absent i (omega only (low, inside)),
       seen_at (λ value. value.old) loans slot, seen_at (λ value. value.new) loans slot,
       seen_at (λ value. value.old) now.entries slot, seen_at (λ value. value.new) now.entries slot)

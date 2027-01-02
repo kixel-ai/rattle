@@ -22,8 +22,8 @@ pub IsUserState_of_fixed :
 unfolding fixed_part Regs-mode Regs-inUserMode Regs-in8086Mode Regs-inRealMode Regs-inV86Mode
     Regs-trapPending Regs-cetControl Regs-shadowEnabled Regs-shadowActive Regs-tracking
 IsUserState_of_fixed {old} _ same is_user =
-    let fixed : IsUserState (fixed_part old) = choose_assumption in
-    choose_assumption (subst⁻¹ IsUserState same fixed)
+    let fixed : IsUserState (fixed_part old) = assumption in
+    assumption (subst⁻¹ IsUserState same fixed)
 
 none_enabled : (debug : Debug) (kind : BreakpointKind)
     → kind ≢ BreakpointKind.off

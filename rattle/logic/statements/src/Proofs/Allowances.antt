@@ -154,7 +154,7 @@ widened : (smaller larger : Allowance) (extent : ℕ)
 widened no_more fallible_allocations _ some _ narrow = absurd (omega (some, narrow))
 widened fallible_allocations fallible_allocations _ _ _ narrow = narrow
 widened _ fallible_allocations _ _ fits _ = absurd (grind only fits)
-widened _ _ _ _ fits narrow = choose_grind_qf (fits, narrow)
+widened _ _ _ _ fits narrow = grind_qf (fits, narrow)
 
 by_extent_or_name : (allowance : Allowance) (it : Builtin)
     → Permits allowance it

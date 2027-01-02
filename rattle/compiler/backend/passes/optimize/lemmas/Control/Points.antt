@@ -39,7 +39,7 @@ mod _ {A : Type 0} where
   pub found_or_last : (list : List A) (last : A) (i : ℕ) (a : A)
       → get_elem? (list ++ [ last ]) i ≡ Some a
       → (get_elem? list i ≡ Some a) ⊎ ((length list ≡ i) × (last ≡ a))
-  found_or_last [] _ zero _ found = inr (refl, choose_grind_qf only found)
+  found_or_last [] _ zero _ found = inr (refl, grind_qf only found)
   found_or_last [] _ (suc _) _ never = inl never
   found_or_last (_ ∷ _) _ zero _ found = inl found
   found_or_last (_ ∷ rest) last (suc i) a found = elim (found_or_last rest last i a found) [

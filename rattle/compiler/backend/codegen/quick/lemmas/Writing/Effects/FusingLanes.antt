@@ -102,14 +102,14 @@ mod _ (program : Program) (op : Op) (first second third : Place)
                     (fetches place core are_low fits
                       (is_readable program zero op.c third suits last_side has_c))
                     λ one (fetched, has).
-                      let started = spares_less both fetched λ _ is. choose_grind_qf only is in
+                      let started = spares_less both fetched λ _ is. grind_qf only is in
                       reaches_then
                         (offers place one are_low fetched.0.fits
                           (still_readable started.0 far second has_b.can_read))
                         λ two (offers_it, _, _).
                           let spared = spares_less [ 30 ] offers_it (spent_is_scratch second 30) in
                           let early : Spares both core two =
-                            spares_then started spared λ _ is. choose_grind_qf only is in
+                            spares_then started spared λ _ is. grind_qf only is in
                           reaches_then
                             (holds place two are_low early.0.fits (
                               still_readable_whole far early.0 first
@@ -118,7 +118,7 @@ mod _ (program : Program) (op : Op) (first second third : Place)
                             λ ready (holds_it, held).
                               let spent = spares_less [ 30 ] holds_it (spent_is_scratch first 30) in
                               let late : Spares both core ready =
-                                spares_then early spent λ _ is. choose_grind_qf only is in
+                                spares_then early spent λ _ is. grind_qf only is in
                               let in_first =
                                 is_vector program zero op.a first given.has_first left_side has_a
                                   (whole ready (holder first 30)) x (fits, late.0.fits.1 _) is_x
@@ -168,8 +168,8 @@ mod _ (program : Program) (op : Op) (first second third : Place)
                                     spares =
                                         spares_then
                                           (spares_less (to ∷ scratch) late
-                                            λ _ is. choose_grind_qf only (is, which))
-                                          last λ _ is. choose_grind_qf only (is, which);
+                                            λ _ is. grind_qf only (is, which))
+                                          last λ _ is. grind_qf only (is, which);
                                     spells = rw (same, ← mixes_alike op.width x y z) spells.0;
                                     above = rw (same, ← mixes_alike op.width x y z) spells.1;
                                   }))

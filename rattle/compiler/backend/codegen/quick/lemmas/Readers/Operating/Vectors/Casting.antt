@@ -248,7 +248,7 @@ mod _ (ty : Written-Type) (made a b c : Side) (each : Each) (result : Datum) whe
   takes_magnitudes old one two new first whole takes operates unpacks
         (is, integers, (wide, full), short) =
       let same : a.lane.size ≡ made.lane.size = grind_qf only (wide, full, integers.1) in
-      let narrow : IsNarrow a.lane.size = choose_grind_qf only (full, short) in
+      let narrow : IsNarrow a.lane.size = grind_qf only (full, short) in
       let all = counted made a b c integers full in
       rw is (
         one_at_once _ _ made a b c ty _ old one two new first whole result takes
@@ -273,7 +273,7 @@ mod _ (ty : Written-Type) (made a b c : Side) (each : Each) (result : Datum) whe
     half k from is inside = record {
       side = half_side a k;
       seen = λ inputs. half_view a k from inputs.x;
-      can_take = inl (choose_grind_qf only fits.2);
+      can_take = inl (grind_qf only fits.2);
       is_readable = λ l readable. half_is_readable a k from a is_double is l readable.0;
       is_held = λ it now l inputs regs bytes readable views.
           half_is_held a k from a is_double is it now l inputs.x regs bytes readable.0.0 views.0;
@@ -298,7 +298,7 @@ mod _ (ty : Written-Type) (made a b c : Side) (each : Each) (result : Datum) whe
             × (a.lane.size ≡ 2 * size)
             × ((8 / size ≡ h) × (16 / a.lane.size ≡ h))
             × ((16 / size ≡ made.count) × (h + h ≡ made.count)) =
-          choose_grind_qf only (wide, double, integers.1) in
+          grind_qf only (wide, double, integers.1) in
         rw is (
           two_at_once _ _ made a b c ty _ (half 0 0 (lower_half a double) (omega only))
             (half 1 h (upper_half a double) (omega only)) old one two three new first second whole
@@ -333,7 +333,7 @@ extends_lanes old one three new a code first whole result takes operates unpacks
         × (made.lane.size ≡ 2 * size)
         × ((8 / size ≡ h) × (h + h ≡ made.count) × (0 < h))
         × IsSixteen (half_made made) =
-      choose_grind_qf only (double, full, integers.1) in
+      grind_qf only (double, full, integers.1) in
     let all = counted made a b c integers full in
     one_at_once _ _ (half_made made) a b c _ _ old one three new first whole result takes operates
       unpacks (wide, inl full) (λ _ fair index inside. (fair 0 halved.2 index (rw all at inside)).0)

@@ -68,7 +68,7 @@ mod _ (bytes : Bytes) (size start n : ℕ) where
         ⊎ (in_range (range start size) other ≡ true)
   stored_elsewhere other =
       by_test (in_range (range start size) other) (λ inside. inr inside)
-        λ outside. inl (store_bytes_outside bytes size start n other (choose_grind_qf only outside))
+        λ outside. inl (store_bytes_outside bytes size start n other (grind_qf only outside))
 
   stored_are_bytes : AreBytes bytes → AreBytes (store_bytes bytes size start n)
   stored_are_bytes are_bytes other = elim (stored_elsewhere other) [

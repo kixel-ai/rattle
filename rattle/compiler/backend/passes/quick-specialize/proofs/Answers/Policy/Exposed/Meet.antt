@@ -16,11 +16,8 @@ from std.Logic use inl, inr
 
 pub policy-exposed-meet-returns-clause-lends : goal.policy-exposed-meet-returns-clause-lends-goal
 policy-exposed-meet-returns-clause-lends known = elim known.match-need.branch [
-  | inl way ↦ choose_search bounds
-  | inr way ↦ elim way.match-head.branch [
-    | inl way_2 ↦ choose_search bounds
-    | inr way_2 ↦ choose_search bounds
-  ]
+  | inl way ↦ search bounds
+  | inr way ↦ elim way.match-head.branch [ inl way_2 ↦ search bounds | inr way_2 ↦ search bounds ]
 ]
 
 pub policy-exposed-meet-returns-clause-valid : goal.policy-exposed-meet-returns-clause-valid-goal
@@ -44,10 +41,7 @@ policy-exposed-meet-returns-clause-knows known = elim known.match-need.branch [
       let (_, follows, _) = opens_serves step.lends step.goes known.requires.serves in
       rw way.end-shopper (records_stay (same_records _) step.more known.requires.knows.0,
         terms_stay (same_questions _) (more_terms follows) known.requires.knows.1)
-  | inr way ↦ elim way.match-head.branch [
-    | inl way_2 ↦ choose_search bounds
-    | inr way_2 ↦ choose_search bounds
-  ]
+  | inr way ↦ elim way.match-head.branch [ inl way_2 ↦ search bounds | inr way_2 ↦ search bounds ]
 ]
 
 pub policy-exposed-meet-returns-clause-wants : goal.policy-exposed-meet-returns-clause-wants-goal
@@ -61,11 +55,8 @@ policy-exposed-meet-returns-clause-wants known = elim known.match-need.branch [
       let step = way.explore.ensures in
       let (_, follows, _) = opens_serves step.lends step.goes known.requires.serves in
       rw way.end-shopper (still_wants known.args.shopper.old.basket follows known.requires.wants)
-  | inr way ↦ elim way.match-head.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr way_2 ↦ choose_grind_qf
-  ]
+  | inr way ↦ elim way.match-head.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub policy-exposed-meet-returns-clause-goes : goal.policy-exposed-meet-returns-clause-goes-goal
-policy-exposed-meet-returns-clause-goes known = choose_grind usual
+policy-exposed-meet-returns-clause-goes known = grind usual

@@ -80,7 +80,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
       was_live = grind_qf only later;
       is_inside = grind_qf only later;
       computed = grind_qf only later;
-      begun = choose_grind_qf only later;
+      begun = grind_qf only later;
     })
   ]
 
@@ -169,7 +169,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
       let (first, second, last) =
         shaped.operands_come_first position (is_later names position (grind_qf only other) named) in
       let op = op_at program position in
-      let which : (op.a ≡ index) ⊎ (op.b ≡ index) ⊎ (third op ≡ index) = choose_grind_qf only named in
+      let which : (op.a ≡ index) ⊎ (op.b ≡ index) ⊎ (third op ≡ index) = grind_qf only named in
       let operand : IsOperand program position index = elim which [
         | inl same ↦ subst (IsOperand program position) same first
         | inr (inl same) ↦ subst (IsOperand program position) same second
@@ -227,7 +227,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
               was_live = live;
               is_inside = inside;
               computed = refl;
-              begun = choose_grind_qf only begun;
+              begun = grind_qf only begun;
             }))
         | inr waits ↦ inr (grind_qf only (live, waits))
       ]

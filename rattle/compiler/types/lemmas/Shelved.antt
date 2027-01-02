@@ -97,7 +97,7 @@ mod _ (read : List ℕ → List ℕ → Option Header) (file : Packed) where
   unfolding Holds items_in
   all_rows rows last first = record {
     whole = λ position.
-        let place : (position < rows) ⊎ (rows ≤ position) = choose_grind_qf in
+        let place : (position < rows) ⊎ (rows ≤ position) = grind_qf in
         rw (← last) (elim place [
           | inl within ↦ first.whole position within
           | inr beyond ↦

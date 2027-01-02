@@ -21,7 +21,7 @@ stack-impl-Stack-T-is_empty-returns generics known =
     let items = known.fields_of-self.items in
     let first = known.fields_of-self.first in
     (λ yes.
-        let none : first ≡ None = choose_grind_qf in
+        let none : first ≡ None = grind_qf in
         rw (known.fields_of-self.is, is_nil items grind_qf, none),
       λ empty.
         let (no_items, below) = nothing_pushed items _ (sym known.fields_of-self.is ∙ empty) in
@@ -51,14 +51,14 @@ pub stack-impl-Stack-T-push-returns-then-is_none :
     goal.stack-impl-Stack-T-push-returns-then-is_none-goal
 unfolding contents
 stack-impl-Stack-T-push-returns-then-is_none generics known =
-    let none : known.fields_of-self.first ≡ None = choose_grind_qf in
+    let none : known.fields_of-self.first ≡ None = grind_qf in
     rw (known.end-self, known.fields_of-self.is, known.replace.ensures.unnamed-2, none,
       is_nil known.fields_of-self.items grind_qf)
 
 pub stack-impl-Stack-T-push-returns : goal.stack-impl-Stack-T-push-returns-goal
 unfolding contents
 stack-impl-Stack-T-push-returns generics known =
-    let same : known.if-is_empty.self-items ≡ known.fields_of-self.items = choose_grind_qf in
+    let same : known.if-is_empty.self-items ≡ known.fields_of-self.items = grind_qf in
     rw known.end-self (
       rw (known.push.ensures.value, same, known.fields_of-self.is)
         (pushed_last known.fields_of-self.items _ _))

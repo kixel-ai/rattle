@@ -88,7 +88,7 @@ mod _ (plan : Plan) (chain : Chain) where
       → IsAimed plan chain index ((search_of plan chain).op index).c
   leaps_to index _ formed does =
       let op = (search_of plan chain).op index in
-      let kinds : (op.kind ≡ Kind.Jump) ⊎ (op.kind ≡ Kind.Branch) = choose_grind_qf only does in
+      let kinds : (op.kind ≡ Kind.Jump) ⊎ (op.kind ≡ Kind.Branch) = grind_qf only does in
       elim kinds [ inl kind ↦ (rw kind at formed.0).1 | inr kind ↦ (rw kind at formed.0).1 ]
 
   mod _ (b : Builder) (stops : List ℕ) (is_chain : IsChain plan chain)
@@ -454,7 +454,7 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
                     ⊎ (op.kind ≡ Kind.Jump)
                     ⊎ (op.kind ≡ Kind.Branch))
                   × (op.c ≡ name) =
-                choose_grind_qf only names in
+                grind_qf only names in
               let inside =
                 is_inside (program_of new) position λ never. grind_qf only (never, fields.0) in
               rw (← fields.1) ((named_in new position still_indexed inside).3 fields.0);

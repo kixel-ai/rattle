@@ -44,7 +44,7 @@ mod _ {A : Type 0} where
   visited [] _ _ _ _ found _ _ = absurd (grind only found)
   visited (_ ∷ _) (suc _) zero _ _ _ low _ = absurd (omega only low)
   visited (none ∷ _) zero zero _ _ found _ _ = absurd (grind only found)
-  visited (some _ ∷ _) zero zero _ _ found _ _ = (choose_grind only found, refl)
+  visited (some _ ∷ _) zero zero _ _ found _ _ = (grind only found, refl)
   visited (some _ ∷ _) zero (suc _) _ _ _ _ empty = absurd (grind only (empty 0 omega omega))
   visited (none ∷ rest) zero (suc slot) x after found _ empty =
       visited rest zero slot x after found omega λ i _ low. empty (suc i) omega (omega only low)

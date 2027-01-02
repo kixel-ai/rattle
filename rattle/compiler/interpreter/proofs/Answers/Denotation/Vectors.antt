@@ -25,7 +25,7 @@ pub denotation-vectors-impl-Evaluator-build-loop-index-preserved :
     goal.denotation-vectors-impl-Evaluator-build-loop-index-preserved-goal
 denotation-vectors-impl-Evaluator-build-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub denotation-vectors-impl-Evaluator-fold-loop-value-preserved :
     goal.denotation-vectors-impl-Evaluator-fold-loop-value-preserved-goal
@@ -34,7 +34,7 @@ denotation-vectors-impl-Evaluator-fold-loop-value-preserved known =
     let value-steps : known.loop-value.value-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step value-loop value-steps choose_grind_qf
+    loops.counted_step value-loop value-steps grind_qf
 
 pub denotation-vectors-impl-Evaluator-from_array-returns-in-Array :
     goal.denotation-vectors-impl-Evaluator-from_array-returns-in-Array-goal
@@ -200,7 +200,7 @@ pub denotation-vectors-impl-Evaluator-store_lanes-loop-index-preserved :
 denotation-vectors-impl-Evaluator-store_lanes-loop-index-preserved known =
     let (so_far, left) = known.loop-index.invariant in
     let steps = (rw known.in-Some.is at known.next.ensures.value).0.lower in
-    (choose_grind_qf, All-tail (Fits known.borrow-read_vector.new.types) _ _ (rw steps at left))
+    (grind_qf, All-tail (Fits known.borrow-read_vector.new.types) _ _ (rw steps at left))
 
 pub denotation-vectors-impl-Evaluator-swizzle-returns :
     goal.denotation-vectors-impl-Evaluator-swizzle-returns-goal
@@ -214,7 +214,7 @@ denotation-vectors-impl-Evaluator-swizzle-returns known = elim known.if-index-si
           (rw way.deref.ensures.value fit) in
       rw (way.value-is, known.end-self)
         (λ it holds. second it (first it holds), rw way.in_ok-pick.is at picked)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub denotation-vectors-impl-Evaluator-to_array-returns :

@@ -87,7 +87,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
   starts_here : (other : ℕ)
       → (changed v.start number position other ≡ v.start other)
         ⊎ (changed v.start number position other ≡ position)
-  starts_here _ = choose_grind_qf only
+  starts_here _ = grind_qf only
 
   mod _ (numbered : ¬ (number ≡ absent)) where
     small : number < 2 ^ 31
@@ -430,7 +430,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           Course.sets op refl is_set is_it (is_wanted.0, rw same.1 (own_float is_wanted.0)) operand
             enters
             (rw (at_changed at.trace.needs position after_set) λ other found.
-              choose_grind_qf only (wanted_is_needed (left fixed w) to after_set other found))
+              grind_qf only (wanted_is_needed (left fixed w) to after_set other found))
 
       set_tidy : IsTidy old fixed (left fixed w) w.is_float position
       set_tidy =
@@ -445,7 +445,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
       set_flows = record {
         falls = λ other _ needed.
             rw (is_it, is_set, at_changed at.trace.needs position after_set)
-              (choose_grind_qf only (rw (later_needs at to after_set (suc position) omega) at needed));
+              (grind_qf only (rw (later_needs at to after_set (suc position) omega) at needed));
         reads = λ _ never. absurd (cc only (rw (is_it, is_set) at never));
         follows = λ never. absurd (cc only (rw (is_it, is_set) at never));
         lands = λ _ never. absurd (grind_qf only (rw (is_it, is_set) at never));
@@ -506,7 +506,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           rises = λ new _. stays old fixed.count position new v.end;
           own_end = refl;
           starts = starts_here;
-          next_sets = λ _. choose_grind_qf only;
+          next_sets = λ _. grind_qf only;
           registers = λ _. inl refl;
           floats = same_floats;
         } in
@@ -569,7 +569,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           (record {
             rises = stays old fixed.count position (left fixed w) v.end;
             starts = starts_here;
-            next_sets = λ _. choose_grind_qf only;
+            next_sets = λ _. grind_qf only;
             shared = λ _ _. refl;
             registers = λ _ _. inl refl;
             floats = same_floats;

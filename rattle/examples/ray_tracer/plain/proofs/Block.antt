@@ -84,15 +84,15 @@ ray-impl-Ray-hit_block-returns known r tracks =
     let y = known.slab-y.ensures.value _ _ (tracks.from.1, tracks.toward.1, tracks.skew.1) in
     let z = known.slab-z.ensures.value _ _ (tracks.from.2, tracks.toward.2, tracks.skew.2) in
     let t = known.max-t.result in
-    let last : Is t _ = choose_search (Is-max, Is-self) in
-    let first : Is known.min-exit.result _ = choose_search (Is-min, Is-self) in
+    let last : Is t _ = search (Is-max, Is-self) in
+    let first : Is known.min-exit.result _ = search (Is-min, Is-self) in
     let span = spans r known.args.low known.args.high tracks.unit x y z last first in
     let ahead = Is-max known.max-2.ensures.value (Is-self t last.0) (Is-self nought tt) in
     let stop : In 𝟘 (whole 16) (real t)
         → AllNear (whole 19) (ε / 8) known.add-stop.result (along r (real t)) =
       λ soon.
         let time = Near-self (whole 16) t last.0 (linear soon (reify atom)) in
-        check_all (choose_search steps) (linear tt (reify atom)) in
+        check_all (search steps) (linear tt (reify atom)) in
     let off_x = off x λ soon. (stop soon).0 in
     let off_y = off y λ soon. (stop soon).1 in
     let off_z = off z λ soon. (stop soon).2 in

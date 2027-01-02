@@ -81,7 +81,7 @@ mod _ (old new : Sizes) (grows : Grows old new) where
       → All (AwaitsPart scope new) all
   still_await scope =
       All_weaken (AwaitsPart scope old) (AwaitsPart scope new)
-        λ _ (state, next). (choose_grind only (grows, state), next)
+        λ _ (state, next). (grind only (grows, state), next)
 
   pub still_has_witnesses :
       (all : List (ℕ × ℕ)) → All (HasWitness old) all → All (HasWitness new) all

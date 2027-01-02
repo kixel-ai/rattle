@@ -49,7 +49,7 @@ finish-close-loop-visit-preserved known =
 
 pub finish-close-returns-clause-adjusts : goal.finish-close-returns-clause-adjusts-goal
 finish-close-returns-clause-adjusts known = elim known.not-then-least-position.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       rw (ended_at known.args.g known.end-g, way.g-is)
         λ terms rest.
@@ -61,16 +61,16 @@ pub finish-enter-returns-then-code-ne4294967295-clause-goes :
     goal.finish-enter-returns-then-code-ne4294967295-clause-goes-goal
 finish-enter-returns-then-code-ne4294967295-clause-goes known =
     rw (ended_at known.args.lender known.end-lender, ended_at known.args.s known.end-s)
-      (choose_search bounds)
+      (search bounds)
 
 pub finish-enter-returns-then-code-ne4294967295-clause-lends :
     goal.finish-enter-returns-then-code-ne4294967295-clause-lends-goal
 finish-enter-returns-then-code-ne4294967295-clause-lends known =
-    rw (ended_at known.args.lender known.end-lender) choose_assumption
+    rw (ended_at known.args.lender known.end-lender) assumption
 
 pub finish-enter-returns-then-not-is_usable-clause-lends :
     goal.finish-enter-returns-then-not-is_usable-clause-lends-goal
-finish-enter-returns-then-not-is_usable-clause-lends known = choose_search bounds
+finish-enter-returns-then-not-is_usable-clause-lends known = search bounds
 
 pub finish-enter-returns-then-not-is_usable-clause-valid :
     goal.finish-enter-returns-then-not-is_usable-clause-valid-goal
@@ -95,7 +95,7 @@ finish-enter-returns-clause-goes known = rw (ended_at known.args.s known.end-s) 
 })
 
 pub finish-enter-returns-clause-lends : goal.finish-enter-returns-clause-lends-goal
-finish-enter-returns-clause-lends known = choose_search bounds
+finish-enter-returns-clause-lends known = search bounds
 
 pub finish-enter-returns-clause-valid : goal.finish-enter-returns-clause-valid-goal
 finish-enter-returns-clause-valid known = known.choose_targets.ensures.valid
@@ -130,7 +130,7 @@ pub finish-finish_callees-returns-clause-valid :
 finish-finish_callees-returns-clause-valid known = known.finish_targets.ensures.valid
 
 pub finish-finish_small-loop-s-init : goal.finish-finish_small-loop-s-init-goal
-finish-finish_small-loop-s-init known = choose_search bounds
+finish-finish_small-loop-s-init known = search bounds
 
 pub finish-finish_small-enter-requires : goal.finish-finish_small-enter-requires-goal
 finish-finish_small-enter-requires known =

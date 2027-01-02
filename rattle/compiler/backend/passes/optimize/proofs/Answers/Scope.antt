@@ -35,8 +35,8 @@ scope-can_enter-returns known = λ holds.
 
 pub scope-depth_inside-returns : goal.scope-depth_inside-returns-goal
 scope-depth_inside-returns known = elim known.after-match-statement.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr (inl way)) ↦ elim way.after-match-statement-4.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.in-Block.is)
@@ -46,13 +46,13 @@ scope-depth_inside-returns known = elim known.after-match-statement.branch [
           (tame_deeper _ _ _ (grind_qf only way.saturating_add.ensures))
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-statement-3.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr way))) ↦ elim way.after-match-statement-2.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 

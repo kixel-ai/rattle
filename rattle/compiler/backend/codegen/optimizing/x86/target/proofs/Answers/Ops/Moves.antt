@@ -50,7 +50,7 @@ ops-moves-returns known = elim known.match-before.branch [
                 omega (ap length wrote, known.requires.1, known.requires.2,
                   way_2.read_rm.ensures.value.0.reads, way_2.read_rm.ensures.value.0.writes,
                   way_2.write.ensures.value.reads, way_2.write.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-Movzx.branch [
     | inl way_2 ↦
@@ -85,7 +85,7 @@ ops-moves-returns known = elim known.match-before.branch [
                   way_2.read_rm-in-Movzx.ensures.value.0.writes,
                   way_2.write-in-Movzx.ensures.value.reads,
                   way_2.write-in-Movzx.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-Movsx.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
@@ -151,9 +151,9 @@ ops-moves-returns known = elim known.match-before.branch [
                         way_2.write-in-Movsx.ensures.value.reads,
                         way_2.write-in-Movsx.ensures.value.writes)))),
               refl))
-      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ choose_grind_qf | inr way_4 ↦ choose_grind_qf ]
+      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ grind_qf | inr way_4 ↦ grind_qf ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-Movsxd.branch [
     | inl way_2 ↦
@@ -184,7 +184,7 @@ ops-moves-returns known = elim known.match-before.branch [
                   way_2.read_rm-in-Movsxd.ensures.value.0.writes,
                   way_2.write-in-Movsxd.ensures.value.reads,
                   way_2.write-in-Movsxd.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-after-in-Lea.branch [
     | inl way_2 ↦
@@ -218,7 +218,7 @@ ops-moves-returns known = elim known.match-before.branch [
                   way_2.address.ensures.value.0.reads, way_2.address.ensures.value.0.writes,
                   way_2.write-in-Lea.ensures.value.reads,
                   way_2.write-in-Lea.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-after-in-Store.branch [
     | inl way_2 ↦
@@ -253,7 +253,7 @@ ops-moves-returns known = elim known.match-before.branch [
                   way_2.address-in-Store.ensures.value.0.reads,
                   way_2.address-in-Store.ensures.value.0.writes, way_2.read.ensures.value.0.reads,
                   way_2.read.ensures.value.0.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ elim way.after-match-after-in-StoreImm.branch [
     | inl way_2 ↦
@@ -278,7 +278,7 @@ ops-moves-returns known = elim known.match-before.branch [
                 omega (ap length wrote, known.requires.1, known.requires.2,
                   way_2.address-in-StoreImm.ensures.value.0.reads,
                   way_2.address-in-StoreImm.ensures.value.0.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦
       elim way.after-match-after-in-Prefetch.branch [
@@ -294,7 +294,7 @@ ops-moves-returns known = elim known.match-before.branch [
                   All-there known.args.p.new.writes known.args.p.new.nwrites (
                     omega (ap length wrote, known.requires.1, known.requires.2, e.0.reads,
                       e.0.writes))))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
-  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ grind_qf
 ]

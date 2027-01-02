@@ -240,7 +240,7 @@ mod _ (it : Setup) where
         | inl (is_word, does) ↦
             let has = is_home.0 in
             let mine = rw is_word at (it.is_allocated.are_homes.registers written home.0 occurs) in
-            let low : (home.0 ≡ 255) ⊎ (home.0 < 16) = choose_grind_qf only (has, mine) in
+            let low : (home.0 ≡ 255) ⊎ (home.0 < 16) = grind_qf only (has, mine) in
             reaches_less
               (does place core sees.symbols_are_low fits (offers.can_read, may_store 8 (inl refl)))
               λ new.
@@ -276,7 +276,7 @@ mod _ (it : Setup) where
       → ¬ (it.homes.life item ≡ it.homes.life other)
       → (home.1 ≡ 0xffffffff) ⊎ ¬ (home.1 ≡ theirs.1)
   slots_apart item other home _ beside ((_, has), (_, also)) differ =
-      let same = slots_differ it other item home.1 beside in choose_grind_qf only (has, also, differ, same)
+      let same = slots_differ it other item home.1 beside in grind_qf only (has, also, differ, same)
 
   abbrev pub CanAssign : (home : ℕ × ℕ) (from : Place) → Type 0
   CanAssign home from =
@@ -300,8 +300,8 @@ mod _ (it : Setup) where
           let mine = homes.registers (value position) home.0 (position, grind_qf only kind) in
           let other = homes.registers (variable op.c) theirs.0 (position, rw is_used grind_qf) in
           let sides = rw kind at (it.is_shaped.sides_are_right position) in
-          by_test (eqb theirs.0 255) (λ spilled. rw spilled (choose_grind_qf only (mine, is_home.0)))
-            λ held. rw held (choose_grind_qf only (mine, other, sides, is_home.0, is_theirs.0, held))
+          by_test (eqb theirs.0 255) (λ spilled. rw spilled (grind_qf only (mine, is_home.0)))
+            λ held. rw held (grind_qf only (mine, other, sides, is_home.0, is_theirs.0, held))
 
       same_side : is_float it.program (value position) ≡ is_float it.program (variable op.c)
       same_side = grind_qf only (rw kind at (it.is_shaped.sides_are_right position))
@@ -316,9 +316,9 @@ mod _ (it : Setup) where
           let other =
             rw (sym same_side ∙ float) at
               (homes.registers (variable op.c) theirs.0 (position, rw is_used grind_qf)) in
-          let real : (home.0 ≡ 255) ⊎ IsXmm home.0 = choose_grind_qf only (mine, is_home.0) in
+          let real : (home.0 ≡ 255) ⊎ IsXmm home.0 = grind_qf only (mine, is_home.0) in
           by_test (eqb theirs.0 255) (λ spilled. rw spilled ((real, tt), tt))
-            λ held. rw held ((real, choose_grind_qf only (other, is_theirs.0, held)), tt)
+            λ held. rw held ((real, grind_qf only (other, is_theirs.0, held)), tt)
 
       has_variable : {place : Symbols} {now : State} {memory : Mem} {core : Core}
           → now.position ≡ position
@@ -411,7 +411,7 @@ mod _ (it : Setup) where
                       is_whole = λ _ small. grind_qf only (small, sized);
                       sends_nothing = done.sends_nothing;
                       is_next = refl;
-                      values = λ index. choose_grind_qf only is_here;
+                      values = λ index. grind_qf only is_here;
                       variables = λ _. inl refl;
                       has_word = grind_qf only is_here;
                     },
@@ -430,7 +430,7 @@ mod _ (it : Setup) where
               let same : it.homes.life (value position) ≡ it.homes.life (variable op.c) =
                 grind_qf only shared in
               let mine = rw same at is_home in
-              inr (grind_qf only (mine, is_theirs), choose_grind_qf only (mine, is_theirs),
+              inr (grind_qf only (mine, is_theirs), grind_qf only (mine, is_theirs),
                 shares_home (variable op.c) (value position) word same same_side whole at_home))
             λ apart. inl (rw kind apart,
               slots_apart (value position) (variable op.c) home theirs
@@ -448,7 +448,7 @@ mod _ (it : Setup) where
             let (at_home, offers) = has_variable is_here shows sees in
             let ran =
               delivers (value position) _ home _ theirs.1 lines (shows.fits, sees)
-                ((position, grind_qf only kind), is_home) (inr (choose_grind_qf only)) can_get_whole offers
+                ((position, grind_qf only kind), is_home) (inr (grind_qf only)) can_get_whole offers
                 assigns in
             (ran.new, ran.ran,
               is_that_step it later memory acts (
@@ -480,7 +480,7 @@ mod _ (it : Setup) where
                 it.is_allocated.are_homes.registers (variable op.c) home.0
                   (position, rw is_defined grind_qf) in
               let sides = rw kind.1 at (it.is_shaped.sides_are_right position) in
-              choose_grind_qf only (mine, sides, is_home.0, kind.2, fits)
+              grind_qf only (mine, sides, is_home.0, kind.2, fits)
 
       pub can_set : CanAssign home from
       can_set = suits.0
@@ -496,14 +496,14 @@ mod _ (it : Setup) where
               (position, rw is_defined grind_qf)) in
           let (suits_float, moved) =
             is_float_place it.program op.a from is_place.0 (grind_qf only float) in
-          ((choose_grind_qf only (mine, is_home.0), suits_float), moved)
+          ((grind_qf only (mine, is_home.0), suits_float), moved)
 
       is_there : (register : ℕ) (own : Place)
           → gives_value (op_at it.program op.a).kind ≡ true
           → IsHomeOf it (value op.a) (home.0, register)
           → IsPlaceOf it op.a own
           → (home.0 ≡ 255) ⊎ (own ≡ Place.Register home.0)
-      is_there _ _ gives (has, _) (fits, found) = choose_grind_qf only (gives, has, fits, found)
+      is_there _ _ gives (has, _) (fits, found) = grind_qf only (gives, has, fits, found)
 
       set_copies : (now : State) (memory : Mem)
           → now.position ≡ position
@@ -554,7 +554,7 @@ mod _ (it : Setup) where
                       sends_nothing = done.sends_nothing;
                       is_next = refl;
                       values = λ _. inl refl;
-                      variables = λ index. choose_grind_qf only;
+                      variables = λ index. grind_qf only;
                       has_word = grind_qf only;
                     },
                     done.acts ∙ ap (λ move. perform move memory) (sym (some-injective _ _ is_step)))
@@ -567,7 +567,7 @@ mod _ (it : Setup) where
               → IsAtHome it settled core (value op.a) word)
           → IsNewOrThere position core (variable op.c) word home from own
       set_is_new _ _ _ _ (inl (static, missing)) _ =
-          inl (rw (kind.1, static) refl, choose_grind_qf only missing)
+          inl (rw (kind.1, static) refl, grind_qf only missing)
       set_is_new own _ word fits (inr (gives, register, is_theirs)) at_home =
           by_test (eqb (it.homes.life (value op.a)) (it.homes.life (variable op.c)))
             (λ shared.

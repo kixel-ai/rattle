@@ -531,19 +531,19 @@ ssa-find_writers-loop-n-preserved known =
     loops.ranged_at (known.loop-n.n + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
-      holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements));
+      holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements));
     })
 
 pub ssa-impl-Tables-set_name-returns : goal.ssa-impl-Tables-set_name-returns-goal
 ssa-impl-Tables-set_name-returns known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub ssa-impl-Tables-with_block-returns : goal.ssa-impl-Tables-with_block-returns-goal
 ssa-impl-Tables-with_block-returns known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub ssa-note_word-note_writers-requires : goal.ssa-note_word-note_writers-requires-goal
 ssa-note_word-note_writers-requires known =
@@ -600,8 +600,8 @@ ssa-note_writer-with_block-writers-requires known =
         simplify-types.End known.element-t-writers.is) in
     bridge.but known.element-t-writers.value (
       simp same_0
-        (first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-            choose_grind (usual, elements)),
+        (first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+            grind (usual, elements)),
           refl))
 
 pub ssa-note_writer-returns : goal.ssa-note_writer-returns-goal
@@ -653,7 +653,7 @@ ssa-note_writers-loop-left-preserved known = elim known.if-x-count.branch [
             refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 abbrev pub Ends : List Link → ℕ → Type 0

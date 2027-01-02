@@ -22,10 +22,10 @@ items-found-cell_index-returns known = grind_qf
 pub items-found-impl-Found-clear-returns : goal.items-found-impl-Found-clear-returns-goal
 items-found-impl-Found-clear-returns known =
     bridge.but known.args.self.new
-      (simp known.end-self (λ items. none_agree _ items choose_grind_qf, refl))
+      (simp known.end-self (λ items. none_agree _ items grind_qf, refl))
 
 pub items-found-impl-Found-forget-returns : goal.items-found-impl-Found-forget-returns-goal
-items-found-impl-Found-forget-returns known = choose_grind (usual, elements)
+items-found-impl-Found-forget-returns known = grind (usual, elements)
 
 pub items-found-impl-Found-none-returns : goal.items-found-impl-Found-none-returns-goal
 items-found-impl-Found-none-returns known = λ items. none_agree _ items known.new.ensures.value
@@ -34,7 +34,7 @@ pub items-found-impl-Found-with_room-loop-cells-preserved :
     goal.items-found-impl-Found-with_room-loop-cells-preserved-goal
 items-found-impl-Found-with_room-loop-cells-preserved known =
     loops.ranged_at (known.loop-cells.for-counter + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub items-found-impl-Found-with_room-returns : goal.items-found-impl-Found-with_room-returns-goal
 items-found-impl-Found-with_room-returns known =
@@ -44,31 +44,31 @@ items-found-impl-Found-with_room-returns known =
 pub items-found-impl-Items-search-returns-in_err-position :
     goal.items-found-impl-Items-search-returns-in_err-position-goal
 unfolding item_at
-items-found-impl-Items-search-returns-in_err-position known = choose_grind
+items-found-impl-Items-search-returns-in_err-position known = grind
 
 pub items-found-impl-Items-search-returns-in_err-item :
     goal.items-found-impl-Items-search-returns-in_err-item-goal
 unfolding item_at
-items-found-impl-Items-search-returns-in_err-item known = choose_grind
+items-found-impl-Items-search-returns-in_err-item known = grind
 
 pub items-found-impl-Items-search-returns : goal.items-found-impl-Items-search-returns-goal
 unfolding item_at
-items-found-impl-Items-search-returns known = choose_grind
+items-found-impl-Items-search-returns known = grind
 
 pub items-found-impl-Items-search_listed-returns-in_err-position-clause-found :
     goal.items-found-impl-Items-search_listed-returns-in_err-position-clause-found-goal
 unfolding item_at
-items-found-impl-Items-search_listed-returns-in_err-position-clause-found known = choose_grind
+items-found-impl-Items-search_listed-returns-in_err-position-clause-found known = grind
 
 pub items-found-impl-Items-search_listed-returns-in_err-item-clause-found :
     goal.items-found-impl-Items-search_listed-returns-in_err-item-clause-found-goal
 unfolding item_at
-items-found-impl-Items-search_listed-returns-in_err-item-clause-found known = choose_grind
+items-found-impl-Items-search_listed-returns-in_err-item-clause-found known = grind
 
 pub items-found-impl-Items-search_listed-returns-clause-found :
     goal.items-found-impl-Items-search_listed-returns-clause-found-goal
 unfolding item_at
-items-found-impl-Items-search_listed-returns-clause-found known = choose_grind
+items-found-impl-Items-search_listed-returns-clause-found known = grind
 
 pub items-found-impl-World-of-returns : goal.items-found-impl-World-of-returns-goal
 unfolding seen

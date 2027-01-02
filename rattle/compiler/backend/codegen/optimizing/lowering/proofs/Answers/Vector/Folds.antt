@@ -33,7 +33,7 @@ vector-folds-across-loop-index-init known = record {
             first_pair (floats_of world) known.args.by w can _ _ _ lanes (omega only next.room)
               (pair lanes has));
   begun = omega only;
-  exists = choose_grind_qf;
+  exists = grind_qf;
 }
 
 pub vector-folds-across-loop-index-preserved : goal.vector-folds-across-loop-index-preserved-goal
@@ -62,7 +62,7 @@ vector-folds-across-loop-index-preserved known = bridge.but known.index.result (
                       (known.loop-index.invariant.begun, next.room) has.are_small (pair lanes has)
                       (held lanes has)));
         begun = omega only;
-        exists = choose_grind_qf;
+        exists = grind_qf;
       },
         refl))
 
@@ -94,7 +94,7 @@ pub vector-folds-within-loop-left-preserved : goal.vector-folds-within-loop-left
 vector-folds-within-loop-left-preserved known = bridge.but known.left.result (
     simp known.left.is
       (record {
-        counted = choose_grind_qf only (known.loop-left.invariant.counted, known.loop-left-test.is);
+        counted = grind_qf only (known.loop-left.invariant.counted, known.loop-left-test.is);
         main = λ can.
             let left = known.loop-left.left in
             let both : left / 2 + left / 2 ≡ left =
@@ -112,6 +112,6 @@ vector-folds-within-loop-left-preserved known = bridge.but known.left.result (
                       (omega only known.loop-left-test.is,
                         omega only (both, known.loop-left.invariant.counted.0))
                     ∙ rw both before);
-        exists = choose_grind_qf;
+        exists = grind_qf;
       },
         refl))

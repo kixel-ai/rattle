@@ -62,7 +62,7 @@ fold-arithmetic-shift-returns-clause-meaning known = elim known.if-eq.branch [
 
 pub fold-arithmetic-shift-returns-clause-fine : goal.fold-arithmetic-shift-returns-clause-fine-goal
 fold-arithmetic-shift-returns-clause-fine known = elim known.if-eq.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ fine (sides, (operator, wide)).
@@ -81,7 +81,7 @@ fold-arithmetic-shift-returns-clause-fine known = elim known.if-eq.branch [
 
 pub fold-arithmetic-shift-returns-clause-adds : goal.fold-arithmetic-shift-returns-clause-adds-goal
 fold-arithmetic-shift-returns-clause-adds known = elim known.if-eq.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ value.

@@ -76,7 +76,7 @@ mod _ (it : Call) (rank : ℕ) (held : Held) (now : State) (bytes : Bytes) (cpu 
       → Acts it (Midway it) rank now held bytes cpu
   by_stage ranked (starting (reached, unsent) is_at) =
       let count = length it.setup.program.ops in
-      let cases : (now.position < count) ⊎ (count ≤ now.position) = choose_grind_qf in
+      let cases : (now.position < count) ⊎ (count ≤ now.position) = grind_qf in
       elim cases [
         | inl inside ↦
             by_choice it now _ (it.selected.is_chosen now.position inside reached) refl rank held

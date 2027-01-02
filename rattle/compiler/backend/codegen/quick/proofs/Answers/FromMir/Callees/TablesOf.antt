@@ -24,7 +24,7 @@ from_mir-callees-tables_of-loop-argument-init known = record {
         (record {
           given = record { same = refl };
           meaning = rw known.new.ensures.value (reads_no_tables _);
-          exists = (choose_grind_qf only known.requires,
+          exists = (grind_qf only known.requires,
               rw known.new.ensures.value (omega only (nothing_is_needed suc)));
           flows = λ _ was. was;
         },
@@ -33,7 +33,7 @@ from_mir-callees-tables_of-loop-argument-init known = record {
 
 pub from_mir-callees-tables_of-term_table-requires :
     goal.from_mir-callees-tables_of-term_table-requires-goal
-from_mir-callees-tables_of-term_table-requires known = choose_grind_qf
+from_mir-callees-tables_of-term_table-requires known = grind_qf
 
 pub from_mir-callees-tables_of-returns-else-argument-clause-exists :
     goal.from_mir-callees-tables_of-returns-else-argument-clause-exists-goal
@@ -42,7 +42,7 @@ from_mir-callees-tables_of-returns-else-argument-clause-exists known =
     let argument-holds = argument-loop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-r)
-        (choose_grind_qf only
+        (grind_qf only
             ((simp (known.len.ensures.value, known.end-r) at
                 (bridge.beside known.len.result argument-holds)).0
               ).exists,
@@ -83,7 +83,7 @@ from_mir-callees-tables_of-loop-argument-preserved known =
                     (bridge.beside known.len.result argument-holds)).0
                   ).exists in
                 let (also, value) = known.term_table.ensures.exists in
-                (choose_grind_qf only (goes, also),
+                (grind_qf only (goes, also),
                   rw known.push.ensures.value (
                     omega only (exist, value, also.1.1.1.0,
                       greatest-push suc known.loop-argument.tables known.term_table.result)));
@@ -96,7 +96,7 @@ from_mir-callees-tables_of-loop-argument-preserved known =
 
 pub from_mir-callees-tables_of-returns-clause-meaning :
     goal.from_mir-callees-tables_of-returns-clause-meaning-goal
-from_mir-callees-tables_of-returns-clause-meaning known = choose_search bounds
+from_mir-callees-tables_of-returns-clause-meaning known = search bounds
 
 pub from_mir-callees-tables_of-returns-clause-exists :
     goal.from_mir-callees-tables_of-returns-clause-exists-goal

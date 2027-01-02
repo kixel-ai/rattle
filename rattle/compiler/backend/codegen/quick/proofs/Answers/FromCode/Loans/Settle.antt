@@ -16,11 +16,11 @@ from std.Path use refl, ◌∙◌
 
 pub from_code-loans-settle-hold-requires-clause-exist :
     goal.from_code-loans-settle-hold-requires-clause-exist-goal
-from_code-loans-settle-hold-requires-clause-exist known = choose_grind_qf
+from_code-loans-settle-hold-requires-clause-exist known = grind_qf
 
 pub from_code-loans-settle-hold-requires-clause-inside :
     goal.from_code-loans-settle-hold-requires-clause-inside-goal
-from_code-loans-settle-hold-requires-clause-inside known = choose_grind_qf
+from_code-loans-settle-hold-requires-clause-inside known = grind_qf
 
 pub from_code-loans-settle-returns-in-None-clause-meaning :
     goal.from_code-loans-settle-returns-in-None-clause-meaning-goal
@@ -35,7 +35,7 @@ pub from_code-loans-settle-returns-in-None-clause-exists :
     goal.from_code-loans-settle-returns-in-None-clause-exists-goal
 from_code-loans-settle-returns-in-None-clause-exists known = bridge.but known.args.s.new (
     simp known.end-s
-      (choose_grind (usual,
+      (grind (usual,
           (simp known.end-s at (bridge.beside known.args.s.new known.hold.ensures.exists)).0),
         refl))
 
@@ -45,11 +45,11 @@ from_code-loans-settle-returns-in-None-clause-same known = rw known.end-s known.
 
 pub from_code-loans-settle-can_stay-requires-clause-exist :
     goal.from_code-loans-settle-can_stay-requires-clause-exist-goal
-from_code-loans-settle-can_stay-requires-clause-exist known = choose_grind_qf
+from_code-loans-settle-can_stay-requires-clause-exist known = grind_qf
 
 pub from_code-loans-settle-can_stay-requires-clause-inside :
     goal.from_code-loans-settle-can_stay-requires-clause-inside-goal
-from_code-loans-settle-can_stay-requires-clause-inside known = choose_grind_qf
+from_code-loans-settle-can_stay-requires-clause-inside known = grind_qf
 
 pub from_code-loans-settle-returns-then-can_stay-clause-meaning :
     goal.from_code-loans-settle-returns-then-can_stay-clause-meaning-goal
@@ -71,7 +71,7 @@ pub from_code-loans-settle-returns-then-can_stay-clause-exists :
     goal.from_code-loans-settle-returns-then-can_stay-clause-exists-goal
 from_code-loans-settle-returns-then-can_stay-clause-exists known = bridge.but known.args.s.new (
     simp (known.end-s, known.end-r)
-      (choose_grind (usual,
+      (grind (usual,
           (simp (known.end-s, known.end-r) at
             (bridge.beside known.args.s.new known.can_stay.ensures.exists)).0),
         refl))
@@ -89,12 +89,12 @@ from_code-loans-settle-returns-then-can_stay-clause-same known = bridge.but know
 
 pub from_code-loans-settle-copied-copy-requires :
     goal.from_code-loans-settle-copied-copy-requires-goal
-from_code-loans-settle-copied-copy-requires known = choose_search bounds
+from_code-loans-settle-copied-copy-requires known = search bounds
 
 pub from_code-loans-settle-hold-2-requires-clause-exist :
     goal.from_code-loans-settle-hold-2-requires-clause-exist-goal
 from_code-loans-settle-hold-2-requires-clause-exist known =
-    choose_grind_qf only (known.can_stay.ensures.exists.0, known.copied-copy.ensures.exists,
+    grind_qf only (known.can_stay.ensures.exists.0, known.copied-copy.ensures.exists,
       known.copied-copy.ensures.lists)
 
 pub from_code-loans-settle-hold-2-requires-clause-inside :
@@ -117,7 +117,7 @@ pub from_code-loans-settle-returns-clause-exists :
     goal.from_code-loans-settle-returns-clause-exists-goal
 from_code-loans-settle-returns-clause-exists known = bridge.but known.args.s.new (
     simp known.end-s
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-s at (bridge.beside known.args.s.new known.can_stay.ensures.exists)).0,
             known.copied-copy.ensures.exists, known.hold-2.ensures.exists),
         refl))

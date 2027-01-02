@@ -95,12 +95,12 @@ routes-impl-Solver-a-fixed_by_any-loop-other-preserved known =
 
 pub routes-impl-Solver-a-hides_a_value-loop-walk-preserved-2 :
     goal.routes-impl-Solver-a-hides_a_value-loop-walk-preserved-2-goal
-routes-impl-Solver-a-hides_a_value-loop-walk-preserved-2 known = choose_grind (usual, common_steps)
+routes-impl-Solver-a-hides_a_value-loop-walk-preserved-2 known = grind (usual, common_steps)
 
 pub routes-impl-Solver-a-with_first_witnesses-loop-walk-init :
     goal.routes-impl-Solver-a-with_first_witnesses-loop-walk-init-goal
 routes-impl-Solver-a-with_first_witnesses-loop-walk-init known =
-    (choose_grind, grind, grind, λ knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
+    (grind, grind, grind, λ knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
 
 pub routes-impl-Solver-a-with_first_witnesses-make-copy-requires :
     goal.routes-impl-Solver-a-with_first_witnesses-make-copy-requires-goal
@@ -110,28 +110,28 @@ pub routes-impl-Solver-a-with_first_witnesses-part_afresh-requires-clause-ready 
     goal.routes-impl-Solver-a-with_first_witnesses-part_afresh-requires-clause-ready-goal
 routes-impl-Solver-a-with_first_witnesses-part_afresh-requires-clause-ready known =
     let node =
-      leaves _ _ _ _ (known.loop-walk.invariant.3 choose_grind_qf) grind_qf
+      leaves _ _ _ _ (known.loop-walk.invariant.3 grind_qf) grind_qf
         (length known.results.result.now) (grind common_steps) in
-    choose_grind node
+    grind node
 
 pub routes-impl-Solver-a-with_first_witnesses-loop-walk-preserved :
     goal.routes-impl-Solver-a-with_first_witnesses-loop-walk-preserved-goal
 routes-impl-Solver-a-with_first_witnesses-loop-walk-preserved known = elim known.match-step.branch [
   | inl way ↦ elim way.match-first_step.branch [
     | inl way_2 ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+        simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
               λ knowledge.
-                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                  choose_assumption),
+                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                  assumption),
             refl))
     | inr (inl way_2) ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+        simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
               λ knowledge.
                 opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf _ _ _
                   way_2.open_with.ensures.schedule way_2.open_with.ensures.counts grind λ _. refl),
             refl))
     | inr (inr way_2) ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind, grind,
+        simp (way.inference-is, way.walk-is, way_2.walk-is) ((grind, grind, grind,
               λ knowledge.
                 opens_with _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf _ _ _
                   way_2.open_with-in-ByChildren.ensures.schedule
@@ -144,20 +144,20 @@ routes-impl-Solver-a-with_first_witnesses-loop-walk-preserved known = elim known
           (let node = λ (knowledge : _).
                 leaves _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf
                   (length way.results.result.now) (grind common_steps) in
-              (choose_grind node, grind, grind,
+              (grind node, grind, grind,
                 λ knowledge.
-                  finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                    choose_assumption),
+                  finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                    assumption),
             refl))
     | inr way_2 ↦ bridge.but (way.inference-is 0) (
         simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.value-is)
           (let node = λ (knowledge : _).
                 leaves _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf
                   (length way.results.result.now) (grind common_steps) in
-              (choose_grind node, grind, grind,
+              (grind node, grind, grind,
                 λ knowledge.
-                  finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                    choose_assumption),
+                  finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                    assumption),
             refl))
   ]
 ]
@@ -177,7 +177,7 @@ routes-impl-Solver-a-with_kinds-loop-child-preserved known =
 pub routes-impl-Solver-a-without_witnesses-loop-walk-init :
     goal.routes-impl-Solver-a-without_witnesses-loop-walk-init-goal
 routes-impl-Solver-a-without_witnesses-loop-walk-init known =
-    (choose_grind, grind, grind, λ knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
+    (grind, grind, grind, λ knowledge. starts _ _ _ _ _ known.new-walk.ensures.schedule grind)
 
 pub routes-impl-Solver-a-without_witnesses-make-copy-requires :
     goal.routes-impl-Solver-a-without_witnesses-make-copy-requires-goal
@@ -188,35 +188,35 @@ pub routes-impl-Solver-a-without_witnesses-loop-walk-preserved :
 routes-impl-Solver-a-without_witnesses-loop-walk-preserved known = elim known.match-step.branch [
   | inl way ↦ elim way.if-step.branch [
     | inl way_2 ↦ bridge.but (way.inference-is 0) (
-        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((choose_grind, grind,
+        simp (way.inference-is, way_2.inference-is, way.walk-is, way_2.walk-is) ((grind, grind,
               grind,
               λ knowledge.
-                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                  choose_assumption),
+                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                  assumption),
             refl))
     | inr way_2 ↦ elim way_2.after-match-head.branch [
       | inl way_3 ↦ elim way_3.after-match-head-else-step.branch [
         | inl way_4 ↦ bridge.but (way.inference-is 0) (
             simp (way.inference-is, way_2.inference-is, way_3.inference-is, way.walk-is,
                 way_2.walk-is, way_3.walk-is)
-              ((choose_grind, grind, grind,
+              ((grind, grind, grind,
                   λ knowledge.
-                    finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                      choose_assumption),
+                    finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                      assumption),
                 refl))
         | inr way_4 ↦ bridge.but (way.inference-is 0) (
             simp (way.inference-is, way_2.inference-is, way_3.inference-is, way.walk-is,
                 way_2.walk-is, way_3.walk-is)
-              ((choose_grind, grind, grind,
+              ((grind, grind, grind,
                   λ knowledge.
-                    finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                      choose_assumption),
+                    finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                      assumption),
                 refl))
       ]
       | inr way_3 ↦ bridge.but (way.inference-is 0) (
           simp (way.inference-is, way_2.inference-is, way_3.inference-is, way.walk-is,
               way_2.walk-is, way_3.walk-is)
-            ((choose_grind, grind, grind,
+            ((grind, grind, grind,
                 λ knowledge.
                   opens _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf _ _ _
                     way_3.open.ensures.schedule way_3.open.ensures.counts grind grind),
@@ -228,9 +228,9 @@ routes-impl-Solver-a-without_witnesses-loop-walk-preserved known = elim known.ma
         (let node = λ (knowledge : _).
               leaves _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf
                 (length way.results.result.now) (grind common_steps) in
-            (choose_grind node, grind, grind,
+            (grind node, grind, grind,
               λ knowledge.
-                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf choose_assumption
-                  choose_assumption),
+                finishes _ _ _ _ _ _ (known.loop-walk.invariant.3 knowledge) grind_qf assumption
+                  assumption),
           refl))
 ]

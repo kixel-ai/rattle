@@ -308,7 +308,7 @@ no_service image registers is_plain = with_any (checked_call image registers)
   where
     -- This keeps the table of calls out of the search.
     with_any : (call : Option Service) → service_with image registers call ≡ none
-    with_any _ = choose_grind_qf only is_plain
+    with_any _ = grind_qf only is_plain
 
 mod _ (old new : Image) (same : code_bytes new ≡ code_bytes old) where
   same_code : (start : ℕ) (bytes : List ℕ) → has_code new start bytes ≡ has_code old start bytes

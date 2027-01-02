@@ -23,7 +23,7 @@ mod _ {V : Type 0} where
   same_values :
       (key : ℕ) (all : List (ℕ × V)) → hashed.value_of (ids.eq key) all ≡ value_of (eqb key) all
   same_values _ [] = refl
-  same_values key (first ∷ rest) = choose_grind_qf only (same_test key first.0, same_values key rest)
+  same_values key (first ∷ rest) = grind_qf only (same_test key first.0, same_values key rest)
 
   pub same_lookup :
       (map : hashed.Map ℕ V) (key : ℕ) → hashed.lookup map (ids.eq key) ≡ get eqb map key

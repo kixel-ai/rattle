@@ -63,7 +63,7 @@ focused_at : {K V : Type 0} (map : MutValue (RawMap K V)) (it : Focus (RawMap K 
       × (occupied_at it (at_position position) ≡ record { map = lent map; index = index })
 focused_at map it position index holds ends was =
     let (entry, gives, at, held) = holds index was in
-    let same : entry ≡ (record { now = it.key }, it.value) = choose_grind only gives in
+    let same : entry ≡ (record { now = it.key }, it.value) = grind only gives in
     let (names, is_index) = names_entry it.whole.old position index at in
     let (is_entry, is) = focused map it (at_position position) index is_index (rw same at held) ends in
     (names, is_entry, is)
@@ -279,7 +279,7 @@ pub collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-remove_fro
 collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-remove_from-allowed _ it bounds cause =
     let own = it.fields_of-self in
     let (whole, _) = it.into_whole-map.ensures.value in
-    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = choose_grind only (whole, it.fields_of-map.is) in
+    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = grind only (whole, it.fields_of-map.is) in
     elim cause [ inl nowhere ↦ absurd (nowhere (rw raw it.invariant_of-self.is_place)) | inr panics ↦ bounds panics ]
 
 pub collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-invariant_of-map :
@@ -292,11 +292,11 @@ pub collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-returns :
 collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-returns _ it =
     let own = it.fields_of-self in
     let (whole, stays) = it.into_whole-map.ensures.value in
-    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = choose_grind only (whole, it.fields_of-map.is) in
+    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = grind only (whole, it.fields_of-map.is) in
     let takes = it.remove_from.ensures.takes (rw raw it.invariant_of-self.is_place) in
     let took = rw raw at takes in
     let now = rw stays at (ends_as own.focus own.place it.invariant_of-self.is_entry) in
-    let last : own.focus.whole.new ≡ it.borrow-remove_from.new = choose_grind only (whole, it.end-map) in
+    let last : own.focus.whole.new ≡ it.borrow-remove_from.new = grind only (whole, it.end-map) in
     rw (own.is, last, ← now) took
 
 pub collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-returns-clause-by_key :
@@ -306,15 +306,15 @@ collections-btree_map-entry-impl-OccupiedEntry-a-K-V-remove_entry-returns-clause
     let found = sought own.focus own.place it.invariant_of-self.is_entry g.K-Ord.total it.invariant_of-self.valid key
       (rw own.is at is) in
     let (whole, stays) = it.into_whole-map.ensures.value in
-    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = choose_grind only (whole, it.fields_of-map.is) in
+    let raw : it.fields_of-map.raw ≡ own.focus.whole.old = grind only (whole, it.fields_of-map.is) in
     let takes = it.remove_from.ensures.takes (rw raw it.invariant_of-self.is_place) in
     let took = rw raw at takes in
     let now = rw stays at (ends_as own.focus own.place it.invariant_of-self.is_entry) in
-    let last : own.focus.whole.new ≡ it.borrow-remove_from.new = choose_grind only (whole, it.end-map) in
+    let last : own.focus.whole.new ≡ it.borrow-remove_from.new = grind only (whole, it.end-map) in
     let still = it.remove_from.ensures.valid g.K-Ord.cmp it.invariant_of-map.valid in
     rw (own.is, last) (
-      choose_grind only (found.reads, took.0, stays, it.invariant_of-self.is_entry),
-      (((found.writes own.focus.value.old).0.0, sorted still), choose_grind only (found.takes, took.1, now)))
+      grind only (found.reads, took.0, stays, it.invariant_of-self.is_entry),
+      (((found.writes own.focus.value.old).0.0, sorted still), grind only (found.takes, took.1, now)))
 
 pub collections-btree_map-entry-impl-Sorted-K-V-end_entry-closure-1-FnOnce-call_once-invariant_of-map :
     needs.collections-btree_map-entry-impl-Sorted-K-V-end_entry-closure-1-FnOnce-call_once-invariant_of-map-goal
@@ -336,7 +336,7 @@ collections-btree_map-entry-impl-Sorted-K-V-end_entry-invariant_of-result-2 _ it
     let inside = not_past _ index _ held.0 in
     let (is_entry, _) =
       focused it.args.self focus (at_end it.args.is_first) index (grind only (held.1, lengths)) held ends in
-    record { valid = finds.lower.0; is_place = choose_grind only (inside, held.1, lengths); is_entry = is_entry }
+    record { valid = finds.lower.0; is_place = grind only (inside, held.1, lengths); is_entry = is_entry }
 
 pub collections-btree_map-entry-impl-Sorted-K-V-end_entry-returns :
     needs.collections-btree_map-entry-impl-Sorted-K-V-end_entry-returns-goal
@@ -415,7 +415,7 @@ pub collections-btree_map-entry-impl-Sorted-K-V-entry_at-invariant_of-result-2 :
     needs.collections-btree_map-entry-impl-Sorted-K-V-entry_at-invariant_of-result-2-goal
 collections-btree_map-entry-impl-Sorted-K-V-entry_at-invariant_of-result-2 _ it =
     let focus = it.unwrap_unchecked-focus.result in
-    let found : it.new-found.result ≡ Ok focus = choose_grind in
+    let found : it.new-found.result ≡ Ok focus = grind in
     let (finds, ends) = rw found at it.new-found.ensures.value in
     let (names, is_entry, _) = focused_at it.args.self focus _ _ finds.lower.1 ends it.requires.1 in
     record { valid = finds.lower.0; is_place = names; is_entry = is_entry }
@@ -424,7 +424,7 @@ pub collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-lends :
     needs.collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-lends-goal
 collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-lends _ it =
     let focus = it.unwrap_unchecked-focus.result in
-    let found : it.new-found.result ≡ Ok focus = choose_grind in
+    let found : it.new-found.result ≡ Ok focus = grind in
     let (finds, ends) = rw found at it.new-found.ensures.value in
     λ i. ((focused_at it.args.self focus _ _ finds.lower.1 ends it.requires.1).2 i).map
 
@@ -432,7 +432,7 @@ pub collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-index :
     needs.collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-index-goal
 collections-btree_map-entry-impl-Sorted-K-V-entry_at-returns-clause-index _ it index at =
     let focus = it.unwrap_unchecked-focus.result in
-    let found : it.new-found.result ≡ Ok focus = choose_grind in
+    let found : it.new-found.result ≡ Ok focus = grind in
     let (finds, ends) = rw found at it.new-found.ensures.value in
     λ i. ((focused_at it.args.self focus _ index finds.lower.1 ends at).2 i).index
 

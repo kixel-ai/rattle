@@ -35,7 +35,7 @@ mod _ where
   ray-impl-Ray-chord-returns-then-reach-lt0 known r _ =
       let c = offset r known.args.center (middle r known.args.center) in
       let reach : Near (whole 2) (ε / 64) known.add.result (fixed known.args.radius + ε / 2) =
-        check (choose_search steps) (linear tt (reify atom)) in
+        check (search steps) (linear tt (reify atom)) in
       linear (reach.1 & lt_true _ _ reach.0 tt known.if-reach-lt0.is & length_nonneg c) (reify atom)
 
   pub ray-impl-Ray-chord-returns {𝓁} : needs.ray-impl-Ray-chord-returns-goal {𝓁}
@@ -47,11 +47,11 @@ mod _ where
       let S = real known.sub-square.result in
       -- Each `Near` is a stage, which the later searches start from.
       let reach : Near (whole 2) (ε / 64) known.add.result (fixed known.args.radius + ε / 2) =
-        check (choose_search steps) (linear tt (reify atom)) in
+        check (search steps) (linear tt (reify atom)) in
       let time : Near (whole 12) (whole 30 * δ) known.dot-middle.result m =
-        check (choose_search steps depth 9) (linear tt (reify atom)) in
+        check (search steps depth 9) (linear tt (reify atom)) in
       let place : AllNear (whole 16) (whole 50 * δ) known.sub-closest.result c =
-        check_all (choose_search steps depth 9) (linear tt (reify atom)) in
+        check_all (search steps depth 9) (linear tt (reify atom)) in
       let signs = lt_false _ _ reach.0 tt known.if-reach-lt0.is & length_nonneg c in
       let far : length c ≤ whole 28 =
         in_cube c (linear (place.0.1 & place.1.1 & place.2.1) (reify atom)) in
@@ -60,13 +60,13 @@ mod _ where
       let bounds : In (ε / 64) (whole 32) size = linear (signs & reach.1 & far) (reify atom) in
       let scaled_reach = Near-self size known.add.result reach.0 (linear signs (reify atom)) in
       let scaled_place : AllNear size (whole 50 * δ) known.sub-closest.result c =
-        check_all (choose_search only (steps, place)) (linear (signs & coordinates c) (reify atom)) in
+        check_all (search only (steps, place)) (linear (signs & coordinates c) (reify atom)) in
       let squares : Near (whole 4096) (ε / 64 * size) known.sub-square.result (R * R - c · c) =
-        check (choose_search steps depth 9) (linear (bounds & bounds ✕ bounds) (reify atom)) in
+        check (search steps depth 9) (linear (bounds & bounds ✕ bounds) (reify atom)) in
       let about : IsDiscriminant r center R (ε / 64) S =
         linear (signs & squares.1 & of_≡ (length_squared c)) (reify atom) in
       let least : Near 𝟙 (δ * δ) known.mul-3.result (ε / 32 * (ε / 32)) =
-        check (choose_search steps) (linear tt (reify atom)) in
+        check (search steps) (linear tt (reify atom)) in
       elim known.if-square-mul.branch [
         | inl way ↦
             let test = lt_true _ _ squares.0 least.0 way.if-square-mul.is & least.1 in
@@ -83,12 +83,12 @@ mod _ where
               by_squares (linear (root & squares.1 & bounds) (reify atom)) in
             let input = Near-self S known.sub-square.result squares.0 (linear test (reify atom)) in
             let half : Near (whole 65) (whole 2 * δ) way.sqrt-half.result h =
-              check (choose_search only (steps, way, input, square_root S (whole 65) δ))
+              check (search only (steps, way, input, square_root S (whole 65) δ))
                 (linear (root & test & long & short) (reify atom)) in
             let enter : Near (whole 80) (ε / 64) way.sub-else-square-mul.result (m - h) =
-              check (choose_search steps) (linear tt (reify atom)) in
+              check (search steps) (linear tt (reify atom)) in
             let exit : Near (whole 80) (ε / 64) way.add-else-square-mul.result (m + h) =
-              check (choose_search steps) (linear tt (reify atom)) in
+              check (search steps) (linear tt (reify atom)) in
             let end = chord_end r center tracks.unit R _ S about in
             let ends =
               end _ _ enter.1.1 (linear root (reify atom))
@@ -117,7 +117,7 @@ mod _ where
       let u = exact known.sub.result in
       let v = offset r center (real t) in
       let outward : AllNear (whole 132) (ε / 400) known.sub.result v =
-        check_all (choose_search steps depth 9) (linear tt (reify atom)) in
+        check_all (search steps depth 9) (linear tt (reify atom)) in
       let (x, y, z) = outward in
       let close : u ∈ ball v (ε / 200) = in_cube (u ⊖ v) (linear (x.1 & y.1 & z.1) (reify atom)) in
       let ends =
@@ -127,7 +127,7 @@ mod _ where
           (x.0, y.0, z.0, linear (ends & close & length_moves u v) (reify atom)) in
       let p = point center ⊕ n ⊛ (fixed known.args.radius + ε) in
       let lands : IsAt known.add-3.result p =
-        check_all (choose_search only (steps, known, normal) depth 9) (linear tt (reify atom)) in
+        check_all (search only (steps, known, normal) depth 9) (linear tt (reify atom)) in
       let strikes =
         chord_strikes r center tracks.unit known.args.radius _ _ _ _ chord n u along_u
           (linear close (reify atom)) in

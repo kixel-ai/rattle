@@ -35,7 +35,7 @@ terms-evaluate-reduce-entry-requires known =
         is_call =
             is_call_of _ _ _ _ known.known-node.ensures.value grind_qf
               known.known_argument-witness.ensures.found;
-        kind = let said = known.in-Part.is in choose_grind_qf;
+        kind = let said = known.in-Part.is in grind_qf;
         is_impl = (_, known.known.ensures.value, search rules);
       })
 
@@ -62,7 +62,7 @@ terms-evaluate-reduce-returns known = elim known.match-kind.branch [
           is_call =
               is_call_of _ _ _ _ known.known-node.ensures.value grind_qf
                 known.known_argument-witness.ensures.found;
-          kind = let said = way.in-Part.is in choose_grind_qf;
+          kind = let said = way.in-Part.is in grind_qf;
           is_impl = (_, known.known.ensures.value, search rules);
         }),
           refl))
@@ -78,5 +78,5 @@ terms-evaluate-reduce-returns known = elim known.match-kind.branch [
                   way.extend-value.ensures.meter),
                 way.extend-value.ensures.is_term)),
           refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]

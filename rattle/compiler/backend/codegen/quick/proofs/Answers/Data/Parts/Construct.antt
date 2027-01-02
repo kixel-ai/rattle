@@ -45,16 +45,16 @@ is_memory _ never = absurd (cc only never)
 
 pub data-parts-construct-returns-then-not-is_supported-clause-exists :
     goal.data-parts-construct-returns-then-not-is_supported-clause-exists-goal
-data-parts-construct-returns-then-not-is_supported-clause-exists known = choose_grind_qf
+data-parts-construct-returns-then-not-is_supported-clause-exists known = grind_qf
 
 pub data-parts-construct-room-at-requires : goal.data-parts-construct-room-at-requires-goal
-data-parts-construct-room-at-requires known = choose_grind_qf
+data-parts-construct-room-at-requires known = grind_qf
 
 pub data-parts-construct-loop-_turn-init : goal.data-parts-construct-loop-_turn-init-goal
 data-parts-construct-loop-_turn-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind (usual, common_steps);
+  holds = grind (usual, common_steps);
 }
 
 pub data-parts-construct-loop-_turn-preserved : goal.data-parts-construct-loop-_turn-preserved-goal
@@ -68,7 +68,7 @@ data-parts-construct-loop-_turn-preserved known =
         is_large = record { lower = tt };
         meaning = (refl, rw known.push.ensures.items (adds_a_blank _turn-holds.meaning.1));
         flows = λ _ was. was;
-        exists = choose_grind_qf only (_turn-holds.exists,
+        exists = grind_qf only (_turn-holds.exists,
             has_any known.args.l.old.b _turn-holds.exists.0.0.0.0,
             word_pushed _ _ known.push.ensures.items);
       };
@@ -119,15 +119,15 @@ data-parts-construct-loop-position-init known = record {
               elim w.if-room-eq0.branch [
                 | inl v ↦
                     rw (w.l-is, w.at-is, v.l-is, v.value-is, form)
-                      (choose_grind_qf only v.room-at.ensures.exists)
+                      (grind_qf only v.room-at.ensures.exists)
                 | inr v ↦
-                    rw (w.l-is, w.at-is, v.l-is, v.value-is, form) (choose_grind_qf only known.requires)
+                    rw (w.l-is, w.at-is, v.l-is, v.value-is, form) (grind_qf only known.requires)
               ]
           | inr w ↦
               let form = only_words _ plain.0 λ same. grind_qf only (w.if-eq.is, rw same at tag) in
               let few : known.args.ty.size ≤ 128 = grind_qf only (rw form at known.requires.1) in
               rw (w.l-is, w.at-is, form)
-                (choose_grind_qf only (w.loop-_turn.invariant.holds.exists, w.loop-_turn-test.is,
+                (grind_qf only (w.loop-_turn.invariant.holds.exists, w.loop-_turn-test.is,
                   w.div_ceil.ensures.value, known.len-at.ensures.value, plain.1, few))
         ];
       };
@@ -138,11 +138,11 @@ pub data-parts-construct-address-start-requires :
 data-parts-construct-address-start-requires known =
     let position-loop = known.loop-position.invariant in
     let position-holds = position-loop.holds in
-    choose_grind_qf only (position-holds.exists,
+    grind_qf only (position-holds.exists,
       sym known.if-eq-else-not-is_supported.is ∙ known.eq-else-not-is_supported.ensures.value)
 
 pub data-parts-construct-advance-to-requires : goal.data-parts-construct-advance-to-requires-goal
-data-parts-construct-advance-to-requires known = choose_search rules
+data-parts-construct-advance-to-requires known = search rules
 
 pub data-parts-construct-store-requires : goal.data-parts-construct-store-requires-goal
 data-parts-construct-store-requires known =
@@ -155,7 +155,7 @@ data-parts-construct-store-requires known =
     let field = has_field known.loop-position.l _ stays.0.0 known.item-offset.ensures.value in
     bridge.but known.len-at.result (
       simp (known.len-at.ensures.value, known.len.ensures.value)
-        (choose_grind_qf only (stays, field, known.advance-to.ensures.exists), refl))
+        (grind_qf only (stays, field, known.advance-to.ensures.exists), refl))
 
 pub data-parts-construct-width-requires : goal.data-parts-construct-width-requires-goal
 data-parts-construct-width-requires known =
@@ -225,7 +225,7 @@ data-parts-construct-put-requires known =
               has_room known.loop-position.l known.args.ty known.if-eq.at other known.requires.1
                 space in
             let form = sym known.is_scalar-else-eq.ensures.value ∙ known.if-is_scalar.is in
-            choose_grind_qf only (stays.0.0, known.to_word-word.ensures.exists, room, inside,
+            grind_qf only (stays.0.0, known.to_word-word.ensures.exists, room, inside,
               has_scalar known.loop-position.l _ field form,
               known.width-then-is_scalar.ensures.value),
           refl))
@@ -277,9 +277,9 @@ data-parts-construct-loop-index-init known =
                               (found, omega only (known.is_inside.ensures.fits checked.1))
                               it.joins)),
                       refl);
-                flows = choose_search rules;
+                flows = search rules;
                 exists =
-                    choose_grind_qf only
+                    grind_qf only
                       ((simp (known.len-at.ensures.value, known.len.ensures.value, same_2) at
                           (bridge.beside known.len-at.result position-holds)).0
                         ).exists.0.0.0;
@@ -350,7 +350,7 @@ data-parts-construct-put-else-is_scalar-requires known =
     let below : 8 * known.loop-index.index < known.item-offset.result.1.ty.size =
       grind_qf only (known.loop-index-test.is, known.div_ceil-else-is_scalar.ensures.value) in
     let now = index-holds.exists in
-    choose_grind_qf only (now.0.0, now.0.2, known.word-word.ensures.exists, room, inside, below,
+    grind_qf only (now.0.0, now.0.2, known.word-word.ensures.exists, room, inside, below,
       known.min.ensures.value)
 
 pub data-parts-construct-loop-index-preserved : goal.data-parts-construct-loop-index-preserved-goal
@@ -414,7 +414,7 @@ data-parts-construct-loop-index-preserved known =
               rw puts.keeps index-holds.meaning.2);
         flows =
             λ flow was. known.put-else-is_scalar.ensures.flows flow (index-holds.flows flow was);
-        exists = choose_grind_qf only (index-holds.exists, known.put-else-is_scalar.ensures.exists);
+        exists = grind_qf only (index-holds.exists, known.put-else-is_scalar.ensures.exists);
       };
     })
 
@@ -563,15 +563,15 @@ data-parts-construct-loop-position-preserved known =
             exists = elim known.if-eq-else-not-is_supported.branch [
               | inl w ↦
                   rw w.l-is (
-                    choose_grind_qf only (was.exists, w.advance-to.ensures.exists, w.store.ensures.exists))
+                    grind_qf only (was.exists, w.advance-to.ensures.exists, w.store.ensures.exists))
               | inr v ↦ elim v.if-is_scalar.branch [
                 | inl w ↦
                     rw (v.l-is, w.l-is)
-                      (choose_grind_qf only
+                      (grind_qf only
                         (was.exists, w.to_word-word.ensures.exists, w.put.ensures.exists))
                 | inr w ↦
                     rw (v.l-is, w.l-is)
-                      (choose_grind_qf only (was.exists, w.loop-index.invariant.holds.exists))
+                      (grind_qf only (was.exists, w.loop-index.invariant.holds.exists))
               ]
             ];
           };

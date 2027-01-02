@@ -80,7 +80,7 @@ passes-promote-propose-add_fields-loop-index-preserved known =
                           is_field)
                         fields)));
             adds = (adds_then index-holds.adds.0 added.adds.0, added.adds.1 ∙ index-holds.adds.1);
-            items = choose_grind_qf;
+            items = grind_qf;
             typed =
                 let grown = known.whole.ensures.items.1 in
                 added.typed _
@@ -147,7 +147,7 @@ passes-promote-propose-add_roots-loop-pointer-preserved known =
                   ∙ ((simp known.len.ensures.value at
                       (bridge.beside known.len.result pointer-holds)).0
                     ).roots;
-              items = choose_grind_qf;
+              items = grind_qf;
               typed = known.add_root.ensures.typed;
             },
               refl));
@@ -183,7 +183,7 @@ passes-promote-propose-add_variant-returns-clause-typed known = bridge.but known
 pub passes-promote-propose-advance-returns-clause-right :
     goal.passes-promote-propose-advance-returns-clause-right-goal
 passes-promote-propose-advance-returns-clause-right known = elim known.after-match-step.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let instance valid-0 : IsValidPlan known.args.plan.old = record {
         has_roots = known.ranges.plan-invariant.has_roots;
@@ -232,7 +232,7 @@ passes-promote-propose-advance-returns-clause-right known = elim known.after-mat
         let (before, right) = way.split.ensures.right k fits in
         (before,
           λ first. right_if_narrowed way.step_or_refuse-else-step.ensures.narrows k (right first))
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub passes-promote-propose-advance-returns-clause-roots :
@@ -311,11 +311,11 @@ passes-promote-propose-impl-Survey-access-loop-projections-init known =
 pub passes-promote-propose-impl-Survey-access-loop-projections-preserved :
     goal.passes-promote-propose-impl-Survey-access-loop-projections-preserved-goal
 passes-promote-propose-impl-Survey-access-loop-projections-preserved known =
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub passes-promote-propose-impl-Survey-assign-returns :
     goal.passes-promote-propose-impl-Survey-assign-returns-goal
-passes-promote-propose-impl-Survey-assign-returns known = choose_search bounds
+passes-promote-propose-impl-Survey-assign-returns known = search bounds
 
 pub passes-promote-propose-impl-Survey-clear-item-requires :
     goal.passes-promote-propose-impl-Survey-clear-item-requires-goal
@@ -324,7 +324,7 @@ passes-promote-propose-impl-Survey-clear-item-requires known =
 
 pub passes-promote-propose-impl-Survey-clear-returns :
     goal.passes-promote-propose-impl-Survey-clear-returns-goal
-passes-promote-propose-impl-Survey-clear-returns known = choose_grind (usual, elements)
+passes-promote-propose-impl-Survey-clear-returns known = grind (usual, elements)
 
 escapes : (old : Survey) (pointer : ℕ) (new : List Candidate)
     → IsSound old
@@ -345,28 +345,28 @@ pub passes-promote-propose-impl-Survey-declare-returns :
 passes-promote-propose-impl-Survey-declare-returns known = elim known.after-match-item.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ elim way.after-match-item-in-Unused-2.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦ elim way_2.not-in-Unused.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.not-in-Storage.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]
     | inr (inr (inr way_2)) ↦ elim way_2.not-in-Cleared.branch [
-      | inl way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way_3 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]
   ]
   | inr (inr way) ↦ elim way.match-item.branch [
@@ -381,14 +381,14 @@ passes-promote-propose-impl-Survey-declare-returns known = elim known.after-matc
               way.put-2.ensures.value)
     ]
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
 pub passes-promote-propose-impl-Survey-end_place-returns :
     goal.passes-promote-propose-impl-Survey-end_place-returns-goal
-passes-promote-propose-impl-Survey-end_place-returns known = choose_grind (usual, common_steps)
+passes-promote-propose-impl-Survey-end_place-returns known = grind (usual, common_steps)
 
 pub passes-promote-propose-impl-Survey-escape_all-loop-self-init :
     goal.passes-promote-propose-impl-Survey-escape_all-loop-self-init-goal
@@ -423,7 +423,7 @@ passes-promote-propose-impl-Survey-escape_all-escape_local-requires-clause-names
 
 pub passes-promote-propose-impl-Survey-escape_local-returns :
     goal.passes-promote-propose-impl-Survey-escape_local-returns-goal
-passes-promote-propose-impl-Survey-escape_local-returns known = choose_search bounds
+passes-promote-propose-impl-Survey-escape_local-returns known = search bounds
 
 pub passes-promote-propose-impl-Survey-is_candidate-item-requires :
     goal.passes-promote-propose-impl-Survey-is_candidate-item-requires-goal
@@ -436,11 +436,11 @@ passes-promote-propose-impl-Survey-store-is_candidate-requires known =
     elim known.not-then-is_composite.branch [
       | inl way ↦
           let plain-0 = rw way.if-is_composite.is at known.is_composite.ensures.value in
-          rw way.self-is (choose_search bounds)
+          rw way.self-is (search bounds)
       | inr (inl way) ↦
           let plain-0 = rw way.if-is_composite.is at known.is_composite.ensures.value in
-          rw way.self-is (choose_search bounds)
-      | inr (inr way) ↦ choose_grind usual
+          rw way.self-is (search bounds)
+      | inr (inr way) ↦ grind usual
     ]
 
 pub passes-promote-propose-impl-Survey-store-access-requires-clause-names :
@@ -449,11 +449,11 @@ passes-promote-propose-impl-Survey-store-access-requires-clause-names known =
     elim known.not-then-is_composite.branch [
       | inl way ↦
           let plain-0 = rw way.if-is_composite.is at known.is_composite.ensures.value in
-          rw way.self-is (choose_search bounds)
+          rw way.self-is (search bounds)
       | inr (inl way) ↦
           let plain-0 = rw way.if-is_composite.is at known.is_composite.ensures.value in
-          rw way.self-is (choose_search bounds)
-      | inr (inr way) ↦ choose_grind usual
+          rw way.self-is (search bounds)
+      | inr (inr way) ↦ grind usual
     ]
 
 at_each_index : {X : Type 0} (P : X → Type 0) (xs : List X) → Each P xs → All P xs
@@ -554,7 +554,7 @@ passes-promote-propose-split-loop-variant-preserved known =
                         (so_far right).1));
             adds = adds_then variant-holds.adds call.adds;
             count = omega only (variant-holds.count, call.count);
-            items = choose_grind_qf;
+            items = grind_qf;
             typed = known.add_variant.ensures.typed;
           };
     })
@@ -609,7 +609,7 @@ passes-promote-propose-split_along-loop-index-preserved known =
         right = stays_right index-holds.right known.advance-reached.ensures.right;
         roots = known.advance-reached.ensures.roots ∙ index-holds.roots;
         reached = known.advance-reached.ensures.inside;
-        items = choose_grind_qf;
+        items = grind_qf;
         typed = known.advance-reached.ensures.typed;
       };
     })
@@ -635,7 +635,7 @@ passes-promote-propose-split_blanks-loop-id-preserved known =
                           (omega only (less, exists)) (each id less))
                       (last right).1));
           roots = known.split_if_blank.ensures.refines.locals ∙ known.loop-id.invariant.roots;
-          items = choose_grind_qf;
+          items = grind_qf;
           typed = known.split_if_blank.ensures.typed;
         },
           refl))
@@ -683,7 +683,7 @@ passes-promote-propose-split_if_blank-returns-clause-right known =
             ((known.needs_bytes.ensures.learns k between).0,
               λ first. (right_if_narrowed way.refuse.ensures.narrows k (right first),
                 λ _ fresh _ _. absurd (way.refuse.ensures.refused fresh)))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-promote-propose-split_if_blank-returns-clause-refines :

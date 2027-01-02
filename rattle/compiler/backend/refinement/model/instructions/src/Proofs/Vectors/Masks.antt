@@ -96,7 +96,7 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
         → ContinuesFrom view env (set_mask core n value) pc memory Then
         → Wp env (writeMask register word) regs memory Then
     unfolding writeMask fixed_part
-    Wp-writeMask word value is_value rest = Wp-modifyRegs _ (rest _ (choose_assumption agrees))
+    Wp-writeMask word value is_value rest = Wp-modifyRegs _ (rest _ (assumption agrees))
       where
         agrees : (i : ℕ)
             → i < 8

@@ -44,7 +44,7 @@ shifted_out bits x n far fits = (
 
 pub small_exponent : (base n : ℕ) → 2 ≤ base → base ^ n < 2 ^ 128 → n < 128
 small_exponent base n large fits =
-    let either : (n < 128) ⊎ (128 ≤ n) = choose_grind in
+    let either : (n < 128) ⊎ (128 ≤ n) = grind in
     elim either [
       | inl small ↦ small
       | inr far ↦
@@ -61,7 +61,7 @@ from_test = bin_ind (λ x. 0 < x → bit_and x (x - 1) ≡ 0 → IsPowerOfTwo x)
         → 0 < x → bit_and x (x - 1) ≡ 0 → IsPowerOfTwo x
     step x below positive clear =
         let parts = bit_and_step x (x - 1) in
-        let either : (x % 2 ≡ 0) ⊎ (x % 2 ≡ 1) = choose_grind in
+        let either : (x % 2 ≡ 0) ⊎ (x % 2 ≡ 1) = grind in
         elim either [
           | inl even ↦
             let half : (x - 1) / 2 ≡ x / 2 - 1 = omega in
@@ -78,7 +78,7 @@ pub power_of_two_test : (x : ℕ)
     → ((0 < x) × (bit_and x (x - 1) ≡ 0) × IsPowerOfTwo x)
       ⊎ (¬ ((0 < x) × (bit_and x (x - 1) ≡ 0)) × ¬ IsPowerOfTwo x)
 power_of_two_test x =
-    let either : ((0 < x) × (bit_and x (x - 1) ≡ 0)) ⊎ ¬ ((0 < x) × (bit_and x (x - 1) ≡ 0)) = choose_grind in
+    let either : ((0 < x) × (bit_and x (x - 1) ≡ 0)) ⊎ ¬ ((0 < x) × (bit_and x (x - 1) ≡ 0)) = grind in
     elim either [
       | inl holds ↦ inl (holds.0, holds.1, from_test x holds.0 holds.1)
       | inr fails ↦ inr (fails, λ power. fails (

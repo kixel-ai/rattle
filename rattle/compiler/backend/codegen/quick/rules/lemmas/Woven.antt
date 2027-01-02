@@ -26,7 +26,7 @@ is_woven op valid i inside =
     by_test (eqb (op.x % 4) 2) (λ fours. rw fours (omega only inside))
       λ other.
         let sizes : (op.x % 4 ≤ 1) × ((op.d ≡ 1) ⊎ (op.d ≡ 2) ⊎ (op.d ≡ 4) ⊎ (op.d ≡ 8)) =
-          choose_grind_qf only (valid, other) in
+          grind_qf only (valid, other) in
         rw other (elim sizes.1 [
           | inl one ↦ rw one (omega only (sizes.0, inside))
           | inr (inl two) ↦ rw two (omega only (sizes.0, inside))

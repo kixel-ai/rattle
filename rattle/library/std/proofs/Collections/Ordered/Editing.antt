@@ -36,7 +36,7 @@ pub collections-btree_map-editing-impl-Node-K-V-2-count-loop-index-preserved :
     needs.collections-btree_map-editing-impl-Node-K-V-2-count-loop-index-preserved-goal
 collections-btree_map-editing-impl-Node-K-V-2-count-loop-index-preserved _ it =
     let child = it.element-children in
-    choose_grind (in_one_more it.as_slice.result.now it.loop-index.index child.value child.is)
+    grind (in_one_more it.as_slice.result.now it.loop-index.index child.value child.is)
 
 pub collections-btree_map-editing-impl-Node-K-V-2-count-returns :
     needs.collections-btree_map-editing-impl-Node-K-V-2-count-returns-goal
@@ -48,14 +48,14 @@ pub collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-then-index-l
     needs.collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-then-index-len-clause-parts-goal
 collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-then-index-len-clause-parts _ it =
     let own = it.fields_of-self in
-    choose_grind (cut_leaf own.entries own.children it.min-index.result omega omega)
+    grind (cut_leaf own.entries own.children it.min-index.result omega omega)
 
 pub collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-parts :
     needs.collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-parts-goal
 collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-parts _ it =
     let own = it.fields_of-self in
     let child = it.at_mut.result in
-    choose_grind (
+    grind (
       cut_child own.entries own.children it.min-index.result child.old child.new
         it.split_off-first.result omega it.at_mut.ensures.value it.split_off-first.ensures.parts)
 
@@ -68,7 +68,7 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-claus
     let own = it.fields_of-self in
     let kept = it.borrow-retain-then-is_empty.new in
     restated own.entries kept it.args.self.old.all it.args.self.new.all it.retain.ensures.thins
-      (choose_grind (in_leaf own.entries own.children)) (choose_grind (in_leaf kept own.children))
+      (grind (in_leaf own.entries own.children)) (grind (in_leaf kept own.children))
 
 pub collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-clause-sifts :
     needs.collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-clause-sifts-goal
@@ -76,7 +76,7 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-claus
     let own = it.fields_of-self in
     let kept = it.borrow-retain-then-is_empty.new in
     sifting.restated g.F-FnMut.post it.args.self.old.all it.args.self.new.all it.retain.ensures.sifts
-      (choose_grind (in_leaf own.entries own.children)) (choose_grind (in_leaf kept own.children))
+      (grind (in_leaf own.entries own.children)) (grind (in_leaf kept own.children))
 
 pub collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-clause-counts :
     needs.collections-btree_map-editing-impl-Node-K-V-3-retain-returns-then-is_empty-clause-counts-goal
@@ -111,8 +111,8 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-loop-index-init g it =
     let made = opened _ f.entries f.children f.is in
     (grind (made, (even_is_wide _ it.requires (grind made.2)).0), omega, grind f.is,
       λ _ balanced. (tt, rw made.1 at balanced.1), refl,
-      unthinned it.args.self.old.all (in_order f.entries f.children) choose_grind,
-      sifting.begins g.F-FnMut.post _ _ [] (in_order f.entries f.children) refl choose_grind)
+      unthinned it.args.self.old.all (in_order f.entries f.children) grind,
+      sifting.begins g.F-FnMut.post _ _ [] (in_order f.entries f.children) refl grind)
 
 pub collections-btree_map-editing-impl-Node-K-V-3-retain-retain-kept-requires :
     needs.collections-btree_map-editing-impl-Node-K-V-3-retain-retain-kept-requires-goal
@@ -160,7 +160,7 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-loop-index-preserved g it =
       subst (PopsLast thinned.all child.new.all) it.in-None.is it.pop_last-before.ensures.pops in
     let others = set_then_remove old.children old.index child.old child.new at in
     let left : it.borrow-remove.new ≡ take old.index old.children ++ drop (suc old.index) old.children =
-      choose_grind others in
+      grind others in
     (grind lengths, grind lengths, grind lengths,
       λ height balanced.
         rw (left, map-append, map-take, map-drop) (parted_without _ old.index (old.invariant.3 height balanced)),
@@ -168,13 +168,13 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-loop-index-preserved g it =
       in_turn all middle (replacing old.index none old.entries children)
         (in_order it.borrow-remove_seldom.new it.borrow-remove.new) so_far
         (own_dropped old.entries children old.index)
-        (choose_grind (others, set_then_remove old.children old.index child.old thinned at,
+        (grind (others, set_then_remove old.children old.index child.old thinned at,
           set_then_remove old.entries old.index entry.old entry.new it.at_mut-key.ensures.value,
           with_empty_child old.entries children old.index thinned omega is_there empty.0)),
       let there = it.at_mut-key.ensures.value in
       let sides = sifting.sides_without old.index old.entries old.children child.old entry.old at there in
       let fewer : it.borrow-remove_seldom.new ≡ take old.index old.entries ++ drop (suc old.index) old.entries =
-        choose_grind (set_then_remove old.entries old.index entry.old entry.new there) in
+        grind (set_then_remove old.entries old.index entry.old entry.new there) in
       let before = front old.index old.entries old.children in
       sifting.so_far_as g.F-FnMut.post _ _ _
         (sifting.visits g.F-FnMut.post old.index old.entries old.children child.old entry.old _ it.keep.result
@@ -244,29 +244,29 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-loop-index-preserved-2 g it
               grind (earlier, counted, parts, length-append child.new.all [ last ]),
               in_turn all middle (replacing old.index none old.entries children) new so_far
                 (own_dropped old.entries children old.index)
-                (choose_grind (set-set old.children old.index thinned child.new, set-set old.entries old.index lent.new last,
+                (grind (set-set old.children old.index thinned child.new, set-set old.entries old.index lent.new last,
                   moved_up old.entries children old.index thinned child.new last omega is_there
                     parts)),
-              visited last (choose_grind (set-set old.entries old.index lent.new last))
-                (choose_grind only (way.if-not-keep.is, parts, append-nil (before ++ thinned.all),
+              visited last (grind (set-set old.entries old.index lent.new last))
+                (grind only (way.if-not-keep.is, parts, append-nil (before ++ thinned.all),
                   append_assoc before child.new.all [ last ])))
         | inr way ↦
             let entry = as_entry own.at_mut-key.result in
-            let same : child.new ≡ thinned = choose_grind in
+            let same : child.new ≡ thinned = grind in
             (grind lengths, grind lengths, grind lengths, on (λ _ was. rw same was), grind (earlier, counted),
               in_turn all middle (in_order (set old.entries old.index entry.new) children) new
                 so_far
                 (own_changed old.entries children old.index entry.old entry.new
-                  own.at_mut-key.ensures.value choose_grind)
-                choose_grind,
-              visited lent.new choose_grind (choose_grind same))
+                  own.at_mut-key.ensures.value grind)
+                grind,
+              visited lent.new grind (grind same))
       ]
       | inr way ↦
-          let same : child.new ≡ thinned = choose_grind in
+          let same : child.new ≡ thinned = grind in
           (grind lengths, grind lengths, grind, on (λ _ was. rw same was), grind (earlier, counted),
-            restated all middle all new so_far refl choose_grind,
+            restated all middle all new so_far refl grind,
             let is_last : old.index ≡ length old.entries = grind lengths in
-            let entries_are : it.if-index-len.entries ≡ old.entries = choose_grind in
+            let entries_are : it.if-index-len.entries ≡ old.entries = grind in
             sifting.so_far_as g.F-FnMut.post _ _ _
               (sifting.then_many g.F-FnMut.post child.old.all thinned.all _ [] old.invariant.6
                 it.retain-kept.ensures.sifts
@@ -274,7 +274,7 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-loop-index-preserved-2 g it
               (rw (next, entries_are, children_are, same)
                 (sym (sifting.front_after_last old.index old.entries old.children child.old thinned at is_last)))
               (rw (next, entries_are) (sym (sifting.back_past old.index old.entries _ (grind only is_last))))
-              choose_grind)
+              grind)
     ]
 
 pub collections-btree_map-editing-impl-Node-K-V-3-retain-mend_all-requires :
@@ -282,7 +282,7 @@ pub collections-btree_map-editing-impl-Node-K-V-3-retain-mend_all-requires :
 collections-btree_map-editing-impl-Node-K-V-3-retain-mend_all-requires _ it =
     let last = it.loop-index in
     let after = node it.borrow-entries.new it.borrow-children.new in
-    let is : after ≡ node last.entries last.children = choose_grind in
+    let is : after ≡ node last.entries last.children = grind in
     let ragged = λ (height : ℕ) (balanced : IsBalanced (suc height) (shape_of it.args.self.old)).
       has {P = IsLoose height} after last.entries last.children is last.invariant.0 (
         rw (takes_all (shapes last.children) last.index (grind lengths)) at (last.invariant.3 height balanced).0) in
@@ -295,7 +295,7 @@ pub collections-btree_map-editing-impl-Node-K-V-3-retain-returns-clause-shape :
 collections-btree_map-editing-impl-Node-K-V-3-retain-returns-clause-shape _ it =
     let last = it.loop-index in
     let after = node it.borrow-entries.new it.borrow-children.new in
-    let is : after ≡ node last.entries last.children = choose_grind in
+    let is : after ≡ node last.entries last.children = grind in
     let ragged = λ (height : ℕ) (balanced : IsBalanced (suc height) (shape_of it.args.self.old)).
       has {P = IsLoose height} after last.entries last.children is last.invariant.0 (
         rw (takes_all (shapes last.children) last.index (grind lengths)) at (last.invariant.3 height balanced).0) in
@@ -322,4 +322,4 @@ collections-btree_map-editing-impl-Node-K-V-3-retain-returns-clause-sifts g it =
     let past : last.index ≡ suc (length last.entries) = grind lengths in
     sifting.ends g.F-FnMut.post it.args.self.new.all it.args.keep.new last.invariant.6
       (rw past (sifting.back_past _ last.entries last.children omega))
-      (rw past (sifting.front_past _ last.entries last.children omega ∙ choose_grind)) choose_grind
+      (rw past (sifting.front_past _ last.entries last.children omega ∙ grind)) grind

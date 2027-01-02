@@ -28,7 +28,7 @@ writer-impl-Writer-emit_unit-returns known = (omega,
       regroup known.args.self.old.bytes [ known.args.n % 256 ] [ known.args.n / 256 ]))
 
 pub writer-impl-Writer-emit_word-returns : goal.writer-impl-Writer-emit_word-returns-goal
-writer-impl-Writer-emit_word-returns known = choose_grind_qf (eight_bytes known.args.n)
+writer-impl-Writer-emit_word-returns known = grind_qf (eight_bytes known.args.n)
 
 pub writer-impl-Writer-push_field-invariant_of-self :
     goal.writer-impl-Writer-push_field-invariant_of-self-goal
@@ -83,7 +83,7 @@ writer-impl-Writer-write_all-loop-item-preserved known =
           (fit_next known.args.items.now _ _ found fit).1))
 
 pub writer-impl-Writer-write_all-returns : goal.writer-impl-Writer-write_all-returns-goal
-writer-impl-Writer-write_all-returns known = choose_grind (usual, common_steps)
+writer-impl-Writer-write_all-returns known = grind (usual, common_steps)
 
 pub writer-impl-Writer-write_plain-loop-item-init :
     goal.writer-impl-Writer-write_plain-loop-item-init-goal
@@ -131,7 +131,7 @@ writer-impl-Writer-write_plain-loop-item-preserved known =
         (is_item known.args.items.now item-loop.index _ omega grind_qf) omega)
 
 pub writer-impl-Writer-write_plain-returns : goal.writer-impl-Writer-write_plain-returns-goal
-writer-impl-Writer-write_plain-returns known = choose_grind (usual, common_steps)
+writer-impl-Writer-write_plain-returns known = grind (usual, common_steps)
 
 pub writer-resolve_plain-returns : goal.writer-resolve_plain-returns-goal
 writer-resolve_plain-returns known = record {

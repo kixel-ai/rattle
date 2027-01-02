@@ -41,7 +41,7 @@ pub shared-spots-lent-write_others-loop-index-init :
     goal.shared-spots-lent-write_others-loop-index-init-goal
 shared-spots-lent-write_others-loop-index-init known = record {
   main = (λ i. rw (zero-add i) refl, fills_none _ _ _ _ _ λ _ (never, _). omega only never);
-  exists = choose_grind_qf;
+  exists = grind_qf;
   counted = grind_qf;
   sized = known.requires.sized;
 }
@@ -82,7 +82,7 @@ shared-spots-lent-write_others-loop-index-preserved known =
                         λ (early, other). (omega only early, other)))
                     fills)
             ]);
-      exists = choose_grind_qf;
+      exists = grind_qf;
       counted = grind_qf;
       sized = rw add-one (rw steps at turn.invariant.sized).1;
     })

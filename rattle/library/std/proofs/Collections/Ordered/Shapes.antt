@@ -36,9 +36,9 @@ mod _ {K V : Type 0} where
       → new.all ≡ old.all
       → in_order entries (set children i new) ≡ in_order entries children
   same_child _ [] _ _ _ at _ = absurd (grind only at)
-  same_child [] (_ ∷ _) zero _ _ at same = choose_grind only (at, same)
+  same_child [] (_ ∷ _) zero _ _ at same = grind only (at, same)
   same_child [] (_ ∷ _) (suc _) _ _ _ _ = refl
-  same_child (_ ∷ _) (_ ∷ _) zero _ _ at same = choose_grind only (at, same)
+  same_child (_ ∷ _) (_ ∷ _) zero _ _ at same = grind only (at, same)
   same_child (entry ∷ rest) (first ∷ others) (suc i) old new at same =
       behind first.all entry (same_child rest others i old new at same)
 
@@ -71,10 +71,10 @@ mod _ {K V : Type 0} where
           (take (suc i) (set children i lower) ++ upper ∷ drop (suc i) (set children i lower))
         ≡ in_order entries children
   split_child _ [] _ _ _ _ _ _ at _ = absurd (grind only at)
-  split_child [] (_ ∷ _) zero _ _ _ _ _ at parts = choose_grind only (at, parts)
+  split_child [] (_ ∷ _) zero _ _ _ _ _ at parts = grind only (at, parts)
   split_child [] (_ ∷ _) (suc _) _ _ _ _ inside _ _ = absurd (grind only inside)
   split_child (entry ∷ rest) (_ ∷ others) zero _ lower upper middle _ at parts =
-      choose_grind only (at, parts, append_assoc lower.all (middle ∷ upper.all) (entry ∷ in_order rest others))
+      grind only (at, parts, append_assoc lower.all (middle ∷ upper.all) (entry ∷ in_order rest others))
   split_child (entry ∷ rest) (first ∷ others) (suc i) old lower upper middle inside at parts =
       behind first.all entry (split_child rest others i old lower upper middle (grind only inside) at parts)
 
@@ -91,9 +91,9 @@ mod _ {K V : Type 0} where
   merged_children (_ ∷ _) [] _ _ _ _ _ _ at _ _ = absurd (grind only at)
   merged_children (_ ∷ _) (_ ∷ []) zero _ _ _ _ _ _ at _ = absurd (grind only at)
   merged_children (_ ∷ []) (_ ∷ _ ∷ _) zero _ _ _ _ between before after parts =
-      choose_grind only (between, before, after, parts)
+      grind only (between, before, after, parts)
   merged_children (_ ∷ next ∷ rest) (_ ∷ _ ∷ others) zero lower upper _ middle between before after parts =
-      choose_grind only (between, before, after, parts,
+      grind only (between, before, after, parts,
         append_assoc lower.all (middle ∷ upper.all) (next ∷ in_order rest others))
   merged_children (entry ∷ rest) (first ∷ others) (suc i) lower upper new middle between before after parts =
       behind first.all entry (merged_children rest others i lower upper new middle between before after parts)
@@ -102,7 +102,7 @@ mod _ {K V : Type 0} where
       → HasAt children 0 old
       → (in_order [] children ≡ old.all) × (in_order [] (set children 0 new) ≡ new.all)
   only_below [] _ _ at = absurd (grind only at)
-  only_below (_ ∷ _) _ _ at = (choose_grind only at, refl)
+  only_below (_ ∷ _) _ _ at = (grind only at, refl)
 
   pub from_last_child :
       (entries : List (K × V)) (children : List (Node K V)) (old new : Node K V) (back : List (K × V))
@@ -110,7 +110,7 @@ mod _ {K V : Type 0} where
       → old.all ≡ new.all ++ back
       → in_order entries children ≡ in_order entries (set children (length entries) new) ++ back
   from_last_child _ [] _ _ _ at _ = absurd (grind only at)
-  from_last_child [] (_ ∷ _) _ _ _ at parts = choose_grind only (at, parts)
+  from_last_child [] (_ ∷ _) _ _ _ at parts = grind only (at, parts)
   from_last_child (entry ∷ rest) (first ∷ others) old new back at parts =
       regrouped first.all entry (from_last_child rest others old new back at parts)
 
@@ -144,14 +144,14 @@ mod _ {K V : Type 0} where
       → PopsLast old new last
   pops_own _ _ children none empty bare was is =
       let nothing = nothing_first children (subst (IsBare children) (ap length empty.0) bare) in
-      (choose_grind only (empty.0, nothing, was), choose_grind only (empty.1, nothing, is))
+      (grind only (empty.0, nothing, was), grind only (empty.1, nothing, is))
   pops_own entries rest children (some last) parts bare was is =
       let count : length entries ≡ suc (length rest) = grind only (parts, length-append rest [ last ]) in
-      choose_grind only (parts, was, is, own_last rest last children (subst (IsBare children) count bare))
+      grind only (parts, was, is, own_last rest last children (subst (IsBare children) count bare))
 
   pub own_replaced : (entries : List (K × V)) (children : List (Node K V)) (i : ℕ) (new : K × V)
       → in_order (set entries i new) children ≡ replacing i (some new) entries children
-  own_replaced [] _ _ _ = choose_grind only
+  own_replaced [] _ _ _ = grind only
   own_replaced (_ ∷ _) _ zero _ = refl
   own_replaced (entry ∷ rest) children (suc i) new =
       behind (in_first children) entry (own_replaced rest (later children) i new)
@@ -176,7 +176,7 @@ mod _ {K V : Type 0} where
   moved_up [] _ _ _ _ _ inside _ _ = absurd (grind only inside)
   moved_up (_ ∷ _) [] _ _ _ _ _ at _ = absurd (grind only at)
   moved_up (_ ∷ rest) (_ ∷ others) zero _ new last _ at parts =
-      choose_grind only (at, parts, append_assoc new.all [ last ] (in_order rest others))
+      grind only (at, parts, append_assoc new.all [ last ] (in_order rest others))
   moved_up (entry ∷ rest) (first ∷ others) (suc i) old new last inside at parts =
       behind first.all entry (moved_up rest others i old new last (grind only inside) at parts)
 
@@ -188,6 +188,6 @@ mod _ {K V : Type 0} where
         ≡ replacing i none entries children
   with_empty_child [] _ _ _ inside _ _ = absurd (grind only inside)
   with_empty_child (_ ∷ _) [] _ _ _ at _ = absurd (grind only at)
-  with_empty_child (_ ∷ _) (_ ∷ _) zero _ _ at empty = choose_grind only (at, empty)
+  with_empty_child (_ ∷ _) (_ ∷ _) zero _ _ at empty = grind only (at, empty)
   with_empty_child (entry ∷ rest) (first ∷ others) (suc i) old inside at empty =
       behind first.all entry (with_empty_child rest others i old (grind only inside) at empty)

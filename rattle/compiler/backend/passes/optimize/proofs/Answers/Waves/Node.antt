@@ -32,7 +32,7 @@ waves-node-check_call-returns known = elim known.if-is_instance-is_same.branch [
             (known.is_same_term-is_same.ensures.value
               (grind_qf only way.if-is_instance-is_same.is)),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub waves-node-check_calls-check_call-requires :
@@ -89,7 +89,7 @@ waves-node-improve-loop-_round-init known = record {
           known.args.it.job known.args.start.now known.in_ok-function.field-0 known.requires.job
           (rw known.in_ok-function.is at known.run_passes-function.ensures).learns
           known.requires.start.0;
-    items = choose_grind_qf;
+    items = grind_qf;
     walkable = (rw known.in_ok-function.is at known.run_passes-function.ensures).walkable;
   };
 }
@@ -223,4 +223,4 @@ waves-node-read_constant-run_passes-function-requires-clause-function known =
 
 pub waves-node-limit_for-frame_limit-requires-clause-typed :
     goal.waves-node-limit_for-frame_limit-requires-clause-typed-goal
-waves-node-limit_for-frame_limit-requires-clause-typed known = choose_grind usual
+waves-node-limit_for-frame_limit-requires-clause-typed known = grind usual

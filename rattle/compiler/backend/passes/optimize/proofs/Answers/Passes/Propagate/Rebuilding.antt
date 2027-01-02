@@ -51,7 +51,7 @@ pub passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-written :
     goal.passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-written-goal
 passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-written known =
     elim known.after-match-built.branch [
-      | inl way ↦ choose_grind (usual, elements)
+      | inl way ↦ grind (usual, elements)
       | inr way ↦ rw (ended_at known.args.out way.end-out) ((skip, writes_nothing _, inl refl))
     ]
 
@@ -66,7 +66,7 @@ passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-scope known =
           after_assignment _ known.in-Copy.field-0 value _ way.assign.ensures.value
             (rw (← sized) (rw way.in-Some-built.is at known.built.ensures.names), tt)
             (rw known.in-Copy.is at has)
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-tame :
@@ -74,7 +74,7 @@ pub passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-tame :
 passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-tame known =
     elim known.after-match-built.branch [
       | inl way ↦ λ depth. tame_after_one depth _ _ way.assign.ensures.value tt
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-typed :
@@ -87,7 +87,7 @@ passes-propagate-rebuilding-impl-Knowledge-rebuild-returns-clause-typed known =
           typed_after_assignment count known.in-Copy.field-0 value _ way.assign.ensures.value
             (rw known.in-Some.is at has,
               rw way.in-Some-built.is at (known.built.ensures.typed count facts))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-rebuilding-impl-Knowledge-type_to_rebuild-type_after-ty-requires :

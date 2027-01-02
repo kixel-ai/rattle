@@ -29,7 +29,7 @@ pub stays_gone : {A : Type 0} (old new : Map ℕ A) (taken : ℕ)
     → (((key : ℕ) → get eqb new key ≡ cond (eqb taken key) None (get eqb old key)) × Unit {0})
     → (id : ℕ) → get eqb old id ≡ None
     → get eqb new id ≡ None
-stays_gone _ _ _ updates id gone = let updated = updates.0 id in choose_grind_qf only (updated, gone)
+stays_gone _ _ _ updates id gone = let updated = updates.0 id in grind_qf only (updated, gone)
 
 mod _ {A B : Type 0} (kind : Kind A B) (below : List StoredCrate) where
   pub takes_none : (old new : Map ℕ (Bor A)) (loaded : List B) (id : ℕ)
@@ -40,12 +40,12 @@ mod _ {A B : Type 0} (kind : Kind A B) (below : List StoredCrate) where
   takes_none _ _ _ id updates none split = record {
     left_are_below = λ other it found.
         let updated = updates.0 other in
-        split.left_are_below other it (choose_grind_qf only (updated, found));
+        split.left_are_below other it (grind_qf only (updated, found));
     loaded_are_below = split.loaded_are_below;
     each = λ it is_below. elim (split.each it is_below) [
       | inl (one, found, is) ↦
           let updated = updates.0 (kind.id_of it) in
-          inl (one, choose_grind_qf only (updated, found, none), is)
+          inl (one, grind_qf only (updated, found, none), is)
       | inr was ↦ inr was
     ];
   }
@@ -59,7 +59,7 @@ mod _ {A B : Type 0} (kind : Kind A B) (below : List StoredCrate) where
   takes_one _ _ loaded id taken it updates has loads split = record {
     left_are_below = λ other one found.
         let updated = updates.0 other in
-        split.left_are_below other one (choose_grind_qf only (updated, found));
+        split.left_are_below other one (grind_qf only (updated, found));
     loaded_are_below =
         All-push (λ it. (one : A) × IsBelow kind below one × (kind.load one ≡ Some it)) loaded it
           split.loaded_are_below
@@ -67,11 +67,11 @@ mod _ {A B : Type 0} (kind : Kind A B) (below : List StoredCrate) where
     each = λ stored is_below. elim (split.each stored is_below) [
       | inl (one, found, is) ↦ elim (test_of (eqb id (kind.id_of stored))) [
         | inl same ↦
-            let is_taken : taken ≡ one = choose_grind_qf only (same, found, has) in
+            let is_taken : taken ≡ one = grind_qf only (same, found, has) in
             inr (it, last_is_in loaded it, rw (← is, ← is_taken) (sym loads))
         | inr differs ↦
             let updated = updates.0 (kind.id_of stored) in
-            inl (one, choose_grind_qf only (updated, found, differs), is)
+            inl (one, grind_qf only (updated, found, differs), is)
       ]
       | inr (one, is_in, loads_one) ↦ inr (one, in_front loaded [ it ] one is_in, loads_one)
     ];

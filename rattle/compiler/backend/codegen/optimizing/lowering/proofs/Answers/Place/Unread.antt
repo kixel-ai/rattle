@@ -57,7 +57,7 @@ place-unread-in_body-loop-walk-preserved known = elim known.if-not-matches.branc
               (grind_qf only (known.matches!match-statement.branch, way.if-not-matches.is)))
           (marks_both known.in_statement.ensures.marks (rw way.enter.ensures.value at rest)));
   })
-  | inr way ↦ choose_grind usual
+  | inr way ↦ grind usual
 ]
 
 pub place-unread-in_body-returns-clause-marks : goal.place-unread-in_body-returns-clause-marks-goal
@@ -71,7 +71,7 @@ place-unread-in_body-returns-clause-marks known = bridge.but known.args.shown.ne
 pub place-unread-in_entry-returns-clause-marks :
     goal.place-unread-in_entry-returns-clause-marks-goal
 place-unread-in_entry-returns-clause-marks known = elim known.if-max-len.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but known.len.result (
       simp (known.len.ensures.value, way.end-named)
         (λ _ shown.
@@ -87,7 +87,7 @@ place-unread-in_entry-returns-clause-marks known = elim known.if-max-len.branch 
 pub place-unread-in_statement-returns-clause-marks :
     goal.place-unread-in_statement-returns-clause-marks-goal
 place-unread-in_statement-returns-clause-marks known = elim known.after-match-statement.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but known.args.uses.new (
       simp (known.end-uses, way.end-shown, way.uses-is)
         (marks_known _ known.args.statement.now grind_qf (
@@ -124,4 +124,4 @@ place-unread-place-returns-clause-marks known =
           place.projections
 
 pub place-unread-storage-returns-clause-marks : goal.place-unread-storage-returns-clause-marks-goal
-place-unread-storage-returns-clause-marks known = choose_search bounds
+place-unread-storage-returns-clause-marks known = search bounds

@@ -190,11 +190,11 @@ indexes_one old new id item missing updates = record {
     listed before _ other found true is has =
         let updated = updates other in
         let same_id : other ≡ id = grind_qf only is in
-        let same : found ≡ item = choose_grind_qf only (is, has, updated) in
+        let same : found ≡ item = grind_qf only (is, has, updated) in
         in_right _ before _ (inl λ i. (same_id i, entry_of (same i)))
     listed before it other found false is has =
         let updated = updates other in
-        in_left _ before _ (it.are_listed other found (choose_grind_qf only (is, has, updated)))
+        in_left _ before _ (it.are_listed other found (grind_qf only (is, has, updated)))
 
 pub refuses_one : (old new : Map ℕ Item) (id : ℕ) (entry : Entry) (found : Item) (error : SameId)
     → Some found ≡ get eqb old id

@@ -28,7 +28,7 @@ from std.Path use refl, subst⁻¹, sym, ◌≡◌
 pub compare-add_declarations-loop-declaration-preserved :
     goal.compare-add_declarations-loop-declaration-preserved-goal
 compare-add_declarations-loop-declaration-preserved known =
-    let declaration-same : known.into_iter.result ≡ known.declarations.result.now = choose_grind_qf in
+    let declaration-same : known.into_iter.result ≡ known.declarations.result.now = grind_qf in
     let declaration-loop = known.loop-declaration.invariant in
     let declaration-holds = declaration-loop.holds in
     let declaration-steps : known.loop-declaration.declaration-iterator ≡ known.in-Some.field-0.now
@@ -147,7 +147,7 @@ compare-arranged-returns known = record {
   indexes = rw known.in_ok-index.is at known.new-index.ensures.value;
   omits = known.add_ids-2.ensures.value.adds;
   has_code = refl;
-  is_placed = choose_grind usual;
+  is_placed = grind usual;
   fit = rw known.in_ok-check_used.is at known.check_used.ensures.value;
 }
 
@@ -217,7 +217,7 @@ compare-impl-Places-a-new-origins-preserved known = elim known.if-has_any.branch
 pub compare-impl-Sides-a-check_assumptions-loop-it-preserved :
     goal.compare-impl-Sides-a-check_assumptions-loop-it-preserved-goal
 compare-impl-Sides-a-check_assumptions-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-holds = it-loop.holds in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -231,7 +231,7 @@ compare-impl-Sides-a-check_assumptions-loop-it-preserved known =
 
 pub compare-impl-Sides-a-check_assumptions-returns :
     goal.compare-impl-Sides-a-check_assumptions-returns-goal
-compare-impl-Sides-a-check_assumptions-returns known = choose_grind (usual, common_steps)
+compare-impl-Sides-a-check_assumptions-returns known = grind (usual, common_steps)
 
 pub compare-impl-Sides-a-check_conventions-loop-it-preserved :
     goal.compare-impl-Sides-a-check_conventions-loop-it-preserved-goal
@@ -255,7 +255,7 @@ compare-impl-Sides-a-check_conventions-returns known = grind (usual, common_step
 pub compare-impl-Sides-a-check_crates-loop-it-preserved :
     goal.compare-impl-Sides-a-check_crates-loop-it-preserved-goal
 compare-impl-Sides-a-check_crates-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-holds = it-loop.holds in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -268,7 +268,7 @@ compare-impl-Sides-a-check_crates-loop-it-preserved known =
 
 pub compare-impl-Sides-a-check_crates-returns : goal.compare-impl-Sides-a-check_crates-returns-goal
 compare-impl-Sides-a-check_crates-returns known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-test =
       loops.counted_ended it-loop it-same
@@ -278,7 +278,7 @@ compare-impl-Sides-a-check_crates-returns known =
 pub compare-impl-Sides-a-check_declarations-loop-it-preserved :
     goal.compare-impl-Sides-a-check_declarations-loop-it-preserved-goal
 compare-impl-Sides-a-check_declarations-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-holds = it-loop.holds in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -293,7 +293,7 @@ compare-impl-Sides-a-check_declarations-loop-it-preserved known =
 pub compare-impl-Sides-a-check_declarations-returns :
     goal.compare-impl-Sides-a-check_declarations-returns-goal
 compare-impl-Sides-a-check_declarations-returns known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-test =
       loops.counted_ended it-loop it-same
@@ -303,7 +303,7 @@ compare-impl-Sides-a-check_declarations-returns known =
 pub compare-impl-Sides-a-check_functions-loop-it-preserved :
     goal.compare-impl-Sides-a-check_functions-loop-it-preserved-goal
 compare-impl-Sides-a-check_functions-loop-it-preserved known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-holds = it-loop.holds in
     let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
@@ -318,7 +318,7 @@ compare-impl-Sides-a-check_functions-loop-it-preserved known =
 pub compare-impl-Sides-a-check_functions-returns :
     goal.compare-impl-Sides-a-check_functions-returns-goal
 compare-impl-Sides-a-check_functions-returns known =
-    let it-same : known.into_iter.result ≡ known.args.all.now = choose_grind_qf in
+    let it-same : known.into_iter.result ≡ known.args.all.now = grind_qf in
     let it-loop = known.loop-it.invariant in
     let it-test =
       loops.counted_ended it-loop it-same
@@ -375,7 +375,7 @@ compare-impl-Sides-a-check_origins-loop-it-preserved known =
       let given-fact =
           every_last _ _ it-holds
             (rw known.in_ok-check_origin.is at known.check_origin.ensures.value) in
-        choose_grind (usual, common_steps)
+        grind (usual, common_steps)
 
 pub compare-impl-Sides-a-check_origins-returns :
     goal.compare-impl-Sides-a-check_origins-returns-goal
@@ -384,7 +384,7 @@ compare-impl-Sides-a-check_origins-returns known =
     let it-loop = known.loop-it.invariant in
     let it-steps : known.loop-it.it-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let it-test = loops.counted_ended it-loop it-same it-steps in choose_grind (usual, common_steps)
+    let it-test = loops.counted_ended it-loop it-same it-steps in grind (usual, common_steps)
 
 pub compare-impl-Sides-a-declaration-returns : goal.compare-impl-Sides-a-declaration-returns-goal
 compare-impl-Sides-a-declaration-returns known = known.requires.declarations _ _ (
@@ -443,7 +443,7 @@ compare-origin_at-returns known =
 
 pub compare-parts_of-loop-origin-preserved : goal.compare-parts_of-loop-origin-preserved-goal
 compare-parts_of-loop-origin-preserved known =
-    let origin-same : known.into_iter.result ≡ known.args.origins.now = choose_grind_qf in
+    let origin-same : known.into_iter.result ≡ known.args.origins.now = grind_qf in
     let origin-loop = known.loop-origin.invariant in
     let origin-holds = origin-loop.holds in
     let origin-steps : known.loop-origin.origin-iterator ≡ known.in-Some.field-0.now

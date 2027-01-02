@@ -30,7 +30,7 @@ from std.Path use ap, ◌≡◌
 pub elf-symbols-entries_of-site-address-requires :
     goal.elf-symbols-entries_of-site-address-requires-goal
 elf-symbols-entries_of-site-address-requires known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -50,7 +50,7 @@ elf-symbols-entries_of-overflow_add-name_offset known =
 pub elf-symbols-entries_of-loop-item-preserved :
     goal.elf-symbols-entries_of-loop-item-preserved-goal
 elf-symbols-entries_of-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -160,13 +160,13 @@ elf-symbols-join_names-loop-piece-preserved known =
         }
 
 pub elf-symbols-join_names-returns-clause-ok : goal.elf-symbols-join_names-returns-clause-ok-goal
-elf-symbols-join_names-returns-clause-ok known = choose_search (bounds, sizes_fields, widest_fields)
+elf-symbols-join_names-returns-clause-ok known = search (bounds, sizes_fields, widest_fields)
 
 pub elf-symbols-names_by_piece-returns-clause-pieces :
     goal.elf-symbols-names_by_piece-returns-clause-pieces-goal
 elf-symbols-names_by_piece-returns-clause-pieces known =
     map-zip (λ it. it.0) known.args.pieces.now known.map.result
-      (bridge.maps_each _ (λ input output post. choose_search rules) _ _ known.map.ensures.value)
+      (bridge.maps_each _ (λ input output post. search rules) _ _ known.map.ensures.value)
 
 pub elf-symbols-names_by_piece-returns-clause-sizes :
     goal.elf-symbols-names_by_piece-returns-clause-sizes-goal
@@ -177,7 +177,7 @@ elf-symbols-names_by_piece-returns-clause-sizes known =
 
 pub elf-symbols-names_of-loop-item-preserved : goal.elf-symbols-names_of-loop-item-preserved-goal
 elf-symbols-names_of-loop-item-preserved known =
-    let item-same : known.into_iter.result ≡ known.args.piece.now = choose_grind_qf in
+    let item-same : known.into_iter.result ≡ known.args.piece.now = grind_qf in
     let item-loop = known.loop-item.invariant in
     let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =

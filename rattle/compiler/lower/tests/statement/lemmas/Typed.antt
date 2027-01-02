@@ -33,17 +33,17 @@ keep_is_in_range = record {
   parameters = omega;
   body = omega;
   result = omega;
-  statements = every 7 _ choose_grind;
+  statements = every 7 _ grind;
   sites = refl;
-  declarations = every 5 _ choose_grind;
-  entries = every 5 _ choose_grind;
-  roots = every 5 _ choose_grind;
+  declarations = every 5 _ grind;
+  entries = every 5 _ grind;
+  roots = every 5 _ grind;
   root_count = refl;
-  operands = every 2 _ choose_grind;
-  variables = every 2 _ choose_grind;
-  types = every 5 _ choose_grind;
-  callees = every 1 _ choose_grind;
-  flagged = every 1 _ choose_grind;
+  operands = every 2 _ grind;
+  variables = every 2 _ grind;
+  types = every 5 _ grind;
+  callees = every 1 _ grind;
+  flagged = every 1 _ grind;
   must_move = every 0 _ tt;
   keys = every 0 _ tt;
 }
@@ -97,9 +97,9 @@ keep_is_scoped =
     let a : IsInScope global keep [ var 3, var 4 ] (var 0) = inl omega in
     let b : IsInScope global keep [ var 3, var 4 ] (var 1) = inl omega in
     let c : IsInScope global keep [ var 3, var 4 ] (var 2) = inl omega in
-    (walks _ _ [] ((choose_grind, every 2 _ grind, grind), (every 1 _ choose_assumption, grind, grind),
-        (every 2 _ choose_assumption, grind, grind), (every 3 _ choose_assumption, grind, grind),
-        (every 1 _ choose_assumption, grind, grind), (every 1 _ choose_assumption, grind, grind), choose_grind),
+    (walks _ _ [] ((grind, every 2 _ grind, grind), (every 1 _ assumption, grind, grind),
+        (every 2 _ assumption, grind, grind), (every 3 _ assumption, grind, grind),
+        (every 1 _ assumption, grind, grind), (every 1 _ assumption, grind, grind), grind),
       arrives)
 
 mod _ where
@@ -118,8 +118,8 @@ mod _ where
     scope = keep_has_scope;
     plain = asks_plainly keep.table keep.generics 2 assumption;
     lifetimes = every 0 _ tt;
-    places = every 5 _ choose_grind;
-    statements = every 7 _ (choose_assumption calls_show);
+    places = every 5 _ grind;
+    statements = every 7 _ (assumption calls_show);
   }
 
   has_no_built_in : (trait : ℕ) (it : Ty)
@@ -139,6 +139,6 @@ mod _ where
     callees = every 1 _ assumption;
     flags = every 1 _ assumption;
     homes = every 5 _ grind;
-    statements = every 7 _ choose_grind;
+    statements = every 7 _ grind;
     layouts = every 7 _ grind;
   }

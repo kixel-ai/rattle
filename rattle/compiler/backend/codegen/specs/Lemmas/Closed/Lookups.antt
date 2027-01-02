@@ -198,7 +198,7 @@ pub static_has_id : {item : Mir.Static} (id : ℕ) (it : Declaration)
     → as_static it ≡ some item
     → item.id ≡ id
 static_has_id {item} _ (Kinds.Static it) has_id is_picked =
-    ap (λ (other : Mir.Static). other.id) (the (item ≡ static_of it) choose_grind_qf) ∙ has_id
+    ap (λ (other : Mir.Static). other.id) (the (item ≡ static_of it) grind_qf) ∙ has_id
 static_has_id _ _ _ is_picked = grind_qf
 
 pub statics_are_distinct : (declarations : List (Named Declaration))
@@ -249,7 +249,7 @@ found_static _ [] found = elim (the ⊥ grind_qf) [ ]
 found_static {item} id (first ∷ rest) found = elim (test_of (eqb first.id id)) [
   | inl same ↦
       let is_first : some first ≡ some item = rw same at found in
-      let here : item ≡ first = choose_grind_qf in
+      let here : item ≡ first = grind_qf in
       (inl here, ap static_id here ∙ same_number first.id id same)
   | inr differs ↦ let later = found_static id rest (rw differs at found) in (inr later.0, later.1)
 ]

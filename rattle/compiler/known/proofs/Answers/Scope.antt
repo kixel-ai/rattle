@@ -122,7 +122,7 @@ scope-impl-Scope-a-parameters-returns-clause-bounds known =
 pub scope-impl-Scope-a-parameters_in-returns-clause-asked :
     goal.scope-impl-Scope-a-parameters_in-returns-clause-asked-goal
 scope-impl-Scope-a-parameters_in-returns-clause-asked known =
-    let given-fact = parameters_are_asked _ _ _ known.requires in choose_grind_qf
+    let given-fact = parameters_are_asked _ _ _ known.requires in grind_qf
 
 pub scope-impl-Scope-a-part_bound-returns-clause-reads :
     goal.scope-impl-Scope-a-part_bound-returns-clause-reads-goal
@@ -130,13 +130,13 @@ scope-impl-Scope-a-part_bound-returns-clause-reads known = elim known.match-get.
   | inl way ↦
       let bounds = has_its_bounds _ _ known.trait_item-item.ensures.found.1 in
       rw way.value-is (way.home_of.ensures.opens, grind (usual, lookups, bounds))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub scope-impl-Scope-a-parts-returns-clause-bounds :
     goal.scope-impl-Scope-a-parts-returns-clause-bounds-goal
 scope-impl-Scope-a-parts-returns-clause-bounds known =
-    choose_grind (has_its_bounds _ _ known.requires.usable)
+    grind (has_its_bounds _ _ known.requires.usable)
 
 pub scope-impl-Scope-a-parts-returns-clause-families :
     goal.scope-impl-Scope-a-parts-returns-clause-families-goal
@@ -148,10 +148,9 @@ pub scope-impl-Scope-a-signature-returns : goal.scope-impl-Scope-a-signature-ret
 scope-impl-Scope-a-signature-returns known = elim known.match-kind.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        (choose_grind
-            (has_a_result _ _ known.requires way.ty.result, has_its_type _ _ known.requires),
+        (grind (has_a_result _ _ known.requires way.ty.result, has_its_type _ _ known.requires),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub scope-impl-Scope-a-tested-invariant_of-result :

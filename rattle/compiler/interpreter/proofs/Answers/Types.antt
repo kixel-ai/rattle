@@ -29,7 +29,7 @@ types-impl-Types-a-argument-argument-requires known =
 pub types-impl-Types-a-argument-returns : goal.types-impl-Types-a-argument-returns-goal
 unfolding Holds
 types-impl-Types-a-argument-returns known =
-    rw known.fields_of-self.is (choose_grind_qf only known.argument.ensures.owned)
+    rw known.fields_of-self.is (grind_qf only known.argument.ensures.owned)
 
 pub types-impl-Types-a-argument_count-argument_count-requires :
     goal.types-impl-Types-a-argument_count-argument_count-requires-goal
@@ -181,7 +181,7 @@ pub types-impl-Types-a-layout-returns : goal.types-impl-Types-a-layout-returns-g
 unfolding Holds
 types-impl-Types-a-layout-returns known =
     bridge.but known.args.self.new
-      (simp known.end-self (choose_grind_qf only known.layout-found.ensures.size, refl))
+      (simp known.end-self (grind_qf only known.layout-found.ensures.size, refl))
 
 pub types-impl-Types-a-layout-returns-clause-element :
     goal.types-impl-Types-a-layout-returns-clause-element-goal

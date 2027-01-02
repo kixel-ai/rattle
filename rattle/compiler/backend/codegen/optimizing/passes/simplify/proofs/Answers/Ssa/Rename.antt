@@ -39,7 +39,7 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 pub ssa-rename-impl-Renamer-add_phi-returns : goal.ssa-rename-impl-Renamer-add_phi-returns-goal
 ssa-rename-impl-Renamer-add_phi-returns known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub ssa-rename-impl-Renamer-enter_block-in_bounds-self-t-names :
     goal.ssa-rename-impl-Renamer-enter_block-in_bounds-self-t-names-goal
@@ -150,8 +150,8 @@ ssa-rename-impl-Renamer-enter_block-set_name-requires known =
         known.element-self-t-phis.is) in
     bridge.but known.element-self-analyses-dom-depth.value (
       simp (same_0, known.depth.is, same_2, same_3)
-        (first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-            choose_grind (usual, elements)),
+        (first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+            grind (usual, elements)),
           refl))
 
 pub ssa-rename-impl-Renamer-enter_block-loop-link-preserved :
@@ -694,28 +694,28 @@ pub ssa-rename-impl-Renamer-rename_inst-returns :
 ssa-rename-impl-Renamer-rename_inst-returns known = elim known.match-inst.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inl way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inl way)))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inl way))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr way)))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub ssa-rename-impl-Renamer-rename_move-returns-then-not-is_left_out :

@@ -269,9 +269,9 @@ fmt-escape-returns it =
       | inr (inr (inl way)) ↦ rw way.value-is (writes_some _ way.write_str-in_10.ensures.value (inl grind))
       | inr (inr (inr (inl way))) ↦ rw way.value-is (writes_some _ way.write_str-in_13.ensures.value (inl grind))
       | inr (inr (inr (inr (inl way)))) ↦ rw way.value-is (writes_some _ way.write_after_backslash.ensures.value (inl grind))
-      | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.value-is (writes_some _ way.write_braced.ensures.value (choose_grind))
+      | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.value-is (writes_some _ way.write_braced.ensures.value (grind))
       | inr (inr (inr (inr (inr (inr way))))) ↦
-          rw way.value-is (writes_some _ way.write_str-else-not-is_ascii.ensures.value (choose_grind))
+          rw way.value-is (writes_some _ way.write_str-else-not-is_ascii.ensures.value (grind))
     ]
 
 pub fmt-impl-Debug-for-char-fmt-returns :
@@ -394,7 +394,7 @@ fmt-quoted-show_inside-loop-characters-preserved it =
     let now = it.loop-characters in
     let plain = it.unwrap_or-plain.result.0.now in
     let others = it.unwrap_or-plain.result.1.now in
-    let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value choose_grind in
+    let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value grind in
     let cut : now.rest.now ≡ plain ++ others = grind (take-append-drop it.plain_len.result now.rest.now) in
     let c = it.in-Some.field-0 in
     let later = it.as_str-rest.result.now in
@@ -406,7 +406,7 @@ fmt-quoted-show_inside-loop-characters-preserved it =
         it.borrow-escape.new done it.escape.result now.invariant step in
     as_done (begun it.args.rest.now later) it.args.f.old it.borrow-escape.new it.escape.result (
       shows_less _ (begun it.args.rest.now later) it.args.f.old it.borrow-escape.new it.escape.result all
-        (one_more it.args.rest.now now.rest.now plain others later c are_plain cut choose_grind))
+        (one_more it.args.rest.now now.rest.now plain others later c are_plain cut grind))
 
 pub fmt-quoted-show_inside-returns-else-next :
     needs.fmt-quoted-show_inside-returns-else-next-goal
@@ -414,7 +414,7 @@ fmt-quoted-show_inside-returns-else-next it =
     let now = it.loop-characters in
     let plain = it.unwrap_or-plain.result.0.now in
     let others = it.unwrap_or-plain.result.1.now in
-    let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value choose_grind in
+    let are_plain = plain_part it.as_bytes.result.now plain it.plain_len.result it.plain_len.ensures.value grind in
     let cut : now.rest.now ≡ plain ++ others = grind (take-append-drop it.plain_len.result now.rest.now) in
     let all =
       shows_then (begun it.args.rest.now now.rest.now) (exactly plain) it.args.f.old now.f it.args.f.new done
@@ -492,7 +492,7 @@ fmt-duration-show-returns it =
 pub fmt-formatter-impl-Formatter-W-pad_number-returns :
     needs.fmt-formatter-impl-Formatter-W-pad_number-returns-goal
 fmt-formatter-impl-Formatter-W-pad_number-returns _ it =
-    (choose_grind, λ says plain ok. (grind (says, plain), λ held is. grind (says, plain, is, append_assoc)))
+    (grind, λ says plain ok. (grind (says, plain), λ held is. grind (says, plain, is, append_assoc)))
 
 pub fmt-float-impl-Float-show-returns-then-not-is_finite :
     needs.fmt-float-impl-Float-show-returns-then-not-is_finite-goal

@@ -56,7 +56,7 @@ written_more {target} {byte} {now} so_far start more word lower higher joins has
               ∙ has_bytes (i - start) is_within
               ∙ ap byte {x = start + (i - start)} {y = i} (omega only is_after))
             λ is_old.
-              let is_apart : (i < start) ⊎ (start + more ≤ i) = choose_grind_qf only is_old in
+              let is_apart : (i < start) ⊎ (start + more ≤ i) = grind_qf only is_old in
               step.keeps (target + i) (omega only is_apart)
               ∙ so_far.each i (omega only (is_apart, joins, after))
                   (omega only (is_apart, joins, before));
@@ -73,5 +73,5 @@ is_written {target} {size} {byte} {old} {new} whole a =
         ∙ whole.each (a - target) (omega only) (omega only bounds)
         ∙ sym (ap (λ test. cond test (byte (a - target)) (old a)) inside))
       λ outside.
-        whole.keeps a (choose_grind_qf only outside)
+        whole.keeps a (grind_qf only outside)
         ∙ sym (ap (λ test. cond test (byte (a - target)) (old a)) outside)

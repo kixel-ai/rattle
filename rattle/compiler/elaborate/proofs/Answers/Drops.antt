@@ -172,7 +172,7 @@ drops-impl-Plan-collect-add_fields-requires-clause-unseen known = grind bounds
 
 pub drops-impl-Plan-collect-loop-unseen-preserved :
     drops-impl-Plan-collect-loop-unseen-preserved-goal
-drops-impl-Plan-collect-loop-unseen-preserved known = choose_grind bounds
+drops-impl-Plan-collect-loop-unseen-preserved known = grind bounds
 
 pub drops-impl-Plan-find_parts-loop-number-init : drops-impl-Plan-find_parts-loop-number-init-goal
 drops-impl-Plan-find_parts-loop-number-init known =
@@ -180,7 +180,7 @@ drops-impl-Plan-find_parts-loop-number-init known =
     let index-holds = index-loop.holds in
     let index-starts = index-loop.starts in
     let index-stays = index-loop.stays in
-    record { starts = omega; stays = grind_qf; holds = choose_grind bounds }
+    record { starts = omega; stays = grind_qf; holds = grind bounds }
 
 pub drops-impl-Plan-look_at-returns-then-is_trivial-clause-unseen :
     drops-impl-Plan-look_at-returns-then-is_trivial-clause-unseen-goal
@@ -274,19 +274,19 @@ pub drops-impl-Plan-mark_drops-loop-self-preserved-2 :
     drops-impl-Plan-mark_drops-loop-self-preserved-2-goal
 drops-impl-Plan-mark_drops-loop-self-preserved-2 known = bridge.but known.index.result (
     simp (known.index.is, known.after-if-is, known.ranges-after-if-is)
-      ((choose_grind, grind bounds, choose_grind, grind bounds, grind bounds), refl))
+      ((grind, grind bounds, grind, grind bounds, grind bounds), refl))
 
 pub drops-impl-Plan-new-returns : drops-impl-Plan-new-returns-goal
 drops-impl-Plan-new-returns known = grind bounds
 
 pub drops-impl-Plan-next_drop-returns-clause-has : drops-impl-Plan-next_drop-returns-clause-has-goal
 drops-impl-Plan-next_drop-returns-clause-has known =
-    bridge.but known.args.self.new (simp known.end-self (choose_grind bounds, refl))
+    bridge.but known.args.self.new (simp known.end-self (grind bounds, refl))
 
 pub drops-impl-Plan-next_drop-returns-clause-typed :
     drops-impl-Plan-next_drop-returns-clause-typed-goal
 drops-impl-Plan-next_drop-returns-clause-typed known =
-    bridge.but known.args.self.new (simp known.end-self (choose_grind bounds, refl))
+    bridge.but known.args.self.new (simp known.end-self (grind bounds, refl))
 
 pub drops-impl-Plan-number_of-returns-clause-is_for :
     drops-impl-Plan-number_of-returns-clause-is_for-goal
@@ -326,4 +326,4 @@ drops-require_moves-loop-place-preserved known =
       loops.counted_item place-loop place-same place-steps known.in-Some.field-0.now in
     loops.counted_step place-loop place-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))

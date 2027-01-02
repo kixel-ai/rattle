@@ -122,12 +122,12 @@ decode-close_terms-returns-clause-steps known = elim known.after-match-entry.bra
           (stays _ λ _ _ never.
               absurd (false≢true (sym way_2.matches!if.is ∙ let said = never in grind_qf)),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
 pub decode-declare-loop-tys-init : goal.decode-declare-loop-tys-init-goal
-decode-declare-loop-tys-init known = choose_search bounds
+decode-declare-loop-tys-init known = search bounds
 
 pub decode-declare-loop-tys-preserved : goal.decode-declare-loop-tys-preserved-goal
 decode-declare-loop-tys-preserved known =
@@ -164,10 +164,10 @@ decode-declare-loop-tys-preserved known =
       })
 
 pub decode-declare-returns : goal.decode-declare-returns-goal
-decode-declare-returns known = choose_search bounds
+decode-declare-returns known = search bounds
 
 pub decode-decode-close_terms-requires : goal.decode-decode-close_terms-requires-goal
-decode-decode-close_terms-requires known = choose_search bounds
+decode-decode-close_terms-requires known = search bounds
 
 pub decode-decode-returns-then-not-close_terms-clause-decodes :
     goal.decode-decode-returns-then-not-close_terms-clause-decodes-goal
@@ -189,7 +189,7 @@ decode-decode-returns-then-not-close_terms-clause-decodes known = bridge.but kno
 
 pub decode-decode-returns-then-not-close_terms-clause-sites :
     goal.decode-decode-returns-then-not-close_terms-clause-sites-goal
-decode-decode-returns-then-not-close_terms-clause-sites known = choose_search bounds
+decode-decode-returns-then-not-close_terms-clause-sites known = search bounds
 
 pub decode-decode-read_function-parameter_count-requires :
     goal.decode-decode-read_function-parameter_count-requires-goal
@@ -373,7 +373,7 @@ pub decode-list_types-loop-index-init : goal.decode-list_types-loop-index-init-g
 decode-list_types-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub decode-list_types-is_type-requires : goal.decode-list_types-is_type-requires-goal
@@ -428,14 +428,14 @@ decode-list_types-loop-index-preserved known = elim known.after-if-item.branch [
         let index-starts = index-loop.starts in
         let index-stays = index-loop.stays in
         loops.ranged_at (known.loop-index.index + 1) (grind usual)
-          (record { starts = omega; stays = grind_qf; holds = choose_grind usual })
+          (record { starts = omega; stays = grind_qf; holds = grind usual })
     | inr way_2 ↦
         let index-loop = known.loop-index.invariant in
         let index-holds = index-loop.holds in
         let index-starts = index-loop.starts in
         let index-stays = index-loop.stays in
         loops.ranged_at (known.loop-index.index + 1) (grind usual)
-          (record { starts = omega; stays = grind_qf; holds = choose_grind usual })
+          (record { starts = omega; stays = grind_qf; holds = grind usual })
   ]
 ]
 
@@ -478,11 +478,11 @@ decode-named_term-returns-clause-is_term known =
 
 pub decode-read_function-begin-parameter_count-requires :
     goal.decode-read_function-begin-parameter_count-requires-goal
-decode-read_function-begin-parameter_count-requires known = choose_search bounds
+decode-read_function-begin-parameter_count-requires known = search bounds
 
 pub decode-read_function-pass_arguments-requires :
     goal.decode-read_function-pass_arguments-requires-goal
-decode-read_function-pass_arguments-requires known = choose_search bounds
+decode-read_function-pass_arguments-requires known = search bounds
 
 pub decode-read_function-read_body-requires-clause-can :
     goal.decode-read_function-read_body-requires-clause-can-goal

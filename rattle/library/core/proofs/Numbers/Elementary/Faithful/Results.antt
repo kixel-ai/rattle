@@ -298,7 +298,7 @@ pub lane : {attempt : Format → Float → It.Attempt} {outcome : Float → Outc
         × (F.is_nan x ≡ false → canonicalize result ≡ It.settled attempt wide f x)
 lane {attempt} {outcome} f serves wide x value result missed fit (bit, computed) (alone, kept) =
     let tried = attempt f (canonicalize x) in
-    let cases : (tried.1 ≡ true) ⊎ (tried.1 ≡ false) = choose_grind_qf only fit in
+    let cases : (tried.1 ≡ true) ⊎ (tried.1 ≡ false) = grind_qf only fit in
     let settled = λ (number : F.is_nan x ≡ false) (test : Bool) (is : tried.1 ≡ test).
       ap (λ (b : Bool). cond b tried.0 (It.scalar f (wide x))) (sym is)
       ∙ ap (λ y. cond (attempt f y).1 (attempt f y).0 (It.scalar f (wide x)))

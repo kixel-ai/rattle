@@ -30,13 +30,13 @@ nowhere = record { position = 0; loans = [] }
 
 mod _ {A : Type 0} (front : List A) (last other : A) where
   innermost : get_or (front ++ [ last ]) (length (front ++ [ last ]) - 1 - 0) other ≡ last
-  innermost = choose_grind (length-append, get_or-append_right)
+  innermost = grind (length-append, get_or-append_right)
 
   further_out : (depth : ℕ)
       → depth < length front
       → get_or (front ++ [ last ]) (length (front ++ [ last ]) - 1 - suc depth) other
         ≡ get_or front (length front - 1 - depth) other
-  further_out _ inside = choose_grind (length-append, get_or-append)
+  further_out _ inside = grind (length-append, get_or-append)
 
 pub count_landings : (landings : List Landing)
     → (length (targets_of landings) ≡ length landings)

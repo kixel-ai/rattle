@@ -335,19 +335,19 @@ module _ (p : Line → Bool) where
       → List.filter p ys ≡ List.filter p zs
       → List.filter p (xs ++ ys) ≡ List.filter p (xs ++ zs)
   filter_both [] ys zs e = e
-  filter_both (x ∷ xs) ys zs e = choose_grind_qf (filter_both xs ys zs e)
+  filter_both (x ∷ xs) ys zs e = grind_qf (filter_both xs ys zs e)
 
   filter_none : (xs ys : List Line)
       → ((l : Line) → l ∈ xs → ¬ (p l ≡ true))
       → List.filter p ys ≡ List.filter p (xs ++ ys)
   filter_none [] ys h = refl
-  filter_none (x ∷ xs) ys h = choose_grind_qf (filter_none xs ys λ l m. h l (◌∈◌.tail m), h x ◌∈◌.head)
+  filter_none (x ∷ xs) ys h = grind_qf (filter_none xs ys λ l m. h l (◌∈◌.tail m), h x ◌∈◌.head)
 
   filter_less : (q : Line → Bool) (xs : List Line)
       → ((l : Line) → l ∈ xs → p l ≡ true → q l ≡ true)
       → List.filter p (List.filter q xs) ≡ List.filter p xs
   filter_less q [] h = refl
-  filter_less q (x ∷ xs) h = choose_grind_qf (filter_less q xs λ l m. h l (◌∈◌.tail m), h x ◌∈◌.head)
+  filter_less q (x ∷ xs) h = grind_qf (filter_less q xs λ l m. h l (◌∈◌.tail m), h x ◌∈◌.head)
 
   of_all : {l : Line} {xs : List Line} → l ∈ xs → List.all xs p ≡ true → p l ≡ true
   of_all ◌∈◌.head h = and_left _ _ h
@@ -409,7 +409,7 @@ filter_swap : {α : Type 0} (p q r : α → Bool) (l : List α)
     → ((x : α) → p x ≡ true → q x ≡ r x)
     → List.filter p (List.filter q l) ≡ List.filter r (List.filter p l)
 filter_swap p q r [] h = refl
-filter_swap p q r (x ∷ l) h = choose_grind_qf (filter_swap p q r l h, h x)
+filter_swap p q r (x ∷ l) h = grind_qf (filter_swap p q r l h, h x)
 
 within : (first count key c : Nat)
     → key % 256 ≡ c

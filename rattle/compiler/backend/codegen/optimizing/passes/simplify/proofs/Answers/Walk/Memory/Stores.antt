@@ -66,7 +66,7 @@ walk-memory-stores-extended_word-returns known =
 pub walk-memory-stores-is_there-returns : goal.walk-memory-stores-is_there-returns-goal
 walk-memory-stores-is_there-returns known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-memory-stores-store-returns-then-is_there :
     goal.walk-memory-stores-store-returns-then-is_there-goal
@@ -288,7 +288,7 @@ pub walk-memory-stores-swapped_if_byte-returns :
 walk-memory-stores-swapped_if_byte-returns known = elim known.after-if-eq.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ elim way.not-then-eq.branch [
     | inl way_2 ↦
         let a = way.keep_high_half.ensures.value in

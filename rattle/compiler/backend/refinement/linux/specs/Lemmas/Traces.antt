@@ -63,29 +63,29 @@ mod _ (Holds : List Event → Type 0) (target : Target) (me : ThreadId)
       → Has world
       → IfDone (perform_plain target me o choice world) (Gives _)
   after_plain o _ world has =
-      choose_grind λ (answer : MemoryAnswer o). after_refusals o answer world.trace has
+      grind λ (answer : MemoryAnswer o). after_refusals o answer world.trace has
 
   after_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → Has world
       → IfDone (perform_atomic target me o pointer size age world) (Gives _)
-  after_atomic o pointer size age world has = choose_grind_qf
+  after_atomic o pointer size age world has = grind_qf
 
   after_filling : (buffers : List Buffer) (received : List (List ℕ)) (world : World)
       → Has world
       → IfDone (fill_buffers target me buffers received world) Has
-  after_filling [] _ _ has = choose_grind_qf
-  after_filling (_ ∷ rest) _ _ has = choose_grind (after_filling rest)
+  after_filling [] _ _ has = grind_qf
+  after_filling (_ ∷ rest) _ _ has = grind (after_filling rest)
 
   after_request : (request : Request) (choice : RequestChoice request) (world : World)
       → Has world
       → IfDone (perform target me request choice world) (Gives _)
   after_request (plain o) choice world has = after_plain o choice world has
   after_request (atomic _ o pointer size) age world has =
-      choose_grind_qf (after_atomic o pointer size age world has,
+      grind_qf (after_atomic o pointer size age world has,
         after_atomic o pointer size age (before_seq_cst target me o world) has)
   after_request (await_reply it) (received, _) world has =
-      choose_grind (after_filling it.filled received world has, with_more)
-  after_request _ _ _ has = choose_grind
+      grind (after_filling it.filled received world has, with_more)
+  after_request _ _ _ has = grind
 
   pub after_performing :
       (request : Request) (choice : RequestChoice request) (world : World)
@@ -105,7 +105,7 @@ logs_request target me row name operands junk world same =
     when_done
       (λ (result : OpenCall × World).
         world.trace ++ [ Event.requested me result.0.request ] ≡ result.1.trace)
-      _ same choose_grind_qf
+      _ same grind_qf
 
 pub names_request :
     (target : Target) (me : ThreadId) (row : Option SystemCall) (name : String)
@@ -113,7 +113,7 @@ pub names_request :
     → start_call target me row name operands junk world ≡ done (it, after)
     → it.request.name ≡ name
 names_request target me row name operands junk world same =
-    when_done (λ (result : OpenCall × World). result.0.request.name ≡ name) _ same choose_grind_qf
+    when_done (λ (result : OpenCall × World). result.0.request.name ≡ name) _ same grind_qf
 
 pub either_way : (Holds : State → Type 0) (stops : Bool) (last next : State)
     → Holds last

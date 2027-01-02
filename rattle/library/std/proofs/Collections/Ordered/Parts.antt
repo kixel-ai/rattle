@@ -46,10 +46,10 @@ mod _ {K V : Type 0} where
         ≡ in_order (take i entries) (take (suc i) (set children i lower))
           ++ in_order (drop i entries) (upper ∷ drop (suc i) (set children i lower))
   cut_child _ [] _ _ _ _ _ at _ = absurd (grind only at)
-  cut_child [] (_ ∷ _) zero _ _ _ _ at parts = choose_grind only (at, parts)
+  cut_child [] (_ ∷ _) zero _ _ _ _ at parts = grind only (at, parts)
   cut_child [] (_ ∷ _) (suc _) _ _ _ inside _ _ = absurd (grind only inside)
   cut_child (entry ∷ rest) (_ ∷ others) zero _ lower upper _ at parts =
-      choose_grind only (at, parts, append_assoc lower.all upper.all (entry ∷ in_order rest others))
+      grind only (at, parts, append_assoc lower.all upper.all (entry ∷ in_order rest others))
   cut_child (entry ∷ rest) (first ∷ others) (suc i) old lower upper inside at parts =
       regrouped first.all entry
         (cut_child rest others i old lower upper (grind only inside) at parts)

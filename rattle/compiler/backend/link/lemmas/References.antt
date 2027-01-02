@@ -38,7 +38,7 @@ IsSetOf-insert {old} {symbols} is_set new added updates = record {
       let updated = updates (key_of symbol) in
       (λ found.
           let cases : (key_of added ≡ key_of symbol) ⊎ IsTrue (has_key old symbol) =
-            choose_grind_qf only (found, updated) in
+            grind_qf only (found, updated) in
           elim cases [
             | inl same ↦ rw (key_of-injective added symbol same) (Contains-push symbols symbol)
             | inr earlier ↦

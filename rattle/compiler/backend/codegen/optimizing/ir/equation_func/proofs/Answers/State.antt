@@ -44,7 +44,7 @@ state-impl-State-agree-returns known = elim known.match-one.branch [
                 at (bridge.beside known.args.self.new way_2.add-in-Const.ensures.value)).0)
               λ m. rw (way.in-Entry.is, way_2.in-Const.is) (entry_const m),
             refl))
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.match-other-in-Const.branch [
     | inl way_2 ↦
@@ -61,7 +61,7 @@ state-impl-State-agree-returns known = elim known.match-one.branch [
             λ q.
               consts_of _ _ _ _ _ way.in-Const-one.is way_2.in-Const-other.is
                 (ne_same known.args.self.old.differ _ _ q))
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
   | inr (inr way) ↦ elim way.match-other-in-Local.branch [
     | inl way_2 ↦ bridge.but known.args.self.new (
@@ -71,7 +71,7 @@ state-impl-State-agree-returns known = elim known.match-one.branch [
               λ q.
                 locals_of _ _ _ _ _ way.in-Local-one.is way_2.in-Local-other-2.is (grind_qf only q),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -195,7 +195,7 @@ state-impl-State-keep-loop-k-preserved known = elim known.after-match-with_befor
       let k-starts = k-loop.starts in
       let k-stays = k-loop.stays in
       loops.ranged_at (known.loop-k.k + 1) (grind usual)
-        (record { starts = omega; stays = grind_qf; holds = choose_grind usual })
+        (record { starts = omega; stays = grind_qf; holds = grind usual })
 ]
 
 pub state-impl-State-keep-loop-k-2-preserved : goal.state-impl-State-keep-loop-k-2-preserved-goal
@@ -256,7 +256,7 @@ state-impl-State-keep-loop-k-2-preserved known = elim known.after-match-with_aft
         let k-2-starts = k-2-loop.starts in
         let k-2-stays = k-2-loop.stays in
         loops.ranged_at (known.loop-k-2.k + 1) (grind usual)
-          (record { starts = omega; stays = grind_qf; holds = choose_grind usual })
+          (record { starts = omega; stays = grind_qf; holds = grind usual })
   ]
   | inr way ↦
       let k-loop = known.loop-k.invariant in
@@ -268,7 +268,7 @@ state-impl-State-keep-loop-k-2-preserved known = elim known.after-match-with_aft
       let k-2-starts = k-2-loop.starts in
       let k-2-stays = k-2-loop.stays in
       loops.ranged_at (known.loop-k-2.k + 1) (grind usual)
-        (record { starts = omega; stays = grind_qf; holds = choose_grind usual })
+        (record { starts = omega; stays = grind_qf; holds = grind usual })
 ]
 
 pub state-impl-State-keep-returns : goal.state-impl-State-keep-returns-goal
@@ -296,8 +296,8 @@ state-impl-State-stands-returns known = elim known.after-if-has_pair.branch [
         (way.keeps.ensures.value.0 (rw way.if-keeps.is tt))
         (way.keeps-then-keeps.ensures.value.0 (rw way.if-keeps-then-keeps.is tt)))
   | inr way ↦ elim way.not-then-has_pair.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]

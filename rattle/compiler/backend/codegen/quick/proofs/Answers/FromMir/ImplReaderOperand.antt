@@ -14,7 +14,7 @@ from std.Logic use inl, inr
 from std.Path use refl
 
 pub from_mir-impl-Reader-operand-get-requires : goal.from_mir-impl-Reader-operand-get-requires-goal
-from_mir-impl-Reader-operand-get-requires known = choose_grind_qf
+from_mir-impl-Reader-operand-get-requires known = grind_qf
 
 pub from_mir-impl-Reader-operand-get-then-has_pair-requires :
     goal.from_mir-impl-Reader-operand-get-then-has_pair-requires-goal
@@ -23,15 +23,15 @@ from_mir-impl-Reader-operand-get-then-has_pair-requires known = (known.requires.
 
 pub from_mir-impl-Reader-operand-get-else-has_pair-requires :
     goal.from_mir-impl-Reader-operand-get-else-has_pair-requires-goal
-from_mir-impl-Reader-operand-get-else-has_pair-requires known = choose_grind_qf
+from_mir-impl-Reader-operand-get-else-has_pair-requires known = grind_qf
 
 pub from_mir-impl-Reader-operand-constant-requires :
     goal.from_mir-impl-Reader-operand-constant-requires-goal
-from_mir-impl-Reader-operand-constant-requires known = choose_grind_qf
+from_mir-impl-Reader-operand-constant-requires known = grind_qf
 
 pub from_mir-impl-Reader-operand-constant-in-WideConstant-requires :
     goal.from_mir-impl-Reader-operand-constant-in-WideConstant-requires-goal
-from_mir-impl-Reader-operand-constant-in-WideConstant-requires known = choose_grind_qf
+from_mir-impl-Reader-operand-constant-in-WideConstant-requires known = grind_qf
 
 pub from_mir-impl-Reader-operand-returns-clause-reads :
     goal.from_mir-impl-Reader-operand-returns-clause-reads-goal
@@ -102,7 +102,7 @@ from_mir-impl-Reader-operand-returns-clause-reads known = elim known.after-match
     ]
   ]
   | inr later_ways ↦ elim later_ways [
-    | inl way ↦ choose_grind_qf
+    | inl way ↦ grind_qf
     | inr later_ways ↦ elim later_ways [
       | inl way ↦ bridge.but (way.value-is 0) (
           simp way.value-is
@@ -189,7 +189,7 @@ from_mir-impl-Reader-operand-returns-clause-among known = elim known.after-match
     ]
   ]
   | inr later_ways ↦ elim later_ways [
-    | inl way ↦ choose_grind_qf
+    | inl way ↦ grind_qf
     | inr later_ways ↦ elim later_ways [
       | inl way ↦ bridge.but (way.value-is 0) (
           simp way.value-is
@@ -213,19 +213,19 @@ from_mir-impl-Reader-operand-returns-clause-exists known = elim known.after-matc
   | inl way ↦ elim way.if-is_vector.branch [
     | inl way_2 ↦
         rw (way.end-self, way.value-is, way_2.self-l-is, way_2.value-is)
-          (choose_grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
+          (grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
             way.home-home.ensures.exists, way_2.if-is_vector.is, way_2.get.ensures.exists))
     | inr way_2 ↦ elim way_2.if-has_pair.branch [
       | inl way_3 ↦
           rw (way.end-self, way.value-is, way_2.self-l-is, way_2.value-is, way_3.self-l-is,
               way_3.value-is)
-            (choose_grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
+            (grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
               way.home-home.ensures.exists, way_2.if-is_vector.is, way_3.if-has_pair.is,
               way_3.get-then-has_pair.ensures.exists))
       | inr way_3 ↦
           rw (way.end-self, way.value-is, way_2.self-l-is, way_2.value-is, way_3.self-l-is,
               way_3.value-is)
-            (choose_grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
+            (grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
               way.home-home.ensures.exists, way_2.if-is_vector.is, way_3.if-has_pair.is,
               way_3.get-else-has_pair.ensures.exists))
     ]
@@ -233,14 +233,13 @@ from_mir-impl-Reader-operand-returns-clause-exists known = elim known.after-matc
   | inr later_ways ↦ elim later_ways [
     | inl way ↦
         rw (way.end-self, way.value-is)
-          (choose_grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
+          (grind_qf only (known.requires, way.len.ensures.value, way.if-operand-len.is,
             way.decline.ensures.declines, way.decline.ensures.any, way.at.ensures.value))
     | inr later_ways ↦ elim later_ways [
-      | inl way ↦
-          rw way.value-is (choose_grind_qf only (known.requires, way.constant.ensures.exists))
+      | inl way ↦ rw way.value-is (grind_qf only (known.requires, way.constant.ensures.exists))
       | inr way ↦
           rw way.value-is
-            (choose_grind_qf only (known.requires, way.constant-in-WideConstant.ensures.exists))
+            (grind_qf only (known.requires, way.constant-in-WideConstant.ensures.exists))
     ]
   ]
 ]

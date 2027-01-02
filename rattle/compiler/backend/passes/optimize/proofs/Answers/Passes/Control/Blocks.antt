@@ -16,7 +16,7 @@ from std.Path use refl, ◌≡◌
 
 pub passes-control-blocks-impl-Blocks-close-returns-clause-pops :
     goal.passes-control-blocks-impl-Blocks-close-returns-clause-pops-goal
-passes-control-blocks-impl-Blocks-close-returns-clause-pops known = choose_grind (usual, elements)
+passes-control-blocks-impl-Blocks-close-returns-clause-pops known = grind (usual, elements)
 
 pub passes-control-blocks-impl-Blocks-close-returns-clause-points :
     goal.passes-control-blocks-impl-Blocks-close-returns-clause-points-goal
@@ -66,7 +66,7 @@ passes-control-blocks-impl-Blocks-leads_to-returns known = λ is_so.
 still_at : {A : Type 0} (items more : List A) (index : ℕ) {it : A}
     → get_elem? items index ≡ bridge.some it
     → get_elem? (items ++ more) index ≡ bridge.some it
-still_at [] _ _ found = choose_grind_qf only found
+still_at [] _ _ found = grind_qf only found
 still_at (_ ∷ _) _ zero found = found
 still_at (_ ∷ rest) more (suc index) found = still_at rest more index found
 

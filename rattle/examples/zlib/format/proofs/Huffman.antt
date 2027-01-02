@@ -53,7 +53,7 @@ pub huffman-count-loop-len-preserved : needs.huffman-count-loop-len-preserved-go
 unfolding count
 huffman-count-loop-len-preserved known =
     let first = rw known.in-Some.is at known.next.ensures.value.lower in
-    let before = rw first at known.loop-len.invariant in choose_grind_qf
+    let before = rw first at known.loop-len.invariant in grind_qf
 
 pub huffman-count-returns : needs.huffman-count-returns-goal
 unfolding count
@@ -82,7 +82,7 @@ huffman-next_code-overflow_mul-code known = grind (next_code-small, bl_count-few
 
 pub huffman-next_code-loop-shorter-preserved : needs.huffman-next_code-loop-shorter-preserved-goal
 huffman-next_code-loop-shorter-preserved known =
-    choose_grind_qf (next_code-suc known.args.lengths.now known.loop-shorter.shorter)
+    grind_qf (next_code-suc known.args.lengths.now known.loop-shorter.shorter)
 
 pub huffman-code_of-next_code-requires : needs.huffman-code_of-next_code-requires-goal
 huffman-code_of-next_code-requires known =

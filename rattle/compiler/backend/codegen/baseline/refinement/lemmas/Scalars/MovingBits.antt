@@ -113,7 +113,7 @@ stops_at (suc total) (suc more) y is_within is_set =
     trailing_step more y
     ∙ ap₂ (λ bit rest. let it : ℕ = cond (eqb bit 0) (suc rest) 0 in it) same_bit
         (stops_at total more (y / 2) (omega only is_within)
-            (choose_grind_qf only (is_set, test_bit-suc y total))
+            (grind_qf only (is_set, test_bit-suc y total))
           ∙ ap (count_trailing_zeros total) same_half)
     ∙ sym (trailing_step total low)
 
@@ -136,7 +136,7 @@ trailing_in_word ty x is_sized =
     let is_set : total < 64 → test_bit y total ≡ true =
       λ is_narrow. simp digit_laws (grind_qf only is_narrow) in
     ap (λ mask. count_trailing_zeros 64 (bit_or x mask)) (high_mask ty is_sized)
-    ∙ stops_at total 64 y (word_width ty is_sized) (choose_grind_qf only (is_set, word_width ty is_sized))
+    ∙ stops_at total 64 y (word_width ty is_sized) (grind_qf only (is_set, word_width ty is_sized))
     ∙ ap (count_trailing_zeros total) low
     ∙ same_trailing total (x % 2 ^ total)
 

@@ -71,7 +71,7 @@ collections-vec_deque-search-impl-VecDeque-T-binary_search_by-loop-low-preserved
     let list = known.args.self.now in
     let middle = known.middle.result in
     let x = known.unwrap.result.now in
-    let found : HasAt list middle x = choose_grind in
+    let found : HasAt list middle x = grind in
     (grind, called _ _ _ _ reached known.compare.ensures.value,
       λ order computes ordered.
         let is_order = computes _ _ _ _ reached known.compare.ensures.value in
@@ -86,7 +86,7 @@ pub collections-vec_deque-search-impl-VecDeque-T-binary_search-returns-clause-fi
 collections-vec_deque-search-impl-VecDeque-T-binary_search-returns-clause-finds g known sorted =
     let value = known.args.value.now in
     known.binary_search_by.ensures.finds (λ x. g.T-Ord.cmp x value)
-      (each_call _ (λ it. it.value.now ≡ value) _ (λ _ _ _ _ same call. choose_grind only (same, call)) refl)
+      (each_call _ (λ it. it.value.now ≡ value) _ (λ _ _ _ _ same call. grind only (same, call)) refl)
       (is_ordered g.T-Ord.total (λ x. x) value known.args.self.now sorted)
 
 pub collections-vec_deque-search-impl-VecDeque-T-binary_search_by_key-returns-clause-finds :
@@ -98,7 +98,7 @@ collections-vec_deque-search-impl-VecDeque-T-binary_search_by_key-returns-clause
         let (_, call, is, _) = clause.lower in
         let inner = reaches_inner g.F-FnMut.post (λ it. it.key_of.old) reached
           λ _ _ _ _ earlier. (earlier.lower.0, earlier.lower.1) in
-        let kept = calls_keep _ (λ it. it.key.now ≡ key) (λ _ _ _ _ same earlier. choose_grind only (same, earlier.lower.3))
+        let kept = calls_keep _ (λ it. it.key.now ≡ key) (λ _ _ _ _ same earlier. grind only (same, earlier.lower.3))
           refl reached in
         grind only (is, kept, computes _ _ _ _ inner call))
       (is_ordered g.K-Ord.total part key known.args.self.now sorted)

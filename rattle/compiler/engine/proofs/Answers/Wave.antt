@@ -61,7 +61,7 @@ wave-attempt_all-returns-clause-justified generics known =
     let (justified, in_order) =
       all_justified generics.R-Rules.computes known.args.store.now known.args.slots.now
         known.map.result
-        (bridge.maps_each _ (λ slot outcome post. choose_search rules) _ _ known.map.ensures.value) in
+        (bridge.maps_each _ (λ slot outcome post. search rules) _ _ known.map.ensures.value) in
     justified
 
 pub wave-attempt_all-returns-clause-finds :
@@ -82,7 +82,7 @@ wave-attempt_all-returns-clause-in_order generics known =
     let (justified, in_order) =
       all_justified generics.R-Rules.computes known.args.store.now known.args.slots.now
         known.map.result
-        (bridge.maps_each _ (λ slot outcome post. choose_search rules) _ _ known.map.ensures.value) in
+        (bridge.maps_each _ (λ slot outcome post. search rules) _ _ known.map.ensures.value) in
     in_order
 
 pub wave-commit-keep_value-requires-clause-can_keep :
@@ -101,13 +101,13 @@ pub wave-request_all-request-requires-clause-presumed :
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.wave-request_all-request-requires-clause-presumed-goal
 wave-request_all-request-requires-clause-presumed generics known =
-    let key-same : known.into_iter.result ≡ known.args.keys.now = choose_grind_qf in
+    let key-same : known.into_iter.result ≡ known.args.keys.now = grind_qf in
     let key-loop = known.loop-key.invariant in
     let key-steps : known.loop-key.key-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let key-item = loops.counted_item key-loop key-same key-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub wave-request_all-loop-key-preserved :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄
@@ -119,7 +119,7 @@ wave-request_all-loop-key-preserved generics known =
     let key-steps : known.loop-key.key-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step key-loop key-steps choose_grind_qf
+    loops.counted_step key-loop key-steps grind_qf
 
 stays_justified :
     {K V : Type 0} {old new : Slots K V} (computes : Table K V → K → V → Type 0) (slot : ℕ)
@@ -207,7 +207,7 @@ pub wave-settle_unless_red-loop-slot-init :
     ⦃hidden-1 : collections-hash_map-map-HashMap-kept_invariants-Hidden⦄
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.wave-settle_unless_red-loop-slot-init-goal
-wave-settle_unless_red-loop-slot-init generics known = choose_search bounds
+wave-settle_unless_red-loop-slot-init generics known = search bounds
 
 pub wave-settle_unless_red-is_red-requires :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄

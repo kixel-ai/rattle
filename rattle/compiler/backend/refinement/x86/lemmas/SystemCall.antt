@@ -191,7 +191,7 @@ mod _ (environment : Env) where
   checks_target r target long fits =
       let passes : checkTarget target environment r ≡ Prog.ret (tt, r) =
         simp (long, code_is_flat r target (is_64_bit r long), add_zero, fits) in
-      choose_grind_qf only passes
+      grind_qf only passes
 
   -- Some processors stop monitoring memory when the code segment changes.
   sets_code : (r : Regs) (code : Segment)
@@ -201,14 +201,14 @@ mod _ (environment : Env) where
   unfolding setCode selectCode widenFrom noteFarTransfer setMonitored
   sets_code r code wide =
       (if CpuModel-hasQuirk environment.cpu Quirk.farTransferEndsMonitor then [] else r.monitored,
-        choose_grind_qf)
+        grind_qf)
 
   enters_shadow_stack : (old r : Regs)
       → Regs-shadowEnabled old ≡ false
       → (shadow_stack : Bits 64) × (enterShadowFast old environment r
           ≡ Prog.ret (tt, record r { ssp = shadow_stack }))
   unfolding enterShadowFast Regs-shadowActive setSsp
-  enters_shadow_stack old r off = (if Regs-shadowActive r then ofNat 64 0 else r.ssp, choose_grind_qf)
+  enters_shadow_stack old r off = (if Regs-shadowActive r then ofNat 64 0 else r.ssp, grind_qf)
 
   sets_tracker : (r : Regs)
       → r.cpl ≡ ring0
@@ -218,14 +218,14 @@ mod _ (environment : Env) where
   sets_tracker r level =
       let in_kernel : Regs-inUserMode r ≡ false =
         unfold Regs-inUserMode BitVec.toNat BitVec.ofNat in rw level in
-      (if Regs-tracking r then Tracker.waiting else r.cet.kernel.tracker, choose_grind_qf only in_kernel)
+      (if Regs-tracking r then Tracker.waiting else r.cet.kernel.tracker, grind_qf only in_kernel)
 
   takes_long_mode : {config : UserConfig} (r : Regs)
       → UserMode config r.system
       → NothingPending r.hidden
       → exec (Instr.far FarInstr.syscall) environment r ≡ syscallLongMode environment r
   unfolding exec run execSyscall dropHeldHits
-  takes_long_mode r user quiet = choose_grind_qf only (user.syscall, user.longMode, no_trap_is_due r quiet)
+  takes_long_mode r user quiet = grind_qf only (user.syscall, user.longMode, no_trap_is_due r quiet)
 
   enters_kernel : {config : UserConfig} (r : Regs)
       → IsOrdinary r.user
@@ -275,7 +275,7 @@ system_call config model start next (ordinary, user, quiet) is_next =
       interruptShadow = InterruptShadow.none;
     } in
     let (monitored, shadow_stack, tracker, runs) =
-      enters_kernel (record { cpu = model; start = start }) fetched (choose_assumption only ordinary) user
+      enters_kernel (record { cpu = model; start = start }) fetched (assumption only ordinary) user
         λ i. record (quiet i) { interruptShadow = InterruptShadow.none } in
     let returns : next ≡ BitVec.add start.rip (ofNat 64 2) =
       BitVec.ext _ _ (omega only (is_next, BitVec.toNat_lt next)) in
@@ -299,7 +299,7 @@ system_call config model start next (ordinary, user, quiet) is_next =
           flags = refl;
           systemFlags = refl;
         };
-        is_ordinary = choose_assumption only ordinary;
+        is_ordinary = assumption only ordinary;
         flags = rflags fetched;
         registers = λ i. record (registers_of start.user) {
           rip = returns i;

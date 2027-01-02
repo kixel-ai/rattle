@@ -37,7 +37,7 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌
 
 pub from_code-vectors-any_work-moved-requires-clause-exist :
     goal.from_code-vectors-any_work-moved-requires-clause-exist-goal
-from_code-vectors-any_work-moved-requires-clause-exist known = choose_grind_qf
+from_code-vectors-any_work-moved-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-any_work-moved-requires-clause-inside :
     goal.from_code-vectors-any_work-moved-requires-clause-inside-goal
@@ -49,44 +49,44 @@ from_code-vectors-any_work-moved-requires-clause-inside known =
 
 pub from_code-vectors-any_work-worked-requires-clause-exist :
     goal.from_code-vectors-any_work-worked-requires-clause-exist-goal
-from_code-vectors-any_work-worked-requires-clause-exist known = choose_grind_qf
+from_code-vectors-any_work-worked-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-any_work-worked-requires-clause-inside :
     goal.from_code-vectors-any_work-worked-requires-clause-inside-goal
-from_code-vectors-any_work-worked-requires-clause-inside known = choose_search bounds
+from_code-vectors-any_work-worked-requires-clause-inside known = search bounds
 
 pub from_code-vectors-any_work-returns-clause-meaning :
     goal.from_code-vectors-any_work-returns-clause-meaning-goal
 from_code-vectors-any_work-returns-clause-meaning known = elim known.match-work.branch [
-  | inl way ↦ choose_grind_qf
-  | inr way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub from_code-vectors-any_work-returns-clause-exists :
     goal.from_code-vectors-any_work-returns-clause-exists-goal
 from_code-vectors-any_work-returns-clause-exists known = elim known.match-work.branch [
   | inl way ↦ rw way.value-is (
-      choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.listed,
+      grind_qf only (known.requires.exist, known.requires.inside, known.requires.listed,
         way.in-Moves.is, way.moved.ensures.exists))
   | inr way ↦ rw way.value-is (
-      choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.listed,
+      grind_qf only (known.requires.exist, known.requires.inside, known.requires.listed,
         way.worked.ensures.exists))
 ]
 
 pub from_code-vectors-any_work-returns-clause-same :
     goal.from_code-vectors-any_work-returns-clause-same-goal
 from_code-vectors-any_work-returns-clause-same known = elim known.match-work.branch [
-  | inl way ↦ choose_search bounds
-  | inr way ↦ choose_search bounds
+  | inl way ↦ search bounds
+  | inr way ↦ search bounds
 ]
 
 pub from_code-vectors-fit-lane_at-first-requires-clause-exist :
     goal.from_code-vectors-fit-lane_at-first-requires-clause-exist-goal
-from_code-vectors-fit-lane_at-first-requires-clause-exist known = (choose_grind_qf, grind_qf)
+from_code-vectors-fit-lane_at-first-requires-clause-exist known = (grind_qf, grind_qf)
 
 pub from_code-vectors-fit-lane_at-first-requires-clause-inside :
     goal.from_code-vectors-fit-lane_at-first-requires-clause-inside-goal
-from_code-vectors-fit-lane_at-first-requires-clause-inside known = choose_search bounds
+from_code-vectors-fit-lane_at-first-requires-clause-inside known = search bounds
 
 pub from_code-vectors-fit-lane_at-lane-requires-clause-exist :
     goal.from_code-vectors-fit-lane_at-lane-requires-clause-exist-goal
@@ -113,7 +113,7 @@ from_code-vectors-fit-lane_at-last-requires-clause-inside known =
     let (fitting, is) = known.requires.inside in
     (still_fitting known.args.r.old known.args.s.old known.borrow-lane_at-4.new
         known.borrow-lane_at-3.new
-        (choose_grind_qf only (known.lane_at-first.ensures.same, known.lane_at-lane.ensures.same))
+        (grind_qf only (known.lane_at-first.ensures.same, known.lane_at-lane.ensures.same))
         known.args.position known.args.it fitting,
       is)
 
@@ -128,7 +128,7 @@ from_code-vectors-fit-check_result-requires-clause-inside known =
     let (fitting, is) = known.requires.inside in
     (still_fitting known.args.r.old known.args.s.old known.borrow-lane_at-6.new
         known.borrow-lane_at-5.new
-        (choose_grind_qf only (known.lane_at-first.ensures.same, known.lane_at-lane.ensures.same,
+        (grind_qf only (known.lane_at-first.ensures.same, known.lane_at-lane.ensures.same,
           known.lane_at-last.ensures.same))
         known.args.position known.args.it fitting,
       is)
@@ -153,7 +153,7 @@ from_code-vectors-fit-returns-clause-meaning known =
 
 pub from_code-vectors-fit-returns-clause-exists :
     goal.from_code-vectors-fit-returns-clause-exists-goal
-from_code-vectors-fit-returns-clause-exists known = choose_grind_qf only (known.requires.exist,
+from_code-vectors-fit-returns-clause-exists known = grind_qf only (known.requires.exist,
     known.requires.inside, known.lane_at-first.ensures.exists, known.lane_at-lane.ensures.exists,
     known.lane_at-last.ensures.exists, known.eq.ensures.value, known.check_result.ensures.exists)
 
@@ -173,11 +173,11 @@ from_code-vectors-fit-returns-clause-same known =
 
 pub from_code-vectors-integer-ty-lane-requires-clause-exist :
     goal.from_code-vectors-integer-ty-lane-requires-clause-exist-goal
-from_code-vectors-integer-ty-lane-requires-clause-exist known = choose_grind_qf
+from_code-vectors-integer-ty-lane-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-integer-ty-lane-requires-clause-inside :
     goal.from_code-vectors-integer-ty-lane-requires-clause-inside-goal
-from_code-vectors-integer-ty-lane-requires-clause-inside known = choose_grind_qf
+from_code-vectors-integer-ty-lane-requires-clause-inside known = grind_qf
 
 pub from_code-vectors-integer-returns-then-is_scalar-clause-meaning :
     goal.from_code-vectors-integer-returns-then-is_scalar-clause-meaning-goal
@@ -199,7 +199,7 @@ from_code-vectors-integer-returns-then-is_scalar-clause-meaning known =
 pub from_code-vectors-integer-returns-then-is_scalar-clause-exists :
     goal.from_code-vectors-integer-returns-then-is_scalar-clause-exists-goal
 from_code-vectors-integer-returns-then-is_scalar-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.exist, known.requires.inside, known.ty-lane.ensures.exists,
+    grind_qf only (known.requires.exist, known.requires.inside, known.ty-lane.ensures.exists,
       known.matches!if.is, known.is_scalar.ensures.value, known.if-is_scalar.is))
 
 pub from_code-vectors-integer-returns-then-is_scalar-clause-same :
@@ -210,7 +210,7 @@ from_code-vectors-integer-returns-then-is_scalar-clause-same known =
 pub from_code-vectors-integer-returns-clause-exists :
     goal.from_code-vectors-integer-returns-clause-exists-goal
 from_code-vectors-integer-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.exist, known.requires.inside, known.ty-lane.ensures.exists,
+    grind_qf only (known.requires.exist, known.requires.inside, known.ty-lane.ensures.exists,
       known.decline.ensures.declines, known.decline.ensures.any))
 
 pub from_code-vectors-integer-returns-clause-same :
@@ -220,7 +220,7 @@ from_code-vectors-integer-returns-clause-same known = rw known.end-r known.ty-la
 pub from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-exists :
     goal.from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-exists-goal
 from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.exist, known.requires.inside))
+    grind_qf only (known.requires.exist, known.requires.inside))
 
 pub from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-same :
     goal.from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-same-goal
@@ -230,15 +230,15 @@ from_code-vectors-is_pair-returns-then-not-keeps_vectors-clause-same known =
 
 pub from_code-vectors-is_pair-variable_type-term-requires :
     goal.from_code-vectors-is_pair-variable_type-term-requires-goal
-from_code-vectors-is_pair-variable_type-term-requires known = choose_grind_qf
+from_code-vectors-is_pair-variable_type-term-requires known = grind_qf
 
 pub from_code-vectors-is_pair-ty-requires-clause-exist :
     goal.from_code-vectors-is_pair-ty-requires-clause-exist-goal
-from_code-vectors-is_pair-ty-requires-clause-exist known = choose_grind_qf
+from_code-vectors-is_pair-ty-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-is_pair-ty-requires-clause-inside :
     goal.from_code-vectors-is_pair-ty-requires-clause-inside-goal
-from_code-vectors-is_pair-ty-requires-clause-inside known = choose_grind_qf
+from_code-vectors-is_pair-ty-requires-clause-inside known = grind_qf
 
 pub from_code-vectors-is_pair-ty-requires-clause-named :
     goal.from_code-vectors-is_pair-ty-requires-clause-named-goal
@@ -257,16 +257,16 @@ from_code-vectors-is_pair-returns-clause-meaning known =
 
 pub from_code-vectors-is_pair-returns-clause-exists :
     goal.from_code-vectors-is_pair-returns-clause-exists-goal
-from_code-vectors-is_pair-returns-clause-exists known = choose_search bounds
+from_code-vectors-is_pair-returns-clause-exists known = search bounds
 
 pub from_code-vectors-is_pair-returns-clause-same :
     goal.from_code-vectors-is_pair-returns-clause-same-goal
-from_code-vectors-is_pair-returns-clause-same known = choose_search bounds
+from_code-vectors-is_pair-returns-clause-same known = search bounds
 
 pub from_code-vectors-is_vector-returns-then-not-eq-clause-exists :
     goal.from_code-vectors-is_vector-returns-then-not-eq-clause-exists-goal
 from_code-vectors-is_vector-returns-then-not-eq-clause-exists known = rw known.end-r (
-    choose_grind_qf only
+    grind_qf only
       (known.requires.exist, known.requires.inside, known.eq.ensures.value, known.if-not-eq.is))
 
 pub from_code-vectors-is_vector-returns-then-not-eq-clause-same :
@@ -277,15 +277,15 @@ from_code-vectors-is_vector-returns-then-not-eq-clause-same known =
 
 pub from_code-vectors-is_vector-variable_type-term-requires :
     goal.from_code-vectors-is_vector-variable_type-term-requires-goal
-from_code-vectors-is_vector-variable_type-term-requires known = choose_grind_qf
+from_code-vectors-is_vector-variable_type-term-requires known = grind_qf
 
 pub from_code-vectors-is_vector-ty-requires-clause-exist :
     goal.from_code-vectors-is_vector-ty-requires-clause-exist-goal
-from_code-vectors-is_vector-ty-requires-clause-exist known = choose_grind_qf
+from_code-vectors-is_vector-ty-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-is_vector-ty-requires-clause-inside :
     goal.from_code-vectors-is_vector-ty-requires-clause-inside-goal
-from_code-vectors-is_vector-ty-requires-clause-inside known = choose_grind_qf
+from_code-vectors-is_vector-ty-requires-clause-inside known = grind_qf
 
 pub from_code-vectors-is_vector-ty-requires-clause-named :
     goal.from_code-vectors-is_vector-ty-requires-clause-named-goal
@@ -303,17 +303,17 @@ from_code-vectors-is_vector-returns-clause-meaning known =
 
 pub from_code-vectors-is_vector-returns-clause-exists :
     goal.from_code-vectors-is_vector-returns-clause-exists-goal
-from_code-vectors-is_vector-returns-clause-exists known = choose_search bounds
+from_code-vectors-is_vector-returns-clause-exists known = search bounds
 
 pub from_code-vectors-is_vector-returns-clause-same :
     goal.from_code-vectors-is_vector-returns-clause-same-goal
-from_code-vectors-is_vector-returns-clause-same known = choose_search bounds
+from_code-vectors-is_vector-returns-clause-same known = search bounds
 
 pub from_code-vectors-is_whole-returns-then-not-eq-clause-exists :
     goal.from_code-vectors-is_whole-returns-then-not-eq-clause-exists-goal
 from_code-vectors-is_whole-returns-then-not-eq-clause-exists known =
     rw known.end-r
-      (choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.named))
+      (grind_qf only (known.requires.exist, known.requires.inside, known.requires.named))
 
 pub from_code-vectors-is_whole-returns-then-not-eq-clause-same :
     goal.from_code-vectors-is_whole-returns-then-not-eq-clause-same-goal
@@ -331,7 +331,7 @@ from_code-vectors-is_whole-returns-clause-meaning known =
 pub from_code-vectors-is_whole-returns-clause-exists :
     goal.from_code-vectors-is_whole-returns-clause-exists-goal
 from_code-vectors-is_whole-returns-clause-exists known =
-    rw known.end-r (choose_grind_qf only known.requires.exist)
+    rw known.end-r (grind_qf only known.requires.exist)
 
 pub from_code-vectors-is_whole-returns-clause-same :
     goal.from_code-vectors-is_whole-returns-clause-same-goal
@@ -342,7 +342,7 @@ from_code-vectors-is_whole-returns-clause-same known =
 
 pub from_code-vectors-lane_at-lane_in-requires-clause-exist :
     goal.from_code-vectors-lane_at-lane_in-requires-clause-exist-goal
-from_code-vectors-lane_at-lane_in-requires-clause-exist known = choose_grind_qf
+from_code-vectors-lane_at-lane_in-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-lane_at-lane_in-requires-clause-inside :
     goal.from_code-vectors-lane_at-lane_in-requires-clause-inside-goal
@@ -374,22 +374,22 @@ from_code-vectors-lane_at-returns-clause-meaning known = elim known.if-index-b.b
                   ∙ way.listed-operand.ensures.value)
                 has),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub from_code-vectors-lane_at-returns-clause-exists :
     goal.from_code-vectors-lane_at-returns-clause-exists-goal
 from_code-vectors-lane_at-returns-clause-exists known = elim known.if-index-b.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is))
+        (grind_qf only (known.requires.exist, known.requires.inside, way.if-index-b.is))
 ]
 
 pub from_code-vectors-lane_at-returns-clause-same :
     goal.from_code-vectors-lane_at-returns-clause-same-goal
 from_code-vectors-lane_at-returns-clause-same known = elim known.if-index-b.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦
       rw (way.end-r, way.end-s)
         (keeps_all known.args.r.old known.args.s.old known.requires.inside.0.0)
@@ -397,19 +397,19 @@ from_code-vectors-lane_at-returns-clause-same known = elim known.if-index-b.bran
 
 pub from_code-vectors-lane_in-type_of-term-requires-clause-exist :
     goal.from_code-vectors-lane_in-type_of-term-requires-clause-exist-goal
-from_code-vectors-lane_in-type_of-term-requires-clause-exist known = choose_grind_qf
+from_code-vectors-lane_in-type_of-term-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-lane_in-type_of-term-requires-clause-inside :
     goal.from_code-vectors-lane_in-type_of-term-requires-clause-inside-goal
-from_code-vectors-lane_in-type_of-term-requires-clause-inside known = choose_grind_qf
+from_code-vectors-lane_in-type_of-term-requires-clause-inside known = grind_qf
 
 pub from_code-vectors-lane_in-integer-requires-clause-exist :
     goal.from_code-vectors-lane_in-integer-requires-clause-exist-goal
-from_code-vectors-lane_in-integer-requires-clause-exist known = choose_grind_qf
+from_code-vectors-lane_in-integer-requires-clause-exist known = grind_qf
 
 pub from_code-vectors-lane_in-integer-requires-clause-inside :
     goal.from_code-vectors-lane_in-integer-requires-clause-inside-goal
-from_code-vectors-lane_in-integer-requires-clause-inside known = choose_search bounds
+from_code-vectors-lane_in-integer-requires-clause-inside known = search bounds
 
 pub from_code-vectors-lane_in-lane_of-requires-clause-exist :
     goal.from_code-vectors-lane_in-lane_of-requires-clause-exist-goal
@@ -417,7 +417,7 @@ from_code-vectors-lane_in-lane_of-requires-clause-exist known = known.type_of-te
 
 pub from_code-vectors-lane_in-lane_of-requires-clause-inside :
     goal.from_code-vectors-lane_in-lane_of-requires-clause-inside-goal
-from_code-vectors-lane_in-lane_of-requires-clause-inside known = choose_search bounds
+from_code-vectors-lane_in-lane_of-requires-clause-inside known = search bounds
 
 pub from_code-vectors-lane_in-returns-clause-meaning :
     goal.from_code-vectors-lane_in-returns-clause-meaning-goal
@@ -438,22 +438,22 @@ pub from_code-vectors-lane_in-returns-clause-exists :
     goal.from_code-vectors-lane_in-returns-clause-exists-goal
 from_code-vectors-lane_in-returns-clause-exists known = elim known.if-term-lt20.branch [
   | inl way ↦ rw way.value-is (
-      choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.named,
+      grind_qf only (known.requires.exist, known.requires.inside, known.requires.named,
         known.type_of-term.ensures.exists, way.if-term-lt20.is, way.integer.ensures.exists))
   | inr way ↦ rw way.value-is (
-      choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.named,
+      grind_qf only (known.requires.exist, known.requires.inside, known.requires.named,
         known.type_of-term.ensures.exists, way.if-term-lt20.is, way.lane_of.ensures.exists))
 ]
 
 pub from_code-vectors-lane_in-returns-clause-same :
     goal.from_code-vectors-lane_in-returns-clause-same-goal
 from_code-vectors-lane_in-returns-clause-same known = elim known.if-term-lt20.branch [
-  | inl way ↦ choose_search bounds
-  | inr way ↦ choose_search bounds
+  | inl way ↦ search bounds
+  | inr way ↦ search bounds
 ]
 
 pub from_code-vectors-type_of-at-row-requires : goal.from_code-vectors-type_of-at-row-requires-goal
-from_code-vectors-type_of-at-row-requires known = choose_grind_qf
+from_code-vectors-type_of-at-row-requires known = grind_qf
 
 pub from_code-vectors-type_of-returns-clause-meaning :
     goal.from_code-vectors-type_of-returns-clause-meaning-goal
@@ -502,8 +502,8 @@ pub from_code-vectors-type_of-returns-clause-exists :
     goal.from_code-vectors-type_of-returns-clause-exists-goal
 from_code-vectors-type_of-returns-clause-exists known =
     rw known.end-r
-      (choose_grind_qf only (known.requires.exist, known.requires.inside, known.requires.named))
+      (grind_qf only (known.requires.exist, known.requires.inside, known.requires.named))
 
 pub from_code-vectors-type_of-returns-clause-same :
     goal.from_code-vectors-type_of-returns-clause-same-goal
-from_code-vectors-type_of-returns-clause-same known = rw known.end-r choose_assumption
+from_code-vectors-type_of-returns-clause-same known = rw known.end-r assumption

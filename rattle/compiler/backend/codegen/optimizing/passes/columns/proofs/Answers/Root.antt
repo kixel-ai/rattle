@@ -179,17 +179,17 @@ gives-returns known = elim known.match-term.branch [
       | inl way_3 ↦
           let row-loop = known.loop-row.invariant in
           let row-holds = row-loop.holds in
-          let row-starts = row-loop.starts in let row-stays = row-loop.stays in choose_grind_qf
+          let row-starts = row-loop.starts in let row-stays = row-loop.stays in grind_qf
       | inr way_3 ↦
           let row-loop = known.loop-row.invariant in
           let row-holds = row-loop.holds in
-          let row-starts = row-loop.starts in let row-stays = row-loop.stays in choose_grind_qf
+          let row-starts = row-loop.starts in let row-stays = row-loop.stays in grind_qf
     ]
   ]
   | inr way ↦
       let row-loop = known.loop-row.invariant in
       let row-holds = row-loop.holds in
-      let row-starts = row-loop.starts in let row-stays = row-loop.stays in choose_grind_qf
+      let row-starts = row-loop.starts in let row-stays = row-loop.stays in grind_qf
 ]
 
 pub holds-overflow_add-first : goal.holds-overflow_add-first-goal
@@ -234,7 +234,7 @@ holds-returns known =
       }
 
 pub look_up-holds-requires : goal.look_up-holds-requires-goal
-look_up-holds-requires known = choose_grind (usual, elements)
+look_up-holds-requires known = grind (usual, elements)
 
 pub look_up-returns : goal.look_up-returns-goal
 look_up-returns known = elim known.after-if-has_room.branch [
@@ -259,9 +259,9 @@ look_up-returns known = elim known.after-if-has_room.branch [
             omega W.1.nblocks),
           refl))
   | inr way ↦ elim way.not-then-has_room.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 
@@ -332,7 +332,7 @@ target-returns known = grind (usual, common_steps)
 pub write-loop-k-preserved : goal.write-loop-k-preserved-goal
 write-loop-k-preserved known =
     loops.ranged_at (known.loop-k.k + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub write-returns : goal.write-returns-goal
 write-returns known =

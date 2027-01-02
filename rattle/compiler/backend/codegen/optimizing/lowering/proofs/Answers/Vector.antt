@@ -46,13 +46,13 @@ vector-cook-returns known = elim known.after-match-way_for.branch [
               way.each_word.ensures.value
                 (suits, (rw way.in-Some.is at known.way_for.ensures.value).1)),
             refl))
-  | inr (inl way) ↦ choose_grind_qf
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub vector-decline-returns : goal.vector-decline-returns-goal
 vector-decline-returns known =
-    bridge.but known.args.pass.new (simp known.end-pass (choose_grind usual, refl))
+    bridge.but known.args.pass.new (simp known.end-pass (grind usual, refl))
 
 pub vector-each_lane-returns-else-target_lanes :
     goal.vector-each_lane-returns-else-target_lanes-goal
@@ -82,9 +82,9 @@ pub vector-select-returns : goal.vector-select-returns-goal
 vector-select-returns known =
     lowers_choice _ _ _ _ known.args.mask known.args.on_true known.args.on_false _ _ _ _ _
       (rw known.in-Some.is at known.target_lanes-made.ensures).value
-      (let said = (rw known.in-Some.is at known.target_lanes-made.ensures).value in choose_grind_qf,
-        let said = (rw known.in-Some-2.is at known.side.ensures).value in choose_grind_qf,
-        let said = (rw known.in-Some-3.is at known.side-2.ensures).value in choose_grind_qf)
+      (let said = (rw known.in-Some.is at known.target_lanes-made.ensures).value in grind_qf,
+        let said = (rw known.in-Some-2.is at known.side.ensures).value in grind_qf,
+        let said = (rw known.in-Some-3.is at known.side-2.ensures).value in grind_qf)
       (rw known.deref.ensures.value at known.set_parts.ensures.value)
       known.choose-parts.ensures.value
 
@@ -107,7 +107,7 @@ vector-select_by_bits-returns known =
     lowers_choice_by_bits _ _ _ _ known.args.mask known.args.on_true known.args.on_false _ _ _ _ _ _
       (rw known.in-Some.is at known.target_lanes-made.ensures).value
       (subst (IsSideFor known.args.pass.old known.in-Some.field-0.count known.args.mask) is_scalar
-          let said = (rw known.in-Some.is at known.target_lanes-made.ensures).value in choose_grind_qf,
+          let said = (rw known.in-Some.is at known.target_lanes-made.ensures).value in grind_qf,
         (rw known.in-Some-3.is at known.side-2.ensures).value,
         (rw known.in-Some-4.is at known.side-3.ensures).value)
       (rw known.deref.ensures.value at known.set_parts.ensures.value)
@@ -123,7 +123,7 @@ vector-set_scalar-returns known =
       rw same known.part-whole.ensures.value)
 
 pub vector-target_lanes-returns : goal.vector-target_lanes-returns-goal
-vector-target_lanes-returns known = choose_grind (usual, elements)
+vector-target_lanes-returns known = grind (usual, elements)
 
 pub vector-to_bitmask-returns-else-vector_in : goal.vector-to_bitmask-returns-else-vector_in-goal
 vector-to_bitmask-returns-else-vector_in known = declines _ _ _ known.decline.ensures.value
@@ -158,18 +158,18 @@ vector-vector-returns known = elim known.after-match-op.branch [
             lowers_reinterpret known.args.pass.old known.args.pass.new known.args.local
               way.in-Reinterpret.field-0 way.copy_any-in-Reinterpret.ensures.value),
           refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦ grind usual
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
-      choose_grind usual
+      grind usual
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))))) ↦
       elim way.match-op.branch [
         | inl way_2 ↦
@@ -182,10 +182,10 @@ vector-vector-returns known = elim known.after-match-op.branch [
 ]
 
 pub vector-vector_in-returns : goal.vector-vector_in-returns-goal
-vector-vector_in-returns known = choose_grind (usual, elements)
+vector-vector_in-returns known = grind (usual, elements)
 
 pub vector-choose_by_bits-returns : goal.vector-choose_by_bits-returns-goal
 vector-choose_by_bits-returns known = elim known.if-fills_words.branch [
-  | inl way ↦ inl (rw way.value-is (way.each_word.ensures.value choose_grind_qf))
+  | inl way ↦ inl (rw way.value-is (way.each_word.ensures.value grind_qf))
   | inr way ↦ inr (rw way.value-is (way.select_by_bits.ensures.value known.args.own))
 ]

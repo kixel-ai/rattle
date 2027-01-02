@@ -37,7 +37,7 @@ type_at types index ty inside found = some-injective _ _ (sym (at types index in
 
 pub rewrite-find_pair-returns-then-is_same_integer-clause-finds :
     goal.rewrite-find_pair-returns-then-is_same_integer-clause-finds-goal
-rewrite-find_pair-returns-then-is_same_integer-clause-finds known = choose_grind (usual, elements)
+rewrite-find_pair-returns-then-is_same_integer-clause-finds known = grind (usual, elements)
 
 pub rewrite-find_pair-loop-index-preserved : goal.rewrite-find_pair-loop-index-preserved-goal
 rewrite-find_pair-loop-index-preserved known = elim known.not-then-is_same_integer.branch [
@@ -84,7 +84,7 @@ rewrite-plain_assign-returns known = elim known.if-not-plain_rvalue.branch [
             (rw (rw way.if-not-plain_rvalue.is at known.plain_rvalue.ensures).skips at
               way.push.ensures.value),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub rewrite-plain_update-returns-clause-writes :
@@ -160,22 +160,22 @@ rewrite-plain_update-returns-clause-writes known = elim known.after-match.branch
             refl))
   | inr (inr (inr way)) ↦ elim way.match.branch [
     | inl way_2 ↦ elim way_2.not-in-Some-in-Swap.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr way_3) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr way_3) ↦ grind_qf
     ]
     | inr (inl way_2) ↦ elim way_2.not-in-Some-in-Fetch.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr way_3) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr way_3) ↦ grind_qf
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.not-in-Some-in-CompareExchange.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr (inl way_3)) ↦ choose_grind_qf
-      | inr (inr (inr way_3)) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr (inl way_3)) ↦ grind_qf
+      | inr (inr (inr way_3)) ↦ grind_qf
     ]
-    | inr (inr (inr way_2)) ↦ choose_grind_qf
+    | inr (inr (inr way_2)) ↦ grind_qf
   ]
 ]
 

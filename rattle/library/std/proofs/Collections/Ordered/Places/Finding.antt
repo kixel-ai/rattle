@@ -101,7 +101,7 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} (lends : LendsNode root t
         grind only (not_past children index child.old at, balanced.0.0, opened tree.old entries children was) in
       record {
         height = lower; narrow = full.1; balanced = full.2; forked = λ _. forked;
-        same = λ same. lends.same (choose_grind only (was, is, same, set_same children index child.old at));
+        same = λ same. lends.same (grind only (was, is, same, set_same children index child.old at));
         same_shape = λ same.
           lends.same_shape (rw (was, is) (same_below entries children index child.old child.new at same));
         sets = λ here old new has sets.
@@ -126,7 +126,7 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} (lends : LendsNode root t
       let new = opened tree.new row children is in
       let kept : length row ≡ length entries → shape_of tree.old ≡ shape_of tree.new =
         λ alike. rw (was, is) (same_shape entries row children children (sym alike) refl) in
-      (λ same. lends.same (choose_grind only (was, is, same)),
+      (λ same. lends.same (grind only (was, is, same)),
         λ alike.
           lends.is_tree (subst (IsBalanced lends.height) (kept alike) lends.balanced)
             (omega only (old.0, new.0, alike, lends.narrow), λ _. omega only (old.0, new.0, alike)),
@@ -275,12 +275,12 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
           (λ entry added value at sets.
             let edits = at_own (edit added (some value)) entries children index entry place at all in
             alters added (some value)
-              (choose_grind only (it.is, is, sets, edits.1, own_replaced entries children index (entry.0, value))),
+              (grind only (it.is, is, sets, edits.1, own_replaced entries children index (entry.0, value))),
             λ leaf loses.
               let (entry, at) = item_at entries index inside in
               let edits = at_own (edit none none) entries children index entry place at all in
               alters none none
-                (choose_grind only (it.is, is, loses, edits.1, from_leaf entries children index (omega only (bare leaf)))))
+                (grind only (it.is, is, loses, edits.1, from_leaf entries children index (omega only (bare leaf)))))
 
       pub alters_gap : At (Err index) → index ≤ length entries → (new : List (K × V))
           → last ≡ node new children
@@ -290,7 +290,7 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
           let (all, place) = searched it in
           let edits =
             in_leaf (edit (some added) (some added.1)) entries children index inside place (omega only leaf) all in
-          alters (some added) (some added.1) (choose_grind only (it.is, is, gains, edits.1))
+          alters (some added) (some added.1) (grind only (it.is, is, gains, edits.1))
 
       pub alters_child : At (Err index) → index ≤ length entries → (child : MutValue (Node K V))
           → HasAt children index child.old
@@ -301,4 +301,4 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
           let edits =
             in_child (edit added value) entries children index child.old child.new (lookup query child.old.all) inside
               place has (λ _. (refl, below)) all in
-          alters added value (choose_grind only (it.is, is, edits.1))
+          alters added value (grind only (it.is, is, edits.1))

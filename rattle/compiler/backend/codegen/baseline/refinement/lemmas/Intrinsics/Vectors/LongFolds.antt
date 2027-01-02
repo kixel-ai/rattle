@@ -180,7 +180,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
     }
 
     has_more : (n : ℤ) → Grows (without locals target) (with_total n)
-    has_more _ local value is_set = choose_grind_qf only is_set
+    has_more _ local value is_set = grind_qf only is_set
 
     stay_own : (n : ℤ) → AreOwn this (with_total n)
     stay_own _ local value is_set =
@@ -239,7 +239,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           by_test (leb slot a && ltb a (slot + 8))
                             (λ inside. inr (inr
                                 (grind_qf only (inside, order, has_room, scope.places.is_ordered))))
-                            λ outside. inl (wrote.keeps a (choose_grind_qf only outside));
+                            λ outside. inl (wrote.keeps a (grind_qf only outside));
                       folds = old.folds;
                     })
                     to
@@ -281,7 +281,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           (copy source) value turn.first
                           (reads_lane (still_seen n) lane value is_there)
                           λ lent v _ has now is_fetched.
-                            let is_read = has.grows target (int (long signed) n) (choose_grind_qf only) in
+                            let is_read = has.grows target (int (long signed) n) (grind_qf only) in
                             let (own, is_own) =
                               long_operand now.frame (copy target) _ is_read is_long in
                             run_long_binary at _ _ now _ own more (copy target)

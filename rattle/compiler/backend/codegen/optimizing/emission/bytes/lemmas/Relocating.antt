@@ -54,7 +54,7 @@ mod _ (i : ℕ) (Holds : ℕ → Type 0) where
       → Holds (get_or (overwrite offset word bytes) i 0)
   overwrite_keeps offset word bytes fits holds held =
       let cases : ((i < offset) ⊎ (offset + 4 ≤ i)) ⊎ ((offset ≤ i) × (i < offset + 4)) =
-        choose_grind_qf only in
+        grind_qf only in
       elim cases [
         | inl outside ↦ subst⁻¹ Holds (overwrite_outside offset word bytes fits i outside) held
         | inr inside ↦

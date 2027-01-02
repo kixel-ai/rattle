@@ -50,7 +50,7 @@ or_nothing None = refl
 
 has_no_drop_impl : All (λ id. IsSome (global id) → ⊥) (drop_impls lang)
 unfolding child_id
-has_no_drop_impl = every 19 _ choose_grind
+has_no_drop_impl = every 19 _ grind
 
 mod _ (seen : ℕ → Bool)
     (sees : AllByRecursion (λ (it : Header). IsTrue (seen it.path.id)) added) where
@@ -74,7 +74,7 @@ mod _ (seen : ℕ → Bool)
   }
 
   follow : AllByRecursion (Follows seen global) added
-  follow = choose_assumption (follows drop_item refl assumption assumption,
+  follow = assumption (follows drop_item refl assumption assumption,
       follows send_item refl assumption assumption,
       follows drop_method_item refl assumption assumption,
       follows show_item refl assumption assumption, follows box_item refl assumption assumption)
@@ -114,7 +114,7 @@ mod _ (items : Items) (marks : List Bool) (holds : Holds items marks) where
       let is_drop : sort_at items drop_trait ≡ Some Sort.Trait = sort_is drop_trait in
       let is_send : sort_at items send_trait ≡ Some Sort.Trait = sort_is send_trait in
       let is_method : sort_at items drop_method ≡ Some Sort.Function = sort_is drop_method in
-      (choose_grind, (choose_grind, (choose_grind, (choose_grind, (choose_grind, tt)))))
+      (grind, (grind, (grind, (grind, (grind, tt)))))
 
   knows_lang : (it : LangItem) → KnowsLang items it
   knows_lang LangItem.Drop id found =

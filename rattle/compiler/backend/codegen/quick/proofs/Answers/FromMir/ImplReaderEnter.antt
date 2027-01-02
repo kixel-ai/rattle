@@ -19,7 +19,7 @@ from std.Path use refl, ◌∙◌, ◌≡◌
 pub from_mir-impl-Reader-enter-receive_parameters-requires :
     goal.from_mir-impl-Reader-enter-receive_parameters-requires-goal
 from_mir-impl-Reader-enter-receive_parameters-requires known =
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.shaped-returned.ensures.exists)
+    grind_qf only (known.requires.given, known.requires.exist, known.shaped-returned.ensures.exists)
 
 pub from_mir-impl-Reader-enter-loop-index-init :
     goal.from_mir-impl-Reader-enter-loop-index-init-goal
@@ -31,7 +31,7 @@ from_mir-impl-Reader-enter-loop-index-init known = record {
         (record {
           meaning =
               (refl, keeps_none known.args.self.old known.borrow-receive_parameters.new, refl);
-          flows = choose_search rules;
+          flows = search rules;
           exists =
               rw known.shaped-returned.ensures.exists.1 at known.receive_parameters.ensures.exists;
         },
@@ -92,9 +92,9 @@ from_mir-impl-Reader-enter-loop-index-preserved known =
                           known.item-2.ensures.value)
                       known.set.ensures.sets,
                     known.set.ensures.lists.1 ∙ arguments);
-              flows = choose_search rules;
+              flows = search rules;
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.len.ensures.value at
                           (bridge.beside known.len.result index-holds)).0
                         ).exists,
@@ -125,5 +125,5 @@ from_mir-impl-Reader-enter-returns-clause-exists known =
     let index-holds = index-loop.holds in
     let cleared = record known.loop-index.self-l { arguments = known.borrow-clear.new } in
     rw (known.end-self, known.shaped-returned.ensures.exists.1)
-      (choose_grind_qf only (index-holds.exists.0, known.requires.exist,
+      (grind_qf only (index-holds.exists.0, known.requires.exist,
         has_no_arguments cleared known.clear.ensures.value))

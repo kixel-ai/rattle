@@ -74,12 +74,12 @@ mod _ {K V : Type 0} where
         → ((i : ℕ) → i < len → entry_in block i ≡ get_elem? list i)
         → entries_in block len ≡ list
     entries_are list count each =
-        same_elements _ list λ i. choose_grind only (count, count_is, each i, entry_is i, get_elem?-eq-none)
+        same_elements _ list λ i. grind only (count, count_is, each i, entry_is i, get_elem?-eq-none)
 
   are_full : (key : Option (Option K)) (value : Option (Option V)) (entry : K × V)
       → both key value ≡ some entry
       → (key ≡ some (some entry.0)) × (value ≡ some (some entry.1))
-  are_full (some (some _)) (some (some _)) _ is = (choose_grind only is, choose_grind only is)
+  are_full (some (some _)) (some (some _)) _ is = (grind only is, grind only is)
   are_full (some (some _)) (some none) _ is = absurd (grind only is)
   are_full (some (some _)) none _ is = absurd (grind only is)
   are_full (some none) _ _ is = absurd (grind only is)

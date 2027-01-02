@@ -19,10 +19,10 @@ from std.Option use Option, none, some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 same_last : {A : Type 0} (front other : List A) (x y : A) → front ++ [ x ] ≡ other ++ [ y ] → x ≡ y
-same_last [] [] _ _ same = choose_grind only same
+same_last [] [] _ _ same = grind only same
 same_last [] (_ ∷ _) _ _ same = absurd (grind only (ap length same, lengths))
 same_last (_ ∷ _) [] _ _ same = absurd (grind only (ap length same, lengths))
-same_last (_ ∷ front) (_ ∷ other) x y same = same_last front other x y (choose_grind only same)
+same_last (_ ∷ front) (_ ∷ other) x y same = same_last front other x y (grind only same)
 
 pub last_below-returns : needs.last_below-returns-goal
 last_below-returns it =

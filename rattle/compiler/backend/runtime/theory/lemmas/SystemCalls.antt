@@ -146,10 +146,10 @@ was_checked test it (some own) same =
 
 pub at_front : (count : ℕ) (values : List Value) (k : ℕ)
     → get_elem? (take count values) k ≡ cond (ltb k count) (get_elem? values k) none
-at_front zero _ _ = choose_grind_qf
-at_front (suc _) [] _ = choose_grind_qf
-at_front (suc _) (_ ∷ _) zero = choose_grind_qf
-at_front (suc count) (_ ∷ rest) (suc k) = choose_grind_qf only (at_front count rest k)
+at_front zero _ _ = grind_qf
+at_front (suc _) [] _ = grind_qf
+at_front (suc _) (_ ∷ _) zero = grind_qf
+at_front (suc count) (_ ∷ rest) (suc k) = grind_qf only (at_front count rest k)
 
 pub same_front :
     (count : ℕ) (values : List Value) → take count (take count values) ≡ take count values

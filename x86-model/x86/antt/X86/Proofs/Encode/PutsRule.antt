@@ -113,7 +113,7 @@ Finds-of {o} P gs k h f c p rest x _ i =
     let (a, (ph, (pa, (r, e)))) = h f c p x in
     (a, (_, (pa, (r,
       record {
-        imm = unfold setsOnly in choose_grind_qf;
+        imm = unfold setsOnly in grind_qf;
         uses = λ g. grind_qf (e, sets o gs g k, any_append gs p.used (g ==◌));
         phase = e;
       }))))
@@ -350,7 +350,7 @@ pub Puts-notMmx :
 unfolding rules sides Form.grants
 Puts-notMmx x h =
     let test : Puts [ Slot.split ] DecField.isMmx false (EncField.needing Need.notMmx) =
-      Puts-of id [] choose_search refl λ f c p k. Reads-to Reads-isMmx (grind_qf (k.needs _ ◌∈◌.head)) in
+      Puts-of id [] search refl λ f c p k. Reads-to Reads-isMmx (grind_qf (k.needs _ ◌∈◌.head)) in
     Puts-bind _ test h refl
 
 pub Steps-peek :

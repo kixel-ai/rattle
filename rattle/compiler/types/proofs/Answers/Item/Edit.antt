@@ -18,15 +18,15 @@ from std.Path use refl, ◌≡◌
 
 pub item-edit-impl-Draft-push_unnamed-invariant_of-self :
     goal.item-edit-impl-Draft-push_unnamed-invariant_of-self-goal
-item-edit-impl-Draft-push_unnamed-invariant_of-self known = choose_grind (usual, common_steps)
+item-edit-impl-Draft-push_unnamed-invariant_of-self known = grind (usual, common_steps)
 
 pub item-edit-impl-Draft-push_witness-invariant_of-self :
     goal.item-edit-impl-Draft-push_witness-invariant_of-self-goal
-item-edit-impl-Draft-push_witness-invariant_of-self known = choose_grind (usual, common_steps)
+item-edit-impl-Draft-push_witness-invariant_of-self known = grind (usual, common_steps)
 
 pub item-edit-impl-Draft-push_witness-returns-clause-names :
     goal.item-edit-impl-Draft-push_witness-returns-clause-names-goal
-item-edit-impl-Draft-push_witness-returns-clause-names known = choose_grind (usual, common_steps)
+item-edit-impl-Draft-push_witness-returns-clause-names known = grind (usual, common_steps)
 
 pub item-edit-impl-Item-edited-returns-clause-traits :
     goal.item-edit-impl-Item-edited-returns-clause-traits-goal
@@ -41,7 +41,7 @@ unfolding widened
 item-edit-impl-Item-widened-loop-draft-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind;
+  holds = grind;
 }
 
 pub item-edit-impl-Item-widened-loop-draft-preserved :
@@ -83,10 +83,10 @@ pub item-edit-with_path-returns-then-not-fits : goal.item-edit-with_path-returns
 unfolding with_path
 item-edit-with_path-returns-then-not-fits known =
     let same = agrees known.args.header _ (rw known.if-not-fits.is at known.fits.ensures.value) in
-    choose_grind
+    grind
 
 pub item-edit-with_path-returns : goal.item-edit-with_path-returns-goal
 unfolding with_path
 item-edit-with_path-returns known =
     let same = agrees known.args.header _ (rw known.if-not-fits.is at known.fits.ensures.value) in
-    choose_grind (test_in {bytes = known.args.path.now})
+    grind (test_in {bytes = known.args.path.now})

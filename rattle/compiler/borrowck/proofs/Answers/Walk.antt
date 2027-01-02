@@ -20,7 +20,7 @@ from std.Path use refl
 
 pub walk-impl-Walk-new_places-loop-unknown-preserved :
     goal.walk-impl-Walk-new_places-loop-unknown-preserved-goal
-walk-impl-Walk-new_places-loop-unknown-preserved known = (choose_grind, grind,
+walk-impl-Walk-new_places-loop-unknown-preserved known = (grind, grind,
     All-tail (HasPlace (body_of known.args.context.now)) known.in-Some.field-0 known.borrow-pop.new
       (rw (rw known.in-Some.is at known.pop.ensures.value) at known.loop-unknown.invariant.2))
 
@@ -41,5 +41,5 @@ walk-projection_of-returns known = elim known.match.branch [
   ]
   | inr (inl way) ↦ (record { field-0 = 0 }, rw (way.value-is, way.in-Field.is) refl)
   | inr (inr (inl way)) ↦ (record { field-0 = 0 }, rw (way.value-is, way.in-Payload.is) refl)
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]

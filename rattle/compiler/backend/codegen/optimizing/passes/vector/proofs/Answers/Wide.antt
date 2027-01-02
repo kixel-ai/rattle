@@ -102,9 +102,9 @@ wide-attempt-returns known =
     let x = known.run-e.ensures.value in
     let ok = known.run-e.result.ok in
     bridge.but known.has_tail.result (
-      simp (known.has_tail.is, known.end-e) ((subst Sized (sym choose_grind_qf) x.1,
+      simp (known.has_tail.is, known.end-e) ((subst Sized (sym grind_qf) x.1,
             subst (λ (g : Func). Tried f t tables.plan.roles tables.plan.ranges y o g ok)
-              (sym choose_grind_qf)
+              (sym grind_qf)
               (tried f t tables.plan known.open_loop-w.result y o known.borrow-open_loop.new _ ok
                 ((simp (known.has_tail.is, known.end-e) at
                   (bridge.beside known.has_tail.result known.open_loop-w.ensures.value.6)).0)
@@ -156,10 +156,10 @@ wide-find_ranges-returns known =
     let same_0 = known.end-p in
     let same = known.list_handed.ensures.value.1 in
     bridge.but known.args.p.new (
-      simp same_0 ((search bounds, choose_search bounds, search bounds,
+      simp same_0 ((search bounds, search bounds, search bounds,
           rw (same.0, same.1)
             ((simp same_0 at (bridge.beside known.args.p.new known.list_kept.ensures.value.1)).0),
-          choose_search bounds, choose_search bounds, choose_search bounds),
+          search bounds, search bounds, search bounds),
         refl))
 
 pub wide-find_way-returns-then-find_ranges : goal.wide-find_way-returns-then-find_ranges-goal
@@ -232,7 +232,7 @@ wide-jump-returns known =
     let to = known.args.to.id in
     let tables : TablesSized (record known.args.t.old { list = (known).after-if-has_room.t-list })
         × Noted f (record known.args.t.old { list = (known).after-if-has_room.t-list }) =
-      choose_grind_qf in
+      grind_qf in
     bridge.but known.args.t.new (
       simp known.end-t ((known.end.ensures.value.0,
           Leaves-in_by f (old_of f) (Olds-of f known.requires.1) _ _ h (jump to)

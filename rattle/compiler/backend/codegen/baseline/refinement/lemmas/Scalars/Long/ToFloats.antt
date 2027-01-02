@@ -171,7 +171,7 @@ positive_stands_in : (q rest : ℕ)
     → q < 2 ^ 63
     → let odd = cond (not (eqb rest 0)) (q % 2 ^ 64 / 2 * 2 + 1) (q % 2 ^ 64) in
       (fits i64 (pos odd) ≡ true) × (odd ≡ odd % 2 ^ 64) × RoundsToOdd q rest odd
-positive_stands_in _ _ is_small = choose_grind_qf only is_small
+positive_stands_in _ _ is_small = grind_qf only is_small
 
 negative_stands_in : (q next rest bits : ℕ)
     → q < 2 ^ 63
@@ -182,7 +182,7 @@ negative_stands_in : (q next rest bits : ℕ)
       (fits i64 (negsuc less) ≡ true)
       × (cond (not (eqb bits 0)) (low / 2 * 2 + 1) low ≡ modulo (negsuc less) (2 ^ 64))
       × RoundsToOdd next rest (suc less)
-negative_stands_in _ _ _ _ is_small is_next same = choose_grind_qf only (is_small, is_next, same)
+negative_stands_in _ _ _ _ is_small is_next same = grind_qf only (is_small, is_next, same)
 
 stands_in : (format : Format) (n : ℤ)
     → magnitude n < 2 ^ 128

@@ -45,7 +45,7 @@ mod _ {K V : Type 0} where
   none_found :
       (test : K → Bool) (list : List (K × V)) → count test list ≡ 0 → value_of test list ≡ none
   none_found _ [] _ = refl
-  none_found test (_ ∷ rest) e = choose_grind only (e, none_found test rest)
+  none_found test (_ ∷ rest) e = grind only (e, none_found test rest)
 
   pub same_size : {old new : List (K × V)} → Permᴰ old new → length new ≡ length old
   same_size Permᴰ.nil = refl
@@ -67,8 +67,8 @@ mod _ {K V : Type 0} where
   same_found _ Permᴰ.nil _ = (refl, refl)
   same_found test (Permᴰ.cons same rest) few =
       let (value, key) = same_found test rest (grind only few) in
-      (choose_grind only (same, value), choose_grind only (same, key))
-  same_found _ (Permᴰ.swap down up) few = (choose_grind only (down, up, few), choose_grind only (down, up, few))
+      (grind only (same, value), grind only (same, key))
+  same_found _ (Permᴰ.swap down up) few = (grind only (down, up, few), grind only (down, up, few))
   same_found test (Permᴰ.trans first second) few =
       let one = same_found test first few in
       let other = same_found test second (omega only (few, same_count test first)) in
@@ -87,7 +87,7 @@ mod _ {K V : Type 0} where
         × ((new : K × V) → Permᴰ (new ∷ others) (set list index new))
   around [] _ found = absurd (grind only found)
   around (_ ∷ rest) zero found =
-      (rest, Permᴰ.cons (choose_grind only found) (Permᴰ.refl _), λ _. Permᴰ.refl _)
+      (rest, Permᴰ.cons (grind only found) (Permᴰ.refl _), λ _. Permᴰ.refl _)
   around (first ∷ rest) (suc index) found =
       let (others, was, is) = around rest index found in
       (first ∷ others, Permᴰ.trans (Permᴰ.cons refl was) (Permᴰ.swap refl refl),
@@ -167,15 +167,15 @@ mod _ {𝓁} {State K V : Type 0} (gives : Keeper {𝓁} State K V) where
           state = state;
           next = next;
           answer = gave;
-          was = (choose_grind only e, choose_grind only e);
-          is = choose_grind only (e, is,
+          was = (grind only e, grind only e);
+          is = grind only (e, is,
               none_found test later
                 (grind only (e, few, after_sifting next after rest later sifts test)));
         }))
         λ e.
-          let key : key_of test rest ≡ key_of test (entry ∷ rest) = choose_grind only e in
-          let before : value_of test rest ≡ value_of test (entry ∷ rest) = choose_grind only e in
-          let left : value_of test later ≡ value_of test kept = choose_grind only (e, is) in
+          let key : key_of test rest ≡ key_of test (entry ∷ rest) = grind only e in
+          let before : value_of test rest ≡ value_of test (entry ∷ rest) = grind only e in
+          let left : value_of test later ≡ value_of test kept = grind only (e, is) in
           subst (λ (z : Option K × Option V × Option V). Fares z.0 z.1 z.2)
             (λ i. (key i, before i, left i))
             (sifted test next after rest later sifts (grind only few))
@@ -244,7 +244,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
     present {map} {test} index _ valid class found passes =
         let (value, key) =
           same_found test (around map index found).1 (at_most_one class map valid.distinct) in
-        (choose_grind only (value, passes), choose_grind only (key, passes))
+        (grind only (value, passes), grind only (key, passes))
 
     pub inserts : {old new : Map K V} (entry : K × V)
         → IsMap eq hash old
@@ -259,12 +259,12 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
           was_map = valid;
           is_map = same.is_map;
           count = grind only (same.count, is_new);
-          lookups = λ key. choose_grind only (same.lookups key, laws.symm key entry.0);
+          lookups = λ key. grind only (same.lookups key, laws.symm key entry.0);
           keys = λ key both.
-              choose_grind only
+              grind only
                 (both, is_new, same.lookups key, same.keys key, equal_keys old key entry.0);
         },
-          λ _ key e. choose_grind only (e, same.keys key))
+          λ _ key e. grind only (e, same.keys key))
 
     pub removes : {old new : Map K V} {test : K → Bool} (entry : K × V)
         → IsMap eq hash old
@@ -278,15 +278,15 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         let same = moved valid moves in
         let (gone, distinct) = same.is_map.distinct in
         let (value, stored) = same_found test moves (at_most_one class old valid.distinct) in
-        (choose_grind only (stored, passes), choose_grind only (value, passes),
+        (grind only (stored, passes), grind only (value, passes),
           record {
             was_map = valid;
             is_map = record { is_function = valid.is_function; distinct = distinct };
             count = grind only (same.count, value, passes);
-            lookups = λ key. choose_grind only (same.lookups key, gone, equal_keys new key entry.0,
+            lookups = λ key. grind only (same.lookups key, gone, equal_keys new key entry.0,
                 class entry.0 key passes, laws.symm entry.0 key);
             keys = λ key both.
-                choose_grind only
+                grind only
                   (both, gone, same.lookups key, same.keys key, equal_keys new key entry.0);
           })
 
@@ -317,8 +317,8 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
               laws.symm key after.0
               ∙ laws.congr after.0 before.0 key equal
               ∙ laws.symm before.0 key in
-            (choose_grind only (alike, is.lookups key, was.lookups key),
-              choose_grind only (alike, is.keys key, was.keys key)))
+            (grind only (alike, is.lookups key, was.lookups key),
+              grind only (alike, is.keys key, was.keys key)))
 
     pub overwrites : {old new : Map K V} {test : K → Bool} (index : ℕ) (key : K) (before after : V)
         → IsMap eq hash old
@@ -336,12 +336,12 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
             was_map = valid;
             is_map = is_map;
             count = grind only (had, size);
-            lookups = λ key. choose_grind only ((each key).0, class own key passes, laws.symm own key);
+            lookups = λ key. grind only ((each key).0, class own key passes, laws.symm own key);
             keys = λ key _.
                 by_bool (eq key own)
-                  (λ e. choose_grind only (e, (each key).1,
+                  (λ e. grind only (e, (each key).1,
                     (present index (own, before) valid (laws.congr key) found e).1))
-                  λ e. choose_grind only (e, (each key).1);
+                  λ e. grind only (e, (each key).1);
           })
 
     pub retained {𝓁} :

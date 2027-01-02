@@ -75,13 +75,13 @@ mod _ {A : Type 0} where
       ap (λ rest. first ∷ rest) (take_further items fewer more (omega only within))
 
 pub table-add_room-returns-clause-items : goal.table-add_room-returns-clause-items-goal
-table-add_room-returns-clause-items generics known = choose_grind (usual, common_steps)
+table-add_room-returns-clause-items generics known = grind (usual, common_steps)
 
 pub table-impl-Table-T-item_mut-returns : goal.table-impl-Table-T-item_mut-returns-goal
 table-impl-Table-T-item_mut-returns generics known =
     let own = known.fields_of-self in
     let inside : known.args.index < own.len = grind (usual, common_steps) in
-    let same = at_in_take own.items own.len known.args.index inside in choose_grind_qf
+    let same = at_in_take own.items own.len known.args.index inside in grind_qf
 
 pub table-impl-Table-T-item_mut-returns-clause-writes_back :
     goal.table-impl-Table-T-item_mut-returns-clause-writes_back-goal
@@ -89,14 +89,14 @@ table-impl-Table-T-item_mut-returns-clause-writes_back generics known =
     let own = known.fields_of-self in
     let inside : known.args.index < own.len = grind (usual, common_steps) in
     let same = set_in_take own.items own.len known.args.index known.borrow-deref_mut-2.new inside in
-    choose_grind_qf
+    grind_qf
 
 pub table-impl-Table-T-put-returns-clause-items :
     goal.table-impl-Table-T-put-returns-clause-items-goal
 table-impl-Table-T-put-returns-clause-items generics known =
     let own = known.fields_of-self in
     let inside : known.args.index < own.len = grind (usual, common_steps) in
-    let same = set_in_take own.items own.len known.args.index known.args.value inside in choose_grind_qf
+    let same = set_in_take own.items own.len known.args.index known.args.value inside in grind_qf
 
 pub table-impl-Table-T-push-returns-clause-items :
     goal.table-impl-Table-T-push-returns-clause-items-goal
@@ -104,38 +104,38 @@ table-impl-Table-T-push-returns-clause-items generics known =
     let own = known.fields_of-self in
     let room = known.if-len-len.self-items in
     let (inside, kept) : (own.len < length room) × (take own.len room ≡ take own.len own.items) =
-      choose_grind (usual, common_steps) in
+      grind (usual, common_steps) in
     let same = take_new room own.len known.args.value inside in
-    let next = add-one own.len in choose_grind_qf
+    let next = add-one own.len in grind_qf
 
 pub table-impl-Table-T-pop-returns : goal.table-impl-Table-T-pop-returns-goal
 table-impl-Table-T-pop-returns generics known =
     let own = known.fields_of-self in
-    let same = take_last own.items (own.len - 1) known.element-value.value choose_grind_qf in
-    let next : suc (own.len - 1) ≡ own.len = omega only known.if-len-eq0.is in choose_grind_qf
+    let same = take_last own.items (own.len - 1) known.element-value.value grind_qf in
+    let next : suc (own.len - 1) ≡ own.len = omega only known.if-len-eq0.is in grind_qf
 
 pub table-impl-Table-T-truncate-returns : goal.table-impl-Table-T-truncate-returns-goal
 table-impl-Table-T-truncate-returns generics known =
     let own = known.fields_of-self in
     let fewer = take_fewer own.items known.args.len own.len in
-    let further = take_further own.items own.len known.args.len in choose_grind
+    let further = take_further own.items own.len known.args.len in grind
 
 pub table-impl-Table-T-as_mut_slice-returns-clause-writes_back :
     goal.table-impl-Table-T-as_mut_slice-returns-clause-writes_back-goal
 table-impl-Table-T-as_mut_slice-returns-clause-writes_back generics known =
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub table-impl-Table-T-grow-returns : goal.table-impl-Table-T-grow-returns-goal
-table-impl-Table-T-grow-returns generics known = choose_grind (usual, common_steps)
+table-impl-Table-T-grow-returns generics known = grind (usual, common_steps)
 
 pub table-impl-Table-T-item_if_any-returns : goal.table-impl-Table-T-item_if_any-returns-goal
-table-impl-Table-T-item_if_any-returns generics known = choose_grind (usual, common_steps)
+table-impl-Table-T-item_if_any-returns generics known = grind (usual, common_steps)
 
 pub table-impl-Table-T-reset-returns : goal.table-impl-Table-T-reset-returns-goal
-table-impl-Table-T-reset-returns generics known = choose_grind (usual, common_steps)
+table-impl-Table-T-reset-returns generics known = grind (usual, common_steps)
 
 pub table-impl-Table-T-slice-returns : goal.table-impl-Table-T-slice-returns-goal
-table-impl-Table-T-slice-returns generics known = choose_grind common_steps
+table-impl-Table-T-slice-returns generics known = grind common_steps
 
 descends : (sorted : List ℕ) → IsSorted nat_cmp sorted → AreDescending (reverse sorted)
 descends sorted is_sorted index inside =

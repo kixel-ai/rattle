@@ -35,5 +35,5 @@ mod _ {A : Type 0} (f : ℕ → A) where
   get_or-downward a (suc n) (suc i) h = get_or-downward a n i omega ∙ ap f omega
 
   pub Mem-downward : (n k : ℕ) → k < n → Mem (f k) (downward f n)
-  Mem-downward n k h = choose_grind (get_or-mem (downward f n) (f k) {n = n - suc k},
+  Mem-downward n k h = grind (get_or-mem (downward f n) (f k) {n = n - suc k},
       get_or-downward (f k) n (n - suc k), length-downward n)

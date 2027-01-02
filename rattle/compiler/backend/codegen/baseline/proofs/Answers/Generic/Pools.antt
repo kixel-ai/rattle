@@ -31,7 +31,7 @@ generic-pools-impl-Codegen-a-add_strides-returns known =
     let (loaded, loads, _) = known.emit-2.ensures.value in
     let (scaled, scales, _) = known.multiply.ensures.value in
     let (added, adds, _) = known.emit-3.ensures.value in
-    (choose_grind only (loaded, scaled, added), rw is_higher (loads ▸ scales ▸ adds), grind_qf)
+    (grind only (loaded, scaled, added), rw is_higher (loads ▸ scales ▸ adds), grind_qf)
 
 pub generic-pools-impl-Codegen-a-load_buffer-returns-clause-emits :
     goal.generic-pools-impl-Codegen-a-load_buffer-returns-clause-emits-goal
@@ -39,7 +39,7 @@ generic-pools-impl-Codegen-a-load_buffer-returns-clause-emits known = (grind_qf,
     λ plan agrees.
       let it = (rw known.in-Some.is at known.member-member.ensures).shares plan agrees.9 in
       let (added, adds, _) = known.add_strides.ensures.value in
-      (choose_grind only added,
+      (grind only added,
         λ has_room. (rw added at has_room,
           rw (member_is_pooled plan _ _ it grind_qf) (
             weaken adds λ _ _ _ code. record {
@@ -57,11 +57,11 @@ generic-pools-impl-Codegen-a-load_buffer-returns-clause-emits known = (grind_qf,
 
 pub generic-pools-impl-Codegen-a-measure_pool-returns :
     goal.generic-pools-impl-Codegen-a-measure_pool-returns-goal
-generic-pools-impl-Codegen-a-measure_pool-returns known = choose_grind (usual, appending)
+generic-pools-impl-Codegen-a-measure_pool-returns known = grind (usual, appending)
 
 pub generic-pools-impl-Codegen-a-multiply-returns :
     goal.generic-pools-impl-Codegen-a-multiply-returns-goal
-generic-pools-impl-Codegen-a-multiply-returns known = choose_grind (usual, appending)
+generic-pools-impl-Codegen-a-multiply-returns known = grind (usual, appending)
 
 pub generic-pools-impl-Codegen-a-set_up_member-returns :
     goal.generic-pools-impl-Codegen-a-set_up_member-returns-goal
@@ -94,7 +94,7 @@ generic-pools-impl-Codegen-a-set_up_member-returns known = elim known.match-rank
                   is_first = it.first;
                   code = rw it.size emitted;
                 }))))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub generic-pools-impl-Pools-add-invariant_of-self :

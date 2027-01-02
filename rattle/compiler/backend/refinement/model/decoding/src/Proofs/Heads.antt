@@ -37,14 +37,14 @@ mod _ (cpu : CpuModel) (has_apx : Bool) where
         → is_short_opcode opcode ≡ true
         → parse (suc limit) head (byte opcode ∷ rest)
           ≡ some (record head { opcode = byte opcode }, rest)
-    parse_short_opcode _ is_byte is_short = choose_grind_qf
+    parse_short_opcode _ is_byte is_short = grind_qf
 
     pub parse_escaped_opcode : (opcode : ℕ)
         → opcode < 256
         → (opcode == 0x38 || opcode == 0x3A) ≡ false
         → parse (suc limit) head (byte 0x0F ∷ byte opcode ∷ rest)
           ≡ some (record head { map = 1; opcode = byte opcode }, rest)
-    parse_escaped_opcode _ is_byte is_no_escape = choose_grind_qf
+    parse_escaped_opcode _ is_byte is_no_escape = grind_qf
 
     pub parse_rex : (w r x b : Bool)
         → let bits = of_bool w * 8 + (of_bool r * 4 + of_bool x * 2 + of_bool b) in
@@ -56,7 +56,7 @@ mod _ (cpu : CpuModel) (has_apx : Bool) where
             b = of_bool b * 8;
           } in
           parse (suc limit) head (byte (0x40 + bits) ∷ rest) ≡ parse limit extended rest
-    parse_rex _ _ _ _ = choose_grind_qf
+    parse_rex _ _ _ _ = grind_qf
 
   -- Both forms of VEX end in such a byte.
   vex_payload : (top vvvv l pp : ℕ)
@@ -84,7 +84,7 @@ mod _ (cpu : CpuModel) (has_apx : Bool) where
           parse (suc limit) empty (byte 0xC5 ∷ byte payload ∷ opcode ∷ rest)
           ≡ some (head_of_vex 1 false (r * 8) 0 0 vvvv pp l opcode, rest)
     parse_short_vex r vvvv l pp r_fits vvvv_fits l_fits pp_fits =
-        choose_grind_qf (vex_payload (1 - r) vvvv l pp omega vvvv_fits l_fits pp_fits)
+        grind_qf (vex_payload (1 - r) vvvv l pp omega vvvv_fits l_fits pp_fits)
 
     pub parse_long_vex : (r x b map : ℕ) (w : Bool) (vvvv l pp : ℕ)
         → r < 2
@@ -101,5 +101,5 @@ mod _ (cpu : CpuModel) (has_apx : Bool) where
           ≡ some (head_of_vex map w (r * 8) (x * 8) (b * 8) vvvv pp l opcode, rest)
     parse_long_vex _ _ _ _ w vvvv l pp r_fits x_fits b_fits has_map map_fits vvvv_fits l_fits
           pp_fits =
-        choose_grind_qf
+        grind_qf
           (vex_payload (of_bool w) vvvv l pp (omega (of_bool-le-one w)) vvvv_fits l_fits pp_fits)

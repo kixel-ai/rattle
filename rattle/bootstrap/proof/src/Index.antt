@@ -47,9 +47,9 @@ mod _ {X : Type 0} where
   find-insert : (id : ℕ) (it : X) (index : Index X) (wanted : ℕ)
       → find (insert id it index) wanted ≡ pick (eqb id wanted) it (find index wanted)
   unfolding find
-  find-insert id it empty wanted = choose_grind_qf
+  find-insert id it empty wanted = grind_qf
   find-insert id it (node lower own value higher) wanted =
-      choose_grind_qf only (find-insert id it lower wanted, find-insert id it higher wanted)
+      grind_qf only (find-insert id it lower wanted, find-insert id it higher wanted)
 
   find-index_of : (items : List (ℕ × X)) (id : ℕ) → find (index_of items) id ≡ with_id items id
   unfolding find

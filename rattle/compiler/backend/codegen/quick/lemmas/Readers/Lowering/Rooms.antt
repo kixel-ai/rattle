@@ -144,7 +144,7 @@ adds_room l b outer inner size result added place (small, few) fine =
       record {
         is_inner = elim place [
           | inl (lasts, _) ↦ inr (omega only lasts)
-          | inr (_, _, _, exists) ↦ choose_grind_qf only exists
+          | inr (_, _, _, exists) ↦ grind_qf only exists
         ];
         has_alignment = omega only;
         divides = refl;
@@ -239,7 +239,7 @@ mod _ {old new : Lowerer} {size result : ℕ} (added : AddsRoom old new old.inne
   }
 
   pub added_is_innermost : (old.inner ≡ lasting) ⊎ (new.inner ≡ length old.b.objects)
-  added_is_innermost = choose_grind_qf only added.inner
+  added_is_innermost = grind_qf only added.inner
 
 -- ## New variables
 

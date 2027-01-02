@@ -179,8 +179,8 @@ mod _ (op : Flat-Op) where
           ] in
         let still = still_readable spares.0 (λ is. omega only (is, is_word)) right may.1 in
         reaches_less (onto place middle are_low spares.0.fits (tt, still, tt)) λ _ (more, by).
-          (spares_then (spares_less [ to, 0, 11 ] spares λ _ is. choose_grind_qf only (is, free)) more
-              λ _ is. choose_grind_qf only (is, free),
+          (spares_then (spares_less [ to, 0, 11 ] spares λ _ is. grind_qf only (is, free)) more
+              λ _ is. grind_qf only (is, free),
             λ it is. by it is ∙ ap₂ (bin it (width_of op.width)) fetched stays)
 
   pub swapped : (left right : Place) (to own : ℕ) (lines : List Line)
@@ -312,8 +312,8 @@ mod _ (program : Program) (op : Flat-Op) (left right : Place) (to : ℕ)
         record {
           are_held = (words.left, words.right);
           is_target = words.target;
-          is_size = choose_grind_qf only valid;
-          is_binary = inl (alu, choose_grind_qf only valid);
+          is_size = grind_qf only valid;
+          is_binary = inl (alu, grind_qf only valid);
         }
     | inr product ↦
         let words =
@@ -321,7 +321,7 @@ mod _ (program : Program) (op : Flat-Op) (left right : Place) (to : ℕ)
         record {
           are_held = (words.left, words.right);
           is_target = words.target;
-          is_size = choose_grind_qf only (rw product at given.is_valid);
+          is_size = grind_qf only (rw product at given.is_valid);
           is_binary = inr product;
         }
   ]

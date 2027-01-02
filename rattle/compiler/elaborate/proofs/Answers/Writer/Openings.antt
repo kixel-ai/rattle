@@ -60,7 +60,7 @@ writer-openings-add_parameters-loop-bound-preserved known =
 pub writer-openings-impl-Openings-next_taken-next_taken_by-requires :
     writer-openings-impl-Openings-next_taken-next_taken_by-requires-goal
 writer-openings-impl-Openings-next_taken-next_taken_by-requires known =
-    let captures-same : known.into_iter.result ≡ known.args.closures.now = choose_grind_qf in
+    let captures-same : known.into_iter.result ≡ known.args.closures.now = grind_qf in
     let captures-loop = known.loop-captures.invariant in
     let captures-holds = captures-loop.holds in
     let captures-fits = loops.counted_fits captures-loop captures-same in
@@ -76,7 +76,7 @@ writer-openings-impl-Openings-next_taken-next_taken_by-requires known =
 pub writer-openings-impl-Openings-next_taken-loop-captures-preserved :
     writer-openings-impl-Openings-next_taken-loop-captures-preserved-goal
 writer-openings-impl-Openings-next_taken-loop-captures-preserved known =
-    let captures-same : known.into_iter.result ≡ known.args.closures.now = choose_grind_qf in
+    let captures-same : known.into_iter.result ≡ known.args.closures.now = grind_qf in
     let captures-loop = known.loop-captures.invariant in
     let captures-holds = captures-loop.holds in
     let captures-fits = loops.counted_fits captures-loop captures-same in
@@ -121,7 +121,7 @@ writer-openings-numbered_bounds-ask-requires-clause-known known =
     let bound-item =
       loops.counted_item bound-loop bound-same bound-steps known.in-Some.field-0.now in
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub writer-openings-numbered_bounds-loop-bound-preserved :
     writer-openings-numbered_bounds-loop-bound-preserved-goal
@@ -137,8 +137,8 @@ writer-openings-numbered_bounds-loop-bound-preserved known =
     let bound-item =
       loops.counted_item bound-loop bound-same bound-steps known.in-Some.field-0.now in
     loops.counted_step bound-loop bound-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))
 
 pub writer-openings-start_table-loop-opening-preserved :
     writer-openings-start_table-loop-opening-preserved-goal
@@ -154,5 +154,5 @@ writer-openings-start_table-loop-opening-preserved known =
     let opening-item =
       loops.counted_item opening-loop opening-same opening-steps known.in-Some.field-0.now in
     loops.counted_step opening-loop opening-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))

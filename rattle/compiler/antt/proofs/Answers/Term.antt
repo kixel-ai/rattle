@@ -20,10 +20,10 @@ from std.Option use some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 all_taken : {A : Type 0} (xs : List A) (count : ℕ) → length xs ≤ count → take count xs ≡ xs
-all_taken [] zero _ = choose_grind_qf
-all_taken [] (suc _) _ = choose_grind_qf
+all_taken [] zero _ = grind_qf
+all_taken [] (suc _) _ = grind_qf
 all_taken (_ ∷ _) zero never = absurd (omega only never)
-all_taken (_ ∷ rest) (suc count) fits = choose_grind_qf only (all_taken rest count (omega only fits))
+all_taken (_ ∷ rest) (suc count) fits = grind_qf only (all_taken rest count (omega only fits))
 
 without_last : {A : Type 0} (f : A → ℕ) (xs : List A) {x : A}
     → get_elem? xs (length xs - 1) ≡ some x
@@ -46,7 +46,7 @@ pub term-impl-Drop-for-Term-drop-loop-waiting-preserved :
     ⦃hidden-2 : name-Name-read-Hidden⦄
     → goal.term-impl-Drop-for-Term-drop-loop-waiting-preserved-goal
 term-impl-Drop-for-Term-drop-loop-waiting-preserved known =
-    choose_grind_qf
+    grind_qf
       (without_last size known.loop-waiting.waiting (sym known.pop.ensures.last ∙ known.in-Some.is))
 
 pub term-impl-Drop-for-Term-drop-loop-waiting-smaller :

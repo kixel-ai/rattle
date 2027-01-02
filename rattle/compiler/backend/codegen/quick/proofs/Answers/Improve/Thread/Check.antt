@@ -132,7 +132,7 @@ improve-thread-check-is_loop-returns known = elim known.after-if-eq.branch [
               rw kind let said = same in grind_qf in
             (known.item-first.result.first, rw known.op-op.ensures.value at is_it),
           refl))
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub improve-thread-check-is_marked-returns : goal.improve-thread-check-is_marked-returns-goal
@@ -173,31 +173,31 @@ improve-thread-check-is_marked-returns known = elim known.if-item.branch [
             λ never. absurd (cc only (never, kept)), λ _. inl inside)
     ]
     | inr way_2 ↦ elim way_2.not-then-position-gt0.branch [
-      | inl way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
       | inr (inl way_3) ↦ elim way_3.matches!match-kind.branch [
-        | inl way_4 ↦ choose_grind usual
-        | inr way_4 ↦ choose_grind usual
+        | inl way_4 ↦ grind usual
+        | inr way_4 ↦ grind usual
       ]
       | inr (inr way_3) ↦ elim way_3.matches!match-kind.branch [
-        | inl way_4 ↦ choose_grind usual
-        | inr way_4 ↦ choose_grind usual
+        | inl way_4 ↦ grind usual
+        | inr way_4 ↦ grind usual
       ]
     ]
   ]
   | inr w1 ↦ elim w1.after-if-not-item.branch [
     | inl way_2 ↦ elim way_2.after-if-len_at-gt0.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr way_2 ↦ elim way_2.not-then-not-item.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
   ]
 ]
 
 pub improve-thread-check-is_unmarked-returns : goal.improve-thread-check-is_unmarked-returns-goal
-improve-thread-check-is_unmarked-returns known = choose_grind (usual, elements)
+improve-thread-check-is_unmarked-returns known = grind (usual, elements)
 
 pub improve-thread-check-leaves-returns-then-goes_back :
     goal.improve-thread-check-leaves-returns-then-goes_back-goal

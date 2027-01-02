@@ -270,10 +270,10 @@ mod _ {old : Emitter} {given : IsGiven old} {position call : ℕ} {op : Op}
           (λ on_stack.
             rw on_stack
               (grind_qf only (valid, on_stack, next.is_sized.size, laid.is_small, laid.saves_once),
-                tt, choose_grind_qf only (allowed, is_home.0, on_stack)))
+                tt, grind_qf only (allowed, is_home.0, on_stack)))
           λ held.
             rw held
-              (grind_qf only (valid, held), choose_grind_qf only (valid, held), λ same. inr (rw same refl))
+              (grind_qf only (valid, held), grind_qf only (valid, held), λ same. inr (rw same refl))
 
     abbrev Pushes : Place → Type 0
     Pushes from =
@@ -512,7 +512,7 @@ mod _ {b : Builder} {s : Sweeper} {a : Allocator} (given : Given b s a) (call : 
             rw given.is_placed.has_reloads.0 test in
           let home = given.is_placed.has_reloaded_homes call index entry is_at test in
           let small = (reload_is_ours setup call entry.0 _ (is_out, reloaded) home.0).0 in
-          writes_then saved (spills (choose_grind_qf only small)) λ first second.
+          writes_then saved (spills (grind_qf only small)) λ first second.
             saves_one setup call _ _ entry.0 _ _ first second (reloaded, home.2 ∙ rw no_slot refl)
               (omega only small) (home.0, home.1) earlier_or_this
 

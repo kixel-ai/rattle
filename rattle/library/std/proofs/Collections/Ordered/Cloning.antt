@@ -93,7 +93,7 @@ collections-btree_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-valid _ i
     let same =
       same_keys _ it.fields_of-self.root.all it.duplicate.result.all it.duplicate.ensures.clones
         λ x y parts. exact x.0 y.0 parts.0 in
-    keeps_keys it.args.self.now _ (choose_grind same) grind
+    keeps_keys it.args.self.now _ (grind same) grind
 
 pub collections-btree_map-cloning-duplicate-returns-then-is_empty-clause-shape :
     needs.collections-btree_map-cloning-duplicate-returns-then-is_empty-clause-shape-goal
@@ -128,12 +128,12 @@ collections-btree_map-cloning-duplicate_inner-duplicate-child-requires _ it =
     let own = it.fields_of-node in
     let index = it.loop-index.index in
     (firm_child index _ _ it.requires.0
-      (child_of _ own.entries own.children index it.element-originals.value own.is choose_grind)).0
+      (child_of _ own.entries own.children index it.element-originals.value own.is grind)).0
 
 pub collections-btree_map-cloning-duplicate_inner-duplicate-child-smaller :
     needs.collections-btree_map-cloning-duplicate_inner-duplicate-child-smaller-goal
 collections-btree_map-cloning-duplicate_inner-duplicate-child-smaller _ it _ =
-    grind (is_smaller it.fields_of-node.children it.loop-index.index it.element-originals.value choose_grind)
+    grind (is_smaller it.fields_of-node.children it.loop-index.index it.element-originals.value grind)
 
 -- The next child's clone joins those of the earlier ones.
 with_child : {K V : Type 0} (R : Relation (Node K V)) (originals clones : List (Node K V)) (index : ℕ)
@@ -192,7 +192,7 @@ collections-btree_map-cloning-duplicate_inner-returns-then-index-count-clause-cl
     let count = has_children _ own.entries own.children own.is it.requires in
     let entries : take was.index own.entries ≡ own.entries = takes_all own.entries was.index grind in
     let children : take (suc was.index) it.as_slice-originals.result.now ≡ own.children =
-      choose_grind (count, takes_all own.children (suc was.index)) in
+      grind (count, takes_all own.children (suc was.index)) in
     rw (own.is, it.push.ensures.value) (
       all_clones (IsEntryClone g.K-Clone.is_clone g.V-Clone.is_clone) own.entries was.entries own.children _
         (rw entries at was.invariant.2) (rw children at below))

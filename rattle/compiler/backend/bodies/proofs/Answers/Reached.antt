@@ -77,7 +77,7 @@ reached-add_roots-functions-2-init known = record {
 
 pub reached-add_roots-functions-2-preserved : goal.reached-add_roots-functions-2-preserved-goal
 reached-add_roots-functions-2-preserved known =
-    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = choose_grind_qf in
+    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = grind_qf in
     let functions-2-loop = known.functions-2.invariant in
     let functions-2-steps : known.functions-2.functions-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -98,11 +98,11 @@ reached-add_roots-declarations-2-init known = record {
 pub reached-add_roots-declarations-2-preserved :
     goal.reached-add_roots-declarations-2-preserved-goal
 reached-add_roots-declarations-2-preserved known =
-    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = choose_grind_qf in
+    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = grind_qf in
     let functions-2-loop = known.functions-2.invariant in
     let functions-2-steps : known.functions-2.functions-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let declarations-2-same : known.into_iter-2.result ≡ known.declarations.result.now = choose_grind_qf in
+    let declarations-2-same : known.into_iter-2.result ≡ known.declarations.result.now = grind_qf in
     let declarations-2-loop = known.declarations-2.invariant in
     let declarations-2-steps : known.declarations-2.declarations-iterator
         ≡ known.in-Some-next.field-0.now ∷ known.borrow-next-2.new =
@@ -115,14 +115,14 @@ reached-add_roots-declarations-2-preserved known =
 pub reached-add_roots-returns : goal.reached-add_roots-returns-goal
 unfolding roots_in
 reached-add_roots-returns known =
-    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = choose_grind_qf in
+    let functions-2-same : known.into_iter.result ≡ known.functions.result.now = grind_qf in
     let functions-2-loop = known.functions-2.invariant in
     let functions-2-holds = rw functions-2-same at functions-2-loop.holds in
     let functions-2-steps : known.functions-2.functions-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let functions-2-test =
       loops.counted_ended functions-2-loop functions-2-same functions-2-steps in
-    let declarations-2-same : known.into_iter-2.result ≡ known.declarations.result.now = choose_grind_qf in
+    let declarations-2-same : known.into_iter-2.result ≡ known.declarations.result.now = grind_qf in
     let declarations-2-loop = known.declarations-2.invariant in
     let declarations-2-holds = rw declarations-2-same at declarations-2-loop.holds in
     let declarations-2-steps : known.declarations-2.declarations-iterator ≡ [] =
@@ -143,7 +143,7 @@ reached-add_statics-returns known = search bounds
 
 pub reached-check_kinds-returns-in-Some : goal.reached-check_kinds-returns-in-Some-goal
 reached-check_kinds-returns-in-Some known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -194,7 +194,7 @@ outer_is it same steps = let fits = it.fits in let is = it.rest_is in grind (usu
 
 pub reached-declarations_in-loop-it-init : goal.reached-declarations_in-loop-it-init-goal
 reached-declarations_in-loop-it-init known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-holds = stored-loop.holds in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
@@ -218,7 +218,7 @@ reached-declarations_in-loop-it-init known =
 pub reached-declarations_in-returns-in-Some-clause-refuses :
     goal.reached-declarations_in-returns-in-Some-clause-refuses-goal
 reached-declarations_in-returns-in-Some-clause-refuses known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -247,7 +247,7 @@ reached-declarations_in-returns-in-Some-clause-refuses known =
 
 pub reached-declarations_in-loop-it-preserved : goal.reached-declarations_in-loop-it-preserved-goal
 reached-declarations_in-loop-it-preserved known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -278,7 +278,7 @@ reached-declarations_in-loop-it-preserved known =
 pub reached-declarations_in-loop-stored-preserved :
     goal.reached-declarations_in-loop-stored-preserved-goal
 reached-declarations_in-loop-stored-preserved known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -300,15 +300,15 @@ reached-declarations_in-loop-stored-preserved known =
 pub reached-declarations_in-returns-clause-finds :
     goal.reached-declarations_in-returns-clause-finds-goal
 reached-declarations_in-returns-clause-finds known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ [] =
       (rw known.in-None-next-2.is at known.next.ensures.value.lower).0 in
-    let stored-test = loops.counted_ended stored-loop stored-same stored-steps in choose_grind usual
+    let stored-test = loops.counted_ended stored-loop stored-same stored-steps in grind usual
 
 pub reached-foreign_in-loop-stored-preserved : goal.reached-foreign_in-loop-stored-preserved-goal
 reached-foreign_in-loop-stored-preserved known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -323,7 +323,7 @@ reached-foreign_in-returns known = grind (usual, common_steps)
 
 pub reached-functions_in-loop-it-init : goal.reached-functions_in-loop-it-init-goal
 reached-functions_in-loop-it-init known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-holds = stored-loop.holds in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
@@ -347,7 +347,7 @@ reached-functions_in-loop-it-init known =
 pub reached-functions_in-returns-in-Some-clause-refuses :
     goal.reached-functions_in-returns-in-Some-clause-refuses-goal
 reached-functions_in-returns-in-Some-clause-refuses known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -376,7 +376,7 @@ reached-functions_in-returns-in-Some-clause-refuses known =
 
 pub reached-functions_in-loop-it-preserved : goal.reached-functions_in-loop-it-preserved-goal
 reached-functions_in-loop-it-preserved known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -407,7 +407,7 @@ reached-functions_in-loop-it-preserved known =
 pub reached-functions_in-loop-stored-preserved :
     goal.reached-functions_in-loop-stored-preserved-goal
 reached-functions_in-loop-stored-preserved known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -428,11 +428,11 @@ reached-functions_in-loop-stored-preserved known =
 
 pub reached-functions_in-returns-clause-finds : goal.reached-functions_in-returns-clause-finds-goal
 reached-functions_in-returns-clause-finds known =
-    let stored-same : known.into_iter.result ≡ known.args.below.now = choose_grind_qf in
+    let stored-same : known.into_iter.result ≡ known.args.below.now = grind_qf in
     let stored-loop = known.loop-stored.invariant in
     let stored-steps : known.loop-stored.stored-iterator ≡ [] =
       (rw known.in-None-next-2.is at known.next.ensures.value.lower).0 in
-    let stored-test = loops.counted_ended stored-loop stored-same stored-steps in choose_grind usual
+    let stored-test = loops.counted_ended stored-loop stored-same stored-steps in grind usual
 
 pub reached-impl-Walk-a-load_declaration-returns-else-remove-clause-walks :
     goal.reached-impl-Walk-a-load_declaration-returns-else-remove-clause-walks-goal
@@ -803,7 +803,7 @@ reached-once_each-returns known = λ id root.
 pub reached-wanted_by_each-loop-bodies-preserved :
     goal.reached-wanted_by_each-loop-bodies-preserved-goal
 reached-wanted_by_each-loop-bodies-preserved known =
-    let bodies-same : known.into_iter.result ≡ known.args.own.now = choose_grind_qf in
+    let bodies-same : known.into_iter.result ≡ known.args.own.now = grind_qf in
     let bodies-loop = known.loop-bodies.invariant in
     let bodies-holds = bodies-loop.holds in
     let bodies-steps : known.loop-bodies.bodies-iterator ≡ known.in-Some.field-0.now
@@ -822,7 +822,7 @@ reached-wanted_by_each-loop-bodies-preserved known =
 
 pub reached-wanted_by_each-returns : goal.reached-wanted_by_each-returns-goal
 reached-wanted_by_each-returns known =
-    let bodies-same : known.into_iter.result ≡ known.args.own.now = choose_grind_qf in
+    let bodies-same : known.into_iter.result ≡ known.args.own.now = grind_qf in
     let bodies-loop = known.loop-bodies.invariant in
     let bodies-holds = bodies-loop.holds in
     let bodies-steps : known.loop-bodies.bodies-iterator ≡ [] =

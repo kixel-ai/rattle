@@ -25,7 +25,7 @@ statement-keys-ends_with-returns generics known = grind (usual, elements)
 pub statement-keys-first_of_each_key-loop-case-preserved :
     goal.statement-keys-first_of_each_key-loop-case-preserved-goal
 statement-keys-first_of_each_key-loop-case-preserved generics known =
-    let case-same : known.into_iter.result ≡ known.args.cases.now = choose_grind_qf in
+    let case-same : known.into_iter.result ≡ known.args.cases.now = grind_qf in
     let case-loop = known.loop-case.invariant in
     let case-holds = case-loop.holds in
     let case-steps : known.loop-case.case-iterator ≡ known.in-Some.field-0.now
@@ -48,7 +48,7 @@ statement-keys-first_of_each_key-loop-case-preserved generics known =
 pub statement-keys-first_of_each_key-returns-clause-replaces :
     goal.statement-keys-first_of_each_key-returns-clause-replaces-goal
 statement-keys-first_of_each_key-returns-clause-replaces generics known =
-    choose_grind (usual, appending, common_steps)
+    grind (usual, appending, common_steps)
 
 pub statement-keys-rising-returns-clause-replaces :
     goal.statement-keys-rising-returns-clause-replaces-goal
@@ -70,11 +70,11 @@ as_many test (Permᴰ.trans first second) = as_many test first ∙ as_many test 
 later_on : {A : Type 0} (xs : List A) (count at : ℕ)
     → count ≤ at
     → get_elem? (drop count xs) (at - count) ≡ get_elem? xs at
-later_on xs zero at _ = choose_grind_qf
-later_on [] (suc count) at _ = choose_grind_qf
+later_on xs zero at _ = grind_qf
+later_on [] (suc count) at _ = grind_qf
 later_on (_ ∷ _) (suc count) zero never = absurd (omega only never)
 later_on (_ ∷ rest) (suc count) (suc at) fits =
-    choose_grind_qf only (fits, later_on rest count at (omega only fits))
+    grind_qf only (fits, later_on rest count at (omega only fits))
 
 one_more : {A : Type 0} (test : A → Bool) (old : List A) (at : ℕ) (x : A) (rest : List A)
     → get_elem? old at ≡ some x
@@ -82,9 +82,9 @@ one_more : {A : Type 0} (test : A → Bool) (old : List A) (at : ℕ) (x : A) (r
     → IsWithin rest (filter test (drop (suc at) old))
     → IsWithin (x ∷ rest) (filter test old)
 one_more test [] at x rest never _ _ = absurd (cc only never)
-one_more test (_ ∷ old) zero x rest is passes within = choose_grind_qf only (is, passes, within)
+one_more test (_ ∷ old) zero x rest is passes within = grind_qf only (is, passes, within)
 one_more test (_ ∷ old) (suc at) x rest is passes within =
-    choose_grind_qf only (one_more test old at x rest is passes within)
+    grind_qf only (one_more test old at x rest is passes within)
 
 in_order : {A : Type 0} (test : A → Bool) (new old : List A) (source : ℕ → ℕ)
     → ((i : ℕ) (x : A)
@@ -99,9 +99,9 @@ in_order : {A : Type 0} (test : A → Bool) (new old : List A) (source : ℕ →
         → test y ≡ true
         → source i < source j)
     → IsWithin (filter test new) (filter test old)
-in_order test [] old _ _ _ = choose_grind_qf
+in_order test [] old _ _ _ = grind_qf
 in_order test (x ∷ new) old source has rises =
-    let either : (test x ≡ true) ⊎ (test x ≡ false) = choose_grind_qf in
+    let either : (test x ≡ true) ⊎ (test x ≡ false) = grind_qf in
     elim either [
       | inl passes ↦
           let skipped = suc (source 0) in
@@ -115,8 +115,8 @@ in_order test (x ∷ new) old source has rises =
               λ i j y z less is_y is_z a b.
                 omega only (is_later i y is_y a,
                   rises (suc i) (suc j) y z (omega only less) is_y is_z a b) in
-          choose_grind_qf only (passes, one_more test old (source 0) x _ (has 0 x refl passes) passes rest)
-      | inr fails ↦ choose_grind_qf only (fails,
+          grind_qf only (passes, one_more test old (source 0) x _ (has 0 x refl passes) passes rest)
+      | inr fails ↦ grind_qf only (fails,
           in_order test new old (λ i. source (suc i)) (λ i. has (suc i))
             λ i j y z less. rises (suc i) (suc j) y z (omega only less))
     ]
@@ -132,8 +132,8 @@ pub statement-keys-sorted-returns-clause-replaces :
     goal.statement-keys-sorted-returns-clause-replaces-goal
 statement-keys-sorted-returns-clause-replaces generics known =
     let lent = known.deref_mut.result in
-    let before : known.args.cases ≡ lent.old = choose_grind_qf in
-    let after : known.borrow-deref_mut.new ≡ lent.new = choose_grind_qf in
+    let before : known.args.cases ≡ lent.old = grind_qf in
+    let after : known.borrow-deref_mut.new ≡ lent.new = grind_qf in
     let moves : Permᴰ lent.old lent.new = known.sort_by_key.ensures.moves in
     let (source, has, rises) =
       (known.sort_by_key.ensures.sorts (λ case. case.0) λ _ _ _ _ _ post. grind_qf only post).1 in
@@ -147,7 +147,7 @@ pub statement-keys-sorted-returns-clause-sorted :
     goal.statement-keys-sorted-returns-clause-sorted-goal
 statement-keys-sorted-returns-clause-sorted generics known =
     let new = known.deref_mut.result.new in
-    let after : known.borrow-deref_mut.new ≡ new = choose_grind_qf in
+    let after : known.borrow-deref_mut.new ≡ new = grind_qf in
     let sorted =
       (known.sort_by_key.ensures.sorts (λ case. case.0) λ _ _ _ _ _ post. grind_qf only post).0 in
     rw after λ i j d first inside.

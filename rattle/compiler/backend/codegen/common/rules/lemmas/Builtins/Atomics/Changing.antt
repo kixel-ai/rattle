@@ -73,7 +73,7 @@ bool_operand _ _ _ _ _ found = absurd (cc only found)
 same_type : (ty other : IntTy) (result : Option Value) (value : Value)
     → cond (eqb_IntTy ty other) result none ≡ some value
     → (ty ≡ other) × (result ≡ some value)
-same_type ty other _ _ found = (eq_of_eqb_IntTy ty other (grind_qf only found), choose_grind_qf only found)
+same_type ty other _ _ found = (eq_of_eqb_IntTy ty other (grind_qf only found), grind_qf only found)
 
 int_operand : (operator : BinaryOp) (ty : IntTy) (a : ℤ) (value result : Value)
     → can_fetch operator ≡ true

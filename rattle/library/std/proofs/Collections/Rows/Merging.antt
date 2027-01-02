@@ -28,9 +28,9 @@ mod _ {K V : Type 0} {keys : List (Option K)} {values : List (Option V)} {to : �
         × (HasAt keys from (some first.0) × HasAt values from (some first.1))
         × ((key : _) (value : _) → Spans (set keys from key) (set values from value) (from + 1) to rest)
   first_of [] spans inside = absurd (grind only (spans.count, inside))
-  first_of (first ∷ rest) spans _ = (first, rest, refl, choose_grind only (spans.each 0 first refl), λ _ _. record {
+  first_of (first ∷ rest) spans _ = (first, rest, refl, grind only (spans.each 0 first refl), λ _ _. record {
     count = grind only spans.count;
-    each = λ i entry at. choose_grind only (by_slot, spans.each (suc i) entry at);
+    each = λ i entry at. grind only (by_slot, spans.each (suc i) entry at);
   })
 
   are_full : {from : ℕ} {list : List (K × V)} → Spans keys values from to list → from < to
@@ -42,7 +42,7 @@ mod _ {K V : Type 0} {keys : List (Option K)} {values : List (Option V)} {to : �
       → Spans (set keys to key) (set values to value) 0 (to + 1) (list ++ [ entry ])
   one_more spans room _ is = record {
     count = grind only (lengths, spans.count);
-    each = λ i entry at. choose_grind only (by_slot, lengths, spans.count, spans.each i entry, room, is, at);
+    each = λ i entry at. grind only (by_slot, lengths, spans.count, spans.each i entry, room, is, at);
   }
 
 mod _ {K V : Type 0} (block : Columns K V) {list : List (K × V)} where
@@ -50,14 +50,14 @@ mod _ {K V : Type 0} (block : Columns K V) {list : List (K × V)} where
       → KeepsFirst block moved len → Spans moved.keys moved.values 0 len list
   of_row {len} full is (keys, values) = record {
     count = grind only (is, count_is block len full);
-    each = λ i entry at. choose_grind only (slots_of block len full is i entry at, keys i, values i);
+    each = λ i entry at. grind only (slots_of block len full is i entry at, keys i, values i);
   }
 
   of_taking : {from to : ℕ} → from ≤ to → IsFullTo (skipping block from) (to - from)
       → list ≡ entries_in (skipping block from) (to - from) → Spans block.keys block.values from to list
   of_taking ordered full is = record {
     count = grind only (ordered, is, count_is _ _ full);
-    each = λ i entry at. choose_grind only (by_slot, slots_of _ _ full is i entry at);
+    each = λ i entry at. grind only (by_slot, slots_of _ _ full is i entry at);
   }
 
   to_row : {len : ℕ} → Spans block.keys block.values 0 len list → IsFullTo block len × (entries_in block len ≡ list)
@@ -66,21 +66,21 @@ mod _ {K V : Type 0} (block : Columns K V) {list : List (K × V)} where
           × HasAt block.keys i (some entry.0) × HasAt block.values i (some entry.1) = λ i inside.
         let (entry, at) = has_some list i (omega only (inside, spans.count)) in
         let (key, value) = spans.each i entry at in
-        (entry, at, choose_grind only key, choose_grind only value) in
+        (entry, at, grind only key, grind only value) in
       let last = len - 1 in
       let full : IsFullTo block len =
         (grind only (λ (inside : last < len). at_bound block.keys last (slots last inside).2),
           grind only (λ (inside : last < len). at_bound block.values last (slots last inside).3),
           λ i _ inside. grind only (slots i inside).2, λ i _ inside. grind only (slots i inside).3) in
       (full, entries_are block len full list (omega only spans.count) λ i inside.
-        let (_, at, key, value) = slots i inside in choose_grind only (at, key, value))
+        let (_, at, key, value) = slots i inside in grind only (at, key, value))
 
 to_taking : {K V : Type 0} (block : Columns K V) {list : List (K × V)} {from to : ℕ}
     → Spans block.keys block.values from to list
     → IsFullTo (skipping block from) (to - from) × (entries_in (skipping block from) (to - from) ≡ list)
 to_taking block {from} spans = to_row (skipping block from) (record {
   count = omega only spans.count;
-  each = λ i entry at. choose_grind only (by_slot, spans.each i entry at);
+  each = λ i entry at. grind only (by_slot, spans.each i entry at);
 })
 
 also_spans : {K V : Type 0} {keys other_keys : List (Option K)} {values other_values : List (Option V)} {from to : ℕ}
@@ -109,7 +109,7 @@ collections-btree_map-row-impl-Taking-K-V-2-key-returns _ it =
     let own = it.fields_of-self in
     let (entry, at) = has_some it.args.self.now it.args.index it.requires in
     let spans = of_taking own.block grind it.invariant_of-self.is_full own.is in
-    (entry.1, choose_grind (at, spans.each it.args.index entry at))
+    (entry.1, grind (at, spans.each it.args.index entry at))
 
 -- ---- Merging two
 
@@ -173,7 +173,7 @@ collections-btree_map-row-impl-Row-K-V-4-merge-loop-ours-preserved g it =
       grind (old_slots, new_slots, compares.answers _ _ it.compare.ensures.value) in
     elim it.match-compare.branch [
       | inl way ↦ (row ++ [ entry ], old, next,
-          rw (way.keys-is, way.values-is, it.len-2.is) (one_more own room entry (choose_grind new_slots)),
+          rw (way.keys-is, way.values-is, it.len-2.is) (one_more own room entry (grind new_slots)),
           rw (way.old_keys-is, way.old_values-is, way.ours-is) ours,
           rw (way.new_keys-is, way.new_values-is, way.theirs-is, way.theirs.is) (new_rest _ _),
           grind only (bounds, old_is, new_is, it.len-2.is, it.if-len-end.is),
@@ -182,7 +182,7 @@ collections-btree_map-row-impl-Row-K-V-4-merge-loop-ours-preserved g it =
             regrouped (if_less compares.total before (answer cmp compares ∙ way.in-Less.is))
               (sym (append_assoc done row _)) (ap (λ it. it ++ rest) old_is) refl)
       | inr (inl way) ↦ (row ++ [ first ], others, new,
-          rw (way.keys-is, way.values-is, it.len-2.is) (one_more own room first (choose_grind old_slots)),
+          rw (way.keys-is, way.values-is, it.len-2.is) (one_more own room first (grind old_slots)),
           rw (way.old_keys-is, way.old_values-is, way.ours-is, way.ours.is) (old_rest _ _),
           rw (way.new_keys-is, way.new_values-is, way.theirs-is) theirs,
           grind only (bounds, old_is, new_is, it.len-2.is, it.if-len-end.is),
@@ -192,7 +192,7 @@ collections-btree_map-row-impl-Row-K-V-4-merge-loop-ours-preserved g it =
               (sym (append_assoc done row _)) refl (ap (λ it. it ++ later) new_is))
       | inr (inr way) ↦ (row ++ [ (first.0, entry.1) ], others, next,
           rw (way.keys-is, way.values-is, it.len-2.is)
-            (one_more own room (first.0, entry.1) (choose_grind (old_slots, new_slots))),
+            (one_more own room (first.0, entry.1) (grind (old_slots, new_slots))),
           rw (way.old_keys-is, way.old_values-is, way.ours-is) (old_rest _ _),
           rw (way.new_keys-is, way.new_values-is, way.theirs-is) (new_rest _ _),
           grind only (bounds, old_is, new_is, it.len-2.is, it.if-len-end.is),
@@ -208,43 +208,43 @@ collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-self _ it =
     record {
       is_sized = grind;
       is_current = grind;
-      is_full = (to_row it.borrow-slots_mut_by.new (also_spans it.loop-ours.invariant.3 choose_grind)).0;
+      is_full = (to_row it.borrow-slots_mut_by.new (also_spans it.loop-ours.invariant.3 grind)).0;
     }
 
 pub collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-old :
     needs.collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-old-goal
 collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-old _ it =
     let spans = it.loop-ours.invariant.4 in
-    record { is_sized = grind spans.count; is_full = (to_taking it.borrow-slots_mut.new (also_spans spans choose_grind)).0 }
+    record { is_sized = grind spans.count; is_full = (to_taking it.borrow-slots_mut.new (also_spans spans grind)).0 }
 
 pub collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-new :
     needs.collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-new-goal
 collections-btree_map-row-impl-Row-K-V-4-merge-invariant_of-new _ it =
     let spans = it.loop-ours.invariant.5 in
-    record { is_sized = grind spans.count; is_full = (to_taking it.borrow-slots_mut-2.new (also_spans spans choose_grind)).0 }
+    record { is_sized = grind spans.count; is_full = (to_taking it.borrow-slots_mut-2.new (also_spans spans grind)).0 }
 
 pub collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-fits :
     needs.collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-fits-goal
 collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-fits _ it =
     let (_, _, _, own, _, _, bounds, _) = it.loop-ours.invariant in
-    grind (bounds, own.count, (to_row it.borrow-slots_mut_by.new (also_spans own choose_grind)).1,
+    grind (bounds, own.count, (to_row it.borrow-slots_mut_by.new (also_spans own grind)).1,
       count_is it.fields_of-self.block _ it.invariant_of-self.is_full)
 
 pub collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-shrinks :
     needs.collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-shrinks-goal
 collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-shrinks _ it =
     let (_, _, _, _, ours, theirs, bounds, _) = it.loop-ours.invariant in
-    grind only (bounds, it.end-old ∙ (to_taking it.borrow-slots_mut.new (also_spans ours choose_grind)).1,
-      it.end-new ∙ (to_taking it.borrow-slots_mut-2.new (also_spans theirs choose_grind)).1)
+    grind only (bounds, it.end-old ∙ (to_taking it.borrow-slots_mut.new (also_spans ours grind)).1,
+      it.end-new ∙ (to_taking it.borrow-slots_mut-2.new (also_spans theirs grind)).1)
 
 pub collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-merges :
     needs.collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-merges-goal
 collections-btree_map-row-impl-Row-K-V-4-merge-returns-clause-merges _ it cmp compares done goal rest later reaches =
     let (_, _, _, own, ours, theirs, _, so_far) = it.loop-ours.invariant in
     regrouped (so_far cmp compares done goal rest later reaches)
-      (ap (λ row. done ++ row) (it.end-self ∙ (to_row it.borrow-slots_mut_by.new (also_spans own choose_grind)).1))
-      (ap (λ old. old ++ rest) (it.end-old ∙ (to_taking it.borrow-slots_mut.new (also_spans ours choose_grind)).1))
-      (ap (λ new. new ++ later) (it.end-new ∙ (to_taking it.borrow-slots_mut-2.new (also_spans theirs choose_grind)).1))
+      (ap (λ row. done ++ row) (it.end-self ∙ (to_row it.borrow-slots_mut_by.new (also_spans own grind)).1))
+      (ap (λ old. old ++ rest) (it.end-old ∙ (to_taking it.borrow-slots_mut.new (also_spans ours grind)).1))
+      (ap (λ new. new ++ later) (it.end-new ∙ (to_taking it.borrow-slots_mut-2.new (also_spans theirs grind)).1))
 
 -- ---- Taking a vector's entries
 
@@ -264,19 +264,19 @@ pub collections-btree_map-row-impl-Row-K-V-4-collect-loop-index-preserved :
 collections-btree_map-row-impl-Row-K-V-4-collect-loop-index-preserved _ it =
     let (row, spans, all, _) = it.loop-index.invariant in
     let entry = it.unwrap_unchecked-key.result in
-    let first : it.loop-index.source ≡ entry ∷ it.borrow-next.new = choose_grind in
-    (row ++ [ entry ], rw it.index.is (one_more spans grind entry choose_grind),
-      choose_grind only (all, first, append_assoc row [ entry ] it.borrow-next.new), omega)
+    let first : it.loop-index.source ≡ entry ∷ it.borrow-next.new = grind in
+    (row ++ [ entry ], rw it.index.is (one_more spans grind entry grind),
+      grind only (all, first, append_assoc row [ entry ] it.borrow-next.new), omega)
 
 pub collections-btree_map-row-impl-Row-K-V-4-collect-invariant_of-result :
     ⦃hidden : IterHidden⦄ → needs.collections-btree_map-row-impl-Row-K-V-4-collect-invariant_of-result-goal
 collections-btree_map-row-impl-Row-K-V-4-collect-invariant_of-result _ it =
     let spans = it.loop-index.invariant.1 in
     let done : it.args.len ≡ it.loop-index.index = grind in
-    record { is_sized = grind; is_current = grind; is_full = rw done (to_row it.borrow-slots_mut.new (also_spans spans choose_grind)).0 }
+    record { is_sized = grind; is_current = grind; is_full = rw done (to_row it.borrow-slots_mut.new (also_spans spans grind)).0 }
 
 pub collections-btree_map-row-impl-Row-K-V-4-collect-returns :
     ⦃hidden : IterHidden⦄ → needs.collections-btree_map-row-impl-Row-K-V-4-collect-returns-goal
 collections-btree_map-row-impl-Row-K-V-4-collect-returns _ it =
     let (_, spans, all, _) = it.loop-index.invariant in
-    choose_grind (spans.count, all, (to_row it.borrow-slots_mut.new (also_spans spans choose_grind)).1)
+    grind (spans.count, all, (to_row it.borrow-slots_mut.new (also_spans spans grind)).1)

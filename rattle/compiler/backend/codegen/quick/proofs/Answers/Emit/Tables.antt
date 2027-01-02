@@ -45,7 +45,7 @@ pub emit-tables-entries-loop-position-init : goal.emit-tables-entries-loop-posit
 emit-tables-entries-loop-position-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub emit-tables-entries-loop-position-preserved :
@@ -118,7 +118,7 @@ emit-tables-key_of-returns known = elim known.if-bits.branch [
             masked (min known.args.op.width 8) (omega only) _);
     is_small = way.if-bits.is;
   })
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub emit-tables-lower-returns : goal.emit-tables-lower-returns-goal
@@ -148,7 +148,7 @@ emit-tables-pick-returns known = λ (is_word, width, small).
             third (width, small, omega) raises lowers clamps)
 
 pub emit-tables-write-entries-requires : goal.emit-tables-write-entries-requires-goal
-emit-tables-write-entries-requires known = choose_search bounds
+emit-tables-write-entries-requires known = search bounds
 
 pub emit-tables-write-returns-clause-tabled : goal.emit-tables-write-returns-clause-tabled-goal
 emit-tables-write-returns-clause-tabled known = λ given _ next.

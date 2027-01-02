@@ -451,7 +451,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Sc
         let leaving : Value → Option Flow = λ value. some (returning value) in
         unless_fault (bind (read it.context known.locals source) leaving) rest λ flow found.
           let got = bind_found (read it.context known.locals source) leaving found in
-          let same : flow ≡ returning got.0 = choose_grind_qf only got.2 in
+          let same : flow ≡ returning got.0 = grind_qf only got.2 in
           let leaves =
             λ (code : it.Code). continues (returning got.0) code known now is_now settled tt in
           let test = has_type it.context got.0 it.call.function.result in

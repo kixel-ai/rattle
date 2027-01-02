@@ -72,7 +72,7 @@ pub builder-arms_between-loop-index-init : goal.builder-arms_between-loop-index-
 builder-arms_between-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub builder-arms_between-invariant_of-builder : goal.builder-arms_between-invariant_of-builder-goal
@@ -166,13 +166,13 @@ builder-impl-Builder-add_flag-invariant_of-self known = elim known.if-is_none.br
                 (holds_at (IsUnder known.args.self.old.highest) _ _ was old.is_ranked.1 found));
           has_few_points = old.has_few_points;
         })
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub builder-impl-Builder-add_flag-returns-clause-has :
     goal.builder-impl-Builder-add_flag-returns-clause-has-goal
 builder-impl-Builder-add_flag-returns-clause-has known = elim known.if-is_none.branch [
-  | inl way ↦ choose_grind (usual, common_steps)
+  | inl way ↦ grind (usual, common_steps)
   | inr way ↦
       let (number, is) =
         is_number _ let said = rw way.if-is_none.is at known.is_none.ensures.value in grind usual in
@@ -189,7 +189,7 @@ builder-impl-Builder-add_flag-returns-clause-has known = elim known.if-is_none.b
 
 pub builder-impl-Builder-add_flag-returns-clause-keeps :
     goal.builder-impl-Builder-add_flag-returns-clause-keeps-goal
-builder-impl-Builder-add_flag-returns-clause-keeps known = choose_search bounds
+builder-impl-Builder-add_flag-returns-clause-keeps known = search bounds
 
 pub builder-impl-Builder-add_flag-returns-clause-extends :
     goal.builder-impl-Builder-add_flag-returns-clause-extends-goal
@@ -218,7 +218,7 @@ builder-impl-Builder-add_flag-returns-clause-extends known = elim known.if-is_no
                   (refl, refl));
         },
           refl))
-  | inr way ↦ choose_search bounds
+  | inr way ↦ search bounds
 ]
 
 pub builder-impl-Builder-begin-invariant_of-self :
@@ -322,7 +322,7 @@ builder-impl-Builder-begin_arm-returns-clause-progress known =
 
 pub builder-impl-Builder-begin_arm-returns-clause-extends :
     goal.builder-impl-Builder-begin_arm-returns-clause-extends-goal
-builder-impl-Builder-begin_arm-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-begin_arm-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-begin_numbered-overflow_add-state :
     goal.builder-impl-Builder-begin_numbered-overflow_add-state-goal
@@ -528,7 +528,7 @@ pub builder-impl-Builder-build-returns-clause-led :
     goal.builder-impl-Builder-build-returns-clause-led-goal
 builder-impl-Builder-build-returns-clause-led known =
     let closed = none_open known.args.self.old.open known.args.self.old.arm_starts known.requires in
-    let given-fact = nothing_is_led in choose_grind usual
+    let given-fact = nothing_is_led in grind usual
 
 pub builder-impl-Builder-build-returns-clause-seen :
     goal.builder-impl-Builder-build-returns-clause-seen-goal
@@ -612,7 +612,7 @@ builder-impl-Builder-end_body-returns-clause-progress known =
 
 pub builder-impl-Builder-end_body-returns-clause-extends :
     goal.builder-impl-Builder-end_body-returns-clause-extends-goal
-builder-impl-Builder-end_body-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-end_body-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-innermost-returns-in_err-open :
     goal.builder-impl-Builder-innermost-returns-in_err-open-goal
@@ -643,7 +643,7 @@ builder-impl-Builder-part_of-invariant_of-self known = record {
 
 pub builder-impl-Builder-part_of-returns-clause-extends :
     goal.builder-impl-Builder-part_of-returns-clause-extends-goal
-builder-impl-Builder-part_of-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-part_of-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-part_of-returns-clause-holds :
     goal.builder-impl-Builder-part_of-returns-clause-holds-goal
@@ -681,11 +681,11 @@ builder-impl-Builder-place_of-returns-clause-holds known = λ _ world it agrees.
 
 pub builder-impl-Builder-recycle-returns-clause-extends :
     goal.builder-impl-Builder-recycle-returns-clause-extends-goal
-builder-impl-Builder-recycle-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-recycle-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-require_move-returns-clause-extends :
     goal.builder-impl-Builder-require_move-returns-clause-extends-goal
-builder-impl-Builder-require_move-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-require_move-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-restart-returns-clause-progress :
     goal.builder-impl-Builder-restart-returns-clause-progress-goal
@@ -743,7 +743,7 @@ builder-impl-Builder-write-returns-clause-led known = λ led needs.
 
 pub builder-impl-Builder-write-returns-clause-extends :
     goal.builder-impl-Builder-write-returns-clause-extends-goal
-builder-impl-Builder-write-returns-clause-extends known = choose_search bounds
+builder-impl-Builder-write-returns-clause-extends known = search bounds
 
 pub builder-impl-Builder-write-returns-clause-seen :
     goal.builder-impl-Builder-write-returns-clause-seen-goal

@@ -24,7 +24,7 @@ statement-ended-forget-free_temporaries-requires known =
     (omega only (known.requires, grows.3), omega only (within, grows.2))
 
 pub statement-ended-pass_over-loop-out-init : goal.statement-ended-pass_over-loop-out-init-goal
-statement-ended-pass_over-loop-out-init known = choose_search bounds
+statement-ended-pass_over-loop-out-init known = search bounds
 
 pub statement-ended-pass_over-loop-out-preserved :
     goal.statement-ended-pass_over-loop-out-preserved-goal
@@ -40,7 +40,7 @@ statement-ended-pass_over-loop-out-preserved known =
 
 pub statement-ended-write_over-returns-then-end-start :
     goal.statement-ended-write_over-returns-then-end-start-goal
-statement-ended-write_over-returns-then-end-start known = choose_search bounds
+statement-ended-write_over-returns-then-end-start known = search bounds
 
 pub statement-ended-write_over-loop-out-preserved :
     goal.statement-ended-write_over-loop-out-preserved-goal
@@ -54,7 +54,7 @@ statement-ended-write_over-loop-out-preserved known =
           let so_far = out-holds in
           record {
             main = scribbles_then so_far.main known.write_word.ensures.value;
-            exists = choose_grind_qf only (so_far.exists, known.write_word.ensures.exists);
+            exists = grind_qf only (so_far.exists, known.write_word.ensures.exists);
           };
     })
 

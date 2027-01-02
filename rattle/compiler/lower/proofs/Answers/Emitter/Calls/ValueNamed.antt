@@ -58,7 +58,7 @@ by_operator : (found : Option Intrinsic) (ty other : Option Mir.Ty) (a b c : Opt
 by_operator None _ _ _ _ _ _ = refl
 by_operator (Some (it.unary _)) _ _ _ _ _ _ = refl
 by_operator (Some (it.binary _)) _ _ _ _ _ _ = refl
-by_operator (Some found) _ _ _ _ _ holds = choose_grind_qf
+by_operator (Some found) _ _ _ _ _ holds = grind_qf
 
 by_default : (name : Text) (ty other : Option Mir.Ty) (a b c : Option Mir.Operand)
     → IsNoneOf name (names_of (drop 15 values))
@@ -264,7 +264,7 @@ emitter-calls-value_named-returns known = elim known.after-if-eq.branch [
             let other = way_2.in_default.is in
             rw (way.value-is, way_2.value-is,
                 is_named way.eq-else-eq-13.ensures.value way.if-eq-else-eq-13.is, way.in_ok-ty-9.is)
-              (choose_grind_qf only other)
+              (grind_qf only other)
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))))) ↦
       elim way.match-binary_named.branch [

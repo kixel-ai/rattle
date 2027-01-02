@@ -32,7 +32,7 @@ mod _ {A : Type 0} where
       → between list i k ≡ between list i j ++ between list j k
   between_parts [] i j k _ _ =
       let none = λ (a b : ℕ). is_nil (between {A = A} [] a b) (grind only lengths) in
-      choose_grind only (none i k, none i j, none j k)
+      grind only (none i k, none i j, none j k)
   between_parts (_ ∷ _) zero zero _ _ _ = refl
   between_parts (_ ∷ _) (suc _) zero _ low _ = absurd (omega only low)
   between_parts (_ ∷ _) _ (suc _) zero _ high = absurd (omega only high)
@@ -42,7 +42,7 @@ mod _ {A : Type 0} where
       between_parts rest i j k (omega only low) (omega only high)
 
   pub in_three : (list : List A) (i j : ℕ) → i ≤ j → list ≡ take i list ++ (between list i j ++ drop j list)
-  in_three list i j order = choose_grind only (both_parts list j, between_parts list 0 i j omega order, append_assoc)
+  in_three list i j order = grind only (both_parts list j, between_parts list 0 i j omega order, append_assoc)
 
   pub is_single : (list : List A) → length list ≡ 1 → (x : A) × (list ≡ [ x ])
   is_single [] one = absurd (grind only one)
@@ -66,13 +66,13 @@ mod _ {A : Type 0} where
         (between all i j ≡ part) × (take i (take j all) ≡ before) × (drop j all ≡ after)
   is_between before part after i j starts ends =
       let outer = takes_front (before ++ part) after j (grind only (starts, ends, lengths)) in
-      choose_grind only (outer, takes_front before part i starts, append_assoc before part after)
+      grind only (outer, takes_front before part i starts, append_assoc before part after)
 
   between_after : (before rest : List A) (i j from to : ℕ)
       → from ≡ length before + i
       → to ≡ length before + j
       → between (before ++ rest) from to ≡ between rest i j
-  between_after [] _ _ _ _ _ starts ends = choose_grind only (starts, ends)
+  between_after [] _ _ _ _ _ starts ends = grind only (starts, ends)
   between_after (_ ∷ _) _ _ _ zero _ starts _ = absurd (grind only starts)
   between_after (_ ∷ _) _ _ _ (suc _) zero _ ends = absurd (grind only ends)
   between_after (_ ∷ before) rest i j (suc from) (suc to) starts ends =
@@ -98,14 +98,14 @@ mod _ {A : Type 0} where
       → i ≤ j × j ≤ length part × (from ≡ earlier + i) × (earlier + j ≡ min to past)
       → between all from to ≡ between part i j ++ between all past to
   first_within {all = all} {part = part} occurs i j from past to sums =
-      choose_grind only (sums, between_in occurs i j from to, between_in occurs i j from past, between_none all past to,
+      grind only (sums, between_in occurs i j from to, between_in occurs i j from past, between_none all past to,
         between_parts all from past to, append-nil (between part i j))
 
   pub ends_within : {all part : List A} {earlier : ℕ} → Occurs all earlier part → (i j from to : ℕ)
       → j ≤ length part × (to ≡ earlier + j) × (earlier + i ≡ max from earlier)
       → between all from to ≡ between all from earlier ++ between part i j
   ends_within {all = all} {earlier = earlier} occurs i j from to sums =
-      choose_grind only (sums, between_in occurs i j from to, between_in occurs i j earlier to, between_none all from earlier,
+      grind only (sums, between_in occurs i j from to, between_in occurs i j earlier to, between_none all from earlier,
         between_parts all from earlier to)
 
   pub also_occurs : {all same part other : List A} {i j : ℕ}
@@ -115,12 +115,12 @@ mod _ {A : Type 0} where
 
   pub occurs_in : {all part run : List A} {i j : ℕ} → Occurs all i part → Occurs part j run → Occurs all (i + j) run
   occurs_in {run = run} (before, after, parts, starts) (front, back, inner, offset) =
-      (before ++ front, back ++ after, choose_grind only (parts, inner, append_assoc),
+      (before ++ front, back ++ after, grind only (parts, inner, append_assoc),
         grind only (starts, offset, length-append before front))
 
   pub slice_occurs : (list : List A) (i j : ℕ) → i ≤ j → j ≤ length list → Occurs list i (between list i j)
   slice_occurs list i j forward inside =
       (take i (take j list), drop j list,
-        choose_grind only (both_parts list j, both_parts (take j list) i,
+        grind only (both_parts list j, both_parts (take j list) i,
           append_assoc (take i (take j list)) (between list i j) (drop j list)),
         grind only (forward, inside, lengths))

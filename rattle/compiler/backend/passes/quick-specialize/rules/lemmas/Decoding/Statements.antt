@@ -240,7 +240,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
           has_type = held.has_type;
           typed = held.typed;
           value =
-              choose_grind_qf only
+              grind_qf only
                 (held.value, is_world.counted, is_below world.variables y held.has_type);
         };
   }
@@ -271,7 +271,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
                 record {
                   operand = copy (local_of it result);
                   is_operand = of_position small kept;
-                  reads = choose_grind_qf only;
+                  reads = grind_qf only;
                 },
                 is ∙ ap (rest i) v)))
             (brings_followed (rest i) (

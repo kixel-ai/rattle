@@ -529,13 +529,13 @@ mod _ (scene : Scene) where
       let rvalue = intrinsic (Mir.swap order scene.ty) [ scene.pointer, given ] in
       let stop = does_nothing change rvalue refl in
       by_pointer change rvalue refl
-        (λ value found no. let other = reading given in choose_grind_qf only (found, no))
+        (λ value found no. let other = reading given in grind_qf only (found, no))
         λ pointer points.
           either_way is_small
             (λ small.
               or_else (given_or_not given) (λ it. swaps order pointer points given it small)
-                λ fails. stop (choose_grind_qf only (points, atomic_as scene, small, fails)))
-            λ large. stop (choose_grind_qf only (points, atomic_as scene, large))
+                λ fails. stop (grind_qf only (points, atomic_as scene, small, fails)))
+            λ large. stop (grind_qf only (points, atomic_as scene, large))
 
   exchange_follows : (order : Ordering) (test : Local) (expected given : Operand)
       → IsNew (length scene.base) (types scene) test Ty.bool
@@ -558,7 +558,7 @@ mod _ (scene : Scene) where
         ⨾ Statement.cond (copy test) (Mir.store (deref scene.pointer scene.ty) given ⨾ skip) skip
         ⨾ skip in
       let stop = does_nothing change rvalue refl in
-      by_pointer change rvalue refl (λ value found no. choose_grind_qf only (found, no))
+      by_pointer change rvalue refl (λ value found no. grind_qf only (found, no))
         λ pointer points.
           either_way is_small
             (λ small.
@@ -568,9 +568,9 @@ mod _ (scene : Scene) where
                     (λ it.
                       exchanges order pointer points test is_test apart expected given wanted it
                         small)
-                    λ fails. stop (choose_grind_qf only (points, atomic_as scene, small, fails)))
-                λ fails. stop (choose_grind_qf only (points, atomic_as scene, small, fails)))
-            λ large. stop (choose_grind_qf only (points, atomic_as scene, large))
+                    λ fails. stop (grind_qf only (points, atomic_as scene, small, fails)))
+                λ fails. stop (grind_qf only (points, atomic_as scene, small, fails)))
+            λ large. stop (grind_qf only (points, atomic_as scene, large))
 
   found_or_not : (it : Option Bytes) → ((bytes : Bytes) × (it ≡ some bytes)) ⊎ (it ≡ none)
   found_or_not (some bytes) = inl (bytes, refl)
@@ -664,7 +664,7 @@ mod _ (scene : Scene) where
       let rvalue = intrinsic (Mir.fetch operator order scene.ty) [ scene.pointer, given ] in
       let faults = fetch_faults (target scene) operator order scene.ty [ scene.pointer, given ] in
       let stop = does_nothing change rvalue faults in
-      by_pointer change rvalue faults (λ value found no. choose_grind_qf only (found, no))
+      by_pointer change rvalue faults (λ value found no. grind_qf only (found, no))
         λ pointer points.
           either_way is_small
             (λ small.
@@ -678,10 +678,9 @@ mod _ (scene : Scene) where
                             (ap (λ a. run_rvalue (target scene) rvalue a >>= finishing scene)
                               (rw (points, it.is_read, atomic_as scene, small, can, passes))))
                         λ fails. stop (rw (points, it.is_read, atomic_as scene, small, can, fails)))
-                    λ fails.
-                      stop (choose_grind_qf only (points, atomic_as scene, small, can, fails)))
-                λ cannot. stop (choose_grind_qf only (points, atomic_as scene, small, cannot)))
-            λ large. stop (choose_grind_qf only (points, atomic_as scene, large))
+                    λ fails. stop (grind_qf only (points, atomic_as scene, small, can, fails)))
+                λ cannot. stop (grind_qf only (points, atomic_as scene, small, cannot)))
+            λ large. stop (grind_qf only (points, atomic_as scene, large))
 
 pub follows_update :
     (context : Context) (base more : List Ty) (new old : Locals) (statement : Statement)

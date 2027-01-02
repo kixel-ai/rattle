@@ -21,13 +21,13 @@ from std.Path use ◌≡◌
 
 pub statement-placed-build-returns-2 : goal.statement-placed-build-returns-2-goal
 statement-placed-build-returns-2 known = elim known.after-match-rvalue.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr (inl way) ↦ choose_grind (usual, appending)
-  | inr (inr way) ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr (inl way) ↦ grind (usual, appending)
+  | inr (inr way) ↦ grind (usual, appending)
 ]
 
 pub statement-placed-build_behind-returns : goal.statement-placed-build_behind-returns-goal
-statement-placed-build_behind-returns known = choose_grind (usual, appending, common_steps)
+statement-placed-build_behind-returns known = grind (usual, appending, common_steps)
 
 pub statement-placed-call_aside-returns : goal.statement-placed-call_aside-returns-goal
 statement-placed-call_aside-returns known = (grind_qf,
@@ -48,15 +48,15 @@ statement-placed-call_aside-returns known = (grind_qf,
         ((knowing (omega only known.if-size-le56.is) steps).run agrees))
 
 pub statement-placed-call_behind-returns : goal.statement-placed-call_behind-returns-goal
-statement-placed-call_behind-returns known = choose_grind (usual, appending, common_steps)
+statement-placed-call_behind-returns known = grind (usual, appending, common_steps)
 
 pub statement-placed-call_into-returns : goal.statement-placed-call_into-returns-goal
-statement-placed-call_into-returns known = choose_grind (usual, appending)
+statement-placed-call_into-returns known = grind (usual, appending)
 
 pub statement-placed-fill_result-returns : goal.statement-placed-fill_result-returns-goal
 statement-placed-fill_result-returns known = elim known.match-rvalue.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr way ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]
 
 pub statement-placed-is_result-returns : goal.statement-placed-is_result-returns-goal
@@ -72,7 +72,7 @@ statement-placed-is_result-returns known = rw known.is_first.is λ plan agrees.
 
 pub statement-placed-on_result-returns-2-clause-emits :
     goal.statement-placed-on_result-returns-2-clause-emits-goal
-statement-placed-on_result-returns-2-clause-emits known = choose_grind (usual, appending)
+statement-placed-on_result-returns-2-clause-emits known = grind (usual, appending)
 
 pub statement-placed-write_fields-loop-fields-preserved :
     goal.statement-placed-write_fields-loop-fields-preserved-goal
@@ -92,7 +92,7 @@ statement-placed-write_fields-loop-fields-preserved known =
           (rw known.in_ok-write_field.is at
               (rw known.index.is at known.write_field.ensures.value)).1
             plan (still_agrees plan known.args.pass.old known.loop-fields.pass kept agrees) in
-        (choose_grind only (kept, keeps),
+        (grind only (kept, keeps),
           λ has_room.
             let (between, writes) = later has_room in
             ((earlier between).0,

@@ -79,8 +79,8 @@ ranges-impl-Ranges-take_row-returns known =
         (record { all = refl; of = refl; len = refl })
         (record {
           same = (refl, refl, refl, refl);
-          from_row = choose_search (signed_integers, comparisons, rules);
-          from_old = choose_grind usual;
+          from_row = search (signed_integers, comparisons, rules);
+          from_old = grind usual;
           past_row =
               let h₁ =
                 subst (λ (z : ℤ). Passes (leb_by_signs z known.higher.result))
@@ -88,8 +88,8 @@ ranges-impl-Ranges-take_row-returns known =
                     ∙ ap (λ (k : ℕ). x.addr.disp +ℤ pos k) bb)
                   ((simp (same_0, known.from.is, known.past.is, known.end-self) at
                     (bridge.beside known.element-self-of.value known.higher.ensures.value.0)).0) in
-              choose_search (signed_integers, rules);
-          past-old = choose_grind usual;
+              search (signed_integers, rules);
+          past-old = grind usual;
           stores_row = λ yes. or_right _ _ yes;
           stores-old = λ yes. or_left _ _ yes;
         })
@@ -122,8 +122,8 @@ ranges-impl-Ranges-take_row-returns known =
                 let bound =
                   subst (λ (z : ℤ). Passes (leb_by_signs z (pos (max_disp + 8)))) (sym value)
                     (past_near x.addr.disp known.bytes.result (rw bb small) near) in
-                choose_search (signed_integers, rules)
-            | inr is ↦ choose_grind usual
+                search (signed_integers, rules)
+            | inr is ↦ grind usual
           ])
         (bytes_small x.w)
         (rw known.in-Some-place.is at (

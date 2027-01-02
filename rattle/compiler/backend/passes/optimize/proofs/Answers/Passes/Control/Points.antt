@@ -57,7 +57,7 @@ passes-control-points-impl-Points-b-add-returns-clause-scoped known =
       simp known.end-self
         (λ count old new.
             (record {
-              each = λ id node found. choose_grind only (old.each id node, new, found,
+              each = λ id node found. grind only (old.each id node, new, found,
                   (simp known.end-self at
                     (bridge.beside known.args.self.new known.push.ensures.value)).0,
                   elements);
@@ -224,7 +224,7 @@ passes-control-points-impl-Points-b-add_each-loop-branch-preserved known =
           rw arms (
             adds_hence (adds_both added.adds later) λ reading (node, others).
               one_more_arm first known.args.around (body_of known.in-Some.field-0.body) rest reading
-                (choose_grind_qf only
+                (grind_qf only
                     (node.0, added.id, known.clone.ensures.value, known.of_arm-at.ensures.body),
                   rw next at others)));
       count = omega only (it.count, next, ap length arms);
@@ -292,4 +292,4 @@ passes-control-points-impl-Points-b-target-returns-then-left-eq0-clause-knows kn
 
 pub passes-control-points-impl-Points-b-thread-returns-clause-scoped :
     goal.passes-control-points-impl-Points-b-thread-returns-clause-scoped-goal
-passes-control-points-impl-Points-b-thread-returns-clause-scoped known = choose_grind usual
+passes-control-points-impl-Points-b-thread-returns-clause-scoped known = grind usual

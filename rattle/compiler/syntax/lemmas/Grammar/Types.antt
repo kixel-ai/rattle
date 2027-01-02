@@ -62,7 +62,7 @@ name = at_name ⇒ keep ∣ fail
 
 pub types_step :
     Gives (ty >> comma CloseParen) (as_a Sort.type) (G.type <· N.separator "," (at CloseParen))
-types_step cx text = choose_grind_qf
+types_step cx text = grind_qf
 
 pub types_fitting :
     Fitting (ty >> comma CloseParen) (element_of (at_list_end CloseParen) (Shape.syntax Sort.type))
@@ -115,7 +115,7 @@ binder_steps = node Form.List (after For (expect Lt >> lifetimes >> closing_angl
 
 binder_gives : Gives binder_steps (only_as λ tree. list_in tree Shape.text) G.binder
 unfolding G.binder
-binder_gives cx text = choose_grind_qf
+binder_gives cx text = grind_qf
 
 pub binder_agrees : Agrees M.binder (only_as λ tree. list_in tree Shape.text) G.binder
 unfolding same_steps M.binder M.angle_comma M.closing_angle
@@ -143,7 +143,7 @@ pub captures_step :
       (capture >> angle_comma)
       (only_as text_in)
       (N.token (at Lifetime or G.at_name) <· G.angle_comma)
-captures_step cx text = choose_grind_qf
+captures_step cx text = grind_qf
 
 pub captures_fitting : Fitting (capture >> angle_comma) (element_of at_angle_end Shape.text)
 unfolding part_fits
@@ -169,7 +169,7 @@ bound_steps =
 
 bound_gives : Gives bound_steps (as_a Sort.bound) G.bound
 unfolding G.bound
-bound_gives cx text = choose_grind_qf
+bound_gives cx text = grind_qf
 
 pub bound_agrees : Agrees M.bound (as_a Sort.bound) G.bound
 unfolding same_steps M.bound M.name M.angle_comma M.closing_angle
@@ -177,7 +177,7 @@ bound_agrees = by_steps bound_steps (as_a Sort.bound) G.bound bound_gives
 
 bound_fitting : Fitting bound_steps (one_of Sort.bound)
 unfolding part_fits
-bound_fitting text before = choose_grind_qf
+bound_fitting text before = grind_qf
 
 pub bound_makes : (cx : Context) → Makes (M.bound cx.deeper) (one_of Sort.bound)
 unfolding same_steps M.bound M.name M.angle_comma M.closing_angle
@@ -191,7 +191,7 @@ plus = after Plus nothing ∣ at_bound ⇒ fail ∣ nothing
 
 pub bounds_step :
     Gives (bound >> plus) (as_a Sort.bound) (G.bound <· N.separator "+" (non G.at_bound))
-bounds_step cx text = choose_grind_qf
+bounds_step cx text = grind_qf
 
 pub bounds_fitting : Fitting (bound >> plus) (element_of (non at_bound) (Shape.syntax Sort.bound))
 unfolding part_fits
@@ -207,7 +207,7 @@ bound_list_steps = node Form.List bounds
 
 bound_list_gives : Gives bound_list_steps (as_many Sort.bound) G.bounds
 unfolding G.bounds
-bound_list_gives cx text = choose_grind_qf
+bound_list_gives cx text = grind_qf
 
 pub bound_list_agrees : Agrees M.bound_list (as_many Sort.bound) G.bounds
 unfolding same_steps M.bound_list M.plus
@@ -241,7 +241,7 @@ generic_argument_steps =
 
 generic_argument_gives : Gives generic_argument_steps as_an_argument G.argument
 unfolding G.argument
-generic_argument_gives cx text = choose_grind_qf
+generic_argument_gives cx text = grind_qf
 
 pub generic_argument_agrees : Agrees M.generic_argument as_an_argument G.argument
 unfolding same_steps M.generic_argument M.expression
@@ -250,7 +250,7 @@ generic_argument_agrees =
 
 generic_argument_fitting : Fitting generic_argument_steps (one_of Sort.argument)
 unfolding part_fits
-generic_argument_fitting text before = choose_grind_qf
+generic_argument_fitting text before = grind_qf
 
 pub generic_argument_makes :
     (cx : Context) → Makes (M.generic_argument cx.deeper) (one_of Sort.argument)
@@ -265,7 +265,7 @@ generic_argument =
 
 pub generic_arguments_step :
     Gives (generic_argument >> angle_comma) (as_a Sort.argument) (G.argument <· G.angle_comma)
-generic_arguments_step cx text = choose_grind_qf
+generic_arguments_step cx text = grind_qf
 
 pub generic_arguments_fitting :
     Fitting (generic_argument >> angle_comma) (element_of at_angle_end (Shape.syntax Sort.argument))
@@ -295,7 +295,7 @@ segment_steps is_type = marked λ start. name >> segment_arguments start is_type
 
 segment_gives :
     (is_type : Bool) → Gives (segment_steps is_type) (as_a Sort.segment) (G.segment is_type)
-segment_gives is_type cx text = choose_grind_qf
+segment_gives is_type cx text = grind_qf
 
 pub segment_agrees :
     (is_type : Bool) → Agrees (M.segment is_type) (as_a Sort.segment) (G.segment is_type)
@@ -306,7 +306,7 @@ segment_agrees is_type =
 
 segment_fitting : (is_type : Bool) → Fitting (segment_steps is_type) (one_of Sort.segment)
 unfolding part_fits
-segment_fitting is_type text before = choose_grind_qf
+segment_fitting is_type text before = grind_qf
 
 pub segment_makes :
     (is_type : Bool) (cx : Context) → Makes (M.segment is_type cx.deeper) (one_of Sort.segment)
@@ -325,7 +325,7 @@ pub further_segments_step : (is_type : Bool)
         (skip >> (segment is_type))
         (as_a Sort.segment)
         (N.just <· N.any_token · G.segment is_type)
-further_segments_step is_type cx text = choose_grind_qf
+further_segments_step is_type cx text = grind_qf
 
 pub further_segments_fitting : (is_type : Bool)
     → Fitting
@@ -352,7 +352,7 @@ path_steps is_type =
 
 path_gives : (is_type : Bool) → Gives (path_steps is_type) as_a_path (G.path is_type)
 unfolding G.path
-path_gives is_type cx text = choose_grind_qf (end_is_no_other, name_is_no_other text,
+path_gives is_type cx text = grind_qf (end_is_no_other, name_is_no_other text,
     repeat_stops (non (at ColonColon)) (N.just <· N.any_token · G.segment is_type) cx.inner
       (past (token_len text) text) (MAX_FILE_BYTES - 1))
 
@@ -363,9 +363,9 @@ path_agrees is_type = by_steps (path_steps is_type) as_a_path (G.path is_type) (
 
 path_fitting : (is_type : Bool) → Fitting (path_steps is_type) (one_of Sort.path)
 unfolding part_fits
-path_fitting is_type text before = (λ is_qualified. choose_grind_qf,
+path_fitting is_type text before = (λ is_qualified. grind_qf,
     λ is_plain.
-      (λ is_fragment. grind_qf, λ is_written. (λ is_global. grind_qf, λ is_relative. choose_grind_qf)))
+      (λ is_fragment. grind_qf, λ is_written. (λ is_global. grind_qf, λ is_relative. grind_qf)))
 
 pub path_makes :
     (is_type : Bool) (cx : Context) → Makes (M.path is_type cx.deeper) (one_of Sort.path)
@@ -407,7 +407,7 @@ array_length_steps = node Form.ConstArgument expression
 
 array_length_gives : Gives array_length_steps (as_a Sort.argument) G.array_length
 unfolding G.array_length
-array_length_gives cx text = choose_grind_qf
+array_length_gives cx text = grind_qf
 
 pub array_length_agrees : Agrees M.array_length (as_a Sort.argument) G.array_length
 unfolding same_steps M.array_length M.expression
@@ -448,14 +448,14 @@ pub inputs_step :
       (fn_input >> comma CloseParen)
       (as_a Sort.type)
       (G.fn_input <· N.separator "," (at CloseParen))
-inputs_step cx text = choose_grind_qf
+inputs_step cx text = grind_qf
 
 pub inputs_fitting :
     Fitting
       (fn_input >> comma CloseParen)
       (element_of (at_list_end CloseParen) (Shape.syntax Sort.type))
 unfolding part_fits
-inputs_fitting text before = choose_grind_qf
+inputs_fitting text before = grind_qf
 
 abbrev pub inputs : Rule
 inputs =
@@ -492,7 +492,7 @@ any_type_steps =
 
 any_type_gives : Gives any_type_steps as_a_type G.any_type
 unfolding G.any_type
-any_type_gives cx text = choose_grind_qf (end_is_no_other, sign_is_no_other text)
+any_type_gives cx text = grind_qf (end_is_no_other, sign_is_no_other text)
 
 pub any_type_agrees : Agrees M.any_type as_a_type G.any_type
 unfolding same_steps M.any_type M.reference_type M.borrow_access M.access M.pointer_type
@@ -502,7 +502,7 @@ any_type_agrees = by_steps any_type_steps as_a_type G.any_type any_type_gives
 
 any_type_fitting : Fitting any_type_steps (one_of Sort.type)
 unfolding part_fits
-any_type_fitting text before = choose_grind_qf
+any_type_fitting text before = grind_qf
 
 pub any_type_makes : (cx : Context) → Makes (M.any_type cx.deeper) (one_of Sort.type)
 unfolding same_steps M.any_type M.reference_type M.borrow_access M.access M.pointer_type
@@ -529,7 +529,7 @@ binding = marked λ start. bound_name >> subpattern start
 
 pub further_alternatives_step :
     Gives (skip >> alternative) (as_a Sort.pat) (N.just <· N.any_token · G.alternative)
-further_alternatives_step cx text = choose_grind_qf
+further_alternatives_step cx text = grind_qf
 
 pub further_alternatives_fitting :
     Fitting (skip >> alternative) (element_of (non (at Or)) (Shape.syntax Sort.pat))
@@ -549,7 +549,7 @@ pattern_steps =
 
 pattern_gives : Gives pattern_steps (as_a Sort.pat) G.pat
 unfolding G.pat
-pattern_gives cx text = choose_grind_qf
+pattern_gives cx text = grind_qf
 
 pub pattern_agrees : Agrees M.pattern (as_a Sort.pat) G.pat
 unfolding same_steps M.pattern
@@ -557,7 +557,7 @@ pattern_agrees = by_steps pattern_steps (as_a Sort.pat) G.pat pattern_gives
 
 pattern_fitting : Fitting pattern_steps (one_of Sort.pat)
 unfolding part_fits
-pattern_fitting text before = choose_grind_qf
+pattern_fitting text before = grind_qf
 
 pub pattern_makes : (cx : Context) → Makes (M.pattern cx.deeper) (one_of Sort.pat)
 unfolding same_steps M.pattern
@@ -568,7 +568,7 @@ pattern = called M.pattern (as_a Sort.pat) G.pat pattern_agrees (one_of Sort.pat
 
 pub patterns_step : (closer : TokenKind)
     → Gives (pattern >> comma closer) (as_a Sort.pat) (G.pat <· N.separator "," (at closer))
-patterns_step closer cx text = choose_grind_qf
+patterns_step closer cx text = grind_qf
 
 pub patterns_fitting : (closer : TokenKind)
     → Fitting (pattern >> comma closer) (element_of (at_list_end closer) (Shape.syntax Sort.pat))
@@ -591,7 +591,7 @@ field_pattern_steps =
 
 field_pattern_gives : Gives field_pattern_steps (as_a Sort.field_pat) G.field_pat
 unfolding G.field_pat
-field_pattern_gives cx text = choose_grind_qf
+field_pattern_gives cx text = grind_qf
 
 pub field_pattern_agrees : Agrees M.field_pattern (as_a Sort.field_pat) G.field_pat
 unfolding same_steps M.field_pattern M.bound_name M.access M.name
@@ -600,7 +600,7 @@ field_pattern_agrees =
 
 field_pattern_fitting : Fitting field_pattern_steps (one_of Sort.field_pat)
 unfolding part_fits
-field_pattern_fitting text before = choose_grind_qf
+field_pattern_fitting text before = grind_qf
 
 pub field_pattern_makes : (cx : Context) → Makes (M.field_pattern cx.deeper) (one_of Sort.field_pat)
 unfolding same_steps M.field_pattern M.bound_name M.access M.name
@@ -616,14 +616,14 @@ pub field_patterns_step :
       (hints >> field_pattern >> comma CloseBrace)
       (as_a Sort.field_pat)
       (G.hinted G.field_pat <· N.separator "," (at CloseBrace))
-field_patterns_step cx text = choose_grind_qf
+field_patterns_step cx text = grind_qf
 
 pub field_patterns_fitting :
     Fitting
       (hints >> field_pattern >> comma CloseBrace)
       (element_of (at_list_end CloseBrace or at DotDot) (Shape.syntax Sort.field_pat))
 unfolding part_fits
-field_patterns_fitting text before = choose_grind_qf
+field_patterns_fitting text before = grind_qf
 
 abbrev pub field_patterns : Rule
 field_patterns =
@@ -643,7 +643,7 @@ as_a_constant = record (as_a Sort.pat) { Also = λ tree. is_present tree ≡ tru
 
 literal_pattern_gives : Gives literal_pattern_steps as_a_constant G.literal_pat
 unfolding G.literal_pat
-literal_pattern_gives cx text = choose_grind_qf
+literal_pattern_gives cx text = grind_qf
 
 pub literal_pattern_agrees : Agrees M.literal_pattern as_a_constant G.literal_pat
 unfolding same_steps M.literal_pattern
@@ -694,7 +694,7 @@ path_pattern_steps =
 
 path_pattern_gives : Gives path_pattern_steps (as_a Sort.pat) G.path_pat
 unfolding G.path_pat
-path_pattern_gives cx text = choose_grind_qf (name_is_no_other text)
+path_pattern_gives cx text = grind_qf (name_is_no_other text)
 
 pub path_pattern_agrees : Agrees M.path_pattern (as_a Sort.pat) G.path_pat
 unfolding same_steps M.path_pattern M.subpattern M.pattern_list M.field_pattern_list M.range_pattern
@@ -702,7 +702,7 @@ path_pattern_agrees = by_steps path_pattern_steps (as_a Sort.pat) G.path_pat pat
 
 path_pattern_fitting : Fitting path_pattern_steps (one_of Sort.pat)
 unfolding part_fits
-path_pattern_fitting text before = choose_grind_qf
+path_pattern_fitting text before = grind_qf
 
 pub path_pattern_makes : (cx : Context) → Makes (M.path_pattern cx.deeper) (one_of Sort.pat)
 unfolding same_steps M.path_pattern M.subpattern M.pattern_list M.field_pattern_list M.range_pattern
@@ -749,7 +749,7 @@ any_pattern_steps =
 
 any_pattern_gives : Gives any_pattern_steps (as_a Sort.pat) G.any_alternative
 unfolding G.any_alternative
-any_pattern_gives cx text = choose_grind_qf
+any_pattern_gives cx text = grind_qf
 
 pub any_pattern_agrees : Agrees M.any_pattern (as_a Sort.pat) G.any_alternative
 unfolding same_steps M.any_pattern M.binding M.bound_name M.access M.name M.subpattern
@@ -758,7 +758,7 @@ any_pattern_agrees = by_steps any_pattern_steps (as_a Sort.pat) G.any_alternativ
 
 any_pattern_fitting : Fitting any_pattern_steps (one_of Sort.pat)
 unfolding part_fits
-any_pattern_fitting text before = choose_grind_qf
+any_pattern_fitting text before = grind_qf
 
 pub any_pattern_makes : (cx : Context) → Makes (M.any_pattern cx.deeper) (one_of Sort.pat)
 unfolding same_steps M.any_pattern M.binding M.bound_name M.access M.name M.subpattern

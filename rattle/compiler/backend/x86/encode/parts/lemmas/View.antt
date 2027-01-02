@@ -164,7 +164,7 @@ pub record Knows (K : Known) (p : Parts) : Type 0 where
 
 bare : (p : Prefix) (b w : Bool) (ops : Operands) (o : ℕ) → IsOrdinary (head_of p b w ops o)
 unfolding empty
-bare p b w ops o = choose_grind_qf
+bare p b w ops o = grind_qf
 
 relative :
     (c : CpuModel) (apx : Bool) (h : Head) (r : ℕ) (k : Immediate) (bs : List Byte) (t : TupleType)
@@ -204,9 +204,9 @@ mod _ (c : CpuModel) (apx : Bool) (fs : List Feature) (K : Known) (p : Prefix) (
       → Goal ops
   unfolding first after found empty
   modal (Operands.ModRm r (Rm.Reg q)) _ _ ok known =
-      choose_grind_qf (top_field 3 r q.n omega, middle_field 3 r q.n, low_field 3 r q.n)
+      grind_qf (top_field 3 r q.n omega, middle_field 3 r q.n, low_field 3 r q.n)
   modal (Operands.Vex r _ _ (Rm.Reg q)) _ _ ok known =
-      choose_grind_qf (top_field 3 r q.n omega, middle_field 3 r q.n, low_field 3 r q.n)
+      grind_qf (top_field 3 r q.n omega, middle_field 3 r q.n, low_field 3 r q.n)
   modal (Operands.ModRm r (Rm.Mem m)) _ _ ok known =
       (λ _. grind_qf (middle_field (M.mode m) r (M.last m)),
         (grind_qf only (top_field (M.mode m) r (M.last m), mode_small m),

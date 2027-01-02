@@ -24,13 +24,13 @@ mod _ {K V : Type 0} (old new : Columns K V) (count : ℕ) where
 
   starts_later : Moves 0 count → AreAlike new (skipping old count)
   starts_later (keys, values) =
-      (same_elements new.keys (drop count old.keys) (λ i. choose_grind only (by_slot, keys i)),
-        same_elements new.values (drop count old.values) (λ i. choose_grind only (by_slot, values i)))
+      (same_elements new.keys (drop count old.keys) (λ i. grind only (by_slot, keys i)),
+        same_elements new.values (drop count old.values) (λ i. grind only (by_slot, values i)))
 
   starts_earlier : Moves count 0 → AreAlike old (skipping new count)
   starts_earlier (keys, values) =
-      (same_elements old.keys (drop count new.keys) (λ i. choose_grind only (by_slot, keys (count + i))),
-        same_elements old.values (drop count new.values) (λ i. choose_grind only (by_slot, values (count + i))))
+      (same_elements old.keys (drop count new.keys) (λ i. grind only (by_slot, keys (count + i))),
+        same_elements old.values (drop count new.values) (λ i. grind only (by_slot, values (count + i))))
 
 also_full : {K V : Type 0} {one other : Columns K V} {len count : ℕ}
     → IsFullTo one len → AreAlike other one → count ≡ len → IsFullTo other count
@@ -52,7 +52,7 @@ collections-btree_map-row-impl-Taking-K-V-take_all-invariant_of-result _ it =
       is_current = grind;
       is_full =
           also_full {one = skipping own.block own.next} {other = it.borrow-move_start.new}
-            it.invariant_of-self.is_full (choose_grind same) grind;
+            it.invariant_of-self.is_full (grind same) grind;
     }
 
 pub collections-btree_map-row-impl-Taking-K-V-take_all-returns :
@@ -61,7 +61,7 @@ collections-btree_map-row-impl-Taking-K-V-take_all-returns _ it =
     let moves = it.move_start.ensures in
     let same = starts_later it.replace-block.result it.borrow-move_start.new _ (moves.keys, moves.values) in
     let own = it.fields_of-self in
-    choose_grind (same_entries it.borrow-move_start.new (skipping own.block own.next) (choose_grind same) (own.end - own.next))
+    grind (same_entries it.borrow-move_start.new (skipping own.block own.next) (grind same) (own.end - own.next))
 
 pub collections-btree_map-row-impl-Taking-K-V-take_all-returns-clause-empties :
     needs.collections-btree_map-row-impl-Taking-K-V-take_all-returns-clause-empties-goal
@@ -77,7 +77,7 @@ collections-btree_map-row-impl-Taking-K-V-2-new-invariant_of-result _ it =
       is_sized = grind;
       is_full =
           also_full {one = own.block} {other = skipping it.borrow-move_start.new _} it.invariant_of-row.is_full
-            (choose_grind same) grind;
+            (grind same) grind;
     }
 
 pub collections-btree_map-row-impl-Taking-K-V-2-new-returns :
@@ -86,7 +86,7 @@ collections-btree_map-row-impl-Taking-K-V-2-new-returns _ it =
     let moves = it.move_start.ensures in
     let same = starts_earlier it.replace-block.result it.borrow-move_start.new _ (moves.keys, moves.values) in
     let own = it.fields_of-row in
-    choose_grind (same_entries own.block (skipping it.borrow-move_start.new own.start) (choose_grind same) own.len)
+    grind (same_entries own.block (skipping it.borrow-move_start.new own.start) (grind same) own.len)
 
 pub collections-btree_map-row-impl-Taking-K-V-2-is_empty-returns :
     needs.collections-btree_map-row-impl-Taking-K-V-2-is_empty-returns-goal
@@ -125,10 +125,10 @@ collections-btree_map-row-impl-Taking-K-V-2-take_first-returns g it =
     let count = count_is block len full in
     let rest =
       holds (skipping it.borrow-slots_mut.new (own.next + 1)) (drop 1 it.args.self.old)
-        λ i inside. choose_grind (by_slot, count, entry_is block len full (i + 1)) in
+        λ i inside. grind (by_slot, count, entry_is block len full (i + 1)) in
     let entry : g.K.Value × g.V.Value = (it.take.result, it.take-2.result) in
-    let at : HasAt it.args.self.old 0 entry = choose_grind (by_slot, count, entry_is block len full 0) in
-    choose_grind (lengths, count, rest, drop_at it.args.self.old 0 entry at)
+    let at : HasAt it.args.self.old 0 entry = grind (by_slot, count, entry_is block len full 0) in
+    grind (lengths, count, rest, drop_at it.args.self.old 0 entry at)
 
 pub collections-btree_map-row-impl-Taking-K-V-2-take_last-take-requires :
     needs.collections-btree_map-row-impl-Taking-K-V-2-take_last-take-requires-goal
@@ -163,8 +163,8 @@ collections-btree_map-row-impl-Taking-K-V-2-take_last-returns g it =
     let count = count_is block len full in
     let rest =
       holds (skipping it.borrow-slots_mut.new own.next) (take (len - 1) it.args.self.old)
-        λ i inside. choose_grind (by_slot, count, entry_is block len full i) in
+        λ i inside. grind (by_slot, count, entry_is block len full i) in
     let entry : g.K.Value × g.V.Value = (it.take.result, it.take-2.result) in
     let at : HasAt it.args.self.old (len - 1) entry =
-      choose_grind (by_slot, count, entry_is block len full (len - 1)) in
-    choose_grind (lengths, count, rest, take_at it.args.self.old (len - 1) entry at, takes_all it.args.self.old len)
+      grind (by_slot, count, entry_is block len full (len - 1)) in
+    grind (lengths, count, rest, take_at it.args.self.old (len - 1) entry at, takes_all it.args.self.old len)

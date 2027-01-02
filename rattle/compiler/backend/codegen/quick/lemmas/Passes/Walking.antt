@@ -240,7 +240,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
           let kinds : (own.kind ≡ Kind.Nothing)
               ⊎ (own.kind ≡ Kind.Constant)
               ⊎ ((own.kind ≡ Kind.Frame) × (eqb own.x 0 ≡ true)) =
-            choose_grind_qf only still in
+            grind_qf only still in
           let is_move = new_moves (goes λ _. next new placement it.other) inside (elim kinds [
             | inl kind ↦ nothing_step new placement it.other symbol own kind
             | inr (inl kind) ↦ constant_step new placement it.other symbol own kind
@@ -296,7 +296,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
               ⊎ (op.kind ≡ Kind.Constant)
               ⊎ ((op.kind ≡ Kind.Frame) × (eqb op.x 0 ≡ true))
               ⊎ (op.kind ≡ Kind.Label) =
-            choose_grind_qf only kind in
+            grind_qf only kind in
           let still =
             λ (is_step : step old placement it.now symbol op
                 ≡ some (goes λ _. next old placement it.now)).

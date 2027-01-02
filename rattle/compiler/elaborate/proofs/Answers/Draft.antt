@@ -75,7 +75,7 @@ draft-impl-Draft-add_values-loop-value-init known =
       rest_is = refl;
       holds =
           let added = bridge.appended known.extend_from_slice.ensures.value in
-          (grind, grind, choose_grind (usual, bounds));
+          (grind, grind, grind (usual, bounds));
     }
 
 pub draft-impl-Draft-add_values-mark_value-requires :
@@ -109,7 +109,7 @@ draft-impl-Draft-add_values-loop-value-preserved known =
       loops.counted_item value-loop value-same value-steps known.in-Some.field-0.now in
     loops.counted_step value-loop value-steps (
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps), choose_grind (usual, elements)))
+        (grind_qf, grind usual, search rules, grind (usual, common_steps), grind (usual, elements)))
 
 pub draft-impl-Draft-add_values-returns-clause-typed :
     draft-impl-Draft-add_values-returns-clause-typed-goal
@@ -125,7 +125,7 @@ draft-impl-Draft-add_values-returns-clause-typed known =
 pub draft-impl-Draft-append-invariant_of-self : draft-impl-Draft-append-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-append-invariant_of-self known = record {
-  invariant = (choose_grind common_steps, grind bounds);
+  invariant = (grind common_steps, grind bounds);
 }
 
 pub draft-impl-Draft-append-returns-clause-typed : draft-impl-Draft-append-returns-clause-typed-goal
@@ -145,7 +145,7 @@ draft-impl-Draft-assigns-outside_elements-requires known =
 pub draft-impl-Draft-clear-invariant_of-self : draft-impl-Draft-clear-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-clear-invariant_of-self known = record {
-  invariant = (choose_grind (Nests-nil, common_steps), grind bounds);
+  invariant = (grind (Nests-nil, common_steps), grind bounds);
 }
 
 pub draft-impl-Draft-clear-returns-clause-typed : draft-impl-Draft-clear-returns-clause-typed-goal
@@ -161,12 +161,12 @@ draft-impl-Draft-depth-returns-clause-is_inner known =
 pub draft-impl-Draft-leave-invariant_of-self : draft-impl-Draft-leave-invariant_of-self-goal
 draft-impl-Draft-leave-invariant_of-self known =
     bridge.but known.deref_mut-frame.result.new
-      (simp (known.end-value, known.end-frame) (choose_grind bounds, refl))
+      (simp (known.end-value, known.end-frame) (grind bounds, refl))
 
 pub draft-impl-Draft-new-invariant_of-result : draft-impl-Draft-new-invariant_of-result-goal
 unfolding IsNesting
 draft-impl-Draft-new-invariant_of-result known = record {
-  invariant = (choose_grind (Nests-nil, common_steps), grind bounds);
+  invariant = (grind (Nests-nil, common_steps), grind bounds);
 }
 
 pub draft-impl-Draft-new-returns-clause-typed : draft-impl-Draft-new-returns-clause-typed-goal
@@ -174,16 +174,16 @@ draft-impl-Draft-new-returns-clause-typed known = grind bounds
 
 pub draft-impl-Draft-op-returns-clause-has : draft-impl-Draft-op-returns-clause-has-goal
 draft-impl-Draft-op-returns-clause-has known =
-    bridge.but known.len.result (simp known.len.ensures.value (choose_grind bounds, refl))
+    bridge.but known.len.result (simp known.len.ensures.value (grind bounds, refl))
 
 pub draft-impl-Draft-op-returns-clause-typed : draft-impl-Draft-op-returns-clause-typed-goal
 draft-impl-Draft-op-returns-clause-typed known =
-    bridge.but known.len.result (simp known.len.ensures.value (choose_grind bounds, refl))
+    bridge.but known.len.result (simp known.len.ensures.value (grind bounds, refl))
 
 pub draft-impl-Draft-open_in-invariant_of-self : draft-impl-Draft-open_in-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-open_in-invariant_of-self known = record {
-  invariant = (choose_grind common_steps, grind bounds);
+  invariant = (grind common_steps, grind bounds);
 }
 
 pub draft-impl-Draft-open_in-returns-clause-typed :
@@ -193,7 +193,7 @@ draft-impl-Draft-open_in-returns-clause-typed known =
 
 pub draft-impl-Draft-open_scope-invariant_of-self :
     draft-impl-Draft-open_scope-invariant_of-self-goal
-draft-impl-Draft-open_scope-invariant_of-self known = choose_grind (usual, bounds)
+draft-impl-Draft-open_scope-invariant_of-self known = grind (usual, bounds)
 
 pub draft-impl-Draft-open_scope-returns-clause-opens :
     draft-impl-Draft-open_scope-returns-clause-opens-goal
@@ -205,7 +205,7 @@ draft-impl-Draft-outermost_scope-returns known = grind bounds
 pub draft-impl-Draft-replace-invariant_of-self : draft-impl-Draft-replace-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-replace-invariant_of-self known = record {
-  invariant = (choose_grind common_steps, grind bounds);
+  invariant = (grind common_steps, grind bounds);
 }
 
 pub draft-impl-Draft-replace-returns-clause-typed :
@@ -233,7 +233,7 @@ draft-impl-Draft-values-returns-clause-typed known = grind bounds
 pub draft-impl-Draft-write_arm-invariant_of-self : draft-impl-Draft-write_arm-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-write_arm-invariant_of-self known = record {
-  invariant = (choose_grind common_steps, grind bounds);
+  invariant = (grind common_steps, grind bounds);
 }
 
 pub draft-impl-Draft-write_arm-returns-clause-typed :
@@ -249,7 +249,7 @@ pub draft-impl-Draft-write_close-invariant_of-self :
     draft-impl-Draft-write_close-invariant_of-self-goal
 unfolding IsNesting
 draft-impl-Draft-write_close-invariant_of-self known = record {
-  invariant = (choose_grind usual, grind (usual, bounds));
+  invariant = (grind usual, grind (usual, bounds));
 }
 
 pub draft-impl-Draft-write_close-returns-clause-typed :

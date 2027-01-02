@@ -16,11 +16,11 @@ from std.Path use refl, ◌≡◌
 
 pub walk-flow-impl-Walk-body-loop-self-init : goal.walk-flow-impl-Walk-body-loop-self-init-goal
 walk-flow-impl-Walk-body-loop-self-init known =
-    (choose_grind, starts _ _ _ known.start.ensures.open (rw known.start.ensures.rest known.requires.body))
+    (grind, starts _ _ _ known.start.ensures.open (rw known.start.ensures.rest known.requires.body))
 
 pub walk-flow-impl-Walk-body-statement-inner-requires-clause-typed :
     goal.walk-flow-impl-Walk-body-statement-inner-requires-clause-typed-goal
-walk-flow-impl-Walk-body-statement-inner-requires-clause-typed known = choose_grind (usual, elements)
+walk-flow-impl-Walk-body-statement-inner-requires-clause-typed known = grind (usual, elements)
 
 pub walk-flow-impl-Walk-body-resume-inner-requires-clause-point :
     goal.walk-flow-impl-Walk-body-resume-inner-requires-clause-point-goal
@@ -45,7 +45,7 @@ walk-flow-impl-Walk-body-go_on-in-Some-requires-clause-begun known =
 pub walk-flow-impl-Walk-body-loop-self-preserved :
     goal.walk-flow-impl-Walk-body-loop-self-preserved-goal
 walk-flow-impl-Walk-body-loop-self-preserved known = elim known.after-if-is_reachable.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr way ↦ elim way.not-then-is_reachable.branch [
     | inl way_2 ↦
         let it =
@@ -53,7 +53,7 @@ walk-flow-impl-Walk-body-loop-self-preserved known = elim known.after-if-is_reac
             grind in
         let next = way.resume-inner.ensures in
         bridge.but (way.self-is 0) (
-          simp (way.self-is, way.bodies-is, way_2.bodies-is) ((choose_grind,
+          simp (way.self-is, way.bodies-is, way_2.bodies-is) ((grind,
                 way.go_on-in-Some.ensures.bodies _ (it.resumes _ _ next.advances.1 next.enters)),
               refl))
     | inr way_2 ↦
@@ -62,7 +62,7 @@ walk-flow-impl-Walk-body-loop-self-preserved known = elim known.after-if-is_reac
             grind in
         let next = way.resume-inner.ensures in
         bridge.but (way.self-is 0) (
-          simp (way.self-is, way.bodies-is, way_2.bodies-is) ((choose_grind,
+          simp (way.self-is, way.bodies-is, way_2.bodies-is) ((grind,
                 way.go_on-in-Some.ensures.bodies _ (it.resumes _ _ next.advances.1 next.enters)),
               refl))
   ]
@@ -100,7 +100,7 @@ walk-flow-impl-Walk-close_scope-loop-variable-preserved known =
     let variable-steps : known.loop-variable.variable-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step variable-loop variable-steps choose_grind_qf
+    loops.counted_step variable-loop variable-steps grind_qf
 
 pub walk-flow-impl-Walk-go_on-returns-clause-bodies :
     goal.walk-flow-impl-Walk-go_on-returns-clause-bodies-goal
@@ -111,7 +111,7 @@ walk-flow-impl-Walk-go_on-returns-clause-bodies known = elim known.after-match-i
             enters _ outermost _ _ _ _ _ (rw way.in-Some.is at is) known.requires.begun
               way.enter.ensures.rest way.enter.ensures.open,
           refl))
-  | inr way ↦ elim way.if-is_traced.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.if-is_traced.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub walk-flow-impl-Walk-open_scope-declare-requires-clause-variable :
@@ -133,4 +133,4 @@ walk-flow-impl-Walk-open_scope-loop-variable-preserved known =
     let variable-steps : known.loop-variable.variable-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step variable-loop variable-steps choose_grind_qf
+    loops.counted_step variable-loop variable-steps grind_qf

@@ -99,7 +99,7 @@ passes-propagate-turns-impl-Trial-k-place-loop-step-init known =
 pub passes-propagate-turns-impl-Trial-k-place-loop-step-2-init :
     goal.passes-propagate-turns-impl-Trial-k-place-loop-step-2-init-goal
 passes-propagate-turns-impl-Trial-k-place-loop-step-2-init known = record {
-  valid = choose_grind usual;
+  valid = grind usual;
   same = refl;
   left = rw known.clone-2.ensures.value (written_parts _ known.args.place.now known.requires).1;
 }
@@ -163,7 +163,7 @@ passes-propagate-turns-impl-Trial-k-pass-set-requires known =
     let next = rw known.in-Some.is at known.next_untagged.ensures.value in
     let (here, rest) = rw next at so_far.left in
     let same : known.after-match-statement.self.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw same ((rw known.in-Some-target_of.is at known.target_of.ensures.names) _ here.0)
 
 pub passes-propagate-turns-impl-Trial-k-pass-loop-walk-preserved :
@@ -173,8 +173,8 @@ passes-propagate-turns-impl-Trial-k-pass-loop-walk-preserved known =
     let next = rw known.in-Some.is at known.next_untagged.ensures.value in
     let (here, rest) = rw next at so_far.left in
     record {
-      valid = choose_grind usual;
-      same = choose_grind usual;
+      valid = grind usual;
+      same = grind usual;
       left =
           rw known.enter.ensures.value
             (whole_in_statement _ _ (statement_of known.in-Some.field-0) _ here.1 rest);
@@ -233,7 +233,7 @@ passes-propagate-turns-impl-Trial-k-turn-loop-later-preserved-4 known =
     let pushed = known.push-in-Some.ensures.value in
     record {
       valid = known.ranges-after-match-statement.self-invariant;
-      same = choose_grind usual;
+      same = grind usual;
       later = elim known.after-match-statement.branch [
         | inl way ↦ rw way.later-is (way.jump-open.ensures.value _ (rw pushed (others, rest)))
         | inr (inl way) ↦
@@ -253,14 +253,14 @@ pub passes-propagate-turns-impl-Trial-k-statement-branch-in-Switch-requires-clau
     goal.passes-propagate-turns-impl-Trial-k-statement-branch-in-Switch-requires-clause-later-goal
 passes-propagate-turns-impl-Trial-k-statement-branch-in-Switch-requires-clause-later known =
     let same : known.after-match-value.self.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw same known.requires.later
 
 pub passes-propagate-turns-impl-Trial-k-statement-returns-in-Switch-clause-later :
     goal.passes-propagate-turns-impl-Trial-k-statement-returns-in-Switch-clause-later-goal
 passes-propagate-turns-impl-Trial-k-statement-returns-in-Switch-clause-later known =
     let same : known.after-match-value.self.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw same at known.branch-in-Switch.ensures.later
 
 pub passes-propagate-turns-impl-Trial-k-branch-returns-clause-later :
@@ -280,7 +280,7 @@ pub passes-propagate-turns-impl-Trial-k-unsure-pass-left-requires :
     goal.passes-propagate-turns-impl-Trial-k-unsure-pass-left-requires-goal
 passes-propagate-turns-impl-Trial-k-unsure-pass-left-requires known =
     let same : known.after-match-target_of.self.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw (known.enter.ensures.value, known.new-walk.ensures.value, known.empty.ensures.value, same)
       (whole_in_statement _ _ (statement_of known.args.statement.now) [] known.requires.names.1 tt)
 
@@ -288,12 +288,12 @@ pub passes-propagate-turns-impl-Trial-k-unsure-leave-requires-clause-later :
     goal.passes-propagate-turns-impl-Trial-k-unsure-leave-requires-clause-later-goal
 passes-propagate-turns-impl-Trial-k-unsure-leave-requires-clause-later known =
     let same : known.borrow-pass.new.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw same known.requires.later
 
 pub passes-propagate-turns-impl-Trial-k-unsure-returns-clause-later :
     goal.passes-propagate-turns-impl-Trial-k-unsure-returns-clause-later-goal
 passes-propagate-turns-impl-Trial-k-unsure-returns-clause-later known =
     let same : known.borrow-pass.new.knowledge.now ≡ known.args.self.old.knowledge.now =
-      choose_grind usual in
+      grind usual in
     rw same at known.leave.ensures.later

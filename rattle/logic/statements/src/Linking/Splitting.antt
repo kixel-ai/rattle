@@ -48,5 +48,5 @@ UpTo P (suc n) = P (suc n) × UpTo P n
 pub at_most {ℓ} : (P : ℕ → Type ℓ) (last : ℕ) → UpTo P last → (index : ℕ) → index ≤ last → P index
 at_most P zero it index low = subst P {x = 0} {y = index} (omega only low) it
 at_most P (suc n) each index low =
-    let which : (suc n ≡ index) ⊎ (index ≤ n) = choose_grind only low in
+    let which : (suc n ≡ index) ⊎ (index ≤ n) = grind only low in
     elim which [ inl same ↦ subst P same each.0 | inr lower ↦ at_most P n each.1 index lower ]

@@ -23,7 +23,7 @@ from native.List use length
 from std.Path use refl, subst, sym, ◌∙◌
 
 pub data-impl-Lowerer-get-get-requires : goal.data-impl-Lowerer-get-get-requires-goal
-data-impl-Lowerer-get-get-requires known = choose_grind_qf
+data-impl-Lowerer-get-get-requires known = grind_qf
 
 pub data-impl-Lowerer-get-returns-then-is_scalar-clause-meaning :
     goal.data-impl-Lowerer-get-returns-then-is_scalar-clause-meaning-goal
@@ -44,7 +44,7 @@ data-impl-Lowerer-get-returns-then-is_scalar-clause-meaning known =
 pub data-impl-Lowerer-get-returns-then-is_scalar-clause-exists :
     goal.data-impl-Lowerer-get-returns-then-is_scalar-clause-exists-goal
 data-impl-Lowerer-get-returns-then-is_scalar-clause-exists known = rw known.end-self (
-    choose_grind_qf only (known.requires, known.len.ensures.value, known.is_scalar.ensures.value,
+    grind_qf only (known.requires, known.len.ensures.value, known.is_scalar.ensures.value,
       known.if-is_scalar.is, known.get.ensures.exists, known.at.ensures.value))
 
 pub data-impl-Lowerer-get-returns-then-eq-clause-meaning :
@@ -72,7 +72,7 @@ data-impl-Lowerer-get-returns-then-eq-clause-meaning known =
 
 pub data-impl-Lowerer-get-returns-then-eq-clause-exists :
     goal.data-impl-Lowerer-get-returns-then-eq-clause-exists-goal
-data-impl-Lowerer-get-returns-then-eq-clause-exists known = choose_grind_qf
+data-impl-Lowerer-get-returns-then-eq-clause-exists known = grind_qf
 
 pub data-impl-Lowerer-get-loop-index-init : goal.data-impl-Lowerer-get-loop-index-init-goal
 data-impl-Lowerer-get-loop-index-init known = record {
@@ -85,8 +85,8 @@ data-impl-Lowerer-get-loop-index-init known = record {
             was_supported = λ is_so. is_so;
             claim = λ _ _ _. gathers_none _ _ _ _ _;
           };
-          flows = choose_search rules;
-          exists = choose_grind_qf only known.requires.0;
+          flows = search rules;
+          exists = grind_qf only known.requires.0;
         },
           refl));
 }
@@ -99,7 +99,7 @@ data-impl-Lowerer-get-get-word-requires known =
       only_words known.args.variable.ty.form
         (sym known.is_scalar.ensures.value ∙ known.if-is_scalar.is)
         λ same. grind_qf only (same, known.eq.ensures.value, known.if-eq.is) in
-    choose_grind_qf only (index-holds.exists.0.0, rw form at known.requires.1.1, known.after.ensures.value,
+    grind_qf only (index-holds.exists.0.0, rw form at known.requires.1.1, known.after.ensures.value,
       known.loop-index-test.is, known.div_ceil.ensures.value)
 
 pub data-impl-Lowerer-get-loop-index-preserved :
@@ -152,9 +152,9 @@ data-impl-Lowerer-get-loop-index-preserved known =
                       (known.push.ensures.items,
                         omega only (known.push.ensures.index, known.push.ensures.fits));
               };
-              flows = choose_search rules;
+              flows = search rules;
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.len.ensures.value at
                           (bridge.beside known.len.result index-holds)).0
                         ).exists,

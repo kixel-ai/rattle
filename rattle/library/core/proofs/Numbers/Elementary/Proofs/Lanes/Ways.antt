@@ -113,7 +113,7 @@ values f (suc n) = f n ∷ values f n
 same_values : (f g : ℕ → Float) (n : ℕ) → values f n ≡ values g n → (i : ℕ) → i < n → f i ≡ g i
 same_values f g zero _ i never = absurd omega
 same_values f g (suc n) same i within =
-    let order : i < n ⊎ (i ≡ n) = choose_grind in
+    let order : i < n ⊎ (i ≡ n) = grind in
     elim order [
       | inl before ↦ same_values f g n (cc only same) i before
       | inr last ↦ cc only (same, last)

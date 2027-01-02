@@ -202,7 +202,7 @@ mod _ (world : World) (is_world : IsWorld world) (guest : Guest)
       → Agree world guest (also here own) now l m
   agree_with {l = l} {m} own here x (inside, kept) is has agree = record {
     values = λ position p q.
-        let which : (position ≡ here) ⊎ (own position ≡ true) = choose_grind_qf only p in
+        let which : (position ≡ here) ⊎ (own position ≡ true) = grind_qf only p in
         elim which [
           | inl same ↦ rw same (
               value_agrees world.frame guest.frame l m _ here
@@ -248,7 +248,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
   pub kept_is_outside :
       (value : ℕ) → kept value ≡ true → (shape.after value ≡ true) × IsOutside old call switch value
   kept_is_outside value p =
-      let (first, second) = both_true (shape.after value) _ p in (first, choose_grind_qf only second)
+      let (first, second) = both_true (shape.after value) _ p in (first, grind_qf only second)
 
   abbrev pub IsKeyed : (arm : ℕ) → Value → Type 0
   IsKeyed arm x =

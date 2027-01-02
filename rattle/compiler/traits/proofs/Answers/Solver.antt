@@ -82,7 +82,7 @@ solver-require_all_fixed-loop-part-preserved known =
     let part-steps : known.loop-part.part-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step part-loop part-steps choose_grind_qf
+    loops.counted_step part-loop part-steps grind_qf
 
 pub solver-require_fixed-returns-then-not-is_fixed-clause-goals :
     goal.solver-require_fixed-returns-then-not-is_fixed-clause-goals-goal
@@ -90,4 +90,4 @@ solver-require_fixed-returns-then-not-is_fixed-clause-goals known = grind (usual
 
 pub solver-require_fixed-loop-inference-preserved :
     goal.solver-require_fixed-loop-inference-preserved-goal
-solver-require_fixed-loop-inference-preserved known = choose_grind (usual, common_steps)
+solver-require_fixed-loop-inference-preserved known = grind (usual, common_steps)

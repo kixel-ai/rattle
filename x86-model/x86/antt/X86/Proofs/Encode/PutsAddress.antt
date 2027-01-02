@@ -255,10 +255,10 @@ Puts-mem {a} = go a.addressSize
   where
     go : (s : Size16Up) → Puts memSlots DecodeM.mem (address a s) (EncField.mem (address a s))
     go b16 =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k. Carries-mem _ k refl (refl, (refl, refl)) refl
     go _ =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k. Carries-mem _ k refl (refl, (refl, refl)) refl
 
 pub Puts-vsib : {a : Vsib} → Puts (Slot.vsib ∷ memSlots) DecodeM.vsib a (EncField.vsib a)
@@ -273,9 +273,9 @@ Puts-vsib {a} = go a.addressSize
             (record a { addressSize = s })
             (EncField.vsib (record a { addressSize = s }))
     go b16 =
-        Puts-of (λ _. Phase.address) [ v4 ] choose_search refl λ f c p k. absurd (cc (k.needs _ ◌∈◌.head))
+        Puts-of (λ _. Phase.address) [ v4 ] search refl λ f c p k. absurd (cc (k.needs _ ◌∈◌.head))
     go s =
-        Puts-of (λ _. Phase.address) [ v4 ] choose_search refl
+        Puts-of (λ _. Phase.address) [ v4 ] search refl
           λ f c p k.
             let x = Carries-memory {s = s} {g = a.seg} k refl (refl, (refl, refl)) refl in
             let v = c.vsib a.base (Bits.toNat a.index) a.scale a.disp x.0 in
@@ -315,14 +315,14 @@ Puts-tileAddress {a} = go a.addressSize
             (record a { addressSize = s })
             (EncSimdField.tileAddress (record a { addressSize = s }))
     go b16 =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k.
             let long : Dialect-is64Bit c.d ≡ true =
               listed (Form.meets c.d f) When.only64 f.variant.conditions
                 (and_left _ _ (k.long refl)) (parts c).1 in
             absurd (cc (rw long at (k.needs (Need.holds When.not64) ◌∈◌.head)))
     go s =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k.
             let x = Carries-memory {s = s} {g = a.seg} k refl (refl, (refl, refl)) refl in
             let sib = (c.mem (regs a.base a.stride) a.disp true x.0).0 (rw x.1.0 λ e. cc) refl in
@@ -345,7 +345,7 @@ unfolding rules opened DecodeM.skipOperand DecodeM.regOrMem EncField.memoryAt Fo
 Puts-skipOperand_at x =
     Steps-ifMem _
       (Puts-one {T = memSlots} (
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k.
             let r : f.operands.rm ≡ (EncField.memoryAt x).rm = ap (λ (y : Operands). y.rm) k.same in
             let s : f.operands.addressSize ≡ none = ap (λ (y : Operands). y.addressSize) k.same in
@@ -375,13 +375,13 @@ Puts-whole g h a = go a.addressSize
             (g (address a s))
             (EncField.mem (address a s))
     go b16 =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k.
             one _ (Carries-memory k refl (refl, (refl, refl)) refl).0
               (ap (λ (y : Operands). y.broadcast) k.same)
               (Carries-mem _ k refl (refl, (refl, refl)) refl)
     go _ =
-        Puts-of (λ _. Phase.address) [] choose_search refl
+        Puts-of (λ _. Phase.address) [] search refl
           λ f c p k.
             one _ (Carries-memory k refl (refl, (refl, refl)) refl).0
               (ap (λ (y : Operands). y.broadcast) k.same)
@@ -407,12 +407,12 @@ Puts-lane g h a = go a.addressSize
             (h (address a s))
             (EncField.broadcast (address a s))
     go b16 =
-        Puts-of (λ _. Phase.address) [ evexB ] choose_search refl
+        Puts-of (λ _. Phase.address) [ evexB ] search refl
           λ f c p k.
             one _ (ap (λ (y : Operands). y.broadcast) k.same)
               (Carries-mem _ k refl (refl, (refl, refl)) refl)
     go _ =
-        Puts-of (λ _. Phase.address) [ evexB ] choose_search refl
+        Puts-of (λ _. Phase.address) [ evexB ] search refl
           λ f c p k.
             one _ (ap (λ (y : Operands). y.broadcast) k.same)
               (Carries-mem _ k refl (refl, (refl, refl)) refl)

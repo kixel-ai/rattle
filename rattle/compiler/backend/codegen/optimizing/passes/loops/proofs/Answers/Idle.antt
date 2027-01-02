@@ -130,21 +130,21 @@ idle-impl-Tables-all_pass-loop-b-preserved known = elim known.match-exits.branch
           let b-starts = b-loop.starts in
           let b-stays = b-loop.stays in
           loops.ranged_at (known.loop-b.b + 1) grind_qf
-            (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
+            (record { starts = omega; stays = grind_qf; holds = grind_qf })
       | inr (inl way_3) ↦
           let b-loop = known.loop-b.invariant in
           let b-holds = b-loop.holds in
           let b-starts = b-loop.starts in
           let b-stays = b-loop.stays in
           loops.ranged_at (known.loop-b.b + 1) grind_qf
-            (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
+            (record { starts = omega; stays = grind_qf; holds = grind_qf })
       | inr (inr way_3) ↦
           let b-loop = known.loop-b.invariant in
           let b-holds = b-loop.holds in
           let b-starts = b-loop.starts in
           let b-stays = b-loop.stays in
           loops.ranged_at (known.loop-b.b + 1) grind_qf
-            (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
+            (record { starts = omega; stays = grind_qf; holds = grind_qf })
     ]
   ]
   | inr way ↦
@@ -197,7 +197,7 @@ pub idle-impl-Tables-drop_loops-loop-b-preserved :
     goal.idle-impl-Tables-drop_loops-loop-b-preserved-goal
 idle-impl-Tables-drop_loops-loop-b-preserved known =
     loops.ranged_at (known.loop-b.b + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub idle-impl-Tables-drop_loops-returns : goal.idle-impl-Tables-drop_loops-returns-goal
 idle-impl-Tables-drop_loops-returns known =
@@ -234,10 +234,10 @@ idle-impl-Tables-holds-returns known = elim known.after-if-all_pass.branch [
               (λ b near.
                   Passes-same known.args.f.now known.borrow-all_pass.new known.args.self.new b spent
                     exits ((rw way.if-all_pass.is at known.all_pass.ensures.value).1 tt b near),
-                all_end let said = holds in choose_grind_qf)),
+                all_end let said = holds in grind_qf)),
           refl))
   | inr way ↦ elim way.not-then-all_pass.branch [
-    | inl way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
     | inr way_2 ↦
         let ((sizes, exits, spent), all_end) = way_2.all_end.ensures.value in
         bridge.but (way.value-is 0) (
@@ -247,7 +247,7 @@ idle-impl-Tables-holds-returns known = elim known.after-if-all_pass.branch [
                     Passes-same known.args.f.now known.borrow-all_pass.new known.args.self.new b
                       spent exits
                       ((rw way_2.if-all_pass.is at known.all_pass.ensures.value).1 tt b near),
-                  all_end let said = holds in choose_grind_qf)),
+                  all_end let said = holds in grind_qf)),
             refl))
   ]
 ]
@@ -342,7 +342,7 @@ idle-impl-Tables-may_go-returns known =
                 list = known.loop-row.self-list;
               })
               known.args.exit.id inv.0.2 (λ i l. inv.4 _ omega omega)
-              (Leaves-of {1} F X.term choose_grind_qf) (rw all at inv2.2)),
+              (Leaves-of {1} F X.term grind_qf) (rw all at inv2.2)),
         refl))
 
 pub idle-impl-Tables-may_stay-overflow_add-first :

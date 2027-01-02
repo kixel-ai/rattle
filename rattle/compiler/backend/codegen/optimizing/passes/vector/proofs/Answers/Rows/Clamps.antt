@@ -81,7 +81,7 @@ rows-clamps-behind-returns known = elim known.after-match-row.branch [
                 way.if-not-is_wider.is)
               (rw way.reg.ensures.value at way.written.ensures.value),
             refl))
-  | inr way ↦ elim way.not-in-Zext.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-in-Zext.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub rows-clamps-chained-returns : goal.rows-clamps-chained-returns-goal
@@ -151,7 +151,7 @@ rows-clamps-clamped-returns known = elim known.after-match-behind.branch [
                   o row _ more way.in-Add.is
           ],
             refl))
-  | inr (inr way) ↦ elim way.match-behind.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-behind.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub rows-clamps-emit-returns : goal.rows-clamps-emit-returns-goal
@@ -316,7 +316,7 @@ rows-clamps-first_arm-returns-then-low-low known = elim known.match-cond.branch 
             λ x r fx fr. rw same (
               first_lower known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Slt.is in choose_grind_qf)),
+                let said = way.in-Slt.is in grind_qf)),
           refl))
   | inr (inl way) ↦
       let same : truncate (width known.args.w) known.args.bits
@@ -327,7 +327,7 @@ rows-clamps-first_arm-returns-then-low-low known = elim known.match-cond.branch 
             λ x r fx fr. rw same (
               first_upper known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Sgt.is in choose_grind_qf)),
+                let said = way.in-Sgt.is in grind_qf)),
           refl))
   | inr (inr (inl way)) ↦
       let same : truncate (width known.args.w) known.args.bits
@@ -338,9 +338,9 @@ rows-clamps-first_arm-returns-then-low-low known = elim known.match-cond.branch 
             λ x r fx fr. rw same (
               first_unsigned known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Ugt.is in choose_grind_qf)),
+                let said = way.in-Ugt.is in grind_qf)),
           refl))
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub rows-clamps-first_arm-returns : goal.rows-clamps-first_arm-returns-goal
@@ -362,7 +362,7 @@ rows-clamps-first_arm-returns known = elim known.match-cond-2.branch [
                     (truncate (width w) known.args.bits) x r (cut_lt w known.args.bound)
                     (cut_lt w known.args.bits) next ranked)),
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦
       let w = known.args.w in
@@ -376,7 +376,7 @@ rows-clamps-first_arm-returns known = elim known.match-cond-2.branch [
                 (truncate (width w) known.args.bits) x r (cut_lt w known.args.bound)
                 (cut_lt w known.args.bits) next)),
           refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub rows-clamps-is_negated-returns : goal.rows-clamps-is_negated-returns-goal
@@ -491,9 +491,9 @@ rows-clamps-magnitude-returns known = elim known.after-if-same.branch [
                   fits_q)),
           refl))
   | inr way ↦ elim way.not-then-same.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 
@@ -565,7 +565,7 @@ rows-clamps-order_of-returns known = elim known.match-cond.branch [
                 (flip (low_of known.in-Int.w ρ known.in-Int.rhs)
                   (low_of known.in-Int.w ρ known.in-Int.lhs) _ _),
           refl))
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub rows-clamps-second_arm-returns : goal.rows-clamps-second_arm-returns-goal
@@ -579,7 +579,7 @@ rows-clamps-second_arm-returns known = elim known.match-cond.branch [
             λ x r fx fr. rw same (
               second_lower known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Sgt.is in choose_grind_qf)),
+                let said = way.in-Sgt.is in grind_qf)),
           refl))
   | inr (inl way) ↦
       let same : truncate (width known.args.w) known.args.bits
@@ -590,7 +590,7 @@ rows-clamps-second_arm-returns known = elim known.match-cond.branch [
             λ x r fx fr. rw same (
               second_upper known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Slt.is in choose_grind_qf)),
+                let said = way.in-Slt.is in grind_qf)),
           refl))
   | inr (inr (inl way)) ↦
       let same : truncate (width known.args.w) known.args.bits
@@ -601,9 +601,9 @@ rows-clamps-second_arm-returns known = elim known.match-cond.branch [
             λ x r fx fr. rw same (
               second_unsigned known.args.cond (width known.args.w)
                 (truncate (width known.args.w) known.args.bound) x r
-                let said = way.in-Ult.is in choose_grind_qf)),
+                let said = way.in-Ult.is in grind_qf)),
           refl))
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub rows-clamps-side_of-returns-in-Some : goal.rows-clamps-side_of-returns-in-Some-goal
@@ -663,10 +663,10 @@ rows-clamps-unextended-returns known = elim known.after-match-written.branch [
         (unext_sext known.args.f.now known.args.t.now i.w s.from s.to i.lhs s.dst s.src row few
           wide)
   | inr way ↦ elim way.not-in-Some.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr (inl way_2)) ↦ choose_grind_qf
-    | inr (inr (inr way_2)) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr (inl way_2)) ↦ grind_qf
+    | inr (inr (inr way_2)) ↦ grind_qf
   ]
 ]
 
@@ -726,5 +726,5 @@ rows-clamps-within_lanes-returns known =
                 let (fit, up, down) =
                   within_bounds v low high (truncate v (g j)) fl fh (cut_lt w _) ranked in
                 simp (at_low, at_high, is_o, cut_small w _ fit)
-                  (let said = up in choose_grind_qf, let said = down in choose_grind_qf))
+                  (let said = up in grind_qf, let said = down in grind_qf))
               (rw t₂ (p g carried))))

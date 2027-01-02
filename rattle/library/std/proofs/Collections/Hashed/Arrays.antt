@@ -31,7 +31,7 @@ takes_all _ _ _ (inl (_, never, _)) = absurd (grind only never)
 takes_all adds items result (inr (_, _, so_far, (start, xs, (empty, started, is_empty), yields, takes), inl ended)) =
     let all : xs ≡ items =
       sym (unmapped xs) ∙ drains_first_by {𝓁} (λ x. x) items xs (then_drains (Lifted YieldsFirst) items xs yields ended.0) in
-    let same : start ≡ empty = choose_grind only started in
+    let same : start ≡ empty = grind only started in
     (start, subst IsEmptyMap (sym same) is_empty, rw (all, sym ended.1) at takes)
 takes_all _ _ _ (inr (_, _, _, _, inr (_, _, refused))) = absurd (grind only refused.1)
 

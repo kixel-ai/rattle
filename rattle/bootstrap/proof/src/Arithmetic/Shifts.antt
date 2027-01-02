@@ -76,8 +76,8 @@ make_a_turn : (ty : IntTy) (y : ℤ)
     → let left = modulo y (width ty) in
       let right = modulo (neg_ℤ y) (width ty) in
       ((left + right ≡ width ty) × (right + left ≡ width ty)) ⊎ ((left ≡ 0) × (right ≡ 0))
-make_a_turn u8 y = choose_grind_qf
-make_a_turn _ y = choose_grind_qf
+make_a_turn u8 y = grind_qf
+make_a_turn _ y = grind_qf
 
 amount_fits : (ty : IntTy) (y : ℤ) → modulo y (width ty) < width ty
 amount_fits u8 = modulo-lt 8 omega
@@ -279,8 +279,8 @@ mod _ {scene : Scene} where
         gives_int i64 _ (signed_short x (omega only small) (is_word x fit) it) (narrower _)
       where
         is_word : (n : ℤ) → fits i64 n ≡ true → IsSignedWord n
-        is_word (pos _) holds = choose_grind_qf only holds
-        is_word (negsuc _) holds = choose_grind_qf only holds
+        is_word (pos _) holds = grind_qf only holds
+        is_word (negsuc _) holds = grind_qf only holds
 
         narrower : (n : ℤ) → modulo n (2 ^ 64) % 2 ^ width i64 ≡ to_bits i64 n
         narrower (pos _) = omega
@@ -289,8 +289,8 @@ mod _ {scene : Scene} where
         gives_int i32 _ (signed_short x (omega only small) (is_word x fit) it) (narrower _)
       where
         is_word : (n : ℤ) → fits i32 n ≡ true → IsSignedWord n
-        is_word (pos _) holds = choose_grind_qf only holds
-        is_word (negsuc _) holds = choose_grind_qf only holds
+        is_word (pos _) holds = grind_qf only holds
+        is_word (negsuc _) holds = grind_qf only holds
 
         narrower : (n : ℤ) → modulo n (2 ^ 64) % 2 ^ width i32 ≡ to_bits i32 n
         narrower (pos _) = omega
@@ -299,8 +299,8 @@ mod _ {scene : Scene} where
         gives_int i16 _ (signed_short x (omega only small) (is_word x fit) it) (narrower _)
       where
         is_word : (n : ℤ) → fits i16 n ≡ true → IsSignedWord n
-        is_word (pos _) holds = choose_grind_qf only holds
-        is_word (negsuc _) holds = choose_grind_qf only holds
+        is_word (pos _) holds = grind_qf only holds
+        is_word (negsuc _) holds = grind_qf only holds
 
         narrower : (n : ℤ) → modulo n (2 ^ 64) % 2 ^ width i16 ≡ to_bits i16 n
         narrower (pos _) = omega
@@ -309,8 +309,8 @@ mod _ {scene : Scene} where
         gives_int i8 _ (signed_short x (omega only small) (is_word x fit) it) (narrower _)
       where
         is_word : (n : ℤ) → fits i8 n ≡ true → IsSignedWord n
-        is_word (pos _) holds = choose_grind_qf only holds
-        is_word (negsuc _) holds = choose_grind_qf only holds
+        is_word (pos _) holds = grind_qf only holds
+        is_word (negsuc _) holds = grind_qf only holds
 
         narrower : (n : ℤ) → modulo n (2 ^ 64) % 2 ^ width i8 ≡ to_bits i8 n
         narrower (pos _) = omega
@@ -438,9 +438,9 @@ mod _ {scene : Scene} where
         wrap ty
           (pos ((to_bits ty x * 2 ^ width ty + to_bits ty y) / 2 ^ cond left (width ty - k) k)) in
       let ((_, first), ((_, second), ((_, third), _))) = operands in
-      let shifts : shift strict ty (pos n) f ≡ some v = choose_grind_qf only found in
+      let shifts : shift strict ty (pos n) f ≡ some v = grind_qf only found in
       let small : n < width ty = grind_qf only shifts in
-      let is_value : int ty (f n) ≡ v = choose_grind_qf only shifts in
+      let is_value : int ty (f n) ≡ v = grind_qf only shifts in
       rw (← is_result, ← is_value)
         (funnels ty x y n short small (long_of_denotes first) (long_of_denotes second)
           (long_of_denotes third) left)

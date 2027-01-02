@@ -49,7 +49,7 @@ body-impl-BodyBuf-append-returns known =
       body_of_joined _ _ _
         (items_joined _ known.invariant_of-self.invariant.0
           known.invariant_of-statements.invariant.0 it.count it.appends).1 in
-    choose_grind_qf
+    grind_qf
 
 pub body-impl-BodyBuf-as_body-invariant_of-result :
     goal.body-impl-BodyBuf-as_body-invariant_of-result-goal
@@ -106,7 +106,7 @@ unfolding Grammar.statement Shapes.statement
 body-impl-BodyBuf-push_block-invariant_of-self known = record {
   invariant =
       stays_sound (Statement-variants.Block known.args.body.old) known.invariant_of-self.invariant
-        omega (choose_search writing depth 12) (choose_search spelling depth 12);
+        omega (search writing depth 12) (search spelling depth 12);
 }
 
 pub body-impl-BodyBuf-push_block-returns : goal.body-impl-BodyBuf-push_block-returns-goal
@@ -114,7 +114,7 @@ unfolding Grammar.statement
 body-impl-BodyBuf-push_block-returns known = rw known.end-self (
     rw known.fields_of-self.is (
       ends_with (Statement-variants.Block known.args.body.old) known.invariant_of-self.invariant
-        omega (choose_search writing depth 12)))
+        omega (search writing depth 12)))
 
 pub body-impl-BodyBuf-push_cond-invariant_of-self :
     goal.body-impl-BodyBuf-push_cond-invariant_of-self-goal
@@ -123,8 +123,8 @@ body-impl-BodyBuf-push_cond-invariant_of-self known = record {
   invariant =
       stays_sound
         (Statement-variants.Cond known.args.test known.args.on_true.old known.args.on_false.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)
-        (choose_search spelling depth 12);
+        known.invariant_of-self.invariant omega (search writing depth 12)
+        (search spelling depth 12);
 }
 
 pub body-impl-BodyBuf-push_cond-returns : goal.body-impl-BodyBuf-push_cond-returns-goal
@@ -133,7 +133,7 @@ body-impl-BodyBuf-push_cond-returns known = rw known.end-self (
     rw known.fields_of-self.is (
       ends_with
         (Statement-variants.Cond known.args.test known.args.on_true.old known.args.on_false.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)))
+        known.invariant_of-self.invariant omega (search writing depth 12)))
 
 pub body-impl-BodyBuf-push_loop-invariant_of-self :
     goal.body-impl-BodyBuf-push_loop-invariant_of-self-goal
@@ -141,7 +141,7 @@ unfolding Grammar.statement Shapes.statement
 body-impl-BodyBuf-push_loop-invariant_of-self known = record {
   invariant =
       stays_sound (Statement-variants.Loop known.args.body.old) known.invariant_of-self.invariant
-        omega (choose_search writing depth 12) (choose_search spelling depth 12);
+        omega (search writing depth 12) (search spelling depth 12);
 }
 
 pub body-impl-BodyBuf-push_loop-returns : goal.body-impl-BodyBuf-push_loop-returns-goal
@@ -149,7 +149,7 @@ unfolding Grammar.statement
 body-impl-BodyBuf-push_loop-returns known = rw known.end-self (
     rw known.fields_of-self.is (
       ends_with (Statement-variants.Loop known.args.body.old) known.invariant_of-self.invariant
-        omega (choose_search writing depth 12)))
+        omega (search writing depth 12)))
 
 pub body-impl-BodyBuf-push_storage-invariant_of-self :
     goal.body-impl-BodyBuf-push_storage-invariant_of-self-goal
@@ -158,8 +158,8 @@ body-impl-BodyBuf-push_storage-invariant_of-self known = record {
   invariant =
       stays_sound
         (Statement-variants.WithStorage known.args.pointer known.args.ty known.args.body.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)
-        (choose_search spelling depth 12);
+        known.invariant_of-self.invariant omega (search writing depth 12)
+        (search spelling depth 12);
 }
 
 pub body-impl-BodyBuf-push_storage-returns : goal.body-impl-BodyBuf-push_storage-returns-goal
@@ -168,7 +168,7 @@ body-impl-BodyBuf-push_storage-returns known = rw known.end-self (
     rw known.fields_of-self.is (
       ends_with
         (Statement-variants.WithStorage known.args.pointer known.args.ty known.args.body.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)))
+        known.invariant_of-self.invariant omega (search writing depth 12)))
 
 pub body-impl-BodyBuf-push_switch-invariant_of-self :
     goal.body-impl-BodyBuf-push_switch-invariant_of-self-goal
@@ -177,8 +177,8 @@ body-impl-BodyBuf-push_switch-invariant_of-self known = record {
   invariant =
       stays_sound
         (Statement-variants.Switch known.args.test known.args.arms.old known.args.otherwise.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)
-        (choose_search spelling depth 12);
+        known.invariant_of-self.invariant omega (search writing depth 12)
+        (search spelling depth 12);
 }
 
 pub body-impl-BodyBuf-push_switch-returns : goal.body-impl-BodyBuf-push_switch-returns-goal
@@ -187,7 +187,7 @@ body-impl-BodyBuf-push_switch-returns known = rw known.end-self (
     rw known.fields_of-self.is (
       ends_with
         (Statement-variants.Switch known.args.test known.args.arms.old known.args.otherwise.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 12)))
+        known.invariant_of-self.invariant omega (search writing depth 12)))
 
 pub body-impl-BodyBuf-push_witness-invariant_of-self :
     goal.body-impl-BodyBuf-push_witness-invariant_of-self-goal
@@ -197,8 +197,8 @@ body-impl-BodyBuf-push_witness-invariant_of-self known = record {
       stays_sound
         (Statement-variants.WithWitness known.args.table known.args.id known.args.terms.now
           known.args.variables.now known.args.body.old)
-        known.invariant_of-self.invariant omega (choose_search writing depth 16)
-        (choose_search spelling depth 16);
+        known.invariant_of-self.invariant omega (search writing depth 16)
+        (search spelling depth 16);
 }
 
 pub body-impl-BodyBuf-push_witness-returns : goal.body-impl-BodyBuf-push_witness-returns-goal
@@ -209,7 +209,7 @@ body-impl-BodyBuf-push_witness-returns known = bridge.but known.args.self.new (
           ends_with
             (Statement-variants.WithWitness known.args.table known.args.id known.args.terms.now
               known.args.variables.now known.args.body.old)
-            known.invariant_of-self.invariant omega (choose_search writing depth 16)),
+            known.invariant_of-self.invariant omega (search writing depth 16)),
         refl))
 
 pub body-impl-Body-a-empty-invariant_of-result :
@@ -221,7 +221,7 @@ body-impl-Body-a-empty-returns known = body_of_none _ cc
 
 pub body-impl-Body-a-is_empty-returns : goal.body-impl-Body-a-is_empty-returns-goal
 body-impl-Body-a-is_empty-returns known =
-    choose_grind_qf (body_of_none known.args.self.now, body_of_skip known.args.self.now)
+    grind_qf (body_of_none known.args.self.now, body_of_skip known.args.self.now)
 
 pub body-impl-Iterator-for-Body-a-next-returns :
     goal.body-impl-Iterator-for-Body-a-next-returns-goal
@@ -257,7 +257,7 @@ body-impl-Pack-a-for-Body-a-read-returns known = grind_qf
 
 pub body-impl-Pack-a-for-Body-a-write-returns : goal.body-impl-Pack-a-for-Body-a-write-returns-goal
 body-impl-Pack-a-for-Body-a-write-returns known = record {
-  value = choose_grind_qf;
+  value = grind_qf;
   shape =
       Spells-inner Kind.statements known.write.ensures.value known.write.ensures.shape
         known.invariant_of-self.invariant;
@@ -293,18 +293,18 @@ pub body-impl-crate-pack-Pack-a-for-AbortKind-write-returns :
 unfolding Grammar.abort_kind Shapes.abort_kind
 body-impl-crate-pack-Pack-a-for-AbortKind-write-returns known = record {
   value = elim known.match-self!.branch [
-    | inl way ↦ choose_search writing depth 12
-    | inr (inl way) ↦ choose_search writing depth 12
-    | inr (inr (inl way)) ↦ choose_search writing depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr way))) ↦ choose_search writing depth 12
+    | inl way ↦ search writing depth 12
+    | inr (inl way) ↦ search writing depth 12
+    | inr (inr (inl way)) ↦ search writing depth 12
+    | inr (inr (inr (inl way))) ↦ search writing depth 12
+    | inr (inr (inr (inr way))) ↦ search writing depth 12
   ];
   shape = elim known.match-self!.branch [
-    | inl way ↦ choose_search spelling depth 12
-    | inr (inl way) ↦ choose_search spelling depth 12
-    | inr (inr (inl way)) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr way))) ↦ choose_search spelling depth 12
+    | inl way ↦ search spelling depth 12
+    | inr (inl way) ↦ search spelling depth 12
+    | inr (inr (inl way)) ↦ search spelling depth 12
+    | inr (inr (inr (inl way))) ↦ search spelling depth 12
+    | inr (inr (inr (inr way))) ↦ search spelling depth 12
   ];
 }
 
@@ -332,8 +332,8 @@ pub body-impl-crate-pack-Pack-a-for-Arm-a-write-returns :
     goal.body-impl-crate-pack-Pack-a-for-Arm-a-write-returns-goal
 unfolding Grammar.arm Shapes.arm
 body-impl-crate-pack-Pack-a-for-Arm-a-write-returns known = record {
-  value = choose_search writing depth 12;
-  shape = choose_search spelling depth 12;
+  value = search writing depth 12;
+  shape = search spelling depth 12;
 }
 
 pub body-impl-crate-pack-Pack-a-for-Statement-a-check-returns-else-take_byte :
@@ -568,72 +568,69 @@ body-impl-crate-pack-Pack-a-for-Statement-a-read-unreachable!abort-allowed known
 pub body-impl-crate-pack-Pack-a-for-Statement-a-read-returns :
     goal.body-impl-crate-pack-Pack-a-for-Statement-a-read-returns-goal
 unfolding Grammar.statement reading Shapes.statement shaping
-body-impl-crate-pack-Pack-a-for-Statement-a-read-returns known = choose_grind_qf
+body-impl-crate-pack-Pack-a-for-Statement-a-read-returns known = grind_qf
 
 pub body-impl-crate-pack-Pack-a-for-Statement-a-write-returns :
     goal.body-impl-crate-pack-Pack-a-for-Statement-a-write-returns-goal
 unfolding Grammar.statement Shapes.statement
 body-impl-crate-pack-Pack-a-for-Statement-a-write-returns known = record {
   value = elim known.match-self!.branch [
-    | inl way ↦ choose_search writing depth 12
-    | inr (inl way) ↦ choose_search writing depth 12
-    | inr (inr (inl way)) ↦ choose_search writing depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inl way)))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_search writing depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
-        choose_search writing depth 12
+    | inl way ↦ search writing depth 12
+    | inr (inl way) ↦ search writing depth 12
+    | inr (inr (inl way)) ↦ search writing depth 12
+    | inr (inr (inr (inl way))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inl way)))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inl way))))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ search writing depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ search writing depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
     | inr
           (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
               (inl way))))))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
     | inr
           (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
               (inr way))))))))))))))) ↦
-        choose_search writing depth 12
+        search writing depth 12
   ];
   shape = elim known.match-self!.branch [
-    | inl way ↦ choose_search spelling depth 12
-    | inr (inl way) ↦ choose_search spelling depth 12
-    | inr (inr (inl way)) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inl way))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inl way)))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
-        choose_search spelling depth 12
-    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
-        choose_search spelling depth 12
+    | inl way ↦ search spelling depth 12
+    | inr (inl way) ↦ search spelling depth 12
+    | inr (inr (inl way)) ↦ search spelling depth 12
+    | inr (inr (inr (inl way))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inl way)))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inl way))))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ search spelling depth 12
+    | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ search spelling depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
     | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
     | inr
           (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
               (inl way))))))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
     | inr
           (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
               (inr way))))))))))))))) ↦
-        choose_search spelling depth 12
+        search spelling depth 12
   ];
 }
 

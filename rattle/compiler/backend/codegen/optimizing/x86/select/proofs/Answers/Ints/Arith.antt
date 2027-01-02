@@ -67,7 +67,7 @@ ints-arith-accumulator-returns known =
               × (Passes (not (rm_names known.args.src (known).after-if-rm_names.acc.n))
                   ⊎ Passes (same_reg known.args.lhs known.args.to))
               × ((frame_of known.args.cx.old).class known.args.to.id ≡ Class.Int)) =
-      choose_grind usual in
+      grind usual in
     let m = mid in
     let t = known.materialize.ensures.value in
     (t.0.0, Frame-then m.0.1 t.0.1,
@@ -200,7 +200,7 @@ ints-arith-bin-returns known = elim known.match-op.branch [
               (way_3.absorb-then-not-absorb.ensures.value.1
                 (rw way_3.if-not-absorb-then-not-absorb.is tt) i _ gives
                 (λ area ρ m. rw way.in-Add.is (add_turned known.args.s _ _)) refl) in
-          choose_grind_qf
+          grind_qf
     ]
   ]
   | inr (inl way) ↦ elim way.if-not-absorb-in-Sub.branch [
@@ -224,9 +224,9 @@ ints-arith-bin-returns known = elim known.match-op.branch [
         (MidInst.Bin BinOp.Mul known.args.s known.args.to known.args.lhs known.args.rhs) _
         (Bin-Gives BinOp.Mul known.args.s known.args.to known.args.lhs known.args.rhs)
         (λ area ρ m. refl) refl)
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ elim way.after-if-not-absorb-in-Or.branch [
     | inl way_2 ↦
         let d₁ = way.absorb-in-Or.ensures.value.0 (rw way_2.if-not-absorb-in-Or.is tt) in
@@ -310,10 +310,10 @@ ints-arith-bin-returns known = elim known.match-op.branch [
             (MidInst.Bin BinOp.Xor a.s a.to a.lhs a.rhs) _
             (Bin-Gives BinOp.Xor a.s a.to a.lhs a.rhs) (λ area ρ m. refl) refl)
   ]
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
       rw way.in-Deposit.is (
         way.three.ensures.value
@@ -386,7 +386,7 @@ ints-arith-mul_by-returns-then-fits_imm32 known =
               d.0.1.same_source
             ∙ (d.1 f₁).1)
           (λ f₃. (d.1 (ro.2 (o.2 f₃).0).0).0) (rw (z, of_ℤ-to_ℤ w32 (n % 2 ^ 32) omega) short) ro.0
-          ro.1 (rw w at ro.2) (let said = o in choose_grind_qf) i f gives
+          ro.1 (rw w at ro.2) (let said = o in grind_qf) i f gives
           (λ area ρ m. rw known.in-Imm.is at (val area ρ m)) writes)
 
 pub ints-arith-mul_by-accumulator-dst-requires :
@@ -467,11 +467,11 @@ ints-arith-sext-returns known =
         | inl v12 ↦
             let to_is = Size-32 {1} known.args.size grind_qf in
             done (rw (v11.in-W32.is, to_is) omega)
-              (rw (v11.in-W32.is, to_is) let said = rw to_is at v12.op-is in choose_grind_qf)
+              (rw (v11.in-W32.is, to_is) let said = rw to_is at v12.op-is in grind_qf)
         | inr v12 ↦
             let to_is = Size-64 {1} known.args.size grind_qf in
             done (rw (v11.in-W32.is, to_is) omega)
-              (rw (v11.in-W32.is, to_is) let said = v12.op-is in choose_grind_qf)
+              (rw (v11.in-W32.is, to_is) let said = v12.op-is in grind_qf)
       ]
     ]
 
@@ -494,7 +494,7 @@ ints-arith-shift_apart-returns-in-Imm known = elim known.if-eq.branch [
   | inl way ↦
       let n = known.in-Imm.bits in
       let is_rol =
-        rol-is {1} known.args.op (choose_grind_qf only (known.eq.ensures.value, way.if-eq.is)) in
+        rol-is {1} known.args.op (grind_qf only (known.eq.ensures.value, way.if-eq.is)) in
       bridge.but way.left.result (
         simp way.left.is
           ((λ t. absurd (
@@ -518,7 +518,7 @@ ints-arith-shift_apart-returns-in-Imm known = elim known.if-eq.branch [
                           (rol_count known.args.s n)))
                     refl)),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub ints-arith-shift_apart-returns : goal.ints-arith-shift_apart-returns-goal
@@ -602,7 +602,7 @@ ints-arith-sub-returns known = elim known.match-rhs.branch [
         rw zero (
           neg_selected known.args.cx.old known.args.cx.new known.args.s known.args.to known.args.rhs
             known.requires.0 known.requires.1 u.0 u.1)
-    | inr way_2 ↦ elim way_2.not-in-Imm.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-in-Imm.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
 ]
 
@@ -641,7 +641,7 @@ ints-arith-un-returns known = elim known.match-op.branch [
   | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.in-Prefetch.is (
       line_as chip _ _ _ _ (rw way.width_of.ensures.value at way.zext.ensures.value)
         (fetch_cuts known.args.s known.args.to known.args.reg) refl)
-  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]
 
 pub ints-arith-unary-returns : goal.ints-arith-unary-returns-goal

@@ -119,7 +119,7 @@ long_width : (own : IntTy)
     → IsLong own
     → ((width own ≡ 32) ⊎ (width own ≡ 64)) × (8 * (width own / 8) ≡ width own)
 long_width u8 never = absurd (cc only never)
-long_width _ long = choose_grind_qf only long
+long_width _ long = grind_qf only long
 
 gives_turned : (operator : BinaryOp) {ty : Data-Type} (own : IntTy) (m n z : ℤ) (bits : ℕ)
     → let turn = turn_for operator (8 * (width own / 8)) bits in

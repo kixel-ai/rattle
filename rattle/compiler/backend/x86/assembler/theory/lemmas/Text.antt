@@ -44,10 +44,10 @@ is_fit (Rorx _ _) fits = fits
 is_fit _ _ = tt
 
 is_encodable : (i : Instruction) → InRange i → Encodable (to_inst i)
-is_encodable (Mov _ (Reg _)) fits = choose_grind (number-lt, xmm_number-lt)
-is_encodable (LeaWide Rsp n) fits = choose_grind (to_z-fits n fits)
-is_encodable (LeaWide _ n) fits = choose_grind (to_z-fits n fits)
-is_encodable _ fits = choose_grind (number-lt, xmm_number-lt)
+is_encodable (Mov _ (Reg _)) fits = grind (number-lt, xmm_number-lt)
+is_encodable (LeaWide Rsp n) fits = grind (to_z-fits n fits)
+is_encodable (LeaWide _ n) fits = grind (to_z-fits n fits)
+is_encodable _ fits = grind (number-lt, xmm_number-lt)
 
 is_simple : (i : Instruction) → i ≢ Ud2 → i ≢ Syscall → is_special (to_inst i) ≡ false
 is_simple Ud2 not_ud2 _ = absurd (not_ud2 refl)

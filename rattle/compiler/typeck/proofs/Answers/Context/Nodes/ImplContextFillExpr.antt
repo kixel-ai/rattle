@@ -25,7 +25,7 @@ context-nodes-impl-Context-fill_expr-invariant_of-self known = record {
           (stored_ids _ _ _ _ known.invariant_of-self.invariant.0) in
       let changed =
         known.fill.ensures.items (HasExpr known.args.self.old) known.requires.1 stored.0.exprs in
-      (grown_tree known.args.self.old _ _ _ _ choose_grind_qf (choose_grind only (stored, changed)),
+      (grown_tree known.args.self.old _ _ _ _ grind_qf (grind only (stored, changed)),
         known.invariant_of-self.invariant.1, known.invariant_of-self.invariant.2,
         known.invariant_of-self.invariant.3, known.invariant_of-self.invariant.4);
 }
@@ -35,4 +35,4 @@ pub context-nodes-impl-Context-fill_expr-returns :
 unfolding size
 context-nodes-impl-Context-fill_expr-returns known = bridge.but known.args.self.new (
     simp known.end-self
-      (choose_grind (common_steps, known.fill.ensures.fits, known.fill.ensures.longer), refl))
+      (grind (common_steps, known.fill.ensures.fits, known.fill.ensures.longer), refl))

@@ -155,13 +155,13 @@ mod _ (declarations : Declarations) (a b : ℕ) (table : Table) (now : Progress)
           → found_at declarations b table now source ≡ found
           → result_of declarations a table now (taking_argument source index)
             ≡ result_of declarations b table now (taking_argument source index)
-      on none first second = choose_grind_qf only (first, second)
-      on (some (a_table _)) first second = choose_grind_qf only (first, second)
-      on (some (a_method _ _ _)) first second = choose_grind_qf only (first, second)
-      on (some (a_constant _ _)) first second = choose_grind_qf only (first, second)
-      on (some (a_dyn _)) first second = choose_grind_qf only (first, second)
-      on (some (an_offset _ _)) first second = choose_grind_qf only (first, second)
-      on (some (a_field _ _)) first second = choose_grind_qf only (first, second)
+      on none first second = grind_qf only (first, second)
+      on (some (a_table _)) first second = grind_qf only (first, second)
+      on (some (a_method _ _ _)) first second = grind_qf only (first, second)
+      on (some (a_constant _ _)) first second = grind_qf only (first, second)
+      on (some (a_dyn _)) first second = grind_qf only (first, second)
+      on (some (an_offset _ _)) first second = grind_qf only (first, second)
+      on (some (a_field _ _)) first second = grind_qf only (first, second)
   same_result (taking_constant source index) _ =
       λ i. bind (same_values i source) λ witness. some (a_constant witness index)
   same_result (taking_method source index sources) _ = λ i.
@@ -281,7 +281,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) (table : Table) w
   written_in index steps (first ∷ rest) (inl same) _ =
       (omega only (count_in_both index first (all_fields rest),
           ap (λ own. count_slot index (destinations own)) same),
-        λ writes. choose_grind_qf only (same, writes))
+        λ writes. grind_qf only (same, writes))
   written_in index steps (first ∷ rest) (inr later) once =
       let sum = count_in_both index first (all_fields rest) in
       let others = written_in index steps rest later (omega only (sum, once)) in
@@ -289,7 +289,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) (table : Table) w
         λ writes.
           let not_first : count_slot index (destinations first) ≡ 0 =
             omega only (sum, once, others.0, writes) in
-          choose_grind_qf only (not_first, others.1 writes))
+          grind_qf only (not_first, others.1 writes))
 
   mod _ (low limit : ℕ)
       (usable : (index : ℕ) → low ≤ index → index < limit → IsStepSlot index) where
@@ -343,11 +343,11 @@ mod _ {executable : Executable} (linked : IsLinked executable) (table : Table) w
           | inr it ↦
               let here : is_slot index destination ≡ true = ap (is_slot index) it.0 ∙ grind_qf in
               let holds : next.slot index ≡ some found =
-                ap (λ own. (after_action now own action found).slot index) it.0 ∙ choose_grind_qf in
+                ap (λ own. (after_action now own action found).slot index) it.0 ∙ grind_qf in
               subst⁻¹ (λ own. CanPut own found) it.0 (usable index it.1 it.2,
                   (once (omega only (it.1, it.2)) index).1 (grind_qf only here)
                     ∙ unfolds index
-                    ∙ choose_grind_qf only (here, holds))
+                    ∙ grind_qf only (here, holds))
         ],
           λ with_code. elim declares [
             | inl terms ↦

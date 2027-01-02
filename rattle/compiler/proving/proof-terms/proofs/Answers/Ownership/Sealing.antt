@@ -17,7 +17,7 @@ from std.Path use ◌≡◌
 pub ownership-sealing-impl-Builder-a-seal_invariant-loop-index-preserved :
     ownership-sealing-impl-Builder-a-seal_invariant-loop-index-preserved-goal
 ownership-sealing-impl-Builder-a-seal_invariant-loop-index-preserved known =
-    let index-same : known.into_iter.result ≡ known.args.fields.now = choose_grind_qf in
+    let index-same : known.into_iter.result ≡ known.args.fields.now = grind_qf in
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
     let index-fits = loops.counted_fits index-loop index-same in
@@ -34,14 +34,14 @@ ownership-sealing-impl-Builder-a-seal_invariant-loop-index-preserved known =
 pub ownership-sealing-impl-Builder-a-seal_invariant-loop-field-preserved :
     ownership-sealing-impl-Builder-a-seal_invariant-loop-field-preserved-goal
 ownership-sealing-impl-Builder-a-seal_invariant-loop-field-preserved known =
-    let index-same : known.into_iter.result ≡ known.args.fields.now = choose_grind_qf in
+    let index-same : known.into_iter.result ≡ known.args.fields.now = grind_qf in
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
     let index-fits = loops.counted_fits index-loop index-same in
     let index-steps : known.loop-index.index-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let index-test = loops.counted_ended index-loop index-same index-steps in
-    let field-same : known.into_iter-2.result ≡ known.args.fields.now = choose_grind_qf in
+    let field-same : known.into_iter-2.result ≡ known.args.fields.now = grind_qf in
     let field-loop = known.loop-field.invariant in
     let field-holds = field-loop.holds in
     let field-fits = loops.counted_fits field-loop field-same in
@@ -58,21 +58,21 @@ ownership-sealing-impl-Builder-a-seal_invariant-loop-field-preserved known =
 pub ownership-sealing-impl-Builder-a-seal_invariant-loop-loan-preserved :
     ownership-sealing-impl-Builder-a-seal_invariant-loop-loan-preserved-goal
 ownership-sealing-impl-Builder-a-seal_invariant-loop-loan-preserved known =
-    let index-same : known.into_iter.result ≡ known.args.fields.now = choose_grind_qf in
+    let index-same : known.into_iter.result ≡ known.args.fields.now = grind_qf in
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
     let index-fits = loops.counted_fits index-loop index-same in
     let index-steps : known.loop-index.index-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let index-test = loops.counted_ended index-loop index-same index-steps in
-    let field-same : known.into_iter-2.result ≡ known.args.fields.now = choose_grind_qf in
+    let field-same : known.into_iter-2.result ≡ known.args.fields.now = grind_qf in
     let field-loop = known.loop-field.invariant in
     let field-holds = field-loop.holds in
     let field-fits = loops.counted_fits field-loop field-same in
     let field-steps : known.loop-field.field-iterator ≡ [] =
       (rw known.in-None-next.is at known.next-2.ensures.value.lower).0 in
     let field-test = loops.counted_ended field-loop field-same field-steps in
-    let loan-same : known.into_iter-3.result ≡ known.borrow-show.new.state.loans = choose_grind_qf in
+    let loan-same : known.into_iter-3.result ≡ known.borrow-show.new.state.loans = grind_qf in
     let loan-loop = known.loop-loan.invariant in
     let loan-holds = loan-loop.holds in
     let loan-fits = loops.counted_fits loan-loop loan-same in

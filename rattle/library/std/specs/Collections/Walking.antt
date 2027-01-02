@@ -47,7 +47,7 @@ mod _ {ℓ} {A B : Type 0} where
       → IsExact before
       → Drains {ℓ} (Lifted (Reads (YieldsFirstBy view))) before items
       → map view items ≡ before.left
-  reads_all _ _ [] exact (_, ends) = choose_grind only (exact, ends.lower.0)
+  reads_all _ _ [] exact (_, ends) = grind only (exact, ends.lower.0)
   reads_all view _ (item ∷ items) exact (next, step, others) =
       let (parts, fewer) = step.lower in
       let still : IsExact next = grind only (exact, fewer, ap length parts) in

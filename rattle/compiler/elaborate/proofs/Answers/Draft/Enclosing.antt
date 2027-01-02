@@ -53,7 +53,7 @@ from std.Path use refl, ◌≡◌
 pub draft-enclosing-impl-Draft-close_of-close_of-requires-clause-nests :
     draft-enclosing-impl-Draft-close_of-close_of-requires-clause-nests-goal
 unfolding IsNesting
-draft-enclosing-impl-Draft-close_of-close_of-requires-clause-nests known = choose_grind common_steps
+draft-enclosing-impl-Draft-close_of-close_of-requires-clause-nests known = grind common_steps
 
 pub draft-enclosing-impl-Draft-declared_around-loop-scope-init :
     draft-enclosing-impl-Draft-declared_around-loop-scope-init-goal
@@ -119,12 +119,12 @@ draft-enclosing-impl-Draft-declared_at-returns known = grind bounds
 
 pub draft-enclosing-impl-Draft-first_value-returns :
     draft-enclosing-impl-Draft-first_value-returns-goal
-draft-enclosing-impl-Draft-first_value-returns known = choose_grind bounds
+draft-enclosing-impl-Draft-first_value-returns known = grind bounds
 
 pub draft-enclosing-impl-Draft-insert_plain-splice-requires-clause-whole :
     draft-enclosing-impl-Draft-insert_plain-splice-requires-clause-whole-goal
 draft-enclosing-impl-Draft-insert_plain-splice-requires-clause-whole known =
-    choose_grind (Nests-none, Nests-plain)
+    grind (Nests-none, Nests-plain)
 
 pub draft-enclosing-impl-Draft-insert_plain-invariant_of-self :
     draft-enclosing-impl-Draft-insert_plain-invariant_of-self-goal
@@ -132,7 +132,7 @@ unfolding IsNesting
 draft-enclosing-impl-Draft-insert_plain-invariant_of-self known = record {
   invariant =
       let from = known.splice.ensures.from in
-      (choose_grind,
+      (grind,
         grind (bounds, from λ x. op_end x.0, from λ x. op_values x.0, from λ x. op_types x.0,
           from λ x. op_keys x.0, from λ x. op_scopes x.0));
 }
@@ -166,7 +166,7 @@ draft-enclosing-impl-Draft-needing_in-loop-variable-preserved known =
 
 pub draft-enclosing-impl-Draft-new_scope-invariant_of-self :
     draft-enclosing-impl-Draft-new_scope-invariant_of-self-goal
-draft-enclosing-impl-Draft-new_scope-invariant_of-self known = choose_grind (usual, bounds)
+draft-enclosing-impl-Draft-new_scope-invariant_of-self known = grind (usual, bounds)
 
 pub draft-enclosing-impl-Draft-only-loop-variable-init :
     draft-enclosing-impl-Draft-only-loop-variable-init-goal
@@ -213,7 +213,7 @@ draft-enclosing-impl-Draft-others_in-loop-variable-preserved known =
 pub draft-enclosing-impl-Draft-replace_plain-splice-requires-clause-whole :
     draft-enclosing-impl-Draft-replace_plain-splice-requires-clause-whole-goal
 draft-enclosing-impl-Draft-replace_plain-splice-requires-clause-whole known =
-    choose_grind (Nests-one known.args.self.old.written known.args.position, Nests-plain)
+    grind (Nests-one known.args.self.old.written known.args.position, Nests-plain)
 
 pub draft-enclosing-impl-Draft-replace_plain-invariant_of-self :
     draft-enclosing-impl-Draft-replace_plain-invariant_of-self-goal
@@ -221,7 +221,7 @@ unfolding IsNesting
 draft-enclosing-impl-Draft-replace_plain-invariant_of-self known = record {
   invariant =
       let from = known.splice.ensures.from in
-      (choose_grind,
+      (grind,
         grind (bounds, from λ x. op_end x.0, from λ x. op_values x.0, from λ x. op_types x.0,
           from λ x. op_keys x.0, from λ x. op_scopes x.0));
 }
@@ -236,12 +236,12 @@ pub draft-enclosing-impl-Draft-set_variables-invariant_of-self :
     draft-enclosing-impl-Draft-set_variables-invariant_of-self-goal
 draft-enclosing-impl-Draft-set_variables-invariant_of-self known =
     bridge.but known.deref_mut-it.result.new
-      (simp (known.end-value, known.end-it) (choose_grind bounds, refl))
+      (simp (known.end-value, known.end-it) (grind bounds, refl))
 
 pub draft-enclosing-impl-Draft-unwrap-unwrap-requires-clause-nests :
     draft-enclosing-impl-Draft-unwrap-unwrap-requires-clause-nests-goal
 unfolding IsNesting
-draft-enclosing-impl-Draft-unwrap-unwrap-requires-clause-nests known = choose_grind common_steps
+draft-enclosing-impl-Draft-unwrap-unwrap-requires-clause-nests known = grind common_steps
 
 pub draft-enclosing-impl-Draft-unwrap-invariant_of-self :
     draft-enclosing-impl-Draft-unwrap-invariant_of-self-goal
@@ -249,7 +249,7 @@ unfolding IsNesting
 draft-enclosing-impl-Draft-unwrap-invariant_of-self known = record {
   invariant =
       let from = known.unwrap.ensures.from in
-      (choose_grind,
+      (grind,
         grind (bounds, from λ x. op_end x.0, from λ x. op_values x.0, from λ x. op_types x.0,
           from λ x. op_keys x.0, from λ x. op_scopes x.0));
 }
@@ -273,7 +273,7 @@ unfolding IsNesting
 draft-enclosing-impl-Draft-wrap-invariant_of-self known = record {
   invariant =
       let from = known.wrap.ensures.from in
-      (choose_grind,
+      (grind,
         grind (bounds, from λ x. op_end x.0, from λ x. op_values x.0, from λ x. op_types x.0,
           from λ x. op_keys x.0, from λ x. op_scopes x.0));
 }

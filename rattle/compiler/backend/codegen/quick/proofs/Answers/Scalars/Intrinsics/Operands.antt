@@ -28,10 +28,10 @@ scalars-intrinsics-operands-loop-index-init known = record {
       simp known.len.ensures.value
         (record {
           meaning = taken_none known.args.l.old;
-          flows = choose_search rules;
+          flows = search rules;
           exists =
               let none : greatest suc [ 0, 0, 0, 0, 0, 0 ] ≡ 1 = refl in
-              choose_grind_qf only (known.requires, none);
+              grind_qf only (known.requires, none);
         },
           refl));
 }
@@ -39,7 +39,7 @@ scalars-intrinsics-operands-loop-index-init known = record {
 pub scalars-intrinsics-operands-returns-then-index-ge6-clause-exists :
     goal.scalars-intrinsics-operands-returns-then-index-ge6-clause-exists-goal
 scalars-intrinsics-operands-returns-then-index-ge6-clause-exists known =
-    rw known.end-l (choose_search rules)
+    rw known.end-l (search rules)
 
 pub scalars-intrinsics-operands-width-requires :
     goal.scalars-intrinsics-operands-width-requires-goal
@@ -128,12 +128,12 @@ scalars-intrinsics-operands-loop-index-preserved known =
                         ).meaning
                       (rw known.width.ensures.value at known.to_word-values.ensures.meaning,
                         rw known.width.ensures.value at known.to_word-values.ensures.fine);
-                flows = choose_search rules;
+                flows = search rules;
                 exists =
                     let values =
                       greatest-set suc known.loop-index.values known.loop-index.index
                         known.to_word-values.result in
-                    choose_grind_qf only
+                    grind_qf only
                       (((simp (known.len.ensures.value, same_1) at
                             (bridge.beside known.len.result index-holds)).0
                           ).exists,

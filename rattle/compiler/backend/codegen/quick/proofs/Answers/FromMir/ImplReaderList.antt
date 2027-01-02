@@ -21,14 +21,14 @@ from_mir-impl-Reader-list-loop-operand-init known = record {
   whole = refl;
   holds = record {
     meaning = (record { same = refl }, lists_none known.args.self.old);
-    flows = choose_search rules;
-    exists = choose_search rules;
+    flows = search rules;
+    exists = search rules;
   };
 }
 
 pub from_mir-impl-Reader-list-operand-value-requires :
     goal.from_mir-impl-Reader-list-operand-value-requires-goal
-from_mir-impl-Reader-list-operand-value-requires known = choose_grind_qf
+from_mir-impl-Reader-list-operand-value-requires known = grind_qf
 
 pub from_mir-impl-Reader-list-loop-operand-preserved :
     goal.from_mir-impl-Reader-list-loop-operand-preserved-goal
@@ -45,17 +45,17 @@ from_mir-impl-Reader-list-loop-operand-preserved known =
             rw (known.push.ensures.items, known.passing.ensures.meaning,
                 ← map_both operand_of operand-loop.yielded [ known.in-Some.field-0 ])
               (lists_more _ _ _ _ _ _ operand-holds.meaning.1 known.operand-value.ensures.among));
-      flows = choose_search rules;
+      flows = search rules;
       exists =
           let read = known.operand-value.ensures.exists in
-          choose_grind_qf only (operand-holds.exists, read,
+          grind_qf only (operand-holds.exists, read,
             argument_pushed _ _ _ read.1.1 (known.passing.ensures.exists read.1.1)
               known.push.ensures.items);
     })
 
 pub from_mir-impl-Reader-list-returns-clause-meaning :
     goal.from_mir-impl-Reader-list-returns-clause-meaning-goal
-from_mir-impl-Reader-list-returns-clause-meaning known = choose_search rules
+from_mir-impl-Reader-list-returns-clause-meaning known = search rules
 
 pub from_mir-impl-Reader-list-returns-clause-exists :
     goal.from_mir-impl-Reader-list-returns-clause-exists-goal

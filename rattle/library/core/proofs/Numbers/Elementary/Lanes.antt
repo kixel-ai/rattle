@@ -232,17 +232,17 @@ num-elementary-lanes-four_at_once-completed-requires g it i within =
       served g.F-InFours.is_in_range g.F-Function.gives it.args.x it.of_four-values.result.0.lanes
         it.of_four-values.result.1 it.in_range-inside.result it.in_range-inside.ensures.value
         it.of_four-values.ensures.value i within in
-    choose_grind_qf
+    grind_qf
 
 pub num-elementary-lanes-completed-returns : needs.num-elementary-lanes-completed-returns-goal
 num-elementary-lanes-completed-returns g it i within =
     unfold lane in
-    let filled = it.filled_in.ensures.value zero i within (it.requires i within) in choose_grind_qf
+    let filled = it.filled_in.ensures.value zero i within (it.requires i within) in grind_qf
 
 -- ---- The main paths
 
 pub num-elementary-lanes-exp-power-returns : needs.num-elementary-lanes-exp-power-returns-goal
-num-elementary-lanes-exp-power-returns it = unfold Exp.power Exp.power_row in choose_grind_qf
+num-elementary-lanes-exp-power-returns it = unfold Exp.power Exp.power_row in grind_qf
 
 pub num-elementary-lanes-exp-exp-returns : needs.num-elementary-lanes-exp-exp-returns-goal
 num-elementary-lanes-exp-exp-returns it =
@@ -273,7 +273,7 @@ pub num-elementary-lanes-log-reduce-returns : needs.num-elementary-lanes-log-red
 num-elementary-lanes-log-reduce-returns it = unfold Log.reduce in (cc, cc, cc, cc)
 
 pub num-elementary-lanes-log-evaluate-returns : needs.num-elementary-lanes-log-evaluate-returns-goal
-num-elementary-lanes-log-evaluate-returns it = unfold Log.evaluate in choose_grind_qf
+num-elementary-lanes-log-evaluate-returns it = unfold Log.evaluate in grind_qf
 
 pub num-elementary-lanes-log-ln-returns : needs.num-elementary-lanes-log-ln-returns-goal
 num-elementary-lanes-log-ln-returns it = unfold Log.ln64 in grind_qf

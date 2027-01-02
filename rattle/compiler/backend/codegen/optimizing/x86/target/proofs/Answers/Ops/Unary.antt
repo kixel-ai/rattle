@@ -77,9 +77,9 @@ ops-unary-returns known = elim known.match-before.branch [
                         way_2.write_rm.ensures.value.reads, way_2.write_rm.ensures.value.writes,
                         rm_short way.in-Unary.dst way_2.in-Unary-after.dst)))),
               refl))
-      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ choose_grind_qf | inr way_4 ↦ choose_grind_qf ]
+      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ grind_qf | inr way_4 ↦ grind_qf ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-Shift.branch [
     | inl way_2 ↦ elim way_2.after-if-eq-in-Shift.branch [
@@ -151,12 +151,12 @@ ops-unary-returns known = elim known.match-before.branch [
                         rm_short way.in-Shift.dst way_2.in-Shift-after.dst)))),
               refl))
       | inr way_3 ↦ elim way_3.not-then-eq-in-Shift.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr (inl way_4) ↦ choose_grind_qf
-        | inr (inr way_4) ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr (inl way_4) ↦ grind_qf
+        | inr (inr way_4) ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-ShiftCl.branch [
     | inl way_2 ↦ elim way_2.after-if-eq-in-ShiftCl.branch [
@@ -233,11 +233,11 @@ ops-unary-returns known = elim known.match-before.branch [
                         rm_short way.in-ShiftCl.dst way_2.in-ShiftCl-after.dst)))),
               refl))
       | inr way_3 ↦ elim way_3.not-then-eq-in-ShiftCl.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr way_4 ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr way_4 ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-Wide.branch [
     | inl way_2 ↦ elim way_2.after-if-eq-in-Wide-2.branch [
@@ -366,7 +366,7 @@ ops-unary-returns known = elim known.match-before.branch [
                 All-there known.args.p.new.writes known.args.p.new.nwrites
                   (omega only (ap length wrote, writes))))
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-after-in-Cdq.branch [
     | inl way_2 ↦
@@ -397,7 +397,7 @@ ops-unary-returns known = elim known.match-before.branch [
                   way_2.read-in-Cdq.ensures.value.0.reads, way_2.read-in-Cdq.ensures.value.0.writes,
                   way_2.write-in-Cdq.ensures.value.reads,
                   way_2.write-in-Cdq.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-after-in-Set.branch [
     | inl way_2 ↦
@@ -434,7 +434,7 @@ ops-unary-returns known = elim known.match-before.branch [
                   way_2.write_rm-in-Set.ensures.value.reads,
                   way_2.write_rm-in-Set.ensures.value.writes,
                   rm_short way.in-Set.dst way_2.in-Set-after.dst))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]

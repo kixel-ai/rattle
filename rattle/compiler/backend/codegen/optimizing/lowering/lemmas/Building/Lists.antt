@@ -35,7 +35,7 @@ mod _ {A : Type 0} where
       → get_elem? list index ≡ some a
       → get_elem? (map f list) index ≡ some (f a)
   get_elem?-map _ [] _ _ found = absurd (grind_qf found)
-  get_elem?-map f (first ∷ _) zero a found = choose_grind_qf found
+  get_elem?-map f (first ∷ _) zero a found = grind_qf found
   get_elem?-map f (_ ∷ rest) (suc index) a found = get_elem?-map f rest index a found
 
   pub get_elem?-append : (list more : List A) (index : ℕ) (a : A)
@@ -66,14 +66,14 @@ mod _ {A : Type 0} where
       → slice_get list index ≡ Some a
       → get_elem? list index ≡ some a
   found_in_slice [] _ _ found = absurd (grind_qf found)
-  found_in_slice (first ∷ _) zero a found = choose_grind_qf found
+  found_in_slice (first ∷ _) zero a found = grind_qf found
   found_in_slice (_ ∷ rest) (suc index) a found = found_in_slice rest index a found
 
   pub get_or-found : (list : List A) (index : ℕ) (a default : A)
       → get_elem? list index ≡ some a
       → get_or list index default ≡ a
   get_or-found [] _ _ _ found = absurd (grind_qf found)
-  get_or-found (first ∷ _) zero a _ found = choose_grind_qf found
+  get_or-found (first ∷ _) zero a _ found = grind_qf found
   get_or-found (_ ∷ rest) (suc index) a default found = get_or-found rest index a default found
 
 pub get_or-map-found : {A B : Type 0} (f : A → B) (list : List A) (index : ℕ) (a : A) (default : B)

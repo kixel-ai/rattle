@@ -53,7 +53,7 @@ walk-deciding-lookup-table-apply-returns known = elim known.match-shared.branch 
                     h.0) in
               let e₂ =
                 Emits-then w₀ _ _ base _ _ _ _ _ e₁ way.wide.ensures.value
-                  λ sc h. (h.0, rw way.imm.ensures.value (choose_grind usual)) in
+                  λ sc h. (h.0, rw way.imm.ensures.value (grind usual)) in
               rw e (_, e₂),
             refl))
 ]
@@ -70,7 +70,7 @@ walk-deciding-lookup-table-emit-returns known = elim known.if-is_open.branch [
           refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub walk-deciding-lookup-table-if_below-returns :

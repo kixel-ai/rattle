@@ -125,8 +125,8 @@ mod _ where
       let sent = given send_item 0 [ ty 0 ] 1 refl assumption in
       let dropped = given drop_item 0 [ ty 0 ] 1 refl assumption in
       let first = bounds_first keep.table keep.generics in
-      scope _ _ choose_grind choose_grind choose_grind
-        (choose_assumption (first 1 (ty 3) assumption omega, first 2 (ty 4) assumption omega)) refl
+      scope _ _ grind grind grind
+        (assumption (first 1 (ty 3) assumption omega, first 2 (ty 4) assumption omega)) refl
 
   drop_extends : Extends global drop_item drop_method_item
   drop_extends = record {
@@ -143,10 +143,10 @@ mod _ where
       let own = arguments table generics drop_item 0 [ ty 0 ] 1 refl assumption in
       let earlier = bounds_first table generics 1 (ty 2) assumption omega in
       record {
-        types = choose_grind;
-        scope = scope table generics choose_grind choose_grind choose_grind choose_assumption refl;
+        types = grind;
+        scope = scope table generics grind grind grind assumption refl;
         plain = asks_plainly table generics 1 assumption;
-        parts = choose_grind drop_extends;
+        parts = grind drop_extends;
       }
 
   send_is_kinded : IsKindedItem global send_item
@@ -156,10 +156,10 @@ mod _ where
       let own = arguments table generics send_item 0 [ ty 0 ] 1 refl assumption in
       let earlier = bounds_first table generics 1 (ty 2) assumption omega in
       record {
-        types = choose_grind;
-        scope = scope table generics choose_grind choose_grind choose_grind choose_assumption refl;
+        types = grind;
+        scope = scope table generics grind grind grind assumption refl;
         plain = asks_plainly table generics 1 assumption;
-        parts = choose_grind;
+        parts = grind;
       }
 
   drop_method_is_kinded : IsKindedItem global drop_method_item
@@ -169,8 +169,8 @@ mod _ where
       let dropped = arguments table generics drop_item 0 [ ty 0 ] 1 refl assumption in
       let earlier = bounds_first table generics 1 (ty 2) assumption omega in
       record {
-        types = choose_grind;
-        scope = scope table generics choose_grind choose_grind choose_grind choose_assumption refl;
+        types = grind;
+        scope = scope table generics grind grind grind assumption refl;
         plain = asks_plainly table generics 1 assumption;
         parts = omega;
       }
@@ -184,21 +184,21 @@ mod _ where
       let send_is_earlier = bounds_first table generics 3 (ty 5) assumption omega in
       let drop_is_earlier = bounds_first table generics 4 (ty 6) assumption omega in
       record {
-        types = choose_grind;
-        scope = scope table generics choose_grind choose_grind choose_grind choose_assumption refl;
+        types = grind;
+        scope = scope table generics grind grind grind assumption refl;
         plain = asks_plainly table generics 4 assumption;
         parts = omega;
       }
 
   box_is_kinded : IsKindedItem global box_item
   box_is_kinded = record {
-    types = choose_grind;
-    scope = scope box_item.table box_item.generics choose_grind choose_grind assumption assumption refl;
+    types = grind;
+    scope = scope box_item.table box_item.generics grind grind assumption assumption refl;
     plain = asks_plainly box_item.table box_item.generics 0 tt;
-    parts = choose_grind;
+    parts = grind;
   }
 
 pub are_kinded : AllByRecursion (IsKindedItem global) added
 are_kinded =
-    choose_assumption
+    assumption
       (drop_is_kinded, send_is_kinded, drop_method_is_kinded, show_is_kinded, box_is_kinded)

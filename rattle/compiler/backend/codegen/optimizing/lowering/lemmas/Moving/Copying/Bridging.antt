@@ -94,7 +94,7 @@ copies_bytes {old} {new} to from _ copies = acts_so _ copies.acts λ it graph _ 
                                       | inl pinned ↦ grind_qf only (pinned, temporary.0)
                                       | inr (local, used) ↦ grind_qf only (used, temporary.1 local)
                                     ])
-                                  λ outside. keeps register (choose_grind_qf only outside);
+                                  λ outside. keeps register (grind_qf only outside);
                             memory = λ address.
                                 by_test (is_spill it.call.frame address)
                                   (λ spilled. inl (rw spilled refl))
@@ -104,7 +104,7 @@ copies_bytes {old} {new} to from _ copies = acts_so _ copies.acts λ it graph _ 
                                         inr (inr inside, rw is_seen (copied.are_bytes address)))
                                       λ outside. inl (
                                         rw is_seen
-                                          (copied.keeps address is_seen (choose_grind_qf only outside)));
+                                          (copied.keeps address is_seen (grind_qf only outside)));
                           })
                           (record {
                             memory = grows_reflexive;
@@ -119,7 +119,7 @@ copies_bytes {old} {new} to from _ copies = acts_so _ copies.acts λ it graph _ 
                                       (λ inside. absurd (
                                         not_scratch (address - start) (grind_qf only inside)
                                           (grind_qf only (inside, low, high, fits))))
-                                      λ outside. choose_grind_qf only outside));
+                                      λ outside. grind_qf only outside));
                           })
                           λ i inside.
                             let (_, _, _, are_right) = needs regs bytes first in

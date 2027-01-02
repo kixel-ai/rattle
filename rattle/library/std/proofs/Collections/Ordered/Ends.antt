@@ -21,9 +21,9 @@ mod _ {K V : Type 0} where
       → old.all ≡ front ++ new.all
       → in_order entries children ≡ front ++ in_order entries (set children 0 new)
   from_first_child _ [] _ _ _ at _ = absurd (grind only at)
-  from_first_child [] (_ ∷ _) _ _ _ at parts = choose_grind only (at, parts)
+  from_first_child [] (_ ∷ _) _ _ _ at parts = grind only (at, parts)
   from_first_child (entry ∷ rest) (_ ∷ others) _ new front at parts =
-      choose_grind only (at, parts, append_assoc front new.all (entry ∷ in_order rest others))
+      grind only (at, parts, append_assoc front new.all (entry ∷ in_order rest others))
 
 pub collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-clause-yields :
     needs.collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-clause-yields-goal
@@ -36,6 +36,6 @@ collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-clause-yields _ 
         → YieldsFirst it.args.self.old.all popped it.args.self.new.all =
       elim [
         | none ↦ λ empty. absurd (any empty.0)
-        | some first ↦ λ parts. choose_grind (from_first_child own.entries own.children child.old child.new [ first ] at parts)
+        | some first ↦ λ parts. grind (from_first_child own.entries own.children child.old child.new [ first ] at parts)
       ] in
     go _ it.pop_first-entry.ensures.yields

@@ -45,8 +45,8 @@ mod _ {A : Type 0} (element : Parser A) where
   pub items_next : (old : Raw) (first : Option A) (new : Raw)
       → ReadsNext element old first new
       → YieldsFirst (items element old) first (items element new)
-  items_next old None new reads = rw (reads.1, items_none old reads.0) choose_grind
-  items_next old (Some first) new reads = rw (items_first old new first reads.0 reads.1) choose_grind
+  items_next old None new reads = rw (reads.1, items_none old reads.0) grind
+  items_next old (Some first) new reads = rw (items_first old new first reads.0 reads.1) grind
 
   repeat_last : (n : ℕ) (input : Bytes)
       → let earlier = repeat element n input in

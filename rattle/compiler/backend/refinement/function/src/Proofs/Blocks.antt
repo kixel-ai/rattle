@@ -155,7 +155,7 @@ PointsInto memory pointer size found =
 
 mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
   access_reaches : IfDone (access memory pointer size) (PointsInto memory pointer size)
-  access_reaches = choose_grind_qf
+  access_reaches = grind_qf
 
   after_access : {A : Type 0} (next : BlockId × Block → Result A) (P : BlockId → Block → A → Type 0)
       → ((id : BlockId) (block : Block) → IfDone (next (id, block)) (P id block))

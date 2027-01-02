@@ -25,8 +25,8 @@ from std.Path use ◌≡◌
 
 pub clear_if_odd-returns-clause-appends : goal.clear_if_odd-returns-clause-appends-goal
 clear_if_odd-returns-clause-appends known = elim known.if-bits-eq1.branch [
-  | inl way ↦ choose_grind_qf
-  | inr way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub names_of-loop-call-preserved : goal.names_of-loop-call-preserved-goal
@@ -67,7 +67,7 @@ system_calls-loop-call-preserved known =
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let call-item = loops.counted_item call-loop call-same call-steps known.in-Some.field-0.now in
-    loops.counted_step call-loop call-steps (choose_grind (usual, elements))
+    loops.counted_step call-loop call-steps (grind (usual, elements))
 
 pub system_calls-returns : goal.system_calls-returns-goal
 system_calls-returns known =

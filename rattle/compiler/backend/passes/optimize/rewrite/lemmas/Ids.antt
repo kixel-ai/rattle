@@ -21,7 +21,7 @@ pub item_with : (items : List Item) (id : FunctionId)
     → (it : Item) × IsIn it items × (it.id ≡ id)
 item_with [] _ never = absurd (cc only never)
 item_with (first ∷ rest) id has =
-    let which : (first.id ≡ id) ⊎ (has_id rest id ≡ true) = choose_grind_qf only has in
+    let which : (first.id ≡ id) ⊎ (has_id rest id ≡ true) = grind_qf only has in
     elim which [
       | inl same ↦ (first, inl refl, same)
       | inr later ↦ let (it, listed, same) = item_with rest id later in (it, inr listed, same)

@@ -34,8 +34,8 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 pub prologue-impl-Codegen-a-allocate_if_open-returns-clause-emits :
     goal.prologue-impl-Codegen-a-allocate_if_open-returns-clause-emits-goal
 prologue-impl-Codegen-a-allocate_if_open-returns-clause-emits known = elim known.match-repr.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr way ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]
 
 pub prologue-impl-Codegen-a-find_tables-returns-then-instantiates-clause-finds :
@@ -148,10 +148,10 @@ prologue-impl-Codegen-a-prologue-returns-clause-appends known =
 pub prologue-impl-Codegen-a-receive-returns-clause-emits :
     goal.prologue-impl-Codegen-a-receive-returns-clause-emits-goal
 prologue-impl-Codegen-a-receive-returns-clause-emits known = elim known.match-passing.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr (inl way) ↦ choose_grind (usual, appending)
-  | inr (inr (inl way)) ↦ choose_grind (usual, appending)
-  | inr (inr (inr way)) ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr (inl way) ↦ grind (usual, appending)
+  | inr (inr (inl way)) ↦ grind (usual, appending)
+  | inr (inr (inr way)) ↦ grind (usual, appending)
 ]
 
 pub prologue-impl-Codegen-a-receive_all-loop-local-preserved :
@@ -160,22 +160,22 @@ prologue-impl-Codegen-a-receive_all-loop-local-preserved known =
     loops.ranged_at (known.loop-local.local + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
-      holds = choose_grind (usual, appending, next_turn, taken_by_next);
+      holds = grind (usual, appending, next_turn, taken_by_next);
     })
 
 pub prologue-impl-Codegen-a-reserve_room-returns-clause-emits :
     goal.prologue-impl-Codegen-a-reserve_room-returns-clause-emits-goal
-prologue-impl-Codegen-a-reserve_room-returns-clause-emits known = choose_grind (usual, appending)
+prologue-impl-Codegen-a-reserve_room-returns-clause-emits known = grind (usual, appending)
 
 pub prologue-impl-Codegen-a-save_result_address-returns :
     goal.prologue-impl-Codegen-a-save_result_address-returns-goal
-prologue-impl-Codegen-a-save_result_address-returns known = choose_grind (usual, appending)
+prologue-impl-Codegen-a-save_result_address-returns known = grind (usual, appending)
 
 pub prologue-impl-Codegen-a-set_up_all-loop-local-preserved :
     goal.prologue-impl-Codegen-a-set_up_all-loop-local-preserved-goal
 prologue-impl-Codegen-a-set_up_all-loop-local-preserved known =
     loops.ranged_at (known.loop-local.local + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, appending, next_turn) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
 
 pub prologue-needs_tables-returns-clause-locals :
     goal.prologue-needs_tables-returns-clause-locals-goal
@@ -187,8 +187,8 @@ prologue-needs_tables-returns-clause-locals known = elim known.after-if-is_read.
 
 pub prologue-place_local-returns-clause-emits : goal.prologue-place_local-returns-clause-emits-goal
 prologue-place_local-returns-clause-emits known = elim known.if-is_copied.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr way ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]
 
 pub prologue-set_up-returns-in-Some-clause-tables :
@@ -216,4 +216,4 @@ prologue-set_up-returns-then-is_placed-clause-emits known = rw known.end-pass (
               ((appends_nothing ▸ (appends_nothing ▸ appends_nothing)) ▸ appends_nothing)))))
 
 pub prologue-set_up-returns-clause-emits : goal.prologue-set_up-returns-clause-emits-goal
-prologue-set_up-returns-clause-emits known = choose_grind (usual, appending)
+prologue-set_up-returns-clause-emits known = grind (usual, appending)

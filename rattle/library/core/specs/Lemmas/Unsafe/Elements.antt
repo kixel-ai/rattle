@@ -33,11 +33,11 @@ mod _ {A : Type 0} where
   same_elements [] [] _ = refl
   same_elements [] (_ ∷ _) each = absurd (grind only (each 0))
   same_elements (_ ∷ _) [] each = absurd (grind only (each 0))
-  same_elements (_ ∷ one) (_ ∷ other) each = choose_grind only (each 0, same_elements one other λ i. each (suc i))
+  same_elements (_ ∷ one) (_ ∷ other) each = grind only (each 0, same_elements one other λ i. each (suc i))
 
   pub drop_at : (list : List A) (i : ℕ) {x : A} → get_elem? list i ≡ some x → drop i list ≡ x ∷ drop (suc i) list
   drop_at [] _ found = absurd (grind only found)
-  drop_at (_ ∷ _) zero found = choose_grind only found
+  drop_at (_ ∷ _) zero found = grind only found
   drop_at (_ ∷ rest) (suc i) found = drop_at rest i found
 
   pub at_set_same : (list : List A) (i : ℕ) (v : A) → i < length list → get_elem? (set list i v) i ≡ some v
@@ -56,7 +56,7 @@ mod _ {A : Type 0} where
       → get_elem? (set list i v) k ≡ some x
       → ((k ≡ i) × (x ≡ v)) ⊎ ((k ≢ i) × (get_elem? list k ≡ some x))
   at_set [] _ _ _ found = absurd (grind only found)
-  at_set (_ ∷ _) zero zero _ found = inl (refl, choose_grind only found)
+  at_set (_ ∷ _) zero zero _ found = inl (refl, grind only found)
   at_set (_ ∷ _) zero (suc _) _ found = inr (λ e. omega only e, found)
   at_set (_ ∷ _) (suc _) zero _ found = inr (λ e. omega only e, found)
   at_set (_ ∷ rest) (suc i) (suc k) v found = elim (at_set rest i k v found) [
@@ -110,7 +110,7 @@ mod _ {A : Type 0} where
       → get_elem? list n ≡ some x
       → list ≡ take n list ++ [ x ]
   with_last [] _ _ found = absurd (grind only found)
-  with_last (_ ∷ []) zero _ found = choose_grind only found
+  with_last (_ ∷ []) zero _ found = grind only found
   with_last (_ ∷ _ ∷ _) zero short _ = absurd (omega only short)
   with_last (y ∷ rest) (suc n) short found = ap (λ it. y ∷ it) (with_last rest n (omega only short) found)
 
@@ -180,7 +180,7 @@ mod _ {A : Type 0} where
       → get_elem? list i ≡ some x
       → Permᴰ (x ∷ set list i v) (v ∷ list)
   set_moves [] _ _ found = absurd (grind only found)
-  set_moves (y ∷ _) zero _ {x = x} found = let same : x ≡ y = choose_grind only found in Permᴰ.swap same refl
+  set_moves (y ∷ _) zero _ {x = x} found = let same : x ≡ y = grind only found in Permᴰ.swap same refl
   set_moves (_ ∷ rest) (suc i) v found =
       Permᴰ.trans (Permᴰ.swap refl refl)
         (Permᴰ.trans (Permᴰ.cons refl (set_moves rest i v found)) (Permᴰ.swap refl refl))
@@ -212,7 +212,7 @@ mod _ {A : Type 0} where
   pub take_at : (list : List A) (i : ℕ) {x : A}
       → get_elem? list i ≡ some x → take (suc i) list ≡ take i list ++ [ x ]
   take_at [] _ found = absurd (grind only found)
-  take_at (_ ∷ _) zero found = choose_grind only found
+  take_at (_ ∷ _) zero found = grind only found
   take_at (first ∷ rest) (suc i) found = ap (λ later. first ∷ later) (take_at rest i found)
 
   pub take_written : (list : List A) (i : ℕ) (x : A)

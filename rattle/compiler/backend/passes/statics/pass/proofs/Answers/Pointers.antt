@@ -14,7 +14,7 @@ from std.Path use refl, sym, ◌≡◌
 
 pub pointers-fold-returns : goal.pointers-fold-returns-goal
 pointers-fold-returns known = elim known.match-built.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       bridge.but (way.value-is 0)
         (simp (way.value-is, way.rvalue-is_full-is) (record { among = λ _ _. same_rvalue _ }, refl))

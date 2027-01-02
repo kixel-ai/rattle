@@ -53,7 +53,7 @@ pub layouts-add_parameters-loop-index-init : goal.layouts-add_parameters-loop-in
 layouts-add_parameters-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search (bounds, entry_fields);
+  holds = search (bounds, entry_fields);
 }
 
 pub layouts-add_parameters-loop-index-preserved :
@@ -102,7 +102,7 @@ layouts-add_term-returns-else-unless_missing-clause-step generics known =
 pub layouts-add_term-returns-else-unless_missing-clause-known :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.layouts-add_term-returns-else-unless_missing-clause-known-goal
-layouts-add_term-returns-else-unless_missing-clause-known generics known = choose_grind (usual, elements)
+layouts-add_term-returns-else-unless_missing-clause-known generics known = grind (usual, elements)
 
 pub layouts-add_term-returns-in_err-lay_out_once-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -142,7 +142,7 @@ regroup false _ _ = refl
 pub layouts-add_terms-loop-term-init :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.layouts-add_terms-loop-term-init-goal
-layouts-add_terms-loop-term-init generics known = choose_search (bounds, entry_fields)
+layouts-add_terms-loop-term-init generics known = search (bounds, entry_fields)
 
 pub layouts-add_terms-returns-in_err-is_known :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -238,7 +238,7 @@ layouts-impl-Layouts-a-add-returns-clause-earlier generics known = grind (usual,
 pub layouts-impl-Layouts-a-add-returns-clause-own :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.layouts-impl-Layouts-a-add-returns-clause-own-goal
-layouts-impl-Layouts-a-add-returns-clause-own generics known = choose_grind (usual, elements)
+layouts-impl-Layouts-a-add-returns-clause-own generics known = grind (usual, elements)
 
 pub layouts-impl-Layouts-a-add-returns-clause-found :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -276,7 +276,7 @@ layouts-impl-Layouts-a-depth-returns known = elim known.match-entry_of.branch [
     is_exact = λ program ty stands.
         let has =
           entry_has_layout known.args.self.now program known.args.id ty stands
-            way.in-Some.field-0.now choose_grind_qf in
+            way.in-Some.field-0.now grind_qf in
         (ap is_some
             (has.within way.height.result (
               omega only (
@@ -286,7 +286,7 @@ layouts-impl-Layouts-a-depth-returns known = elim known.match-entry_of.branch [
             omega only (is_less,
               rw (entries.fields_are way.fields_of-entry.is (grind_qf)).1 at way.height.ensures)));
   })
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub layouts-impl-Layouts-a-element-returns-in_err-entry :
@@ -313,7 +313,7 @@ layouts-impl-Layouts-a-element-returns known = grind (usual, entry_fields)
 
 pub layouts-impl-Layouts-a-entry-returns : goal.layouts-impl-Layouts-a-entry-returns-goal
 unfolding entry_at
-layouts-impl-Layouts-a-entry-returns known = choose_grind_qf
+layouts-impl-Layouts-a-entry-returns known = grind_qf
 
 pub layouts-impl-Layouts-a-entry_of-entry-requires :
     goal.layouts-impl-Layouts-a-entry_of-entry-requires-goal
@@ -328,7 +328,7 @@ layouts-impl-Layouts-a-entry_of-returns known = elim known.match-kind.branch [
         sym (
           scalar_has_no_entry known.args.self.now _ _ (rw known.fields_of-id.is at known.requires)
             way.in-Scalar.is)))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub layouts-impl-Layouts-a-field-returns-in_err-shape :
@@ -512,11 +512,11 @@ layouts-impl-Layouts-a-load-returns-clause-handles generics known =
 pub layouts-impl-Layouts-a-memo_of-returns-else-owner :
     goal.layouts-impl-Layouts-a-memo_of-returns-else-owner-goal
 unfolding memo_at
-layouts-impl-Layouts-a-memo_of-returns-else-owner known = choose_grind_qf
+layouts-impl-Layouts-a-memo_of-returns-else-owner known = grind_qf
 
 pub layouts-impl-Layouts-a-memo_of-returns : goal.layouts-impl-Layouts-a-memo_of-returns-goal
 unfolding memo_at
-layouts-impl-Layouts-a-memo_of-returns known = choose_grind_qf
+layouts-impl-Layouts-a-memo_of-returns known = grind_qf
 
 pub layouts-impl-Layouts-a-note_found-returns : goal.layouts-impl-Layouts-a-note_found-returns-goal
 layouts-impl-Layouts-a-note_found-returns known =
@@ -594,4 +594,4 @@ pub layouts-lay_out_once-returns-then-is_marked-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.layouts-lay_out_once-returns-then-is_marked-clause-step-goal
 layouts-lay_out_once-returns-then-is_marked-clause-step generics known =
-    choose_search (bounds, entry_fields)
+    search (bounds, entry_fields)

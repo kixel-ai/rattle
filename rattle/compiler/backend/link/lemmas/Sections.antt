@@ -25,7 +25,7 @@ from std.Path use refl, ◌≡◌
 
 pub sections_are_apart : (sizes : Sizes) (a b : Section)
     → (a ≡ b) ⊎ (end_of sizes a ≤ start_of sizes b) ⊎ (end_of sizes b ≤ start_of sizes a)
-sections_are_apart sizes a b = choose_grind_qf
+sections_are_apart sizes a b = grind_qf
 
 pub start_of-first : (sizes : Sizes) (section : Section) → 4096 ≤ start_of sizes section
 start_of-first sizes section = grind_qf
@@ -52,7 +52,7 @@ pub inside_or_apart : (sizes : Sizes) (chosen section : Section) (start end : �
         (same_section chosen section)
         ((start_of sizes chosen ≤ start) × (end ≤ end_of sizes chosen))
         ((end ≤ start_of sizes chosen) ⊎ (end_of sizes chosen ≤ start))
-inside_or_apart sizes chosen section start end inside = choose_grind_qf only inside
+inside_or_apart sizes chosen section start end inside = grind_qf only inside
 
 pub is_code-section :
     (contents : Contents) → is_code contents ≡ same_section Text (section_of contents)
@@ -82,7 +82,7 @@ pub moved-cases : (widest : Widest) (slot : ℕ)
       ⊎ ((slot ≡ widest.slot) × (moved widest slot ≡ 0))
       ⊎ ((widest.slot < slot) × (moved widest slot ≡ slot - spare))
 unfolding moved
-moved-cases widest slot = choose_grind_qf
+moved-cases widest slot = grind_qf
 
 pub first_local-aligned : (sizes : Sizes) → first_local sizes % sizes.widest.align ≡ 0
 first_local-aligned sizes =

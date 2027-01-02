@@ -68,10 +68,10 @@ mod _ {old new : World} (grows : Grows old new) where
   CompletesFamily-grows index lifetimes trait id outer P found listed is completes =
       let (other, now, alike) = IsSomeAnd-value (new trait) _ (grows.alike trait outer found) in
       let before : IfSome (old id) λ it. lifetime_count outer + lifetimes ≡ lifetime_count it =
-        choose_grind_qf only (found, listed, completes) in
+        grind_qf only (found, listed, completes) in
       let after : IfSome (new id) λ it. lifetime_count other + lifetimes ≡ lifetime_count it =
         rw (stays_a Sort.Trait id P (inl refl) is, alike.lifetimes) before in
-      choose_grind_qf only (now, family_at-kept grows trait index id listed, after)
+      grind_qf only (now, family_at-kept grows trait index id listed, after)
 
   HasExactCounts-grows :
       (table : Table) (generics : Generics) (head : Head) (lifetimes : List Lifetime)
@@ -99,7 +99,7 @@ mod _ (old new : Items) (grows : Grows (item_at old) (item_at new)) where
       → sort_at old id ≡ Some sort
       → item_at new id ≡ item_at old id
   unfolding sort_at
-  stays sort id is_kept is = stays_a grows sort id (λ _. ⊤) is_kept (choose_grind_qf only is)
+  stays sort id is_kept is = stays_a grows sort id (λ _. ⊤) is_kept (grind_qf only is)
 
   impl_stays : (id : ℕ) → IsTraitImpl old id → item_at new id ≡ item_at old id
   impl_stays id =
@@ -121,7 +121,7 @@ mod _ (old new : Items) (grows : Grows (item_at old) (item_at new)) where
       → (item : Header) × (item_at old id ≡ Some item)
   unfolding sort_at
   is_there id sort is =
-      let (item, found, _) = IsSomeAnd-value (item_at old id) (λ _. ⊤) (choose_grind_qf only is) in
+      let (item, found, _) = IsSomeAnd-value (item_at old id) (λ _. ⊤) (grind_qf only is) in
       (item, found)
 
   family_stays : (part : Part) (id : ℕ)
@@ -168,8 +168,8 @@ mod _ (old new : Items) (grows : Grows (item_at old) (item_at new)) where
   unfolding sort_at
   member_extends item id known extends =
       let still =
-        found_alike grows id _ _ (Extends-alike grows item) (choose_grind_qf only (known, extends)) in
-      choose_grind_qf only still
+        found_alike grows id _ _ (Extends-alike grows item) (grind_qf only (known, extends)) in
+      grind_qf only still
 
   IsMethodOf-grows : (trait index id : ℕ)
       → sort_at old id ≡ Some Sort.Function
@@ -181,8 +181,8 @@ mod _ (old new : Items) (grows : Grows (item_at old) (item_at new)) where
         (sort_of it.kind ≡ Sort.Function) × (owner_of it.kind ≡ Owner.Trait trait index) in
       let still =
         found_alike grows id Was (λ it. owner_of it.kind ≡ Owner.Trait trait index)
-          (λ _ _ alike was. alike.owner was.0 ∙ was.1) (choose_grind_qf only (known, is)) in
-      choose_grind_qf only still
+          (λ _ _ alike was. alike.owner was.0 ∙ was.1) (grind_qf only (known, is)) in
+      grind_qf only still
 
   mod _ (closed : IsClosed old) (item : Header) (known : KnowsItem old item)
       (plain : HasNoOpaqueType item) (shapes : IsWellFormed old item) where

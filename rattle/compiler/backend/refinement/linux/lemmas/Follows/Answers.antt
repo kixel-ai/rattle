@@ -548,7 +548,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
         → UserMachine-peek (linux_of setup) real slot buffer ≡ some bytes
         → bytes ≡ bytes_seen buffer
     unfolding UserMachine-peek
-    peeked buffer bytes same = choose_grind_qf only same
+    peeked buffer bytes same = grind_qf only same
 
     -- No other thread fills a byte that this one guards.
     others_miss :

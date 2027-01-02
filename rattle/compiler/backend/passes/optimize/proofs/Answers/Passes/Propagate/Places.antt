@@ -57,7 +57,7 @@ passes-propagate-places-has_type-returns-clause-learns known = elim known.match-
                   (way.is_same_type.ensures.value same)
                   (it.1 start (record { is_aligned = refl; has_type = λ _ found. found }))),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub passes-propagate-places-starts_with-returns-clause-learns :
@@ -76,7 +76,7 @@ passes-propagate-places-starts_with-returns-clause-learns known =
                 (known.new.ensures.value ∙ known.as_slice.ensures.value)
                 (it.1 start (record { is_aligned = refl; has_type = λ _ found. found })),
               starts holds))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-places-type_after-steps-preserved :
@@ -95,7 +95,7 @@ passes-propagate-places-type_after-steps-preserved known =
                     ∙ project_joined known.borrow-next.new [ known.in-Some.field-0 ] p)
                   ∙ same,
                 next p it));
-      items = choose_grind_qf;
+      items = grind_qf;
       has = fact-0.has;
     }
 
@@ -146,7 +146,7 @@ passes-propagate-places-type_after_step-returns-clause-learns known = elim known
               rw way.in-Further.is
                 (record { is_aligned = typed.is_aligned; has_type = typed.has_type })),
           refl))
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub passes-propagate-places-enter_row-returns-else-element-clause-learns :

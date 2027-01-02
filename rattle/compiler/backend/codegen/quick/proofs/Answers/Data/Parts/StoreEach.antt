@@ -63,55 +63,55 @@ sized record { form = Form.Float; .. } is = grind_qf only is
 sized _ is = grind_qf only is
 
 pub data-parts-store_each-variable-requires : goal.data-parts-store_each-variable-requires-goal
-data-parts-store_each-variable-requires known = choose_grind_qf
+data-parts-store_each-variable-requires known = grind_qf
 
 pub data-parts-store_each-label-requires : goal.data-parts-store_each-label-requires-goal
-data-parts-store_each-label-requires known = choose_grind_qf
+data-parts-store_each-label-requires known = grind_qf
 
 pub data-parts-store_each-constant-zero-requires :
     goal.data-parts-store_each-constant-zero-requires-goal
-data-parts-store_each-constant-zero-requires known = choose_grind_qf
+data-parts-store_each-constant-zero-requires known = grind_qf
 
 pub data-parts-store_each-set-requires : goal.data-parts-store_each-set-requires-goal
-data-parts-store_each-set-requires known = choose_search bounds
+data-parts-store_each-set-requires known = search bounds
 
 pub data-parts-store_each-start_loop-requires : goal.data-parts-store_each-start_loop-requires-goal
-data-parts-store_each-start_loop-requires known = choose_search bounds
+data-parts-store_each-start_loop-requires known = search bounds
 
 pub data-parts-store_each-get-offset-requires : goal.data-parts-store_each-get-offset-requires-goal
-data-parts-store_each-get-offset-requires known = choose_search bounds
+data-parts-store_each-get-offset-requires known = search bounds
 
 pub data-parts-store_each-address-first-requires :
     goal.data-parts-store_each-address-first-requires-goal
-data-parts-store_each-address-first-requires known = choose_search bounds
+data-parts-store_each-address-first-requires known = search bounds
 
 pub data-parts-store_each-index-to-requires : goal.data-parts-store_each-index-to-requires-goal
-data-parts-store_each-index-to-requires known = choose_search bounds
+data-parts-store_each-index-to-requires known = search bounds
 
 pub data-parts-store_each-store-requires : goal.data-parts-store_each-store-requires-goal
-data-parts-store_each-store-requires known = choose_search bounds
+data-parts-store_each-store-requires known = search bounds
 
 pub data-parts-store_each-constant-requires : goal.data-parts-store_each-constant-requires-goal
-data-parts-store_each-constant-requires known = choose_search bounds
+data-parts-store_each-constant-requires known = search bounds
 
 pub data-parts-store_each-constant-2-requires : goal.data-parts-store_each-constant-2-requires-goal
-data-parts-store_each-constant-2-requires known = choose_search bounds
+data-parts-store_each-constant-2-requires known = search bounds
 
 pub data-parts-store_each-push-next-requires : goal.data-parts-store_each-push-next-requires-goal
-data-parts-store_each-push-next-requires known = choose_grind_qf only (known.requires,
+data-parts-store_each-push-next-requires known = grind_qf only (known.requires,
     known.variable.ensures.exists, known.label.ensures.exists, known.constant-zero.ensures.exists,
     known.set.ensures.exists, known.start_loop.ensures.exists, known.get-offset.ensures.exists,
     known.address-first.ensures.exists, known.index-to.ensures.exists, known.store.ensures.exists,
     known.constant.ensures.exists, known.constant-2.ensures.exists, known.op.ensures.value)
 
 pub data-parts-store_each-set-2-requires : goal.data-parts-store_each-set-2-requires-goal
-data-parts-store_each-set-2-requires known = choose_search bounds
+data-parts-store_each-set-2-requires known = search bounds
 
 pub data-parts-store_each-branch-requires : goal.data-parts-store_each-branch-requires-goal
-data-parts-store_each-branch-requires known = choose_search bounds
+data-parts-store_each-branch-requires known = search bounds
 
 pub data-parts-store_each-end_loop-requires : goal.data-parts-store_each-end_loop-requires-goal
-data-parts-store_each-end_loop-requires known = choose_search bounds
+data-parts-store_each-end_loop-requires known = search bounds
 
 pub data-parts-store_each-returns-clause-meaning :
     goal.data-parts-store_each-returns-clause-meaning-goal
@@ -369,7 +369,7 @@ pub data-parts-store_each-returns-clause-exists :
     goal.data-parts-store_each-returns-clause-exists-goal
 data-parts-store_each-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (choose_grind_qf only (known.requires,
+      (grind_qf only (known.requires,
           (simp known.end-l at (bridge.beside known.args.l.new known.variable.ensures.exists)).0,
           known.label.ensures.exists, known.constant-zero.ensures.exists, known.set.ensures.exists,
           known.start_loop.ensures.exists, known.get-offset.ensures.exists,

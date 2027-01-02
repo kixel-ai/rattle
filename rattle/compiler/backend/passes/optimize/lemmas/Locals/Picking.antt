@@ -113,9 +113,9 @@ numbered_then : (first bits : ℕ) (arms : List Body) (extra last : Body)
           (native.Bool.eqb bits (first + length arms))
           (arm_for (numbered_arms first arms extra) bits)
           (arm_for (numbered_arms first arms last) bits)
-numbered_then first bits [] extra last = choose_grind_qf
+numbered_then first bits [] extra last = grind_qf
 numbered_then first bits (arm ∷ rest) extra last =
-    choose_grind_qf only (numbered_then (suc first) bits rest extra last)
+    grind_qf only (numbered_then (suc first) bits rest extra last)
 
 below_length : {A : Type 0} (f : ℕ → A) (count : ℕ) → length (each_below f count) ≡ count
 below_length _ zero = refl
@@ -124,9 +124,9 @@ below_length f (suc count) =
 
 numbered_below : (f : ℕ → Body) (count bits : ℕ) (last : Body)
     → arm_for (numbered_arms 0 (each_below f count) last) bits ≡ cond (ltb bits count) (f bits) last
-numbered_below _ zero _ _ = choose_grind_qf
+numbered_below _ zero _ _ = grind_qf
 numbered_below f (suc count) bits last =
-    choose_grind_qf only (numbered_then 0 bits (each_below f count) (f count) last, below_length f count,
+    grind_qf only (numbered_then 0 bits (each_below f count) (f count) last, below_length f count,
       numbered_below f count bits last, numbered_below f count bits (f count))
 
 pub names_more : (few more : ℕ) (operands : List Operand)

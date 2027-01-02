@@ -83,7 +83,7 @@ cleanup-forgotten-before-returns known = elim known.match-inst.branch [
   | inr (inr (inr (inr way))) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ f D less.
-            let calm = Quiet-line known.args.inst (first_of (choose_grind_qf, choose_grind usual)) in
+            let calm = Quiet-line known.args.inst (first_of (grind_qf, grind usual)) in
             rw (quiet_line f known.args.inst calm) (quiet _ calm less),
           refl))
 ]
@@ -349,7 +349,7 @@ cleanup-forgotten-is_dropped-returns known = elim known.match-inst.branch [
           refl))
   | inr (inr way) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub cleanup-forgotten-lies_in-returns : goal.cleanup-forgotten-lies_in-returns-goal
@@ -369,7 +369,7 @@ cleanup-forgotten-lies_in-returns known = elim known.match-span.branch [
           refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub cleanup-forgotten-onward-returns-in-Return :

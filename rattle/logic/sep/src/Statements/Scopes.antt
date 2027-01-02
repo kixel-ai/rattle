@@ -53,8 +53,8 @@ outside_scope count (entry ∷ rest) =
 
 pub outside_value : (count x : ℕ) (A : Assigned)
     → local_value (outside_scope count A) x ≡ cond (ltb x count) (local_value A x) none
-outside_value count x [] = choose_grind
-outside_value count x (entry ∷ rest) = let earlier = outside_value count x rest in choose_grind
+outside_value count x [] = grind
+outside_value count x (entry ∷ rest) = let earlier = outside_value count x rest in grind
 
 first_holds : (a b : Bool) → (a && b) ≡ true → a ≡ true
 first_holds a b both = grind

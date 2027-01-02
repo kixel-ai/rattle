@@ -65,7 +65,7 @@ HasBytes-store_bytes {bytes} _ size address value had_bytes step stored = record
         (λ inside. grind_qf only (inside, stored (it - address) (grind_qf only inside)))
         λ outside. step.out.1 it is_mapped (
           had_bytes.out it is_mapped
-          ∙ sym (store_bytes_outside bytes size address value it (choose_grind_qf only outside)));
+          ∙ sym (store_bytes_outside bytes size address value it (grind_qf only outside)));
 }
 
 mod _ {env : Environment} (is_written : ℕ → Bool) (goal : ℕ → ℕ) {address size : ℕ}

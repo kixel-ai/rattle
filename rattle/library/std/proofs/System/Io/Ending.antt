@@ -70,7 +70,7 @@ io-adapters-impl-Iterator-for-Split-R-next-read_until-allowed _ _ cause = (_, (_
 pub io-buf_read-impl-BufRead-for-Box-R-consume-consume-allowed :
     needs.io-buf_read-impl-BufRead-for-Box-R-consume-consume-allowed-goal
 io-buf_read-impl-BufRead-for-Box-R-consume-consume-allowed _ it cause =
-    (it.deref_mut-self.result.new, choose_grind)
+    (it.deref_mut-self.result.new, grind)
 
 either_way : (b : Bool) → (b ≡ false) ⊎ (b ≡ true)
 either_way false = inl refl
@@ -187,7 +187,7 @@ io-adapters-impl-BufRead-for-Take-R-read_line-append_line-allowed g _ cause = el
 pub io-adapters-impl-BufRead-for-Take-R-consume-consume-allowed :
     needs.io-adapters-impl-BufRead-for-Take-R-consume-consume-allowed-goal
 io-adapters-impl-BufRead-for-Take-R-consume-consume-allowed _ it cause =
-    (it.borrow-consume.new, choose_grind)
+    (it.borrow-consume.new, grind)
 
 -- ---- `Chain`
 
@@ -256,12 +256,12 @@ io-adapters-impl-BufRead-for-Chain-A-B-read_line-append_line-allowed g _ cause =
 pub io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-allowed :
     needs.io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-allowed-goal
 io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-allowed _ it cause =
-    inr (grind, it.borrow-consume.new, choose_grind)
+    inr (grind, it.borrow-consume.new, grind)
 
 pub io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-else-is_first_done-allowed :
     needs.io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-else-is_first_done-allowed-goal
 io-adapters-impl-BufRead-for-Chain-A-B-consume-consume-else-is_first_done-allowed _ it cause =
-    inl (grind, it.borrow-consume-else-is_first_done.new, choose_grind)
+    inl (grind, it.borrow-consume-else-is_first_done.new, grind)
 
 -- ---- Calls of one method of a bound
 

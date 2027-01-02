@@ -44,11 +44,11 @@ pub counts-bounds : (waiters : List Waiters) (slot : ℕ)
       × (count_started waiters ≤ length waiters)
       × ((slot < length waiters) ⊎ (one_if_started waiters slot ≡ 0))
 unfolding one_if_started count_started
-counts-bounds [] slot = choose_grind_qf
-counts-bounds (None ∷ rest) zero = choose_grind_qf (counts-bounds rest 0)
-counts-bounds (Some _ ∷ rest) zero = choose_grind_qf (counts-bounds rest 0)
-counts-bounds (None ∷ rest) (suc slot) = choose_grind_qf (counts-bounds rest slot)
-counts-bounds (Some _ ∷ rest) (suc slot) = choose_grind_qf (counts-bounds rest slot)
+counts-bounds [] slot = grind_qf
+counts-bounds (None ∷ rest) zero = grind_qf (counts-bounds rest 0)
+counts-bounds (Some _ ∷ rest) zero = grind_qf (counts-bounds rest 0)
+counts-bounds (None ∷ rest) (suc slot) = grind_qf (counts-bounds rest slot)
+counts-bounds (Some _ ∷ rest) (suc slot) = grind_qf (counts-bounds rest slot)
 
 pub counts-push : (waiters : List Waiters) (slot : ℕ)
     → (one_if_started (waiters ++ None ∷ []) slot ≡ one_if_started waiters slot)

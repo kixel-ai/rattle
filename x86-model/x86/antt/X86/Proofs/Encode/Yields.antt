@@ -274,7 +274,7 @@ pub Yields-consume : {w : Seen} {p : Spot} (g : PrefixField) {Q : Unit → Spot 
 unfolding DecodeM.consume
 Yields-consume g k =
     Yields-of (λ s. (tt, record s { unused = List.filter (◌!= g) s.unused }))
-      (λ s bs. Address.run_change s bs _) λ _ _ t. (choose_assumption t, k)
+      (λ s bs. Address.run_change s bs _) λ _ _ t. (assumption t, k)
 
 pub Yields-modrm :
     {w : Seen} {p : Spot} {Q : Byte → Spot → Type 0} (n : p.stage ≢ Stage.bare)
@@ -335,7 +335,7 @@ Yields-At-take n x e = record {
   head = x.head;
   tuple = x.tuple;
   fresh = λ c. x.fresh grind_qf;
-  modrm = choose_grind_qf x.modrm;
+  modrm = grind_qf x.modrm;
   room = omega x.room;
 }
 
@@ -737,13 +737,13 @@ Gives-need {w} c g e =
     let x : Ok w [] Operands-blank 0 = Ok-blank refl in
     record {
       only = record { formed = refl; within = refl; marked = rw (e, or_true) };
-      ok = choose_assumption (x, all_one (Granted w []) g);
+      ok = assumption (x, all_one (Granted w []) g);
     }
 
 pub evexOnly : (w : Seen) (e : w.h.encoding ≢ Encoding.evex)
     → w.h.aaa ≡ 0 # 3 × (w.h.z ≡ false × (w.h.evexB ≡ false × Bits.toNat w.h.ll < 2))
 unfolding Prefixes.headValid Prefixes.escapeValid Prefixes.noEvexFields bits
-evexOnly w e = choose_grind_qf (w.parsed.valid, eq_of_beq w.h.aaa (0 # 3),
+evexOnly w e = grind_qf (w.parsed.valid, eq_of_beq w.h.aaa (0 # 3),
     λ (c : w.h.ll == 0 # 2 ≡ true). ap Bits.toNat (eq_of_beq w.h.ll (0 # 2) c))
 
 widens_back : (e : Option Encoding) (T U : Slots)

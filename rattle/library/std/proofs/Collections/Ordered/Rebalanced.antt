@@ -104,7 +104,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-split_child-requires-cla
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut-child.result.old
-        it.borrow-insert_at.new f.is choose_grind refl it.at_mut-child.ensures.value in
+        it.borrow-insert_at.new f.is grind refl it.at_mut-child.ensures.value in
     (step.inner (even_is_wide _ it.requires (grind (opened _ f.entries f.children f.is).2)), grind)
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_full-clause-shape :
@@ -114,7 +114,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-then-not-is_too_
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut-child.result.old
-        it.borrow-insert_at.new f.is choose_grind refl it.at_mut-child.ensures.value in
+        it.borrow-insert_at.new f.is grind refl it.at_mut-child.ensures.value in
     rw it.end-self (gains_below step it.insert_at-position.ensures.shape (grind (parts it.borrow-insert_at.new).0))
 
 pub collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-shape :
@@ -124,7 +124,7 @@ collections-btree_map-editing-impl-Node-K-V-2-insert_at-returns-clause-shape _ i
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut-child.result.old
-        it.borrow-insert_at.new f.is choose_grind refl it.at_mut-child.ensures.value in
+        it.borrow-insert_at.new f.is grind refl it.at_mut-child.ensures.value in
     let split = it.split_child.ensures in
     rw it.end-self (
       gains_child step _ it.insert_at-position.ensures.shape (grind (parts it.borrow-insert_at.new).0) split.inner
@@ -143,7 +143,7 @@ pub collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-requir
 collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-requires _ it =
     let f = it.fields_of-self in
     firm_child it.split-digit.result.0 _ _ it.requires.0 (child_of _ f.entries f.children it.split-digit.result.0
-        it.checked_index_mut.result.old f.is choose_grind)
+        it.checked_index_mut.result.old f.is grind)
 
 pub collections-btree_map-editing-impl-Node-K-V-3-pop_first-pop_first-entry-requires :
     needs.collections-btree_map-editing-impl-Node-K-V-3-pop_first-pop_first-entry-requires-goal
@@ -158,7 +158,7 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-mend-requires _ it =
     let step =
       replaced it.args.self.old (node f.entries it.borrow-as_mut_slice.new) f.entries f.entries f.children
           it.split-digit.result.0 it.checked_index_mut.result.old
-        it.checked_index_mut.result.new f.is choose_grind refl choose_grind in
+        it.checked_index_mut.result.new f.is grind refl grind in
     is_dented step (λ _. it.remove_at-entry.ensures.shape) it.requires
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clause-shape :
@@ -168,7 +168,7 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-returns-then-rest-ne0-clau
     let step =
       replaced it.args.self.old (node f.entries it.borrow-as_mut_slice.new) f.entries f.entries f.children
           it.split-digit.result.0 it.checked_index_mut.result.old
-        it.checked_index_mut.result.new f.is choose_grind refl choose_grind in
+        it.checked_index_mut.result.new f.is grind refl grind in
     rw it.end-self (loses step (λ _. it.remove_at-entry.ensures.shape) it.requires.1 it.mend.ensures.shape)
 
 pub collections-btree_map-editing-impl-Node-K-V-3-pop_first-mend-requires :
@@ -178,7 +178,7 @@ collections-btree_map-editing-impl-Node-K-V-3-pop_first-mend-requires _ it =
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children 0
           it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     is_dented step (λ _. it.pop_first-entry.ensures.shape) it.requires
 
 pub collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-clause-shape :
@@ -188,7 +188,7 @@ collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-clause-shape _ i
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children 0
           it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     rw it.end-self (loses step (λ _. it.pop_first-entry.ensures.shape) it.requires.1 it.mend.ensures.shape)
 
 pub collections-btree_map-editing-impl-Node-K-V-3-pop_first-returns-then-len-eq0-clause-shape :
@@ -247,7 +247,7 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-mend_all-requires _ it =
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     let middle = opened (node f.entries it.borrow-at_mut.new) _ _ refl in
     let says = it.split_off-first.ensures in
     let ragged : (height : ℕ) → IsBalanced height (shape_of it.args.self.old)
@@ -269,7 +269,7 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-mend_all-2-requires _ it
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     let middle = opened (node f.entries it.borrow-at_mut.new) _ _ refl in
     let says = it.split_off-first.ensures in
     let ragged : (height : ℕ) → IsBalanced height (shape_of it.args.self.old)
@@ -292,7 +292,7 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-kept _ it
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     let middle = opened (node f.entries it.borrow-at_mut.new) _ _ refl in
     let says = it.split_off-first.ensures in
     let ragged : (height : ℕ) → IsBalanced height (shape_of it.args.self.old)
@@ -316,7 +316,7 @@ collections-btree_map-editing-impl-Node-K-V-3-split_off-returns-clause-moved _ i
     let step =
       replaced it.args.self.old (node f.entries it.borrow-at_mut.new) f.entries f.entries f.children
           it.min-index.result it.at_mut.result.old
-        it.at_mut.result.new f.is choose_grind refl it.at_mut.ensures.value in
+        it.at_mut.result.new f.is grind refl it.at_mut.ensures.value in
     let middle = opened (node f.entries it.borrow-at_mut.new) _ _ refl in
     let says = it.split_off-first.ensures in
     let ragged : (height : ℕ) → IsBalanced height (shape_of it.args.self.old)
@@ -381,16 +381,16 @@ collections-btree_map-editing-impl-Node-K-V-3-mend_all-loop-index-preserved _ it
           let place = way.refill-index.result in
           let step =
             replaced way.borrow-refill.new it.if-is_sparse.self g.entries g.entries g.children place child.old child.new
-              g.is choose_grind refl way.at_mut.ensures.value in
+              g.is grind refl way.at_mut.ensures.value in
           let refills = way.refill-index.ensures.shape in
           let index : it.if-is_sparse.index ≡ place = grind in
-          (choose_grind (same_child g.entries g.children place child.old child.new choose_grind way.mend_all.ensures.keeps),
+          (grind (same_child g.entries g.children place child.old child.new grind way.mend_all.ensures.keeps),
             omega only (step.count, refills.0, old.invariant.1),
             λ height ragged.
               let (lower, is, mended) = mending_at old.index height _ (old.invariant.2 height ragged) inside in
               rw (is, index) (child_mended lower step way.mend_all.ensures.shape (refills.3 lower mended)))
       | inr way ↦
-          let same : it.if-is_sparse.self ≡ old.self = choose_grind in
+          let same : it.if-is_sparse.self ≡ old.self = grind in
           let index : it.if-is_sparse.index ≡ suc old.index = grind in
           rw (same, index) (old.invariant.0, old.invariant.1, λ height ragged.
             passed old.index _ (it.is_sparse.ensures.full way.if-is_sparse.is) height (old.invariant.2 height ragged))

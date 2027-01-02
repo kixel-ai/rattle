@@ -158,7 +158,7 @@ path-components-impl-Components-a-as_path-returns it =
           let (same, plain, after, from, no_names, _) = it.loop-rest.invariant in
     let (_, before, whole, at_start) = it.loop-is_at_start.invariant in
     let tight : IsTight it.loop-rest.rest.now = elim it.not-in-Some.branch [
-      | inl way ↦ choose_grind only (rw way.in-None-last_piece.is at it.last_piece.ensures.value)
+      | inl way ↦ grind only (rw way.in-None-last_piece.is at it.last_piece.ensures.value)
       | inr way ↦ (rw way.in-Some-last_piece.is at it.last_piece.ensures.value).4
           (sym way.is_skipped-in-Some.ensures.value ∙ way.if-is_skipped-in-Some.is)
     ] in
@@ -173,7 +173,7 @@ path-components-impl-Iterator-for-Components-a-next-returns-in-Some it =
     let leads : (it.fields_of-self.is_at_start ≡ true) × (has_lead rest ≡ true) = grind only found in
     rw (it.fields_of-self.is, it.end-self, it.split_at-rest.ensures.rest) (record {
       lower = (refl, (take 1 rest, sym (take-append-drop 1 rest)),
-        (take 1 rest, choose_grind only found, rw (leads.0, leads.1) refl));
+        (take 1 rest, grind only found, rw (leads.0, leads.1) refl));
     })
 
 pub path-components-impl-Iterator-for-Components-a-next-returns-in-Some-2 :
@@ -186,7 +186,7 @@ path-components-impl-Iterator-for-Components-a-next-returns-in-Some-2 it =
     rw it.end-self (record {
       lower = (refl,
         (before ++ passed, from ∙ ap (λ rest. before ++ rest) further ∙ sym (append_assoc before passed _)),
-        (piece, choose_grind only (found, is_name piece lacks), grind only (found, same, parts)));
+        (piece, grind only (found, is_name piece lacks), grind only (found, same, parts)));
     })
 
 pub path-components-impl-Iterator-for-Components-a-next-loop-rest-preserved :
@@ -218,7 +218,7 @@ path-components-impl-DoubleEndedIterator-for-Components-a-next_back-returns-in-S
     rw it.end-self (record {
       lower = (grind only it.fields_of-self.is,
         (passed ++ after, from ∙ ap (λ rest. rest ++ after) further ∙ append_assoc _ passed after),
-        (piece, choose_grind only (found, is_name piece last.1), grind only (found, same, last.0)));
+        (piece, grind only (found, is_name piece last.1), grind only (found, same, last.0)));
     })
 
 pub path-components-impl-DoubleEndedIterator-for-Components-a-next_back-loop-rest-preserved :
@@ -249,7 +249,7 @@ path-components-impl-DoubleEndedIterator-for-Components-a-next_back-returns it =
     let only_lead = bare_lead _ _ (rw it.in-None.is at it.last_piece.ensures.value) (grind only found) in
     rw it.end-self (record {
       lower = (grind only it.fields_of-self.is, (it.args.self.old.rest, refl),
-        (take 1 rest, choose_grind only found, grind only (it.loop-rest.invariant.0, only_lead)));
+        (take 1 rest, grind only found, grind only (it.loop-rest.invariant.0, only_lead)));
     })
 
 -- ---- The last component

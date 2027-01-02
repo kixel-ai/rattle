@@ -18,7 +18,7 @@ pub well_formed-local_index-find_indexed-returns-in_err-get :
     goal.well_formed-local_index-find_indexed-returns-in_err-get-goal
 unfolding IndexesFrom
 well_formed-local_index-find_indexed-returns-in_err-get known =
-    let found = known.requires known.args.id in choose_grind_qf
+    let found = known.requires known.args.id in grind_qf
 
 pub well_formed-local_index-find_indexed-returns :
     goal.well_formed-local_index-find_indexed-returns-goal
@@ -26,7 +26,7 @@ unfolding IndexesFrom
 well_formed-local_index-find_indexed-returns known =
     let read : referent known.get-2.result
         ≡ get_elem? known.args.local.now known.in_ok-get.field-0 =
-      choose_grind usual in
+      grind usual in
     read
     ∙ (rw (← (rw known.in_ok-get.is at known.get.ensures.value)) at (known.requires known.args.id))
 
@@ -53,12 +53,12 @@ well_formed-local_index-first_positions-loop-start-preserved known =
       λ id.
         let later = rw next at known.loop-start.invariant.1 id in
         rw (known.insert.ensures.value id, known.id.ensures.value, rest)
-          (choose_grind_qf only (later, read)))
+          (grind_qf only (later, read)))
 
 pub well_formed-local_index-impl-LocalIndex-a-new-returns :
     goal.well_formed-local_index-impl-LocalIndex-a-new-returns-goal
 unfolding IsIndexOf
-well_formed-local_index-impl-LocalIndex-a-new-returns known = λ _ whole. choose_search rules
+well_formed-local_index-impl-LocalIndex-a-new-returns known = λ _ whole. search rules
 
 pub well_formed-local_index-impl-LocalIndex-a-none-returns :
     goal.well_formed-local_index-impl-LocalIndex-a-none-returns-goal
@@ -68,4 +68,4 @@ well_formed-local_index-impl-LocalIndex-a-none-returns known = λ _. All-nil _
 pub well_formed-local_index-impl-LocalIndex-a-positions-returns :
     goal.well_formed-local_index-impl-LocalIndex-a-positions-returns-goal
 unfolding IsIndexOf
-well_formed-local_index-impl-LocalIndex-a-positions-returns known = λ _ indexed. choose_grind usual
+well_formed-local_index-impl-LocalIndex-a-positions-returns known = λ _ indexed. grind usual

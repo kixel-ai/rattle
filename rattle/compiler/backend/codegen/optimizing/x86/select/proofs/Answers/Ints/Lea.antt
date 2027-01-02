@@ -32,7 +32,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub ints-lea-add-returns : goal.ints-lea-add-returns-goal
 ints-lea-add-returns known = elim known.match-lhs.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ elim way.match-rhs.branch [
     | inl way_2 ↦
         rw (way.value-is, way_2.value-is)
@@ -58,8 +58,8 @@ ints-lea-add-returns known = elim known.match-lhs.branch [
                         (e.1 t)),
                 refl))
       | inr way_3 ↦ elim way_3.not-then-fits_imm32.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr way_4 ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr way_4 ↦ grind_qf
       ]
     ]
   ]
@@ -297,10 +297,10 @@ ints-lea-made_of-returns-then-operand_unchanged_since known =
     let wide =
       let case' : Wider known.args.s inner =
         let either : (inner ≡ known.args.s) ⊎ (inner ≡ TheSize.S64) =
-          choose_grind_qf only
+          grind_qf only
             (known.eq.ensures.value, known.after-if-eq.branch, known.if-wide_enough.is) in
         elim either [
-          | inl e ↦ rw e (Wider-left {1} known.args.s known.args.s choose_grind_qf)
+          | inl e ↦ rw e (Wider-left {1} known.args.s known.args.s grind_qf)
           | inr e ↦ rw e (Wider-right {1} known.args.s TheSize.S64 tt)
         ] in
       case' in
@@ -332,8 +332,8 @@ ints-lea-scale_of-returns known = elim known.after-match-count.branch [
       bridge.but (way.value-is 0)
         (simp way.value-is ((3, rw way.in_3.is at way.in-Imm.is, by_8), refl))
   | inr (inr (inr way)) ↦ elim way.match-count.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -357,5 +357,5 @@ ints-lea-shl-returns known = elim known.after-match-scale_of.branch [
                 (λ area ρ m. Bin-same BinOp.Shl known.args.s _ _ _ _ area ρ m known.in-Reg.is fac.1)
                 refl),
           refl))
-  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-in-Some.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]

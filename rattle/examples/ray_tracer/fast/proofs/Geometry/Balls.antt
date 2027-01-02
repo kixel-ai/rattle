@@ -79,10 +79,10 @@ mod _ where
         rw known.all-half.ensures.value (tt, linear tt (reify atom)) in
       let u : AllNear 𝟙 (ε / 81) (triple known.mul.result i)
           ((c ⊖ cube k ⊕ (c ⊕ cube k)) ⊛ (𝟙 / 2)) =
-        check_all known.mul.result i (choose_search (small_sum (whole 2), steps) depth 12)
+        check_all known.mul.result i (search (small_sum (whole 2), steps) depth 12)
           (linear sizes (reify atom)) in
       let width : Near (𝟙 + ε) (ε / 81) (known.mul-2.result i) ((c.x + k - (c.x - k)) * (𝟙 / 2)) =
-        check_lane known.mul-2.result i (choose_search (small_difference (whole 2 + ε), steps) depth 12)
+        check_lane known.mul-2.result i (search (small_difference (whole 2 + ε), steps) depth 12)
           (linear sizes (reify atom)) in
       (subst (AllNear 𝟙 (ε / 81) (triple known.mul.result i)) (same_vec (linear tt (reify atom))) u,
         (width.0, linear width.1 (reify atom)))
@@ -92,7 +92,7 @@ mod _ where
   balls-impl-Balls-inside-returns known i (Ball center radius) (fits, _) =
       let inputs = known.ball-center.ensures.value i center radius fits in
       ((inputs.0,
-          check_lane known.add-reach.result i (choose_search steps depth 12) (linear tt (reify atom))),
+          check_lane known.add-reach.result i (search steps depth 12) (linear tt (reify atom))),
         (box known.args.boxes.now i, fits))
 
   pub balls-impl-Balls-boxes-returns {𝓁} : needs.balls-impl-Balls-boxes-returns-goal {𝓁}
@@ -100,9 +100,9 @@ mod _ where
   balls-impl-Balls-boxes-returns known i (Ball center radius) (inputs, (_, fits)) =
       let reach = cube (fixed radius + ε / 2 + ε / 6) in
       let low : AllNear (whole 4) (ε / 16) (triple known.sub.result i) (point center ⊖ reach) =
-        check_all known.sub.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_all known.sub.result i (search steps depth 12) (linear tt (reify atom)) in
       let high : AllNear (whole 4) (ε / 16) (triple known.add.result i) (point center ⊕ reach) =
-        check_all known.add.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_all known.add.result i (search steps depth 12) (linear tt (reify atom)) in
       let facts = low.0.1 & low.1.1 & low.2.1 & high.0.1 & high.1.1 & high.2.1 & fits.2 in
       record {
         sane = (((low.0.0, linear facts (reify atom)), (low.1.0, linear facts (reify atom)),
@@ -142,7 +142,7 @@ mod _ where
       let reach = inputs.1 in
       let ahead : AllNear (whole 25 / 8) (ε / 14) (triple known.sub-ahead.result i)
           (point center ⊖ r.from) =
-        check_all known.sub-ahead.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_all known.sub-ahead.result i (search steps depth 12) (linear tt (reify atom)) in
       let errors = ahead.0.1 & ahead.1.1 & ahead.2.1 in
       let from = point center ⊖ g in
       let close : InCube (ε / 14) (from ⊖ r.from) = linear errors (reify atom) in
@@ -152,7 +152,7 @@ mod _ where
       let soon : g · r.toward ≤± rat (547 // 100) =
         ≤±_more _ _ _ (projection g r.toward way.unit) (in_cube g (linear errors (reify atom))) in
       let time : Near (whole 10) (ε * rat (7 // 125)) (known.dot-middle.result i) (g · v) =
-        check_lane known.dot-middle.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_lane known.dot-middle.result i (search steps depth 12) (linear tt (reify atom)) in
       let times = soon & time.1.1 & soon ✕± way.close in
       let own_time =
         Near-self (whole 11 / 2) (known.dot-middle.result i) time.0 (linear times (reify atom)) in
@@ -160,7 +160,7 @@ mod _ where
         rw known.neg-back.ensures.value (Near-canonical _ (Near-neg binary32 own_time)) in
       let closest : AllNear (whole 9) (ε * rat (2 // 63)) (triple known.mul_add-closest.result i)
           (g ⊕ v ⊛ neg m) =
-        check_all known.mul_add-closest.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_all known.mul_add-closest.result i (search steps depth 12) (linear tt (reify atom)) in
       let slips = closest.0.1 & closest.1.1 & closest.2.1 in
       let taken = offset (beside r center from) center (way.scale * m) in
       let gap =
@@ -176,7 +176,7 @@ mod _ where
           (linear (sizes & coordinates c) (reify atom)) in
       let squares : Near (whole 999) (ε / 110 * R * R + ε / 40 * length c * length c)
           (known.sub-square.result i) (R * R - w · w) =
-        check_lane known.sub-square.result i (choose_search steps depth 12)
+        check_lane known.sub-square.result i (search steps depth 12)
           (linear (sizes & sizes ✕ sizes & square (R - length c)) (reify atom)) in
       let rough : IsRough r center from (fixed radius) R (way.scale * m) (length c) S =
         (linear (fits.2.1 & reach.1) (reify atom),
@@ -335,10 +335,10 @@ mod _ where
       let sizes = entry.0 & touches.1 & fits.2.1 & drift & length_moves v (offset r center t) in
       let ahead : AllNear (whole 4) (ε * rat (139 // 2000)) (triple known.sub-ahead.result i)
           (point center ⊖ r.from) =
-        check_all known.sub-ahead.result i (choose_search steps depth 12) (linear tt (reify atom)) in
+        check_all known.sub-ahead.result i (search steps depth 12) (linear tt (reify atom)) in
       let outward : AllNear (𝟙 + ε + ε) (ε * rat (169 // 2000)) (triple known.sub-outward.result i)
           v =
-        check_all known.sub-outward.result i (choose_search (small_difference (𝟙 + ε + ε), steps) depth 12)
+        check_all known.sub-outward.result i (search (small_difference (𝟙 + ε + ε), steps) depth 12)
           (linear (sizes & coordinates v) (reify atom)) in
       let (x, y, z) = outward in
       let u = exact (triple known.sub-outward.result i) in
@@ -355,7 +355,7 @@ mod _ where
           (reify atom)) in
       let lands : IsAt (triple known.add-point.result i)
           (point center ⊕ n ⊛ (fixed radius + ε / 2 + ε / 2)) =
-        check_all known.add-point.result i (choose_search (steps, normal.near) depth 12)
+        check_all known.add-point.result i (search (steps, normal.near) depth 12)
           (linear tt (reify atom)) in
       (point center ⊕ n ⊛ (fixed radius + ε), n,
         (subst (IsAt (triple known.add-point.result i)) (same_vec (linear tt (reify atom))) lands,

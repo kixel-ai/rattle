@@ -71,11 +71,11 @@ from_mir-callees-are_terms-returns known =
 
 pub from_mir-callees-call-result-value-requires-clause-exist :
     goal.from_mir-callees-call-result-value-requires-clause-exist-goal
-from_mir-callees-call-result-value-requires-clause-exist known = choose_grind_qf
+from_mir-callees-call-result-value-requires-clause-exist known = grind_qf
 
 pub from_mir-callees-call-keep-requires-clause-exist :
     goal.from_mir-callees-call-keep-requires-clause-exist-goal
-from_mir-callees-call-keep-requires-clause-exist known = choose_grind_qf
+from_mir-callees-call-keep-requires-clause-exist known = grind_qf
 
 pub from_mir-callees-call-returns-clause-meaning :
     goal.from_mir-callees-call-returns-clause-meaning-goal
@@ -87,18 +87,18 @@ from_mir-callees-call-returns-clause-meaning known =
 
 pub from_mir-callees-call-returns-clause-exists :
     goal.from_mir-callees-call-returns-clause-exists-goal
-from_mir-callees-call-returns-clause-exists known = choose_search bounds
+from_mir-callees-call-returns-clause-exists known = search bounds
 
 pub from_mir-callees-callee-site-requires : goal.from_mir-callees-callee-site-requires-goal
-from_mir-callees-callee-site-requires known = choose_grind_qf
+from_mir-callees-callee-site-requires known = grind_qf
 
 pub from_mir-callees-callee-pointer_in-requires :
     goal.from_mir-callees-callee-pointer_in-requires-goal
-from_mir-callees-callee-pointer_in-requires known = choose_grind_qf
+from_mir-callees-callee-pointer_in-requires known = grind_qf
 
 pub from_mir-callees-callee-descriptor-requires :
     goal.from_mir-callees-callee-descriptor-requires-goal
-from_mir-callees-callee-descriptor-requires known = choose_grind_qf
+from_mir-callees-callee-descriptor-requires known = grind_qf
 
 pub from_mir-callees-callee-returns-clause-meaning :
     goal.from_mir-callees-callee-returns-clause-meaning-goal
@@ -135,7 +135,7 @@ pub from_mir-callees-callee-returns-clause-exists :
     goal.from_mir-callees-callee-returns-clause-exists-goal
 from_mir-callees-callee-returns-clause-exists known = elim known.match-function.branch [
   | inl way ↦ elim way.if-len-eq0.branch [
-    | inl way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
     | inr way_2 ↦
         rw (way.value-is, way_2.value-is)
           (way_2.site.ensures.exists.0, omega only way_2.site.ensures.exists.1)
@@ -148,7 +148,7 @@ from_mir-callees-callee-returns-clause-exists known = elim known.match-function.
 
 pub from_mir-callees-choose_ways-take_signature-requires :
     goal.from_mir-callees-choose_ways-take_signature-requires-goal
-from_mir-callees-choose_ways-take_signature-requires known = choose_grind_qf
+from_mir-callees-choose_ways-take_signature-requires known = grind_qf
 
 pub from_mir-callees-choose_ways-returns-clause-meaning :
     goal.from_mir-callees-choose_ways-returns-clause-meaning-goal
@@ -182,31 +182,31 @@ from_mir-callees-choose_ways-returns-clause-exists known = elim known.match-call
   | inl way ↦ elim way.if-descriptor-eq0.branch [
     | inl way_2 ↦
         rw (way_2.end-r, way.value-is, way_2.value-is)
-          (choose_grind_qf only known.requires.0, λ _. way_2.returning.ensures.exists known.requires.1)
-    | inr way_2 ↦ choose_grind_qf
+          (grind_qf only known.requires.0, λ _. way_2.returning.ensures.exists known.requires.1)
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only known.requires.0, λ _. way.returning-in-Code.ensures.exists known.requires.1)
+        (grind_qf only known.requires.0, λ _. way.returning-in-Code.ensures.exists known.requires.1)
   | inr (inr way) ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only known.requires.0, λ _. way.by_size.ensures.exists known.requires.1)
+        (grind_qf only known.requires.0, λ _. way.by_size.ensures.exists known.requires.1)
 ]
 
 pub from_mir-callees-descriptor-plain_descriptor-requires :
     goal.from_mir-callees-descriptor-plain_descriptor-requires-goal
-from_mir-callees-descriptor-plain_descriptor-requires known = choose_grind_qf
+from_mir-callees-descriptor-plain_descriptor-requires known = grind_qf
 
 pub from_mir-callees-descriptor-site-requires : goal.from_mir-callees-descriptor-site-requires-goal
-from_mir-callees-descriptor-site-requires known = choose_grind_qf
+from_mir-callees-descriptor-site-requires known = grind_qf
 
 pub from_mir-callees-descriptor-pointer_in-requires :
     goal.from_mir-callees-descriptor-pointer_in-requires-goal
-from_mir-callees-descriptor-pointer_in-requires known = choose_grind_qf
+from_mir-callees-descriptor-pointer_in-requires known = grind_qf
 
 pub from_mir-callees-descriptor-method-requires :
     goal.from_mir-callees-descriptor-method-requires-goal
-from_mir-callees-descriptor-method-requires known = choose_grind_qf
+from_mir-callees-descriptor-method-requires known = grind_qf
 
 pub from_mir-callees-descriptor-returns-clause-meaning :
     goal.from_mir-callees-descriptor-returns-clause-meaning-goal
@@ -238,7 +238,7 @@ from_mir-callees-descriptor-returns-clause-meaning known = elim known.match-func
   | inr (inr (inl way)) ↦ bridge.but (way.function-is 0) (
       simp (way.function-is, way.value-is, way.function-is_full-is)
         (rw way.in-Method.is (descriptor_by_method _ _ _ _ _ _ _ way.method.ensures.meaning), refl))
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub from_mir-callees-descriptor-returns-clause-exists :
@@ -247,25 +247,25 @@ from_mir-callees-descriptor-returns-clause-exists known = elim known.match-funct
   | inl way ↦ elim way.if-len-eq0.branch [
     | inl way_2 ↦
         rw (way_2.end-r, way.value-is, way_2.value-is)
-          (choose_grind_qf only (known.requires, way_2.plain_descriptor.ensures.exists))
+          (grind_qf only (known.requires, way_2.plain_descriptor.ensures.exists))
     | inr way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
   | inr (inl way) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inl way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub from_mir-callees-dyn_method-method-requires :
     goal.from_mir-callees-dyn_method-method-requires-goal
-from_mir-callees-dyn_method-method-requires known = choose_grind_qf
+from_mir-callees-dyn_method-method-requires known = grind_qf
 
 pub from_mir-callees-dyn_method-returns-then-len-eq0-clause-meaning :
     goal.from_mir-callees-dyn_method-returns-then-len-eq0-clause-meaning-goal
@@ -280,15 +280,15 @@ from_mir-callees-dyn_method-returns-then-len-eq0-clause-meaning known =
 
 pub from_mir-callees-dyn_method-returns-then-len-eq0-clause-exists :
     goal.from_mir-callees-dyn_method-returns-then-len-eq0-clause-exists-goal
-from_mir-callees-dyn_method-returns-then-len-eq0-clause-exists known = choose_grind_qf
+from_mir-callees-dyn_method-returns-then-len-eq0-clause-exists known = grind_qf
 
 pub from_mir-callees-dyn_method-tables_of-tables-requires :
     goal.from_mir-callees-dyn_method-tables_of-tables-requires-goal
-from_mir-callees-dyn_method-tables_of-tables-requires known = choose_grind_qf
+from_mir-callees-dyn_method-tables_of-tables-requires known = grind_qf
 
 pub from_mir-callees-dyn_method-generic_method-requires :
     goal.from_mir-callees-dyn_method-generic_method-requires-goal
-from_mir-callees-dyn_method-generic_method-requires known = choose_grind_qf
+from_mir-callees-dyn_method-generic_method-requires known = grind_qf
 
 pub from_mir-callees-dyn_method-returns-clause-meaning :
     goal.from_mir-callees-dyn_method-returns-clause-meaning-goal
@@ -307,7 +307,7 @@ pub from_mir-callees-dyn_method-returns-clause-exists :
     goal.from_mir-callees-dyn_method-returns-clause-exists-goal
 from_mir-callees-dyn_method-returns-clause-exists known = bridge.but known.len.result (
     simp (known.len.ensures.value, known.end-r)
-      (choose_grind_qf only
+      (grind_qf only
           ((simp (known.len.ensures.value, known.end-r) at
               (bridge.beside known.len.result known.tables_of-tables.ensures.exists.0)).0,
             known.generic_method.ensures.exists),
@@ -315,32 +315,32 @@ from_mir-callees-dyn_method-returns-clause-exists known = bridge.but known.len.r
 
 pub from_mir-callees-method-method_in_slot-requires :
     goal.from_mir-callees-method-method_in_slot-requires-goal
-from_mir-callees-method-method_in_slot-requires known = choose_grind_qf
+from_mir-callees-method-method_in_slot-requires known = grind_qf
 
 pub from_mir-callees-method-pointer_in-vtable-requires :
     goal.from_mir-callees-method-pointer_in-vtable-requires-goal
-from_mir-callees-method-pointer_in-vtable-requires known = choose_grind_qf
+from_mir-callees-method-pointer_in-vtable-requires known = grind_qf
 
 pub from_mir-callees-method-dyn_method-requires :
     goal.from_mir-callees-method-dyn_method-requires-goal
-from_mir-callees-method-dyn_method-requires known = choose_grind_qf
+from_mir-callees-method-dyn_method-requires known = grind_qf
 
 pub from_mir-callees-method-pointer_in-whole-requires :
     goal.from_mir-callees-method-pointer_in-whole-requires-goal
-from_mir-callees-method-pointer_in-whole-requires known = choose_grind_qf
+from_mir-callees-method-pointer_in-whole-requires known = grind_qf
 
 pub from_mir-callees-method-table_part-vtable-requires :
     goal.from_mir-callees-method-table_part-vtable-requires-goal
-from_mir-callees-method-table_part-vtable-requires known = choose_grind_qf
+from_mir-callees-method-table_part-vtable-requires known = grind_qf
 
 pub from_mir-callees-method-dyn_method-in-TablePart-requires :
     goal.from_mir-callees-method-dyn_method-in-TablePart-requires-goal
-from_mir-callees-method-dyn_method-in-TablePart-requires known = choose_grind_qf
+from_mir-callees-method-dyn_method-in-TablePart-requires known = grind_qf
 
 pub from_mir-callees-method-returns-clause-meaning :
     goal.from_mir-callees-method-returns-clause-meaning-goal
 from_mir-callees-method-returns-clause-meaning known = elim known.match-witness.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (rw way.in-FromTable.is (
@@ -361,9 +361,9 @@ from_mir-callees-method-returns-clause-meaning known = elim known.match-witness.
 pub from_mir-callees-method-returns-clause-exists :
     goal.from_mir-callees-method-returns-clause-exists-goal
 from_mir-callees-method-returns-clause-exists known = elim known.match-witness.branch [
-  | inl way ↦ choose_search bounds
-  | inr (inl way) ↦ choose_search bounds
-  | inr (inr way) ↦ choose_search bounds
+  | inl way ↦ search bounds
+  | inr (inl way) ↦ search bounds
+  | inr (inr way) ↦ search bounds
 ]
 
 in_32 : (z : ℤ) → negsuc 2147483647 ≤ℤ z → z ≤ℤ pos 2147483647 → FitsSigned w32 z
@@ -372,14 +372,14 @@ in_32 (negsuc _) low _ = record { fits = grind_qf }
 
 pub from_mir-callees-own_word-returns-else-slot-clause-exists :
     goal.from_mir-callees-own_word-returns-else-slot-clause-exists-goal
-from_mir-callees-own_word-returns-else-slot-clause-exists known = choose_grind_qf
+from_mir-callees-own_word-returns-else-slot-clause-exists known = grind_qf
 
 pub from_mir-callees-own_word-returns-else-started-clause-exists :
     goal.from_mir-callees-own_word-returns-else-started-clause-exists-goal
-from_mir-callees-own_word-returns-else-started-clause-exists known = choose_grind_qf
+from_mir-callees-own_word-returns-else-started-clause-exists known = grind_qf
 
 pub from_mir-callees-own_word-slot-requires : goal.from_mir-callees-own_word-slot-requires-goal
-from_mir-callees-own_word-slot-requires known = choose_grind_qf
+from_mir-callees-own_word-slot-requires known = grind_qf
 
 pub from_mir-callees-own_word-returns-clause-meaning :
     goal.from_mir-callees-own_word-returns-clause-meaning-goal
@@ -393,14 +393,14 @@ from_mir-callees-own_word-returns-clause-meaning known =
 
 pub from_mir-callees-own_word-returns-clause-exists :
     goal.from_mir-callees-own_word-returns-clause-exists-goal
-from_mir-callees-own_word-returns-clause-exists known = choose_grind_qf
+from_mir-callees-own_word-returns-clause-exists known = grind_qf
 
 pub from_mir-callees-part-pointer_in-whole-requires :
     goal.from_mir-callees-part-pointer_in-whole-requires-goal
-from_mir-callees-part-pointer_in-whole-requires known = choose_grind_qf
+from_mir-callees-part-pointer_in-whole-requires known = grind_qf
 
 pub from_mir-callees-part-table_part-requires : goal.from_mir-callees-part-table_part-requires-goal
-from_mir-callees-part-table_part-requires known = choose_grind_qf
+from_mir-callees-part-table_part-requires known = grind_qf
 
 pub from_mir-callees-part-returns-clause-meaning :
     goal.from_mir-callees-part-returns-clause-meaning-goal
@@ -416,10 +416,10 @@ pub from_mir-callees-part-returns-clause-exists :
     goal.from_mir-callees-part-returns-clause-exists-goal
 from_mir-callees-part-returns-clause-exists known =
     rw known.end-r
-      (choose_grind_qf only (known.pointer_in-whole.ensures.exists, known.table_part.ensures.exists))
+      (grind_qf only (known.pointer_in-whole.ensures.exists, known.table_part.ensures.exists))
 
 pub from_mir-callees-pointer_in-word-requires : goal.from_mir-callees-pointer_in-word-requires-goal
-from_mir-callees-pointer_in-word-requires known = choose_grind_qf
+from_mir-callees-pointer_in-word-requires known = grind_qf
 
 pub from_mir-callees-pointer_in-returns-clause-meaning :
     goal.from_mir-callees-pointer_in-returns-clause-meaning-goal
@@ -428,18 +428,18 @@ from_mir-callees-pointer_in-returns-clause-meaning known =
 
 pub from_mir-callees-pointer_in-returns-clause-exists :
     goal.from_mir-callees-pointer_in-returns-clause-exists-goal
-from_mir-callees-pointer_in-returns-clause-exists known = choose_grind_qf
+from_mir-callees-pointer_in-returns-clause-exists known = grind_qf
 
 pub from_mir-callees-result-callee-callee-requires :
     goal.from_mir-callees-result-callee-callee-requires-goal
-from_mir-callees-result-callee-callee-requires known = choose_grind_qf
+from_mir-callees-result-callee-callee-requires known = grind_qf
 
 pub from_mir-callees-result-list-requires : goal.from_mir-callees-result-list-requires-goal
-from_mir-callees-result-list-requires known = choose_grind_qf
+from_mir-callees-result-list-requires known = grind_qf
 
 pub from_mir-callees-result-choose_ways-way-requires :
     goal.from_mir-callees-result-choose_ways-way-requires-goal
-from_mir-callees-result-choose_ways-way-requires known = choose_grind_qf
+from_mir-callees-result-choose_ways-way-requires known = grind_qf
 
 pub from_mir-callees-result-returns-then-not-is_supported-clause-meaning :
     goal.from_mir-callees-result-returns-then-not-is_supported-clause-meaning-goal
@@ -459,7 +459,7 @@ pub from_mir-callees-result-returns-then-not-is_supported-clause-exists :
 from_mir-callees-result-returns-then-not-is_supported-clause-exists known =
     bridge.but known.args.r.new (
       simp known.end-r
-        (choose_grind (usual,
+        (grind (usual,
             (simp known.end-r at (bridge.beside known.args.r.new known.home-ty.ensures.typed.0)).0,
             (simp known.end-r at
               (bridge.beside known.args.r.new known.callee-callee.ensures.exists)).0,
@@ -477,12 +477,12 @@ from_mir-callees-result-room-room-requires-clause-given known =
 
 pub from_mir-callees-result-room-room-requires-clause-exist :
     goal.from_mir-callees-result-room-room-requires-clause-exist-goal
-from_mir-callees-result-room-room-requires-clause-exist known = choose_search bounds
+from_mir-callees-result-room-room-requires-clause-exist known = search bounds
 
 pub from_mir-callees-result-call-requires : goal.from_mir-callees-result-call-requires-goal
 from_mir-callees-result-call-requires known =
     let chosen = known.choose_ways-way.ensures.exists in
-    choose_grind_qf only (known.callee-callee.ensures.exists, known.list.ensures.exists, chosen.0,
+    grind_qf only (known.callee-callee.ensures.exists, known.list.ensures.exists, chosen.0,
       chosen.1 (grind_qf only known.if-not-is_supported.is), known.home-ty.ensures.typed.0,
       known.room-room.ensures.exists)
 
@@ -505,7 +505,7 @@ pub from_mir-callees-result-returns-clause-exists :
     goal.from_mir-callees-result-returns-clause-exists-goal
 from_mir-callees-result-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-r at (bridge.beside known.args.r.new known.home-ty.ensures.typed.0)).0,
             (simp known.end-r at
               (bridge.beside known.args.r.new known.callee-callee.ensures.exists)).0,
@@ -544,7 +544,7 @@ from_mir-callees-take_signature-loop-index-preserved known =
                 } in
                 let has = (has_argument last index item index-holds.exists.0.1 found).0 in
                 let goes = known.suits.ensures.exists known.if-not-suits.is has.1 in
-                choose_grind_qf only (index-holds.exists, has,
+                grind_qf only (index-holds.exists, has,
                   argument_put _ _ _ has.1 goes index known.put.ensures.items);
           };
     })

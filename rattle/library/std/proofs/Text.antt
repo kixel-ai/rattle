@@ -45,7 +45,7 @@ took_front _ none rest took = cc only (took.0, take_of_length-le rest {i = lengt
 
 pub string-impl-String-pop-returns : needs.string-impl-String-pop-returns-goal
 string-impl-String-pop-returns it =
-    choose_grind (took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new choose_grind)
+    grind (took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new grind)
 
 followed_by : {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool)
     (first second : List ℕ) (start middle end : Formatter W) (early late : Result (Unit {0}) Error)
@@ -63,7 +63,7 @@ followed_by _ _ _ _ _ _ _ _ _ one is_fine other =
 pub fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty :
     needs.fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty-goal
 fmt-formatter-impl-Formatter-W-write_any-returns-then-is_empty _ it =
-    (choose_grind, λ _ plain _. (grind plain, λ _ is. grind (is, append-nil, no_bytes it.args.text.now)))
+    (grind, λ _ plain _. (grind plain, λ _ is. grind (is, append-nil, no_bytes it.args.text.now)))
 
 pub fmt-Write-write_fmt-returns-in-Some-clause-shows :
     needs.fmt-Write-write_fmt-returns-in-Some-clause-shows-goal
@@ -105,7 +105,7 @@ in_turn :
 in_turn _ _ (some _) (some _) after _ _ _ _ _ _ _ one is_fine other is_well rest _ =
     let a = one refl in
     let b = other refl in
-    (choose_grind only (a.0, b.0, rest.0),
+    (grind only (a.0, b.0, rest.0),
       λ says plain ok.
         let still = (a.0 says).1.0 in
         let (plain', (front, fits, appends)) = a.1 says plain is_fine in
@@ -127,12 +127,12 @@ fmt-pieces-impl-Takes-Hole-P-T-for-W-write_pieces-returns g it =
         it.borrow-show.new it.args.f.new it.write_pieces.result it.show.result it.write_any.result
         it.write_pieces.ensures.writes grind (it.show.ensures.shows it.new.ensures.value) grind
         it.write_any.ensures.value in
-    record { passes = choose_grind; writes = writes }
+    record { passes = grind; writes = writes }
 
 pub string-impl-String-from_utf8-invariant_of-result :
     needs.string-impl-String-from_utf8-invariant_of-result-goal
 string-impl-String-from_utf8-invariant_of-result it = record {
-  is_utf8 = test_in {bytes = it.args.bytes} choose_grind;
+  is_utf8 = test_in {bytes = it.args.bytes} grind;
 }
 
 pub string-decoding-impl-String-from_utf8_unchecked-invariant_of-result :
@@ -189,7 +189,7 @@ string-impl-String-push_wide-invariant_of-self it =
       grind (two_more old (0xc0 + c / 0x40) (last_bits c),
         three_more old (0xe0 + c / 0x1000) (last_bits (c / 0x40)) (last_bits c),
         four_more old (0xf0 + c / 0x4_0000) (last_bits (c / 0x1000)) (last_bits (c / 0x40)) (last_bits c)) in
-    grind only (pushed, test_append old (encode c) grind (test_in (utf8_encode c choose_grind)))
+    grind only (pushed, test_append old (encode c) grind (test_in (utf8_encode c grind)))
 
 pub string-impl-String-push_wide-returns : needs.string-impl-String-push_wide-returns-goal
 string-impl-String-push_wide-returns it =
@@ -203,7 +203,7 @@ string-impl-String-push_wide-returns it =
 
 pub string-impl-String-pop-invariant_of-self : needs.string-impl-String-pop-invariant_of-self-goal
 string-impl-String-pop-invariant_of-self it = grind (test_in it.as_bytes.ensures.is_utf8,
-    took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new choose_grind)
+    took_front it.args.self.old it.next_back-last.result it.borrow-next_back.new grind)
 
 pub string-impl-String-2-truncate-invariant_of-self :
     needs.string-impl-String-2-truncate-invariant_of-self-goal
@@ -345,7 +345,7 @@ fmt-Display-fmt_to-returns g it =
       gathers shown it.new-inner.result it.borrow-fmt-2.new outcome it.fmt-outcome-2.ensures.value
         it.close-2.ensures.value in
     if_stated g.W-Write.written g.W-Write.failed shown it.args.f.old it.args.f.new outcome
-      λ is. choose_grind (auto, gathered is)
+      λ is. grind (auto, gathered is)
 
 pub borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns :
     needs.borrow-cow-impl-AddAssign-a-str-for-CowStr-a-add_assign-returns-goal

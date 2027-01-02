@@ -127,7 +127,7 @@ wide_step n place pairs root near fits highest is is_root is_near =
 
 pub num-unsigned-roots-of_u64-loop-root-init : needs.num-unsigned-roots-of_u64-loop-root-init-goal
 num-unsigned-roots-of_u64-loop-root-init known =
-    let step = newton known.args.n known.guess-near.result (omega only known.guess-near.ensures.value) in choose_grind auto
+    let step = newton known.args.n known.guess-near.result (omega only known.guess-near.ensures.value) in grind auto
 
 pub num-unsigned-roots-of_u64-loop-root-preserved : needs.num-unsigned-roots-of_u64-loop-root-preserved-goal
 num-unsigned-roots-of_u64-loop-root-preserved known =
@@ -135,7 +135,7 @@ num-unsigned-roots-of_u64-loop-root-preserved known =
     let positive : 0 < root = grind in
     let smaller : known.args.n / root < root = (div-lt_iff_lt-mul positive).1 known.if-root-n.is in
     let step = newton known.args.n root positive in
-    choose_grind auto
+    grind auto
 
 pub num-unsigned-roots-of_u128-overflow_mul-high_root : needs.num-unsigned-roots-of_u128-overflow_mul-high_root-goal
 num-unsigned-roots-of_u128-overflow_mul-high_root known =
@@ -190,4 +190,4 @@ num-unsigned-roots-of_u128-loop-root-init known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
         known.of_u64-high_root.ensures.value known.near.is in
-    choose_grind auto
+    grind auto

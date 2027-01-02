@@ -81,9 +81,9 @@ mod _ {A : Type 0} where
     same_position [] _ i _ _ _ found _ _ = elim (in_at [] i found) [ ]
     same_position (_ ∷ _) _ zero zero _ _ _ _ _ = refl
     same_position (first ∷ rest) distinct zero (suc j) a b here later same =
-        elim (distinct.0 b (in_at rest j later) (ap key (the (first ≡ a) choose_grind_qf) ∙ same)) [ ]
+        elim (distinct.0 b (in_at rest j later) (ap key (the (first ≡ a) grind_qf) ∙ same)) [ ]
     same_position (first ∷ rest) distinct (suc i) zero a b later here same =
-        elim (distinct.0 a (in_at rest i later) (ap key (the (first ≡ b) choose_grind_qf) ∙ sym same)) [ ]
+        elim (distinct.0 a (in_at rest i later) (ap key (the (first ≡ b) grind_qf) ∙ sym same)) [ ]
     same_position (_ ∷ rest) distinct (suc i) (suc j) a b at_i at_j same =
         ap suc (same_position rest distinct.1 i j a b at_i at_j same)
 
@@ -162,7 +162,7 @@ pub not_some : {A : Type 0} {a : A} → none ≡ some a → ⊥
 not_some absurd = grind_qf
 
 pub same_value : {A : Type 0} {a b : A} → some a ≡ some b → a ≡ b
-same_value same = choose_grind_qf
+same_value same = grind_qf
 
 pub each_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 each_true true _ both = (refl, both)

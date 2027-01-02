@@ -400,7 +400,7 @@ pub rounds_to_none : (rounding : Mir.Mode) (to : Mir.Ty) (a : Value)
     → rounded_value rounding to a ≡ none
 rounds_to_none _ (Mir.float _) _ never = absurd (cc only never)
 rounds_to_none _ (Mir.maybe_nan _) _ never = absurd (cc only never)
-rounds_to_none rounding _ a _ = choose_grind_qf only
+rounds_to_none rounding _ a _ = grind_qf only
 
 pub no_cast : (mode : Mode) (Goal : Option Value → Type 0) (to : Mir.Ty) (a : Value)
     → Goal none
@@ -411,8 +411,8 @@ no_cast mode Goal to a of_none is_excluded =
         × ((rounding : Mir.Mode) → rounded_value rounding to a ≡ none) =
       elim is_excluded [
         | inl is_one ↦
-            (choose_grind_qf only is_one, λ rounding. rounds_to_none rounding to a (grind_qf only is_one))
-        | inr (_, same) ↦ rw same (choose_grind_qf only, λ rounding. choose_grind_qf only)
+            (grind_qf only is_one, λ rounding. rounds_to_none rounding to a (grind_qf only is_one))
+        | inr (_, same) ↦ rw same (grind_qf only, λ rounding. grind_qf only)
       ] in
     (subst⁻¹ Goal fails.0 of_none, λ _ rounding. subst⁻¹ Goal (fails.1 rounding) of_none)
 
@@ -420,7 +420,7 @@ pub no_rounding : (Goal : Option Value → Type 0) (ty : Mir.IntTy) (a : Value) 
     → Goal none
     → Goal (rounded_value rounding (Mir.int ty) a)
 no_rounding Goal ty a rounding =
-    let fails : rounded_value rounding (Mir.int ty) a ≡ none = choose_grind_qf only in subst⁻¹ Goal fails
+    let fails : rounded_value rounding (Mir.int ty) a ≡ none = grind_qf only in subst⁻¹ Goal fails
 
 is_low_bit : (b : Bool) → low_bit (of_bool b) ≡ of_bool b
 unfolding bin

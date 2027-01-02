@@ -55,7 +55,7 @@ table-impl-Table-fill-symbols-preserved k =
               step _ omega (omega read)
               (numbered _ _ _ 0 t.bits _ step total omega omega grind_qf (grind read) (omega read))
               k.symbols.invariant.0 in
-          choose_grind ops
+          grind ops
       | inr b ↦ (rw (b.self-steps-is, b.self-totals-is) k.symbols.invariant.0, grind_qf, omega)
     ]
 
@@ -75,5 +75,5 @@ table-impl-Table-number-returns k input r =
     let found = k.find-symbol.ensures in
     elim k.after-if-length-eq0.branch [
       | inl b ↦ rw b.value-is λ v n at. grind (At-unique, unseen r code omega v n at)
-      | inr b ↦ rw b.value-is (choose_grind_qf (seen r code omega _ _ (found.some b.if-length-eq0.is)))
+      | inr b ↦ rw b.value-is (grind_qf (seen r code omega _ _ (found.some b.if-length-eq0.is)))
     ]

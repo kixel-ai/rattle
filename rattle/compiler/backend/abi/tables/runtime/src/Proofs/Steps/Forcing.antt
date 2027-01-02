@@ -157,7 +157,7 @@ mod _ (caller : Caller) where
                           passes =
                               it.passes
                               ∙ walked.passes (depth_limit caller.executable)
-                              ∙ choose_grind_qf only walked.is_shallow;
+                              ∙ grind_qf only walked.is_shallow;
                           same_layouts = walked.same_layouts ∙ it.same_layouts;
                           still_terms = λ terms. walked.still_terms (it.still_terms terms);
                           kept = record {
@@ -192,7 +192,7 @@ mod _ (caller : Caller) where
                                   ∙ walked.passes (depth_limit caller.executable)
                                   ∙ ap (from_depth walked.needed (depth_limit caller.executable))
                                       (child.needs (depth_limit caller.executable) lacks)
-                                  ∙ choose_grind_qf))
+                                  ∙ grind_qf))
                                 later.is_cache is_table _
                                 λ result last since_then resolved. again (next, result, last,
                                   since caller.is_linked state.3
@@ -319,7 +319,7 @@ mod _ (caller : Caller) where
               has_position =
                   slot_position caller (type_item id) recipe _ table own.0 has_head refl
                     (type_words_at caller.is_linked it) index inside;
-              has_role = choose_grind_qf only (it.is_declared, it.is_recipe.are_few.0, after);
+              has_role = grind_qf only (it.is_declared, it.is_recipe.are_few.0, after);
               if_global = λ wrong. absurd (cc only wrong);
             })
             it.shared (subst⁻¹ (IsIn it.shared) lists (inl refl))
@@ -377,8 +377,8 @@ mod _ (caller : Caller) where
               subst (λ it. CanPut caller.is_linked table (from_slot it) other)
                 (as_numbers own index (grind_qf only same))
                 (subst (CanPut caller.is_linked table (from_slot own))
-                  (let equal : found ≡ other = choose_grind_qf only (same, holds) in equal) can_put)
-          | inr differs ↦ before index other (choose_grind_qf only (differs, holds))
+                  (let equal : found ≡ other = grind_qf only (same, holds) in equal) can_put)
+          | inr differs ↦ before index other (grind_qf only (differs, holds))
         ]
     puts_one _ _ (from_register _) before _ = before
     puts_one _ _ (from_argument _) before _ = before

@@ -28,7 +28,7 @@ from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 pub inference-unknowns-impl-Unknowns-any_has_open-loop-walk-preserved :
     goal.inference-unknowns-impl-Unknowns-any_has_open-loop-walk-preserved-goal
 inference-unknowns-impl-Unknowns-any_has_open-loop-walk-preserved known =
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub inference-unknowns-impl-Unknowns-default_numbers-loop-unknown-preserved :
     goal.inference-unknowns-impl-Unknowns-default_numbers-loop-unknown-preserved-goal
@@ -52,7 +52,7 @@ inference-unknowns-impl-Unknowns-found-returns-clause-equal known = elim known.m
             ∙ fits_slot solution known.args.self.now known.in-Some.field-0 _
                 (rw way.in-Equal.is at known.get.ensures.value) slots),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub inference-unknowns-impl-Unknowns-measure_shallow-resolve-child-requires-clause-has :
@@ -110,7 +110,7 @@ pub inference-unknowns-impl-Unknowns-occurs_inside-loop-walk-preserved-2 :
     goal.inference-unknowns-impl-Unknowns-occurs_inside-loop-walk-preserved-2-goal
 inference-unknowns-impl-Unknowns-occurs_inside-loop-walk-preserved-2 known =
     elim known.after-match-unknown_at-in-Some.branch [
-      | inl way ↦ choose_grind usual
+      | inl way ↦ grind usual
       | inr way ↦ rw way.walk-is (
           (grind common_steps,
             λ it fits slots.
@@ -141,18 +141,18 @@ inference-unknowns-impl-Unknowns-restrict-returns-else-unknown_at-clause-solutio
                 (HasKind known.args.table.now known.args.self.old known.args.ty known.args.kind)
                 (rw (← known.head_at.ensures.value, ← known.is_error.ensures.value)
                   way_2.if-is_error.is) in
-            choose_grind_qf
+            grind_qf
         | inr way_2 ↦
             let given-fact =
               when_known known.args.table.now known.args.self.old known.args.ty known.args.kind
                 (sym (rw known.in-None.is at known.unknown_at-unknown.ensures.value)) in
-            choose_grind_qf
+            grind_qf
       ]
       | inr way ↦
           let given-fact =
             when_known known.args.table.now known.args.self.old known.args.ty known.args.kind
               (sym (rw known.in-None.is at known.unknown_at-unknown.ensures.value)) in
-          choose_grind_qf
+          grind_qf
     ]
 
 pub inference-unknowns-impl-Unknowns-restrict-returns-else-meet-clause-solutions :
@@ -202,7 +202,7 @@ inference-unknowns-impl-Unknowns-shorten_chains-loop-unknown-preserved known =
 pub inference-unknowns-impl-Unknowns-solve-restrict-requires-clause-resolved :
     goal.inference-unknowns-impl-Unknowns-solve-restrict-requires-clause-resolved-goal
 inference-unknowns-impl-Unknowns-solve-restrict-requires-clause-resolved known =
-    choose_grind (usual, elements)
+    grind (usual, elements)
 
 pub inference-unknowns-impl-Unknowns-solve-restrict-requires-clause-slots :
     goal.inference-unknowns-impl-Unknowns-solve-restrict-requires-clause-slots-goal
@@ -299,7 +299,7 @@ inference-unknowns-impl-Unknowns-unify_unknown-returns-clause-solutions known =
                     way_2.solve-in-Some-2.result (AreEqual known.args.b known.args.a)
                     (AreEqual known.args.a known.args.b) solved λ _ _ _. (sym, sym),
                   refl))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
     ]
 
@@ -346,7 +346,7 @@ inference-unknowns-pair_children-returns-clause-solutions known = λ it fits.
 
 pub inference-unknowns-impl-Unknowns-push-invariant_of-self :
     goal.inference-unknowns-impl-Unknowns-push-invariant_of-self-goal
-inference-unknowns-impl-Unknowns-push-invariant_of-self known = choose_grind (usual, elements)
+inference-unknowns-impl-Unknowns-push-invariant_of-self known = grind (usual, elements)
 
 pub inference-unknowns-impl-Unknowns-push-returns-clause-slots :
     goal.inference-unknowns-impl-Unknowns-push-returns-clause-slots-goal

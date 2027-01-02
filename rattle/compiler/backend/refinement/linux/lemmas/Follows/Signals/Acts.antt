@@ -55,7 +55,7 @@ record IsEarlier (old new : Subscription) : Type 0 where
 
 hears_more : (it : Subscription) (event : LinuxEvent) → IsEarlier it (hear it event)
 hears_more it (Interface.notice _ (Notice.sigprocmask _ _)) = record {
-  muted = choose_grind_qf only tt;
+  muted = grind_qf only tt;
   late = λ on. grind_qf only on;
   sent = λ _ on. grind_qf only on;
   spawns = λ may. by_cases it.has_threads (λ on. simp on may) λ off. simp off may;
@@ -155,16 +155,16 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
   hears_first event =
       let earlier = hears_more now.world event in
       record {
-        scene = choose_assumption (tied.scene, is_group_later earlier now.kernel.current tied.scene.group);
+        scene = assumption (tied.scene, is_group_later earlier now.kernel.current tied.scene.group);
         matches = tied.matches;
         same_count = tied.same_count;
         table = tied.table;
         subscribed = tied.subscribed;
         each = λ slot.
             thread_stays {now = now} {later = record now { world = hear now.world event }}
-              (choose_assumption (no_shift slot)) (λ _ it. it)
+              (assumption (no_shift slot)) (λ _ it. it)
               (λ local knows.
-                choose_assumption
+                assumption
                   (knows, feels_later earlier now.kernel.current slot local.mood knows.mood))
               (Threads-get threads slot) (retired slot) (tied.each slot);
       }
@@ -324,7 +324,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
         table = tied.table;
         subscribed = hears_act tied.subscribed action;
         each = λ slot.
-            thread_stays {now = now} {later = later} (choose_assumption (no_shift tied safe slot))
+            thread_stays {now = now} {later = later} (assumption (no_shift tied safe slot))
               (λ _ it. it)
               (λ local knows. knows_with_events later.events (
                 knows_mood knows local.mood kernel.current (

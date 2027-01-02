@@ -109,8 +109,8 @@ mod _ {A : Type 0} {view : A → Model × Model} {old new : List (Model × Model
   yields_some : {B C : Type 0} (is_first : Bool) (other : B → C) (f : Model × Model → C) (x : A) (y : B)
       → f (view x) ≡ other y
       → Yields is_first view old (some x) new → Yields is_first other (map f old) (some y) (map f new)
-  yields_some true _ _ _ _ is it = choose_grind only (is, it)
-  yields_some false _ f x _ is it = choose_grind only (is, it, map-append f new [ view x ])
+  yields_some true _ _ _ _ is it = grind only (is, it)
+  yields_some false _ f x _ is it = grind only (is, it, map-append f new [ view x ])
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub lent_meaning : Name → Definition

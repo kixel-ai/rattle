@@ -177,7 +177,7 @@ is_outside : (test : ℕ → Bool) (to size address : ℕ)
 is_outside test to size address all fails =
     by_test (in_range (range to size) address)
       (λ is_in. absurd (cc only (fails, all address (grind_qf only is_in) (grind_qf only is_in))))
-      λ is_out. choose_grind_qf only is_out
+      λ is_out. grind_qf only is_out
 
 written_keeps : (to size : ℕ) (new bytes : ℕ → ℕ) (address : ℕ)
     → (address < to) ⊎ (to + size ≤ address)

@@ -36,14 +36,14 @@ mod _ {A : Type 0} where
       → AreClones R (take (suc index) originals) (made ++ [ clone ])
   one_more R [] _ zero _ _ _ never _ _ = absurd (grind only never)
   one_more R [] _ (suc _) _ _ _ never _ _ = absurd (grind only never)
-  one_more R (x ∷ _) [] zero _ clone _ is _ it = (subst (λ y. R y clone) (choose_grind only is) it, tt)
+  one_more R (x ∷ _) [] zero _ clone _ is _ it = (subst (λ y. R y clone) (grind only is) it, tt)
   one_more R (_ ∷ _) (_ ∷ _) zero _ _ _ _ never _ = absurd never
   one_more R (_ ∷ _) [] (suc _) _ _ _ _ never _ = absurd never
   one_more R (_ ∷ xs) (_ ∷ made) (suc index) original clone rest is (first, others) it =
       (first, one_more R xs made index original clone rest is others it)
 
   same_values : (first second : List A) → filled first ≡ filled second → first ≡ second
-  same_values first second same = choose_grind only (same, contents_filled first, contents_filled second)
+  same_values first second same = grind only (same, contents_filled first, contents_filled second)
 
   -- The slots that are left once the empty ones are forgotten again.
   without_room : (elements : List A) (room : ℕ) (now : List (Option A)) (more : ℕ)
@@ -52,9 +52,9 @@ mod _ {A : Type 0} where
       → now ≡ filled elements
   without_room elements room now more is none =
       let kept : take (length elements) (filled elements ++ vacant room) ≡ filled elements =
-        choose_grind (lengths, take_left (filled elements) (vacant room)) in
+        grind (lengths, take_left (filled elements) (vacant room)) in
       let empty : vacant {A = A} more ≡ [] = (length-eq-zero_iff (vacant more)).0 (grind lengths) in
-      choose_grind only (is, kept, empty, append-nil (filled elements))
+      grind only (is, kept, empty, append-nil (filled elements))
 
   moved_in : (old : List A) (index : ℕ) (value : A)
       → index ≤ length old
@@ -63,7 +63,7 @@ mod _ {A : Type 0} where
         ≡ take index old ++ value ∷ drop index old
   moved_in old zero value _ =
       let last : length (old ++ [ value ]) - 1 ≡ length old = grind lengths in
-      choose_grind only (last, drop_left old [ value ], take_left old [ value ])
+      grind only (last, drop_left old [ value ], take_left old [ value ])
   moved_in [] (suc _) _ never = absurd (grind lengths)
   moved_in (x ∷ old) (suc index) value inside = ap (λ it. x ∷ it) (moved_in old index value (grind lengths))
 
@@ -73,9 +73,9 @@ vec-fallible-impl-Vec-T-A-try_extend_from_copies-returns-clause-adds _ it ok =
     let values = it.args.values.now in
     let grown = it.has_grown.ensures.grown ok in
     elim it.replace_with.ensures.value.lower [
-      | inl added ↦ choose_grind
+      | inl added ↦ grind
       | inr same ↦
-          let none : values ≡ [] = (length-eq-zero_iff values).0 grind in choose_grind (append-nil it.args.self.old)
+          let none : values ≡ [] = (length-eq-zero_iff values).0 grind in grind (append-nil it.args.self.old)
     ]
 
 pub vec-fallible-impl-Vec-T-A-try_extend_from_slice-returns-clause-adds :
@@ -85,7 +85,7 @@ vec-fallible-impl-Vec-T-A-try_extend_from_slice-returns-clause-adds g it ok =
     let (made, are_clones, is_all) =
       appends_if_grown g.T-Clone.is_clone it.borrow-try_reserve.new it.args.other.now
         it.borrow-replace_with.new it.replace_with.ensures.value.lower grind in
-    (made, are_clones, choose_grind)
+    (made, are_clones, grind)
 
 pub vec-fallible-impl-Vec-T-A-try_resize-returns-then-len-old_len-clause-resizes :
     needs.vec-fallible-impl-Vec-T-A-try_resize-returns-then-len-old_len-clause-resizes-goal
@@ -102,17 +102,17 @@ vec-fallible-impl-Vec-T-A-try_resize-returns-clause-resizes g it ok =
     let (made, are_clones, is_all) =
       appends_if_grown R it.borrow-try_reserve.new (replicate it.count.result it.args.value)
         it.borrow-replace_with.new it.replace_with.ensures.value.lower (grind lengths) in
-    (made, subst (λ n. AreClones R (replicate n it.args.value) made) count are_clones, choose_grind take_of_length-le)
+    (made, subst (λ n. AreClones R (replicate n it.args.value) made) count are_clones, grind take_of_length-le)
 
 pub vec-fallible-impl-Vec-T-A-try_insert-returns :
     needs.vec-fallible-impl-Vec-T-A-try_insert-returns-goal
 vec-fallible-impl-Vec-T-A-try_insert-returns _ it =
     let all = it.args.self.old ++ [ it.args.value ] in
-    let pushed : it.borrow-try_push.new ≡ all = choose_grind in
-    let is_rest : it.split_at_mut.result.1.old ≡ drop it.args.index all = choose_grind in
+    let pushed : it.borrow-try_push.new ≡ all = grind in
+    let is_rest : it.split_at_mut.result.1.old ≡ drop it.args.index all = grind in
     let rotated =
       it.rotate_right.ensures.value ∙ ap (λ rest. drop (length rest - 1) rest ++ take (length rest - 1) rest) is_rest in
-    let joined : it.args.self.new ≡ take it.args.index all ++ it.borrow-rotate_right.new = choose_grind in
+    let joined : it.args.self.new ≡ take it.args.index all ++ it.borrow-rotate_right.new = grind in
     inl (refl,
       joined
       ∙ ap (λ rest. take it.args.index all ++ rest) rotated
@@ -123,7 +123,7 @@ pub vec-fallible-with_room-returns-then-len-count :
 vec-fallible-with_room-returns-then-len-count _ it =
     let full = filled it.args.elements in
     let room : length it.borrow-set_slot_count.new - length full ≡ it.args.count = grind lengths in
-    inl (choose_grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)))
+    inl (grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)))
 
 pub vec-fallible-with_room-into_values-requires :
     needs.vec-fallible-with_room-into_values-requires-goal
@@ -131,10 +131,10 @@ vec-fallible-with_room-into_values-requires _ it =
     let full = filled it.args.elements in
     let room = length it.borrow-set_slot_count.new - length full in
     let grown : it.borrow-set_slot_count.new ≡ full ++ vacant room =
-      choose_grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
+      grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
     let now = it.borrow-set_slot_count-2.new in
     let is_back =
-      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) choose_grind
+      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) grind
         (grind lengths) in
     are_full _ it.args.elements is_back
 
@@ -144,19 +144,19 @@ vec-fallible-with_room-returns _ it =
     let full = filled it.args.elements in
     let room = length it.borrow-set_slot_count.new - length full in
     let grown : it.borrow-set_slot_count.new ≡ full ++ vacant room =
-      choose_grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
+      grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
     let now = it.borrow-set_slot_count-2.new in
     let is_back =
-      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) choose_grind
+      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) grind
         (grind lengths) in
-    inr (choose_grind (same_values it.into_values.result it.args.elements choose_grind))
+    inr (grind (same_values it.into_values.result it.args.elements grind))
 
 pub vec-fallible-with_copies-into_values-requires :
     needs.vec-fallible-with_copies-into_values-requires-goal
 vec-fallible-with_copies-into_values-requires _ it =
     let all = it.args.elements ++ it.args.values.now in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements it.args.values.now) in
+      grind (lengths, take_left, map-append some it.args.elements it.args.values.now) in
     are_full _ all is_all
 
 pub vec-fallible-with_copies-returns :
@@ -164,8 +164,8 @@ pub vec-fallible-with_copies-returns :
 vec-fallible-with_copies-returns _ it =
     let all = it.args.elements ++ it.args.values.now in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements it.args.values.now) in
-    inl (same_values it.into_values.result all choose_grind)
+      grind (lengths, take_left, map-append some it.args.elements it.args.values.now) in
+    inl (same_values it.into_values.result all grind)
 
 pub vec-fallible-with_clones-into_values-requires :
     needs.vec-fallible-with_clones-into_values-requires-goal
@@ -173,7 +173,7 @@ vec-fallible-with_clones-into_values-requires _ it =
     let (made, _, _) = it.clone_into.ensures.value in
     let all = it.args.elements ++ made in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements made) in
+      grind (lengths, take_left, map-append some it.args.elements made) in
     are_full _ all is_all
 
 pub vec-fallible-with_clones-returns :
@@ -182,8 +182,8 @@ vec-fallible-with_clones-returns _ it =
     let (made, _, are_clones) = it.clone_into.ensures.value in
     let all = it.args.elements ++ made in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements made) in
-    inl (made, are_clones, same_values it.into_values.result all choose_grind)
+      grind (lengths, take_left, map-append some it.args.elements made) in
+    inl (made, are_clones, same_values it.into_values.result all grind)
 
 pub vec-fallible-with_repeats-into_values-requires :
     needs.vec-fallible-with_repeats-into_values-requires-goal
@@ -191,7 +191,7 @@ vec-fallible-with_repeats-into_values-requires _ it =
     let (made, _, _) = it.fill.ensures.value in
     let all = it.args.elements ++ made in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements made) in
+      grind (lengths, take_left, map-append some it.args.elements made) in
     are_full _ all is_all
 
 pub vec-fallible-with_repeats-returns :
@@ -200,9 +200,9 @@ vec-fallible-with_repeats-returns _ it =
     let (made, _, are_clones) = it.fill.ensures.value in
     let all = it.args.elements ++ made in
     let is_all : it.borrow-deref_mut.new ≡ filled all =
-      choose_grind (lengths, take_left, map-append some it.args.elements made) in
+      grind (lengths, take_left, map-append some it.args.elements made) in
     inl (made, subst (λ n. AreClones _ (replicate n it.args.value) made) (grind lengths) are_clones,
-      same_values it.into_values.result all choose_grind)
+      same_values it.into_values.result all grind)
 
 pub vec-fallible-clone_into-loop-index-init :
     needs.vec-fallible-clone_into-loop-index-init-goal
@@ -217,7 +217,7 @@ vec-fallible-clone_into-loop-index-preserved g it =
     let now = it.loop-index in
     let other = it.args.other.now in
     let made = run now.slots 0 now.index ++ [ it.clone.result ] in
-    let is_made : made ≡ run (set now.slots now.index it.borrow-put.new) 0 it.index.result = choose_grind runs in
+    let is_made : made ≡ run (set now.slots now.index it.borrow-put.new) 0 it.index.result = grind runs in
     let next : suc now.index ≡ it.index.result = omega in
     (grind, grind runs, grind runs,
       subst (λ (at : ℕ × List _). AreClones R (take at.0 other) at.1) (λ i. (next i, is_made i))
@@ -230,7 +230,7 @@ vec-fallible-clone_into-returns g it =
     let now = it.loop-index in
     let other = it.args.other.now in
     let all : take now.index other ≡ other = take_of_length-le other grind in
-    (run now.slots 0 now.index, choose_grind (runs, is_filled now.slots 0 now.index (grind lengths)),
+    (run now.slots 0 now.index, grind (runs, is_filled now.slots 0 now.index (grind lengths)),
       subst (λ originals. AreClones g.T-Clone.is_clone originals (run now.slots 0 now.index)) all now.invariant.3)
 
 pub vec-zeroed-impl-Vec-T-try_zeroed-loop-index-init :
@@ -249,7 +249,7 @@ vec-zeroed-impl-Vec-T-try_zeroed-loop-index-preserved g it =
     let more : replicate now.index x ++ [ x ] ≡ replicate it.index.result x =
       replicate-append-replicate now.index 1 x ∙ ap (λ n. replicate n x) (sym it.index.is) in
     let wrote = run_put now.slots now.index it.zeroed.result 0 it.index.result omega omega it.index.is in
-    (omega, grind lengths, grind runs, choose_grind (more, wrote))
+    (omega, grind lengths, grind runs, grind (more, wrote))
 
 pub vec-zeroed-impl-Vec-T-try_zeroed-into_vec-requires-clause-full :
     needs.vec-zeroed-impl-Vec-T-try_zeroed-into_vec-requires-clause-full-goal
@@ -261,7 +261,7 @@ pub vec-zeroed-impl-Vec-T-try_zeroed-returns :
     needs.vec-zeroed-impl-Vec-T-try_zeroed-returns-goal
 vec-zeroed-impl-Vec-T-try_zeroed-returns _ it values ok =
     let made = run_is it.loop-index.slots 0 it.args.len it.into_vec.result it.into_vec.ensures.value in
-    choose_grind
+    grind
 
 pub vec-zeroed-impl-Vec-T-try_one_zeroed-returns :
     needs.vec-zeroed-impl-Vec-T-try_one_zeroed-returns-goal

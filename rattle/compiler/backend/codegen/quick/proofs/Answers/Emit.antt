@@ -60,7 +60,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub emit-compare-returns : goal.emit-compare-returns-goal
 emit-compare-returns known = elim known.after-if-class-eq16.branch [
   | inl way ↦ elim way.after-if-class-eq16-2.branch [
-    | inl way_2 ↦ choose_grind usual
+    | inl way_2 ↦ grind usual
     | inr way_2 ↦ λ program (given, kind).
         let second =
           given.classes.1 ∙ sym (ap (λ it. it.class) way_2.op-else-class-eq16.ensures.value) in
@@ -115,7 +115,7 @@ emit-impl-Emitter-a-of_three-returns-clause-operates known = λ given _ next.
         ⊎ (op.kind ≡ Kind.FloatMulAdd) × (op.x ≡ 0)
         ⊎ (op.kind ≡ Kind.DivideLong)
         ⊎ (op.kind ≡ Kind.Carry) =
-      choose_grind_qf only (kind, known.not-in-FloatMulAdd) in
+      grind_qf only (kind, known.not-in-FloatMulAdd) in
     let one = known.place.result in
     let other = known.place-2.result in
     let home = known.home-home.result in
@@ -562,13 +562,13 @@ pub emit-rare-returns : goal.emit-rare-returns-goal
 emit-rare-returns known = elim known.after-match-kind.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inl way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inl way))) ↦ λ program (given, target, _).
       let valid = rw way.in-Compare.is at given.is_given.is_valid in
       let is_word = (word_target program known.args.op _ target (grind_qf only valid)).0 in
@@ -578,31 +578,31 @@ emit-rare-returns known = elim known.after-match-kind.branch [
           computes_by_flags program known.args.op _ _ _ first second (way.in-Compare.is, is_word)
   | inr (inr (inr (inr (inl way)))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inl way))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub emit-rare-returns-in-MultiplyHigh : goal.emit-rare-returns-in-MultiplyHigh-goal

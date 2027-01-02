@@ -117,7 +117,7 @@ string-splicing-char_range-prove it =
     let start = it.args.start in
     let at = it.split_at.ensures.fits in
     let c = it.in-Some.field-0 in
-    let first : IsFirst (drop start text) c it.borrow-next.new = choose_grind in
+    let first : IsFirst (drop start text) c it.borrow-next.new = grind in
     let past =
       past_first text start c it.borrow-next.new
         (at.0, (test_cut start text (test_in it.as_bytes.ensures.is_utf8) at).1) first in
@@ -262,7 +262,7 @@ string-drain-impl-Iterator-for-Drain-next-returns it =
       cut_within (or_empty now.string).old now.unread.start now.unread.end
         (encode it.in_ok-first.field-0) it.as_str-2.result.now it.invariant_of-self.is_unread grind
         (test_in it.as_bytes.ensures.is_utf8) in
-    choose_grind cut
+    grind cut
 
 pub string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self :
     needs.string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self-goal
@@ -271,7 +271,7 @@ string-drain-impl-DoubleEndedIterator-for-Drain-next_back-invariant_of-self it =
     let last = it.in_ok-last.field-0 in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end it.borrow-next_back.new
-        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last choose_grind)) in
+        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last grind)) in
     grind cut
 
 pub string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns :
@@ -281,8 +281,8 @@ string-drain-impl-DoubleEndedIterator-for-Drain-next_back-returns it =
     let last = it.in_ok-last.field-0 in
     let cut =
       cut_within (or_empty now.string).old now.unread.start now.unread.end it.borrow-next_back.new
-        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last choose_grind)) in
-    choose_grind cut
+        (encode last) it.invariant_of-self.is_unread grind (test_in (utf8_encode last grind)) in
+    grind cut
 
 -- ---- `String`
 

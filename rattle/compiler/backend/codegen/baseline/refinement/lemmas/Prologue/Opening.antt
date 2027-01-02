@@ -289,7 +289,7 @@ mod _ {linked : Linked} (this : Activation linked) (plan : Plan) where
 pub stored_or_same : (count address word : ℕ) (bytes : ℕ → ℕ) (a : ℕ)
     → (stored count address word bytes a ≡ bytes a) ⊎ ((address ≤ a) × (a < address + count))
 stored_or_same count address word bytes a =
-    choose_grind_qf only ((stored_writes count address word bytes).keeps a)
+    grind_qf only ((stored_writes count address word bytes).keeps a)
 
 mod _ {linked : Linked} (this : Activation linked) (plan : Plan) where
   abbrev new_base : ℕ

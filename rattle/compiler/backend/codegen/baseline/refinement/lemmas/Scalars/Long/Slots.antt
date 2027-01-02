@@ -279,7 +279,7 @@ mod _ {linked : Linked} (this : Activation linked) (depth : ℕ) where
     bytes = λ a.
         by_test (leb start a && ltb a (start + size))
           (λ inside. inr (grind_qf only (inside, is_free)))
-          λ outside. inl (stores.writes.keeps a (choose_grind_qf only outside));
+          λ outside. inl (stores.writes.keeps a (grind_qf only outside));
   }
 
   pub then_spills : {first second : List Register} {s t u : Core} (all : List Register)

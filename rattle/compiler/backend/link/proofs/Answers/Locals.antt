@@ -18,7 +18,7 @@ locals-add-returns known = search (bounds, sizes_fields, widest_fields)
 
 pub locals-in_batch-loop-definition-preserved : goal.locals-in_batch-loop-definition-preserved-goal
 locals-in_batch-loop-definition-preserved known =
-    let definition-same : known.into_iter.result ≡ known.args.batch.now = choose_grind_qf in
+    let definition-same : known.into_iter.result ≡ known.args.batch.now = grind_qf in
     let definition-loop = known.loop-definition.invariant in
     let definition-steps : known.loop-definition.definition-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -34,7 +34,7 @@ locals-in_batch-returns known = grind (usual, sizes_fields, widest_fields, commo
 
 pub locals-in_batches-loop-batch-preserved : goal.locals-in_batches-loop-batch-preserved-goal
 locals-in_batches-loop-batch-preserved known =
-    let batch-same : known.into_iter.result ≡ known.args.batches.now = choose_grind_qf in
+    let batch-same : known.into_iter.result ≡ known.args.batches.now = grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =

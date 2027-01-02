@@ -226,12 +226,12 @@ mod _ {setup : Setup} where
   pub scene_with_memory : {now : Scene setup} (memory : Buffered)
       → IsScene now
       → IsScene (record now { process.memory = memory })
-  scene_with_memory _ scene = choose_assumption scene
+  scene_with_memory _ scene = assumption scene
 
   pub knows_with_duties : {slot : ℕ} {local : Local setup} {now : Scene setup} (duties : Duties)
       → Knows slot local now
       → Knows slot local (record now { duties = duties })
-  knows_with_duties _ knows = choose_assumption knows
+  knows_with_duties _ knows = assumption knows
 
   pub moves_with_duties : {slot : ℕ} {now later : Scene setup} (duties : Duties)
       → Moves slot now later
@@ -239,7 +239,7 @@ mod _ {setup : Setup} where
   moves_with_duties duties it = record {
     labels = it.labels;
     steps = it.steps;
-    is_scene = choose_assumption it.is_scene;
+    is_scene = assumption it.is_scene;
     keeps_memory = it.keeps_memory;
     keeps_stable = it.keeps_stable;
     keeps_ending = it.keeps_ending;

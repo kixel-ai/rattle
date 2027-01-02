@@ -23,7 +23,7 @@ pub policy-inlining-cost_of-loop-position-init :
 policy-inlining-cost_of-loop-position-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind (usual, common_steps);
+  holds = grind (usual, common_steps);
 }
 
 pub policy-inlining-cost_of-large_words-requires-clause-table :
@@ -46,14 +46,14 @@ policy-inlining-cost_of-loop-position-preserved known =
 pub policy-inlining-cost_of-returns-then-is_black_box-clause-steps :
     goal.policy-inlining-cost_of-returns-then-is_black_box-clause-steps-goal
 policy-inlining-cost_of-returns-then-is_black_box-clause-steps known =
-    rw (ended_at known.args.b known.end-b) choose_assumption
+    rw (ended_at known.args.b known.end-b) assumption
 
 pub policy-inlining-cost_of-cost_of_call-latest-requires-clause-call :
     goal.policy-inlining-cost_of-cost_of_call-latest-requires-clause-call-goal
 policy-inlining-cost_of-cost_of_call-latest-requires-clause-call known = λ is.
     let it = known.item-it.result in
     let first : CallsRecord known.args.b.old.terms (length known.args.g.now.records) it =
-      choose_grind (usual, common_steps) in
+      grind (usual, common_steps) in
     let (node, found, has, below) = first is in
     let (declarations, table) = known.requires.table in
     let grows = (known.loop-position.invariant.holds.1.at declarations table).1 in

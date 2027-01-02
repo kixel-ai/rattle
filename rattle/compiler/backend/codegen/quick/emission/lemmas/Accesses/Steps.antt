@@ -116,7 +116,7 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
           after (value it.program it.placement now op.c) _ found λ stored is_value found.
             let passes = (only_if_found test tt fits).0 in
             let sides : (op.width ≤ 8) ⊎ ((is_float ≡ true) × (op.width ≤ 16)) =
-              choose_grind_qf only passes in
+              grind_qf only passes in
             let unmarked : is_marked op.width stored ≡ false = elim sides [
               | inl narrow ↦
                   part_is_unmarked op.width 8 stored narrow
@@ -126,7 +126,7 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
                     float_is_unmarked it shows op.c stored (inr (inr (rw kind refl))) float
                       is_value)
             ] in
-            let cases : (leb (2 ^ 63) at ≡ true) ⊎ (leb (2 ^ 63) at ≡ false) = choose_grind_qf in
+            let cases : (leb (2 ^ 63) at ≡ true) ⊎ (leb (2 ^ 63) at ≡ false) = grind_qf in
             elim cases [
               | inl high ↦ absurd (cc only (rw (high, is_not_hidden at op.width) at found))
               | inr low ↦

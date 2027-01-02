@@ -23,7 +23,7 @@ from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub long-one-returns : goal.long-one-returns-goal
-long-one-returns known = choose_search bounds
+long-one-returns known = search bounds
 
 same_Bool : (a b : Bool) → Passes (beq a b) → a ≡ b
 same_Bool true true t = refl
@@ -71,7 +71,7 @@ long-pair-returns known = elim known.match-before.branch [
                   way_2.read_xmm.ensures.value.0.reads, way_2.read_xmm.ensures.value.0.writes,
                   way_2.read_xm.ensures.value.0.reads, way_2.read_xm.ensures.value.0.writes,
                   way_2.write_xmm.ensures.value.reads, way_2.write_xmm.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-Mix.branch [
     | inl way_2 ↦
@@ -108,7 +108,7 @@ long-pair-returns known = elim known.match-before.branch [
               All-there known.args.p.new.writes known.args.p.new.nwrites (
                 omega (ap length wrote, known.requires.1, known.requires.2, d.0.reads, d.0.writes,
                   x.0.reads, x.0.writes, s.0.reads, s.0.writes, w.reads, w.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-Load.branch [
     | inl way_2 ↦
@@ -138,7 +138,7 @@ long-pair-returns known = elim known.match-before.branch [
                   way_2.address.ensures.value.0.reads, way_2.address.ensures.value.0.writes,
                   way_2.write_xmm-in-Load.ensures.value.reads,
                   way_2.write_xmm-in-Load.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-Store.branch [
     | inl way_2 ↦
@@ -172,7 +172,7 @@ long-pair-returns known = elim known.match-before.branch [
                   way_2.address-in-Store.ensures.value.0.writes,
                   way_2.read_xmm-in-Store.ensures.value.0.reads,
                   way_2.read_xmm-in-Store.ensures.value.0.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-after-in-Move.branch [
     | inl way_2 ↦
@@ -180,7 +180,7 @@ long-pair-returns known = elim known.match-before.branch [
           rw (way.in-Move.is, way_2.in-Move-after.is)
             (Forms.long_move _ way.in-Move.dst way_2.in-Move-after.dst way.in-Move.src
               way_2.in-Move-after.src i)
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-after-in-Shift.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
@@ -199,12 +199,12 @@ long-pair-returns known = elim known.match-before.branch [
                   way_2.in-Shift-after.dst way.in-Shift.src way_2.in-Shift-after.src
                   way.in-Shift.count i)
       | inr way_3 ↦ elim way_3.not-then-eq.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr (inl way_4) ↦ choose_grind_qf
-        | inr (inr way_4) ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr (inl way_4) ↦ grind_qf
+        | inr (inr way_4) ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ elim way.after-match-after-in-Pshufd.branch [
     | inl way_2 ↦
@@ -215,7 +215,7 @@ long-pair-returns known = elim known.match-before.branch [
             rw (way.in-Pshufd.is, way_2.in-Pshufd-after.is, ← same)
               (Forms.long_pshufd _ way.in-Pshufd.dst way_2.in-Pshufd-after.dst way.in-Pshufd.src
                 way_2.in-Pshufd-after.src way.in-Pshufd.order i)
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦
       elim way.after-match-after-in-Insert.branch [
@@ -231,7 +231,7 @@ long-pair-returns known = elim known.match-before.branch [
                   (Forms.long_insert _ way.in-Insert.dst way_2.in-Insert-after.dst
                     way.in-Insert.first way_2.in-Insert-after.first way.in-Insert.src
                     way_2.in-Insert-after.src way.in-Insert.high (o.kept _ r.1) i)
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦
       elim way.after-match-after-in-Extract.branch [
@@ -241,7 +241,7 @@ long-pair-returns known = elim known.match-before.branch [
                 rw (way.in-Extract.is, way_2.in-Extract-after.is)
                   (Forms.long_extract _ way.in-Extract.dst way_2.in-Extract-after.dst
                     way.in-Extract.src way_2.in-Extract-after.src i)
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
       elim way.after-match-after-in-Signs.branch [
@@ -277,7 +277,7 @@ long-pair-returns known = elim known.match-before.branch [
                       way_2.read_xmm-in-Signs.ensures.value.0.reads,
                       way_2.read_xmm-in-Signs.ensures.value.0.writes,
                       way_2.write.ensures.value.reads, way_2.write.ensures.value.writes))))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
       elim way.after-match-after-in-Vpermq.branch [
@@ -289,7 +289,7 @@ long-pair-returns known = elim known.match-before.branch [
                 rw (way.in-Vpermq.is, way_2.in-Vpermq-after.is, ← same)
                   (Forms.long_vpermq _ way.in-Vpermq.dst way_2.in-Vpermq-after.dst way.in-Vpermq.src
                     way_2.in-Vpermq-after.src way.in-Vpermq.order i)
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
       elim way.after-match-after-in-WidenFloats.branch [
@@ -329,7 +329,7 @@ long-pair-returns known = elim known.match-before.branch [
                       way_2.read_xm-in-WidenFloats.ensures.value.0.writes,
                       way_2.write_xmm-in-WidenFloats.ensures.value.reads,
                       way_2.write_xmm-in-WidenFloats.ensures.value.writes))))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
       elim way.after-match-after-in-Widen.branch [
@@ -397,11 +397,11 @@ long-pair-returns known = elim known.match-before.branch [
                             way_2.write_xmm-in-Widen.ensures.value.writes)))),
                   refl))
           | inr way_3 ↦ elim way_3.not-then-signed-signed2.branch [
-            | inl way_4 ↦ choose_grind_qf
-            | inr way_4 ↦ choose_grind_qf
+            | inl way_4 ↦ grind_qf
+            | inr way_4 ↦ grind_qf
           ]
         ]
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
       elim way.after-match-after-in-Broadcast.branch [
@@ -437,7 +437,7 @@ long-pair-returns known = elim known.match-before.branch [
                       way_2.read_lane.ensures.value.0.reads, way_2.read_lane.ensures.value.0.writes,
                       way_2.write_xmm-in-Broadcast.ensures.value.reads,
                       way_2.write_xmm-in-Broadcast.ensures.value.writes))))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))))))) ↦
       elim way.after-match-after-in-Grow.branch [
@@ -449,7 +449,7 @@ long-pair-returns known = elim known.match-before.branch [
                   (Forms.long_grow _ way.in-Grow.signed way.in-Grow.from way.in-Grow.to
                     way.in-Grow.dst way_2.in-Grow-after.dst way.in-Grow.src way_2.in-Grow-after.src
                     i)
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
 ]
 

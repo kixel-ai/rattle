@@ -210,7 +210,7 @@ mod _ {setting : Setting} {memory : Memory} {bytes : ℕ → ℕ}
   keeps_bytes s t low limits is_free keeps a (inl on_stack) =
       keeps a (inr on_stack.0) (grind_qf only (well_formed.image_is_apart a, on_stack, limits))
   keeps_bytes s t low limits is_free keeps a (inr in_block) =
-      keeps a (choose_grind_qf only (is_free a, in_block, limits))
+      keeps a (grind_qf only (is_free a, in_block, limits))
         (grind_qf only (well_formed.cache_is_apart a, in_block))
 
 any_of_both : (first second : Block → Bool) (memory : Memory)

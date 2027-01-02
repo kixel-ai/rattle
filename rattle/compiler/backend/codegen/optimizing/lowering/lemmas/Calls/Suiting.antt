@@ -60,9 +60,9 @@ suits_by_size : (size : ℕ) → Suits (passing_by_size size) size
 suits_by_size size =
     by_test (eqb size 0) (λ empty. rw empty tt)
       λ some_bytes.
-        by_test (leb size 8) (λ one. rw (some_bytes, one) (choose_grind_qf only one))
+        by_test (leb size 8) (λ one. rw (some_bytes, one) (grind_qf only one))
           λ more.
-            by_test (leb size 16) (λ two. rw (some_bytes, more, two) (choose_grind_qf only two))
+            by_test (leb size 16) (λ two. rw (some_bytes, more, two) (grind_qf only two))
               λ many. rw (some_bytes, more, many) tt
 
 result_by_size : (size : ℕ) → SuitsResult (returning_by_size size) size
@@ -71,8 +71,8 @@ result_by_size size =
       (λ few.
         by_test (eqb size 0) (λ empty. rw (few, empty) (grind_qf only empty))
           λ some_bytes.
-            by_test (leb size 8) (λ one. rw (few, some_bytes, one) (choose_grind_qf only one))
-              λ more. rw (few, some_bytes, more) (choose_grind_qf only few))
+            by_test (leb size 8) (λ one. rw (few, some_bytes, one) (grind_qf only one))
+              λ more. rw (few, some_bytes, more) (grind_qf only few))
       λ more.
         by_test (leb size 56)
           (λ many. let small : size ≤ 56 = grind_qf only many in rw (more, many) (omega only small))

@@ -180,7 +180,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       subst⁻¹ (Ready scope scope.bottom (without locals target) h.shared) is_kept (record {
         frame =
             with_locals written (without locals target)
-              λ local value has_value. written.has_values local value (choose_grind_qf only has_value);
+              λ local value has_value. written.has_values local value (grind_qf only has_value);
         has_rsp = ready.has_rsp;
         has_rbp = ready.has_rbp;
         keeps_others = ready.keeps_others;
@@ -242,7 +242,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         (λ inside. absurd (
           own_is_not_scratch ready.frame a (place_is_own ready.frame target a inside)
             (inr is_temporary)))
-        λ outside. choose_grind_qf only outside
+        λ outside. grind_qf only outside
 
   pub fields_past_temporaries : (count : ℕ) (s : Core) (new : ℕ → ℕ)
       → IsHoused this.plan target
@@ -383,7 +383,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       let differs : ¬ (local ≡ target) = λ same. is_other (
         has_same_type (the_context this) (local_ty this.plan target) ty variant (to_values values)
           can_hold.is_typed value (is_held value (sym (ap locals same) ∙ has_value)).is_typed) in
-      (choose_grind_qf only (differs, has_value), λ _ is_local same. differs (cc only (is_local, same)))
+      (grind_qf only (differs, has_value), λ _ is_local same. differs (cc only (is_local, same)))
 
   run_write_field : (from to : ℕ) (s : Core) (source : Operand) (index : ℕ) (value : Value)
       → InField this.plan Rdi target variant index

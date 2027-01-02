@@ -59,9 +59,9 @@ terminator-returns generics known = elim known.match-term.branch [
         let h = way_2.table.ensures.value in
         rw (way.value-is, way_2.value-is)
           (rw (told, way_2.in-Stuck.is) (h.0, h.1, λ f. let p = h.2 f in (p.0, p.1, p.2, p.3 _)))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
   | inr (inr (inr (inr way))) ↦
       let c₀ = known.args.cx.old in
       bridge.but known.args.cx.new (

@@ -41,7 +41,7 @@ shared-aggregate-build-returns known =
 pub shared-aggregate-construct-returns-else-open_type :
     goal.shared-aggregate-construct-returns-else-open_type-goal
 shared-aggregate-construct-returns-else-open_type known =
-    bridge.but known.args.shared.new (simp (known.end-shared, known.end-pass) (choose_search bounds, refl))
+    bridge.but known.args.shared.new (simp (known.end-shared, known.end-pass) (search bounds, refl))
 
 pub shared-aggregate-construct-returns : goal.shared-aggregate-construct-returns-goal
 shared-aggregate-construct-returns known = bridge.but known.args.shared.new (
@@ -61,7 +61,7 @@ shared-aggregate-construct-returns known = bridge.but known.args.shared.new (
 pub shared-aggregate-extract-returns-then-is_too_large :
     goal.shared-aggregate-extract-returns-then-is_too_large-goal
 shared-aggregate-extract-returns-then-is_too_large known =
-    bridge.but known.args.shared.new (simp (known.end-shared, known.end-pass) (choose_search bounds, refl))
+    bridge.but known.args.shared.new (simp (known.end-shared, known.end-pass) (search bounds, refl))
 
 pub shared-aggregate-extract-returns : goal.shared-aggregate-extract-returns-goal
 shared-aggregate-extract-returns known = λ generic _.
@@ -148,7 +148,7 @@ shared-aggregate-write_fields-loop-index-init known = record {
           main = (λ i. rw (zero-add i) refl,
               writes_none known.args.whole _ known.args.variant _ known.args.are_open
                 known.args.pass.old known.args.shared.old);
-          exists = choose_grind_qf;
+          exists = grind_qf;
           counted = grind_qf;
         },
           refl));
@@ -199,7 +199,7 @@ shared-aggregate-write_fields-loop-index-preserved known =
                                 known.is_open_local.result known.is_open_local.ensures.value
                                 (grind_qf only w.if-is_open_local-are_open.is))
                       ]);
-              exists = choose_grind_qf;
+              exists = grind_qf;
               counted = grind_qf;
             },
               refl));

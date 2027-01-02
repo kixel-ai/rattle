@@ -88,7 +88,7 @@ edges-follows-returns known = elim known.match-term2.branch [
       bridge.but (way.value-is 0) (
         simp way.value-is
           (λ t. rw way.in-Stuck-term2.is (
-              leaves (no_return {1} f term choose_grind_qf) (
+              leaves (no_return {1} f term grind_qf) (
                 every_way (graph f) (graph g) o (end_of f term) stuck none none
                   (all_ways f known.requires.0 term
                     (known.cases_fit.ensures.value (true_of_not known.cases_fit.result grind_qf))
@@ -105,7 +105,7 @@ edges-follows-returns known = elim known.match-term2.branch [
       bridge.but (way.value-is 0) (
         simp way.value-is
           (λ t. rw way.in-Jump.is (
-              leaves (no_return {1} f term choose_grind_qf) (
+              leaves (no_return {1} f term grind_qf) (
                 every_way (graph f) (graph g) o (end_of f term) (jump to) goal (some to)
                   (all_ways f known.requires.0 term
                     (known.cases_fit.ensures.value (true_of_not known.cases_fit.result grind_qf))
@@ -328,10 +328,10 @@ edges-switch_follows-returns known = elim known.after-if-id-id.branch [
                       (way.skip_inserted.ensures.value (graph f))))),
             refl))
   | inr way ↦ elim way.not-then-id-id.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr (inl way_2)) ↦ choose_grind_qf
-    | inr (inr (inr way_2)) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr (inl way_2)) ↦ grind_qf
+    | inr (inr (inr way_2)) ↦ grind_qf
   ]
 ]
 
@@ -355,9 +355,9 @@ edges-to_branch-returns known = elim known.match-term.branch [
                       second),
               refl))
     | inr way_2 ↦ elim way_2.not-then-test.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr way_3) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr way_3) ↦ grind_qf
     ]
   ]
   | inr (inl way) ↦ elim way.after-match-test2.branch [
@@ -371,12 +371,12 @@ edges-to_branch-returns known = elim known.match-term.branch [
                 (way_3.one_key.ensures.value way_3.if-one_key.is)
                 (way_3.rest_reaches.ensures.value way_3.if-rest_reaches.is) first second)
       | inr way_3 ↦ elim way_3.not-then-is_test_of.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr (inl way_4) ↦ choose_grind_qf
-        | inr (inr way_4) ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr (inl way_4) ↦ grind_qf
+        | inr (inr way_4) ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ elim way_2.not-in-Int.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-in-Int.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
   | inr (inr (inl way)) ↦ elim way.after-if-reaches.branch [
     | inl way_2 ↦ bridge.but (way.value-is 0) (
@@ -388,7 +388,7 @@ edges-to_branch-returns known = elim known.match-term.branch [
                   let said = way_2.if-reaches-then-reaches-2.is in grind_qf)
                 (way_2.reaches-then-reaches-2.ensures.value let said = t in grind_qf) first second),
             refl))
-    | inr way_2 ↦ elim way_2.not-then-reaches.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-reaches.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]

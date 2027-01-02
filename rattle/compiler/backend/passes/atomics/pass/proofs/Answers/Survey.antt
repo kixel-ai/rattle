@@ -26,7 +26,7 @@ from std.Path use ap, refl, ◌≡◌
 
 pub survey-add_for_intrinsic-returns-clause-adds :
     goal.survey-add_for_intrinsic-returns-clause-adds-goal
-survey-add_for_intrinsic-returns-clause-adds known = choose_grind (usual, common_steps)
+survey-add_for_intrinsic-returns-clause-adds known = grind (usual, common_steps)
 
 pub survey-add_for_intrinsic-returns-clause-covers :
     goal.survey-add_for_intrinsic-returns-clause-covers-goal
@@ -38,13 +38,13 @@ survey-add_for_intrinsic-returns-clause-covers known = elim known.after-match-up
             (rw way.in-Some.is at known.updated.ensures).updates)
     | inr way_2 ↦
         covers_update _ known.args.name.now way.in-Some.field-0
-          (rw way.in-Some.is at known.updated.ensures).updates (choose_grind usual)
+          (rw way.in-Some.is at known.updated.ensures).updates (grind usual)
   ]
-  | inr way ↦ choose_grind usual
+  | inr way ↦ grind usual
 ]
 
 pub survey-add_for_rvalue-returns-clause-adds : goal.survey-add_for_rvalue-returns-clause-adds-goal
-survey-add_for_rvalue-returns-clause-adds known = choose_search bounds
+survey-add_for_rvalue-returns-clause-adds known = search bounds
 
 assigns_nothing : (it : Statement)
     → ((a b : _) → ¬ (it ≡ Statement-variants.Assign a b))
@@ -78,7 +78,7 @@ survey-add_variables-statements-preserved known = elim known.match-statement.bra
                       rest));
           },
             refl))
-  | inr (inl way) ↦ choose_grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr way) ↦
       let it = known.in-Some.field-0 in
       let differs = assigns_nothing it grind_qf in

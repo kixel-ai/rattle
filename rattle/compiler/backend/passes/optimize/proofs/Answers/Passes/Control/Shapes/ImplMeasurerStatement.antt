@@ -18,7 +18,7 @@ from std.Path use subst, sym, ◌≡◌
 pub passes-control-shapes-impl-Measurer-statement-returns-else-next :
     goal.passes-control-shapes-impl-Measurer-statement-returns-else-next-goal
 passes-control-shapes-impl-Measurer-statement-returns-else-next known =
-    let is_over : known.next-next.result ≡ None = choose_grind_qf only known.in-None.is in
+    let is_over : known.next-next.result ≡ None = grind_qf only known.in-None.is in
     rw (ended_at known.args.rest known.end-rest, ended_at known.args.self known.end-self)
       (measures_nothing known.args.self.old known.args.rest.old.nest known.args.rest.old.candidate
         (rw is_over at known.next-next.ensures.value.lower).0)

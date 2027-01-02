@@ -72,10 +72,10 @@ pub calls-renewing-on_side-returns-clause-exists :
 calls-renewing-on_side-returns-clause-exists known = elim known.after-if-eq.branch [
   | inl way ↦
       rw (way.end-l, way.value-is)
-        (choose_grind_qf only (known.requires.exist, known.requires.sized, known.eq.ensures.value,
+        (grind_qf only (known.requires.exist, known.requires.sized, known.eq.ensures.value,
           way.if-eq.is, way.if-not-suits.is, way.width.ensures.value, way.to_word.ensures.exists))
   | inr way ↦ elim way.if-not-suits-else-eq.branch [
     | inl again ↦ rw (way.value-is, again.value-is) again.renewed.ensures.exists
-    | inr same ↦ rw (way.value-is, same.value-is, same.end-l) (choose_grind_qf only known.requires.exist)
+    | inr same ↦ rw (way.value-is, same.value-is, same.end-l) (grind_qf only known.requires.exist)
   ]
 ]

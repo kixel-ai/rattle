@@ -35,11 +35,11 @@ pub camera-impl-View-a-new-returns {𝓁} : needs.camera-impl-View-a-new-returns
 camera-impl-View-a-new-returns known = record {
   eye = known.point.ensures.value;
   corner = known.point-2.ensures.value;
-  right = (known.new.ensures.value.0, choose_grind_qf);
-  down = (known.new-2.ensures.value.0, choose_grind_qf);
+  right = (known.new.ensures.value.0, grind_qf);
+  down = (known.new-2.ensures.value.0, grind_qf);
   sun_center = known.point-3.ensures.value;
   sun_radius = known.fixed.ensures.value;
-  on_sun = choose_grind_qf;
+  on_sun = grind_qf;
 }
 
 pub camera-impl-Ruler-a-offset-returns {𝓁} : needs.camera-impl-Ruler-a-offset-returns-goal {𝓁}
@@ -52,7 +52,7 @@ camera-impl-Ruler-a-offset-returns known p x width face (ruler, is_die) i small 
     let sizes = whole_nonneg ℝ x & before & up_to 65535 width ruler.inside.1 in
     let inside : place ≤± whole width = linear (sizes & roll.1) (reify atom) in
     let (sign, inverse) = one_over width (omega ruler.inside) in
-    check_all known.mul.result i (choose_search (steps, quotient place (whole width) 𝟙 (ε / 80)) depth 16)
+    check_all known.mul.result i (search (steps, quotient place (whole width) 𝟙 (ε / 80)) depth 16)
       (linear (sizes & inside ✕ sign & of_≡ inverse & multiple place (of_≡ inverse)) (reify atom))
 
 fresh : Carries 0 0 (gray nought) (gray (fin false 1 (pos 0))) λ light. light
@@ -86,10 +86,10 @@ camera-impl-View-a-start-returns known it number view =
             ⊛ ((whole (it.pixel Nat./ it.scene.width) + dice_of it i 1) / it.scene.height) in
         let (d, heads, aimed) =
           known.aim.ensures.sighted i target
-            (check_all known.add-2.result i (choose_search steps depth 16) (linear tt (reify atom))) in
+            (check_all known.add-2.result i (search steps depth 16) (linear tt (reify atom))) in
         let ray : Ray = record { from = point camera.eye; toward = d } in
         let from : IsAt (triple known.args.self.now.eye i) ray.from =
-          check_all known.args.self.now.eye i (choose_search steps) (linear tt (reify atom)) in
+          check_all known.args.self.now.eye i (search steps) (linear tt (reify atom)) in
         rw (known.end-paths, known.all-light.ensures.value, known.all-weight.ensures.value,
             known.start.ensures.value, known.all.ensures.value)
           (∣ (_, fresh,
@@ -100,4 +100,4 @@ camera-impl-View-a-start-returns known it number view =
         let radius = view.sun_radius i in
         let roll = rw (← number) at (known.roll.ensures.value _ _ view.on_sun i small) in
         known.aim-2.ensures.value.0 i (sun_of it i)
-          (check_all known.add-3.result i (choose_search steps depth 16) (linear tt (reify atom))))
+          (check_all known.add-3.result i (search steps depth 16) (linear tt (reify atom))))

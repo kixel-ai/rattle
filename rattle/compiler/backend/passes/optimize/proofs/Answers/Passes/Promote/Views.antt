@@ -56,7 +56,7 @@ passes-promote-views-find_solid-loop-id-preserved known =
                     (λ id (it : Bool).
                       it ≡ true → NeedsBytes k (ty_of (part_in known.args.plan.now id).ty))
                     known.push.ensures.items earlier (rw so_far.marks needs));
-            items = choose_grind_qf only (so_far.items, known.is_solid-mark.ensures.items);
+            items = grind_qf only (so_far.items, known.is_solid-mark.ensures.items);
             usages = elim (known).if-is_loaded-mark.branch [
               | inl v11 ↦ ap length v11.usages-is ∙ v11.open_above.ensures.value ∙ so_far.usages
               | inr v11 ↦ ap length v11.usages-is ∙ so_far.usages
@@ -128,4 +128,4 @@ passes-promote-views-view-returns-clause-roots known =
 
 pub passes-promote-views-view-returns-clause-typed :
     goal.passes-promote-views-view-returns-clause-typed-goal
-passes-promote-views-view-returns-clause-typed known = choose_grind (usual, elements)
+passes-promote-views-view-returns-clause-typed known = grind (usual, elements)

@@ -31,7 +31,7 @@ abbrev pub AtEachIndex : {B : Type 0} → (B → Type 0) → List B → Type 0
 AtEachIndex {B} P list = (i : ℕ) (default : B) → i < length list → P (get_or list i default)
 
 below_or_same : (j i : ℕ) → j < suc i → (j < i) ⊎ (j ≡ i)
-below_or_same _ _ below = choose_grind only below
+below_or_same _ _ below = grind only below
 
 -- `x` is at index `i`, and `P` holds of everything before it.
 abbrev pub IsFirstAfter : {B : Type 0} → (B → Type 0) → List B → ℕ → B → Type 0
@@ -57,12 +57,12 @@ mod _ {B : Type 0} (P : B → Type 0) (list : List B) where
   next_after : (i : ℕ) (x : B) (later : List B) → HasPassed i (x ∷ later) → IsFirstAfter P list i x
   next_after i _ _ (counted, left, each) =
       let inside : i < length list = omega only counted in
-      (inside, λ default. choose_grind only (left, drop-eq-get_or-cons list i default inside), each)
+      (inside, λ default. grind only (left, drop-eq-get_or-cons list i default inside), each)
 
   one_more_passed : (i : ℕ) (x : B) (later : List B) → HasPassed i (x ∷ later) → P x → HasPassed (suc i) later
   one_more_passed i x later passed holds =
       let (inside, at, each) = next_after i x later passed in
-      (omega only passed.0, choose_grind only (passed.1, drop-eq-get_or-cons list i x inside),
+      (omega only passed.0, grind only (passed.1, drop-eq-get_or-cons list i x inside),
         λ j default below. elim (below_or_same j i below) [
           | inl earlier ↦ each j default earlier
           | inr same ↦ subst P (sym (ap (λ k. get_or list k default) same ∙ at default)) holds
@@ -235,12 +235,12 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
         lists_keep lists (λ left f _. (f ≡ function) × (find test left ≡ find test list)) lists.starts (refl, refl)
           (λ _ _ _ _ _ _ held turned.
             let (keeps, failed) = answered turn fails held.0 turned in
-            (keeps, choose_grind only (held.1, failed)))
+            (keeps, grind only (held.1, failed)))
           runs in
       elim stopped [
-        | inl (ended, is) ↦ choose_grind only (same, is.lower, lists.ends rest later after has ended)
+        | inl (ended, is) ↦ grind only (same, is.lower, lists.ends rest later after has ended)
         | inr (x, step, (is, g, called)) ↦
-            choose_grind only (same, is, (lists.gives rest later x after has step).2,
+            grind only (same, is, (lists.gives rest later x after has step).2,
               passes x g (subst (λ f. Hits f x g) still called))
       ]
 

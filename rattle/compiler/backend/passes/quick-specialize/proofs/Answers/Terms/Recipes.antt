@@ -47,7 +47,7 @@ terms-recipes-add_fields-loop-field-preserved known =
       each_next (IsPickedType known.args.own.now) done added each known.type_in.ensures.value)
 
 pub terms-recipes-add_fields-returns : goal.terms-recipes-add_fields-returns-goal
-terms-recipes-add_fields-returns known = choose_grind (usual, common_steps)
+terms-recipes-add_fields-returns known = grind (usual, common_steps)
 
 pub terms-recipes-add_variants-loop-variant-init :
     goal.terms-recipes-add_variants-loop-variant-init-goal
@@ -139,7 +139,7 @@ terms-recipes-of_item-returns-clause-steps known = elim known.match-item.branch 
   | inl way ↦
       rw (ended_at known.args.terms way.end-terms, way.value-is)
         (stays known.args.terms.old λ _ _. known.item.ensures.value ∙ ap Some way.in-Some.is)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub terms-recipes-of_item-returns-clause-stored :
@@ -150,7 +150,7 @@ terms-recipes-of_item-returns-clause-stored known = elim known.match-item.branch
         (known.ranges.terms-invariant.stored _ (
           found_in known.args.terms.old.recipes _
             (known.item.ensures.value ∙ ap Some way.in-Some.is)))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub terms-recipes-push_methods-loop-method-init :
@@ -166,7 +166,7 @@ terms-recipes-push_methods-loop-method-init known = (([], refl,
         more = more_itself known.args.terms.old;
         terms = λ _ never. absurd never;
       }),
-    choose_grind_qf)
+    grind_qf)
 
 pub terms-recipes-push_methods-intern-instance-requires-clause-terms :
     goal.terms-recipes-push_methods-intern-instance-requires-clause-terms-goal
@@ -313,7 +313,7 @@ terms-recipes-push_methods-loop-method-preserved known =
                     it.terms)
                   known.intern-instance.ensures.is_term;
           }),
-      choose_grind_qf)
+      grind_qf)
 
 pub terms-recipes-push_methods-returns-clause-steps :
     goal.terms-recipes-push_methods-returns-clause-steps-goal
@@ -795,5 +795,5 @@ terms-recipes-recipe-returns-clause-steps known = elim known.if-parameter_count-
                 (found new.recipes node.payload knowledge) in
             (later, there, rw lasts.arguments grind_qf, rw lasts.payload inside,
               rw lasts.payload is))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]

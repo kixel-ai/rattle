@@ -262,7 +262,7 @@ witnesses-bounds-impl-Bounding-a-read_quickly-describe-evidence-requires-clause-
 pub witnesses-bounds-impl-Bounding-a-read_rest-returns :
     goal.witnesses-bounds-impl-Bounding-a-read_rest-returns-goal
 witnesses-bounds-impl-Bounding-a-read_rest-returns known = elim known.match-read_quickly.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but known.args.relations.new (
       simp (known.end-relations, way.value-is)
         (leads_on way.read_argument.ensures.value
@@ -434,7 +434,7 @@ witnesses-bounds-impl-Opened-a-note_implied-loop-bound-preserved known =
     let bound-steps : known.loop-bound.bound-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step bound-loop bound-steps choose_grind_qf
+    loops.counted_step bound-loop bound-steps grind_qf
 
 pub witnesses-bounds-impl-OwnBound-after_shape-returns :
     goal.witnesses-bounds-impl-OwnBound-after_shape-returns-goal
@@ -460,7 +460,7 @@ witnesses-bounds-impl-OwnBound-after_shape-returns known =
             let start : parts.arguments.end - length (node_at scope.table.now it.bound).children
                 ≡ parts.arguments.start + missing =
               omega only end in
-            ((choose_grind only (known.requires.shape, grows, opened.valid, split.grows.0.0.0,
+            ((grind only (known.requires.shape, grows, opened.valid, split.grows.0.0.0,
                   known.binder_of_arguments.ensures.value),
                 split.valid,
                 types_are_of_bound scope new _ scope.generics.now _ _ parts sees found item.known
@@ -490,7 +490,7 @@ witnesses-bounds-may_be_witness-returns known = elim known.match-head_at.branch 
 
 pub witnesses-bounds-read_bound-returns : goal.witnesses-bounds-read_bound-returns-goal
 witnesses-bounds-read_bound-returns known = elim known.match-start_bound.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ bridge.but known.args.relations.new (
       simp (known.end-relations, way.value-is)
         (leads_on way.read_argument.ensures.value

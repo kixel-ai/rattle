@@ -85,7 +85,7 @@ mod _ {A : Type 0} where
       let old = x ∷ xs in
       let later = drop size old in
       let same : drop (index * size) later ≡ drop (suc index * size) old =
-        choose_grind only (drop-drop (index * size) size old) in
+        grind only (drop-drop (index * size) size old) in
       let (passed, middle, passes, last, suffices) =
         skips_chunks index later tail size (length later) it after (rw same step) in
       (suc passed, middle,
@@ -104,7 +104,7 @@ mod _ {A : Type 0} where
       let later = drop size old in
       let (left, passes) = passes_chunks count later tail size (length later) (grind only (lengths, fits)) in
       let same : drop (count * size) later ≡ drop (suc count * size) old =
-        choose_grind only (drop-drop (count * size) size old) in
+        grind only (drop-drop (count * size) size old) in
       (left,
         (kept (take size old), exact later (take (count * size) later ++ tail) size,
           record { lower = (omega, (refl, refl, in_two count size old tail), (refl, λ _. refl)) },
@@ -165,7 +165,7 @@ mod _ {A : Type 0} where
       → before_last count size (take (length old - size) old) ≡ before_last (suc count) size old
   fewer_before count size old =
       let front = take (length old - size) old in
-      choose_grind only (lengths, take-take (length front - count * size) (length old - size) old)
+      grind only (lengths, take-take (length front - count * size) (length old - size) old)
 
   in_two_end : (count size : ℕ) (old head : List A)
       → head ++ the_last (suc count) size old
@@ -298,7 +298,7 @@ mod _ {A : Type 0} where
       let long : length front ≡ start = grind only lengths in
       let later : left_of (suc index) (length old) size ≡ left = rw long (left_later index (length old) size sized) in
       let same : take left front ≡ take (left_of (suc index) (length old) size) old =
-        rw later (choose_grind only (long, take-take left start old, left_within index (length front) size)) in
+        rw later (grind only (long, take-take left start old, left_within index (length front) size)) in
       let in_two : head ++ drop (left_of (suc index) (length old) size) old ≡ (head ++ drop left front) ++ drop start old =
         ap (λ rest. head ++ rest) (
           (λ i. drop (later i) (sym (take-append-drop start old) i))
@@ -335,7 +335,7 @@ mod _ {A : Type 0} where
         rw (long, left_later index (length old) size sized)
           (omega only (left_within index (last_start (length old) size) size)) in
       let same : drop more later ≡ drop (length old - left_of (suc index) (length old) size) old =
-        rw sum (choose_grind only (drop-drop more end old)) in
+        rw sum (grind only (drop-drop more end old)) in
       let in_two : take (length old - left_of (suc index) (length old) size) old ++ tail
           ≡ take end old ++ (take more later ++ tail) =
         ap (λ n. take n old ++ tail) sum
@@ -397,9 +397,9 @@ slice-parts-impl-Iterator-for-ChunksMut-a-T-nth-returns _ known =
     let old = it.rest.old in
     let lent_on = known.borrow-rest.new in
     let new : it.rest.new ≡ take (index * it.size) old ++ lent_on =
-      choose_grind (take_min (index * it.size) old) in
+      grind (take_min (index * it.size) old) in
     let left : known.split_at_mut-_passed.result.1.old ≡ drop (index * it.size) old =
-      choose_grind (drop_min (index * it.size) old) in
+      grind (drop_min (index * it.size) old) in
     let size : known.fields_of-self.size ≡ it.size = grind in
     let len = known.len-len-2.ensures.value ∙ ap length left in
     let step = transport (λ i. cuts (lent (left i) lent_on (size i) (len i)) known.next.result known.borrow-next.new)
@@ -411,7 +411,7 @@ pub slice-parts-impl-Iterator-for-ChunksMut-a-T-count-returns :
     needs.slice-parts-impl-Iterator-for-ChunksMut-a-T-count-returns-goal
 slice-parts-impl-Iterator-for-ChunksMut-a-T-count-returns _ known =
     let it = known.args.self in
-    let is_kept : it.rest.old ≡ it.rest.new = choose_grind in
+    let is_kept : it.rest.old ≡ it.rest.new = grind in
     subst (λ new. Counts cuts (lent it.rest.old new it.size it.len) known.chunk_count.result) is_kept
       (counted cuts _ _ (counts_chunks it.rest.old it.size it.len _ grind grind))
 
@@ -433,9 +433,9 @@ slice-back_chunks-impl-Iterator-for-RChunksMut-a-T-nth-returns _ known =
     let old = it.rest.old in
     let lent_on = known.borrow-rest.new in
     let new : it.rest.new ≡ lent_on ++ the_last index it.size old =
-      choose_grind in
+      grind in
     let left : known.split_at_mut-rest.result.0.old ≡ before_last index it.size old =
-      choose_grind in
+      grind in
     let size : known.fields_of-self.size ≡ it.size = grind in
     let len = known.len-len-2.ensures.value ∙ ap length left in
     let step = transport (λ i. cuts_end (lent (left i) lent_on (size i) (len i)) known.next.result known.borrow-next.new)
@@ -447,7 +447,7 @@ pub slice-back_chunks-impl-Iterator-for-RChunksMut-a-T-count-returns :
     needs.slice-back_chunks-impl-Iterator-for-RChunksMut-a-T-count-returns-goal
 slice-back_chunks-impl-Iterator-for-RChunksMut-a-T-count-returns _ known =
     let it = known.args.self in
-    let is_kept : it.rest.old ≡ it.rest.new = choose_grind in
+    let is_kept : it.rest.old ≡ it.rest.new = grind in
     subst (λ new. Counts cuts_end (lent it.rest.old new it.size it.len) known.chunk_count.result) is_kept
       (counted cuts_end _ _ (counts_end it.rest.old it.size it.len _ grind grind))
 
@@ -473,7 +473,7 @@ pub slice-back_chunks-impl-Iterator-for-RChunksExactMut-a-T-count-returns :
 slice-back_chunks-impl-Iterator-for-RChunksExactMut-a-T-count-returns _ known =
     let own = known.fields_of-self in
     let it = own.chunks in
-    let is_kept : it.rest.old ≡ it.rest.new = choose_grind in
+    let is_kept : it.rest.old ≡ it.rest.new = grind in
     rw own.is (
       ends_beside CutsFromEndMut own.remainder it _ (
         subst (λ new. EndsAfter cuts_end (lent it.rest.old new it.size it.len) known.chunk_count.result) is_kept
@@ -506,9 +506,9 @@ slice-parts-impl-Iterator-for-ChunksExactMut-a-T-nth-returns _ known =
     let size = own.whole.size in
     let old = own.whole.rest.old in
     let lent_on = known.borrow-rest.new in
-    let new : own.whole.rest.new ≡ take (index * size) old ++ lent_on = choose_grind (take_min (index * size) old) in
+    let new : own.whole.rest.new ≡ take (index * size) old ++ lent_on = grind (take_min (index * size) old) in
     let left : known.split_at_mut-_passed.result.1.old ≡ drop (index * size) old =
-      choose_grind (drop_min (index * size) old) in
+      grind (drop_min (index * size) old) in
     let len = known.len-len.ensures.value ∙ ap length left in
     let (gives, keeps) = known.next.ensures.value.lower in
     let after = known.borrow-next.new in
@@ -551,8 +551,8 @@ slice-parts-impl-DoubleEndedIterator-for-ChunksMut-a-T-nth_back-returns _ known 
     let at = left_of index (length old) it.size in
     let lent_on = known.borrow-rest.new in
     let is = left_is index (length old) it.size in
-    let new : it.rest.new ≡ lent_on ++ drop at old = choose_grind is in
-    let left : known.split_at_mut-rest.result.0.old ≡ take at old = choose_grind is in
+    let new : it.rest.new ≡ lent_on ++ drop at old = grind is in
+    let left : known.split_at_mut-rest.result.0.old ≡ take at old = grind is in
     let size : known.fields_of-self.size ≡ it.size = grind in
     let len = known.len-len-2.ensures.value ∙ ap length left in
     let after = known.borrow-next_back.new in
@@ -570,8 +570,8 @@ slice-back_chunks-impl-DoubleEndedIterator-for-RChunksMut-a-T-nth_back-returns _
     let at = length old - left_of index (length old) it.size in
     let lent_on = known.borrow-rest.new in
     let is = left_is index (length old) it.size in
-    let new : it.rest.new ≡ take at old ++ lent_on = choose_grind is in
-    let left : known.split_at_mut-_passed.result.1.old ≡ drop at old = choose_grind is in
+    let new : it.rest.new ≡ take at old ++ lent_on = grind is in
+    let left : known.split_at_mut-_passed.result.1.old ≡ drop at old = grind is in
     let size : known.fields_of-self.size ≡ it.size = grind in
     let len = known.len-len-2.ensures.value ∙ ap length left in
     let after = known.borrow-next_back.new in
@@ -607,8 +607,8 @@ slice-parts-impl-DoubleEndedIterator-for-ChunksExactMut-a-T-nth_back-returns _ k
     let at = left_of index (length old) size in
     let lent_on = known.borrow-rest.new in
     let is = left_is index (length old) size in
-    let new : own.whole.rest.new ≡ lent_on ++ drop at old = choose_grind is in
-    let left : known.split_at_mut-rest.result.0.old ≡ take at old = choose_grind is in
+    let new : own.whole.rest.new ≡ lent_on ++ drop at old = grind is in
+    let left : known.split_at_mut-rest.result.0.old ≡ take at old = grind is in
     let len = known.len-len.ensures.value ∙ ap length left in
     let (gives, keeps) = known.next_back.ensures.value.lower in
     let after = known.borrow-next_back.new in

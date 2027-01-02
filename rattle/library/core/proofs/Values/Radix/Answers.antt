@@ -39,7 +39,7 @@ after_minus : (radix : ℕ) (text : List ℕ) (n : ℕ)
     → ¬ (ReadsAs radix text n) × (IsSigned radix minus text n ↔ IsNumeral radix (drop 1 text) n)
 after_minus _ text _ small e =
     let is = drop_at text 0 minus e in
-    (λ reads. grind only (small, is, reads), (λ signed. choose_grind only (is, signed),
+    (λ reads. grind only (small, is, reads), (λ signed. grind only (is, signed),
       λ numeral. (drop 1 text, is, numeral)))
 
 pub str-parse-radix-parse_signed-returns-in_err-parse_unsigned-clause-parses :
@@ -70,7 +70,7 @@ str-parse-radix-parse_signed-returns-clause-parses it _ =
     let n = it.in_ok-magnitude.field-0 in
     let after = λ (m : ℕ). after_minus it.args.radix it.args.text.now m it.requires.radix.1 grind in
     let read = (it.parse_digits-magnitude.ensures.parses n).0 it.in_ok-magnitude.is in
-    let signed = (after n).1.1 (choose_grind read.0) in
+    let signed = (after n).1.1 (grind read.0) in
     (λ e. (n, inr (signed, grind read.1, grind auto)),
       λ reads. grind (auto, after reads.0, it.parse_digits-magnitude.ensures.parses reads.0))
 
@@ -102,7 +102,7 @@ str-parse-radix-wide-parse_signed-returns-clause-parses it _ =
     let n = it.in_ok-magnitude.field-0 in
     let after = λ (m : ℕ). after_minus it.args.radix it.args.text.now m it.requires.radix.1 grind in
     let read = (it.parse_digits-magnitude.ensures.parses n).0 it.in_ok-magnitude.is in
-    let signed = (after n).1.1 (choose_grind read.0) in
+    let signed = (after n).1.1 (grind read.0) in
     (λ e. (n, inr (signed, grind read.1, grind auto)),
       λ reads. grind (auto, after reads.0, it.parse_digits-magnitude.ensures.parses reads.0))
 
@@ -162,7 +162,7 @@ stepped radix value index byte _ first digits text is same small alike =
 pub str-parse-radix-parse_digits-returns-then-digit-radix-clause-parses :
     needs.str-parse-radix-parse_digits-returns-then-digit-radix-clause-parses-goal
 str-parse-radix-parse_digits-returns-then-digit-radix-clause-parses it =
-    choose_grind (stuck it.args.radix _ _ it.args.digits.now _ it.element-digits.is
+    grind (stuck it.args.radix _ _ it.args.digits.now _ it.element-digits.is
       (omega only (it.digit_value-digit.ensures.value, it.if-digit-radix.is)) it.loop-index.invariant)
 
 pub str-parse-radix-parse_digits-returns-then-digit-radix-clause-kind :
@@ -180,8 +180,8 @@ str-parse-radix-parse_digits-returns-then-digit-quotient-clause-parses it =
         it.loop-index.invariant in
     let passes =
       passes_64 it.loop-index.value _ it.digit_value-digit.result _ (omega only it.requires)
-        it.max_over-quotient.ensures.value choose_grind_qf in
-    choose_grind (passes, at_least it.args.radix _ _ _ (omega only it.requires) next)
+        it.max_over-quotient.ensures.value grind_qf in
+    grind (passes, at_least it.args.radix _ _ _ (omega only it.requires) next)
 
 pub str-parse-radix-parse_digits-returns-then-digit-quotient-clause-kind :
     needs.str-parse-radix-parse_digits-returns-then-digit-quotient-clause-kind-goal
@@ -192,7 +192,7 @@ str-parse-radix-parse_digits-returns-then-digit-quotient-clause-kind it =
         it.loop-index.invariant in
     let passes =
       passes_64 it.loop-index.value _ it.digit_value-digit.result _ (omega only it.requires)
-        it.max_over-quotient.ensures.value choose_grind_qf in
+        it.max_over-quotient.ensures.value grind_qf in
     grind (passes, at_least it.args.radix _ _ _ (omega only it.requires) next)
 
 pub str-parse-radix-parse_digits-loop-index-preserved :
@@ -206,7 +206,7 @@ str-parse-radix-parse_digits-loop-index-preserved it =
 pub str-parse-radix-parse_digits-returns-then-value-most-clause-parses :
     needs.str-parse-radix-parse_digits-returns-then-value-most-clause-parses-goal
 str-parse-radix-parse_digits-returns-then-value-most-clause-parses it =
-    choose_grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
+    grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
 
 pub str-parse-radix-parse_digits-returns-then-value-most-clause-kind :
     needs.str-parse-radix-parse_digits-returns-then-value-most-clause-kind-goal
@@ -216,12 +216,12 @@ str-parse-radix-parse_digits-returns-then-value-most-clause-kind it =
 pub str-parse-radix-parse_digits-returns-clause-parses :
     needs.str-parse-radix-parse_digits-returns-clause-parses-goal
 str-parse-radix-parse_digits-returns-clause-parses it =
-    choose_grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
+    grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
 
 pub str-parse-radix-wide-parse_digits-returns-then-value-most-clause-parses :
     needs.str-parse-radix-wide-parse_digits-returns-then-value-most-clause-parses-goal
 str-parse-radix-wide-parse_digits-returns-then-value-most-clause-parses it =
-    choose_grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
+    grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
 
 pub str-parse-radix-wide-parse_digits-returns-then-value-most-clause-kind :
     needs.str-parse-radix-wide-parse_digits-returns-then-value-most-clause-kind-goal
@@ -231,13 +231,13 @@ str-parse-radix-wide-parse_digits-returns-then-value-most-clause-kind it =
 pub str-parse-radix-wide-parse_digits-returns-clause-parses :
     needs.str-parse-radix-wide-parse_digits-returns-clause-parses-goal
 str-parse-radix-wide-parse_digits-returns-clause-parses it =
-    choose_grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
+    grind (finished it.args.radix _ _ it.args.digits.now grind it.loop-index.invariant)
 
 pub str-parse-radix-wide-parse_digits-returns-then-end-index-clause-parses :
     needs.str-parse-radix-wide-parse_digits-returns-then-end-index-clause-parses-goal
 str-parse-radix-wide-parse_digits-returns-then-end-index-clause-parses it =
     let empty = it.at-run.ensures.empty it.if-end-index.is in
-    choose_grind (empty.0, empty.1 it.loop-index.value)
+    grind (empty.0, empty.1 it.loop-index.value)
 
 pub str-parse-radix-wide-parse_digits-returns-then-end-index-clause-kind :
     needs.str-parse-radix-wide-parse_digits-returns-then-end-index-clause-kind-goal
@@ -251,7 +251,7 @@ str-parse-radix-wide-parse_digits-returns-then-overflows-clause-parses it =
     let next =
       and_then it.args.radix _ _ 0 _ _ it.args.digits.now (it.at-run.ensures.appends it.loop-index.value)
         it.loop-index.invariant in
-    choose_grind (at_least it.args.radix _ _ _ (omega only it.requires) next)
+    grind (at_least it.args.radix _ _ _ (omega only it.requires) next)
 
 pub str-parse-radix-wide-parse_digits-returns-then-overflows-clause-kind :
     needs.str-parse-radix-wide-parse_digits-returns-then-overflows-clause-kind-goal

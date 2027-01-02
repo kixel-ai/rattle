@@ -41,7 +41,7 @@ light-impl-Tracer-sunlight-returns known s p n sun lands = do
   this_way
   meet (rw known.in-None.is at (known.first_hit.ensures.value ray tracks))
   let signs = IsLight-color known.args.self.scene.now.sun.color ✕ (max_above (ray.toward · n) 𝟘).1
-  done (check_all (choose_search steps depth 9) (linear tt (reify atom)), linear signs (reify atom))
+  done (check_all (search steps depth 9) (linear tt (reify atom)), linear signs (reify atom))
 
 -- ---- The three ends of a path
 
@@ -111,7 +111,7 @@ light-impl-Tracer-radiance-returns known s r sun tracks = rw (one_more known.if-
             (_, indirect) ← do
               (ray, onward) ←
                   way.aim-matte.ensures.value p _ lands.0
-                    (check_all (choose_search steps) (linear tt (reify atom)))
+                    (check_all (search steps) (linear tt (reify atom)))
               rw rest at (way.radiance.ensures.value s ray sun onward)
             done (Shines-sum _ _ direct indirect way.add-light.ensures.value omega)
   ])

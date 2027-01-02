@@ -121,15 +121,15 @@ last_key list = rw (length-map list _) (key_at list (length list - 1))
 
 pub collections-btree_set-impl-BTreeSet-K-last-returns-in_err-last_key_value :
     needs.collections-btree_set-impl-BTreeSet-K-last-returns-in_err-last_key_value-goal
-collections-btree_set-impl-BTreeSet-K-last-returns-in_err-last_key_value _ it = choose_grind (last_key it.args.self.now)
+collections-btree_set-impl-BTreeSet-K-last-returns-in_err-last_key_value _ it = grind (last_key it.args.self.now)
 
 pub collections-btree_set-impl-BTreeSet-K-last-returns :
     needs.collections-btree_set-impl-BTreeSet-K-last-returns-goal
-collections-btree_set-impl-BTreeSet-K-last-returns _ it = choose_grind (last_key it.args.self.now)
+collections-btree_set-impl-BTreeSet-K-last-returns _ it = grind (last_key it.args.self.now)
 
 pub collections-btree_set-impl-BTreeSet-K-pop_last-returns :
     needs.collections-btree_set-impl-BTreeSet-K-pop_last-returns-goal
-collections-btree_set-impl-BTreeSet-K-pop_last-returns _ it = choose_grind map-append
+collections-btree_set-impl-BTreeSet-K-pop_last-returns _ it = grind map-append
 
 -- ---- A key that is removed is gone
 
@@ -182,7 +182,7 @@ collections-btree_set-methods-impl-BTreeSet-K-2-replace-returns-clause-replaces 
     let without = altered query none none all in
     let between : IsValid g.K-Ord.cmp without =
       record { ascends = still_ascends g.K-Ord.cmp query none none all tt valid.ascends } in
-    let was : it.args.self.old ≡ all = choose_grind in
+    let was : it.args.self.old ≡ all = grind in
     rw (was, it.end-self) (old, without, ((sorted valid, between), refl), ((between, sorted still), is))
 
 pub collections-btree_set-methods-impl-BTreeSet-K-2-replace-returns-clause-stores :

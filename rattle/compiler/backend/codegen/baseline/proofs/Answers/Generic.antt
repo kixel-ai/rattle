@@ -39,18 +39,18 @@ generic-find_own_table-returns-then-has_steps-clause-appends known = λ plan has
 
 pub generic-find_own_table-returns-clause-appends :
     goal.generic-find_own_table-returns-clause-appends-goal
-generic-find_own_table-returns-clause-appends known = choose_search (rules, appending)
+generic-find_own_table-returns-clause-appends known = search (rules, appending)
 
 pub generic-impl-Codegen-a-dyn_method-returns-clause-emits :
     goal.generic-impl-Codegen-a-dyn_method-returns-clause-emits-goal
 generic-impl-Codegen-a-dyn_method-returns-clause-emits known = elim known.if-is_empty.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr way ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr way ↦ grind (usual, appending)
 ]
 
 pub generic-impl-Codegen-a-function_descriptor-returns-clause-emits :
     goal.generic-impl-Codegen-a-function_descriptor-returns-clause-emits-goal
-generic-impl-Codegen-a-function_descriptor-returns-clause-emits known = choose_grind (usual, appending)
+generic-impl-Codegen-a-function_descriptor-returns-clause-emits known = grind (usual, appending)
 
 pub generic-impl-Codegen-a-load_constant_address-returns :
     goal.generic-impl-Codegen-a-load_constant_address-returns-goal
@@ -120,7 +120,7 @@ generic-impl-Codegen-a-load_table-returns known =
 
 pub generic-impl-Codegen-a-load_type-returns-then-len-eq0 :
     goal.generic-impl-Codegen-a-load_type-returns-then-len-eq0-goal
-generic-impl-Codegen-a-load_type-returns-then-len-eq0 known = choose_grind (usual, appending, common_steps)
+generic-impl-Codegen-a-load_type-returns-then-len-eq0 known = grind (usual, appending, common_steps)
 
 pub generic-impl-Codegen-a-load_vtable-returns :
     goal.generic-impl-Codegen-a-load_vtable-returns-goal
@@ -142,7 +142,7 @@ generic-impl-Codegen-a-store_tables-loop-argument-preserved known = record {
           (rw known.in_ok-load_argument.is at known.load_argument.ensures.value).1 plan agrees in
         let (stored, stores, _) = known.store.ensures.value in
         let (kept, others) = later.1 plan (rw (stored, loaded) agrees) in
-        (choose_grind_qf only (loaded, stored, kept),
+        (grind_qf only (loaded, stored, kept),
           λ has_room.
             let (had_room, rest) = others has_room in
             let (has_first, first) = loads (rw stored at had_room) in
@@ -162,7 +162,7 @@ generic-impl-Codegen-a-store_tables-returns known = rw known.end-self (
 
 pub generic-impl-Codegen-a-table_of-returns : goal.generic-impl-Codegen-a-table_of-returns-goal
 generic-impl-Codegen-a-table_of-returns known = elim known.match-argument.branch [
-  | inl way ↦ choose_grind (usual, appending)
-  | inr (inl way) ↦ choose_grind (usual, appending)
-  | inr (inr way) ↦ choose_grind (usual, appending)
+  | inl way ↦ grind (usual, appending)
+  | inr (inl way) ↦ grind (usual, appending)
+  | inr (inr way) ↦ grind (usual, appending)
 ]

@@ -134,7 +134,7 @@ mod _ (it : Activation) (labels : Label → ℕ) (frame count : ℕ) (variables 
           → GivesSource (only_if small (immediate n)) (literal n)
       either false _ = computed_source (literal n) computed
       either true is_small = λ values Then means line Next now has done.
-          done n now (immediate n) means (choose_grind_qf only is_small) has λ _ gets. gets
+          done n now (immediate n) means (grind_qf only is_small) has λ _ gets. gets
   second_operand right _ computed = computed_source right computed
 
   by_arithmetic : (operator : Arithmetic) (right : Expression)
@@ -432,8 +432,7 @@ mod _ (it : Activation) (labels : Label → ℕ) (frame count : ℕ) (variables 
                   cond small (move (temporary (length values)) (immediate n))
                     (move_large (temporary (length values)) n)))
                 Next now) [
-                  | true ↦
-                      λ is_small. done n _ means (choose_grind_qf only is_small) (pushing has n)
+                  | true ↦ λ is_small. done n _ means (grind_qf only is_small) (pushing has n)
                   | false ↦ λ _ fits. done n _ means fits (pushing has n)
                 ])
         refl

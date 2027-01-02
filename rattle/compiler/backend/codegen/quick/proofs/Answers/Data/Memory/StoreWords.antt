@@ -32,21 +32,21 @@ data-memory-store_words-loop-index-init known = record {
   stays = grind_qf;
   holds = record {
     meaning = (refl, λ _ _. stores_none _ _ _, (refl, refl));
-    flows = choose_search rules;
-    exists = choose_grind_qf;
+    flows = search rules;
+    exists = grind_qf;
   };
 }
 
 pub data-memory-store_words-advance-at-requires :
     goal.data-memory-store_words-advance-at-requires-goal
-data-memory-store_words-advance-at-requires known = choose_search rules
+data-memory-store_words-advance-at-requires known = search rules
 
 pub data-memory-store_words-word-word-requires :
     goal.data-memory-store_words-word-word-requires-goal
-data-memory-store_words-word-word-requires known = choose_search rules
+data-memory-store_words-word-word-requires known = search rules
 
 pub data-memory-store_words-store-requires : goal.data-memory-store_words-store-requires-goal
-data-memory-store_words-store-requires known = choose_search rules
+data-memory-store_words-store-requires known = search rules
 
 pub data-memory-store_words-loop-index-preserved :
     goal.data-memory-store_words-loop-index-preserved-goal
@@ -86,9 +86,9 @@ data-memory-store_words-loop-index-preserved known =
                     known.store.ensures.fine refines.are_fine (at, inl (side, refl)))
                   (refl, inside)),
             index-holds.meaning.2);
-        flows = choose_search rules;
+        flows = search rules;
         exists =
-            choose_grind_qf only
+            grind_qf only
               (index-holds.exists, known.advance-at.ensures.exists, known.store.ensures.exists);
       };
     })
@@ -118,7 +118,7 @@ data-memory-store_words-loop-_turn-init known =
                     ((simp known.done.is at (bridge.beside known.done.result index-holds)).0
                       ).meaning.2);
               left = all_left known.args.value.ty.size;
-              flows = choose_search rules;
+              flows = search rules;
               exists =
                   ((simp known.done.is at (bridge.beside known.done.result index-holds)).0).exists;
             },
@@ -142,14 +142,14 @@ data-memory-store_words-word-word-2-requires known =
 
 pub data-memory-store_words-extract-part-requires-clause-exist :
     goal.data-memory-store_words-extract-part-requires-clause-exist-goal
-data-memory-store_words-extract-part-requires-clause-exist known = choose_search rules
+data-memory-store_words-extract-part-requires-clause-exist known = search rules
 
 pub data-memory-store_words-advance-at-2-requires :
     goal.data-memory-store_words-advance-at-2-requires-goal
-data-memory-store_words-advance-at-2-requires known = choose_search rules
+data-memory-store_words-advance-at-2-requires known = search rules
 
 pub data-memory-store_words-store-2-requires : goal.data-memory-store_words-store-2-requires-goal
-data-memory-store_words-store-2-requires known = choose_search rules
+data-memory-store_words-store-2-requires known = search rules
 
 pub data-memory-store_words-overflow_add-done : goal.data-memory-store_words-overflow_add-done-goal
 data-memory-store_words-overflow_add-done known =
@@ -276,7 +276,7 @@ data-memory-store_words-loop-_turn-preserved known =
                       ).flows
                         flow was)));
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp (known.done.is, known.done-2.is) at
                           (bridge.beside known.done.result _turn-holds)).0
                         ).exists,

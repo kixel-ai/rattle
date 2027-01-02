@@ -60,41 +60,41 @@ mod _ {K V : Type 0} (query : K → Ordering) where
       → AreBelow query front
       → lookup query (front ++ back) ≡ lookup query back
   lookup_past [] _ _ = refl
-  lookup_past (first ∷ rest) back below = choose_grind only (below.0, lookup_past rest back below.1)
+  lookup_past (first ∷ rest) back below = grind only (below.0, lookup_past rest back below.1)
 
   pub key_past : (front back : List (K × V))
       → AreBelow query front
       → lookup_key query (front ++ back) ≡ lookup_key query back
   key_past [] _ _ = refl
-  key_past (first ∷ rest) back below = choose_grind only (below.0, key_past rest back below.1)
+  key_past (first ∷ rest) back below = grind only (below.0, key_past rest back below.1)
 
   pub no_key : (list : List (K × V)) → lookup query list ≡ none → lookup_key query list ≡ none
   no_key [] _ = refl
   no_key (first ∷ rest) absent =
-      by_ordering (query first.0) (λ e. choose_grind only e) (λ e. absurd (grind only (e, absent)))
-        λ e. choose_grind only (e, no_key rest (choose_grind only (e, absent)))
+      by_ordering (query first.0) (λ e. grind only e) (λ e. absurd (grind only (e, absent)))
+        λ e. grind only (e, no_key rest (grind only (e, absent)))
 
   pub stores : (added : K × V) (value : Option V) (list : List (K × V))
       → query added.0 ≡ Equal
       → lookup query list ≡ none
       → lookup_key query (altered query (some added) value list) ≡ some added.0
-  stores _ _ [] tie _ = choose_grind only tie
+  stores _ _ [] tie _ = grind only tie
   stores added value (first ∷ rest) tie absent =
-      by_ordering (query first.0) (λ e. choose_grind only (e, tie)) (λ e. absurd (grind only (e, absent)))
-        λ e. choose_grind only (e, stores added value rest tie (choose_grind only (e, absent)))
+      by_ordering (query first.0) (λ e. grind only (e, tie)) (λ e. absurd (grind only (e, absent)))
+        λ e. grind only (e, stores added value rest tie (grind only (e, absent)))
 
   pub altered_past : (added : Option (K × V)) (value : Option V) (front back : List (K × V))
       → AreBelow query front
       → altered query added value (front ++ back) ≡ front ++ altered query added value back
   altered_past _ _ [] _ _ = refl
   altered_past added value (first ∷ rest) back below =
-      choose_grind only (below.0, altered_past added value rest back below.1)
+      grind only (below.0, altered_past added value rest back below.1)
 
   pub unaltered : (value : Option V) (list : List (K × V))
       → lookup query list ≡ none
       → altered query none value list ≡ list
   unaltered _ [] _ = refl
-  unaltered value (first ∷ rest) absent = choose_grind only (absent, unaltered value rest)
+  unaltered value (first ∷ rest) absent = grind only (absent, unaltered value rest)
 
   pub altered_length : (added : Option (K × V)) (value : Option V) (list : List (K × V))
       → length (altered query added value list) + count (lookup query list)
@@ -201,15 +201,15 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
       → Ascends cmp list → HasAt list i old → query old.0 ≡ Equal
       → set list i new ≡ altered query (some new) (some new.1) (altered query none none list)
   replaces_at _ _ [] _ _ _ at _ = absurd (grind only at)
-  replaces_at _ _ [ _ ] zero _ _ at equal = choose_grind only (at, equal)
+  replaces_at _ _ [ _ ] zero _ _ at equal = grind only (at, equal)
   replaces_at guides _ (first ∷ next ∷ _) zero _ all at equal =
-      choose_grind only (at, equal, guides first.0 next.0 (grind only (at, equal)) (all.0).0)
+      grind only (at, equal, guides first.0 next.0 (grind only (at, equal)) (all.0).0)
   replaces_at guides new (first ∷ rest) (suc i) old all at equal =
       let below = below_index guides (first ∷ rest) (suc i) old all at λ less. cc only (less, equal) in
-      choose_grind only (below.0, replaces_at guides new rest i old all.1 at equal)
+      grind only (below.0, replaces_at guides new rest i old all.1 at equal)
 
 pub held_keys : {K V : Type 0} (old new : List (K × V)) (index : ℕ) (it : RefValue K × MutValue V)
     → IsHeldAt old new index it → keys new ≡ keys old
 held_keys [] _ _ _ (at, _) = absurd (grind only at)
-held_keys (_ ∷ _) _ zero _ (at, is) = choose_grind only (at, is)
-held_keys (_ ∷ rest) _ (suc i) it (at, is) = choose_grind only (is, held_keys rest _ i it (at, refl))
+held_keys (_ ∷ _) _ zero _ (at, is) = grind only (at, is)
+held_keys (_ ∷ rest) _ (suc i) it (at, is) = grind only (is, held_keys rest _ i it (at, refl))

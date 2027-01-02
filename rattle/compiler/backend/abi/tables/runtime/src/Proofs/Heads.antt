@@ -75,7 +75,7 @@ same_list [] [] _ = refl
 same_list [] (_ ∷ _) same = absurd (grind_qf only (same 0))
 same_list (_ ∷ _) [] same = absurd (grind_qf only (same 0))
 same_list (x ∷ a) (y ∷ b) same =
-    let first : x ≡ y = choose_grind_qf only (same 0) in
+    let first : x ≡ y = grind_qf only (same 0) in
     λ i. first i ∷ same_list a b (λ index. same (suc index)) i
 
 abbrev globals_of : Option Item → Table

@@ -29,7 +29,7 @@ mod _ {A : Type 0} where
       → HasAt (contents slots) (rank slots slot) x
   to_index [] _ found = absurd (grind only found)
   to_index (none ∷ _) zero found = absurd (grind only found)
-  to_index (some _ ∷ _) zero found = choose_grind only found
+  to_index (some _ ∷ _) zero found = grind only found
   to_index (none ∷ rest) (suc slot) found = to_index rest slot found
   to_index (some _ ∷ rest) (suc slot) found = to_index rest slot found
 
@@ -54,7 +54,7 @@ mod _ {A : Type 0} where
       → HasAt slots slot own
       → set slots slot own ≡ slots
   unchanged [] _ _ = refl
-  unchanged (_ ∷ _) zero found = choose_grind only found
+  unchanged (_ ∷ _) zero found = grind only found
   unchanged (first ∷ rest) (suc slot) found = ap (λ it. first ∷ it) (unchanged rest slot found)
 
   pub one_apart : (slots : List (Option A)) (slot : ℕ) {own : Option A} (x : A)
@@ -176,7 +176,7 @@ mod _ {K V : Type 0} where
       → HasAt (keys slots) i (some x.0)
   to_key [] _ _ found = absurd (grind only found)
   to_key (none ∷ _) zero _ found = absurd (grind only found)
-  to_key (some _ ∷ _) zero _ found = choose_grind only found
+  to_key (some _ ∷ _) zero _ found = grind only found
   to_key (none ∷ rest) (suc i) x found = to_key rest i x found
   to_key (some _ ∷ rest) (suc i) x found = to_key rest i x found
 
@@ -185,7 +185,7 @@ mod _ {K V : Type 0} where
       → (x : K × V) × HasAt slots i (some x) × (x.0 ≡ key)
   from_key [] _ _ found = absurd (grind only found)
   from_key (none ∷ _) zero _ found = absurd (grind only found)
-  from_key (some x ∷ _) zero _ found = (x, refl, choose_grind only found)
+  from_key (some x ∷ _) zero _ found = (x, refl, grind only found)
   from_key (none ∷ rest) (suc i) key found = from_key rest i key found
   from_key (some _ ∷ rest) (suc i) key found = from_key rest i key found
 

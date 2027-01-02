@@ -20,16 +20,14 @@ tables-table-impl-Table-K-V-clear-returns generics known =
 pub tables-table-impl-Table-K-V-get-returns-clause-row :
     goal.tables-table-impl-Table-K-V-get-returns-clause-row-goal
 unfolding Has
-tables-table-impl-Table-K-V-get-returns-clause-row generics known =
-    (known.args.id, choose_grind usual)
+tables-table-impl-Table-K-V-get-returns-clause-row generics known = (known.args.id, grind usual)
 
 pub tables-table-impl-Table-K-V-new-returns : goal.tables-table-impl-Table-K-V-new-returns-goal
 tables-table-impl-Table-K-V-new-returns generics known = search (rules, has_none)
 
 pub tables-table-impl-Table-K-V-pad_past-loop-self-preserved :
     goal.tables-table-impl-Table-K-V-pad_past-loop-self-preserved-goal
-tables-table-impl-Table-K-V-pad_past-loop-self-preserved generics known =
-    choose_grind (usual, elements)
+tables-table-impl-Table-K-V-pad_past-loop-self-preserved generics known = grind (usual, elements)
 
 pub tables-table-impl-Table-K-V-pad_past-returns-clause-rows :
     goal.tables-table-impl-Table-K-V-pad_past-returns-clause-rows-goal
@@ -45,14 +43,13 @@ pub tables-table-impl-Table-K-V-pop-returns-clause-rows :
     goal.tables-table-impl-Table-K-V-pop-returns-clause-rows-goal
 tables-table-impl-Table-K-V-pop-returns-clause-rows generics known =
     bridge.but known.len-len.result
-      (simp (known.len-len.ensures.value, known.end-self) (choose_search (rules, has_taken), refl))
+      (simp (known.len-len.ensures.value, known.end-self) (search (rules, has_taken), refl))
 
 pub tables-table-impl-Table-K-V-push-returns-clause-rows :
     goal.tables-table-impl-Table-K-V-push-returns-clause-rows-goal
 tables-table-impl-Table-K-V-push-returns-clause-rows generics known =
-    bridge.but known.len-index.result (
-      simp (known.len-index.ensures.value, known.end-self)
-        (choose_search (rules, has_pushed), refl))
+    bridge.but known.len-index.result
+      (simp (known.len-index.ensures.value, known.end-self) (search (rules, has_pushed), refl))
 
 pub tables-table-impl-Table-K-V-refill-returns-clause-rows :
     goal.tables-table-impl-Table-K-V-refill-returns-clause-rows-goal
@@ -67,4 +64,4 @@ pub tables-table-impl-Table-K-V-set-returns-clause-rows :
     goal.tables-table-impl-Table-K-V-set-returns-clause-rows-goal
 tables-table-impl-Table-K-V-set-returns-clause-rows generics known =
     bridge.but known.deref_mut.result.new
-      (simp (known.end-value, known.end-self) (choose_search (rules, has_set), refl))
+      (simp (known.end-value, known.end-self) (search (rules, has_set), refl))

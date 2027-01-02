@@ -129,7 +129,7 @@ stops_at (suc total) (suc more) y is_within is_set =
     trailing_step more y
     ∙ ap₂ (λ bit rest. let it : ℕ = cond (eqb bit 0) (suc rest) 0 in it) same_bit
         (stops_at total more (y / 2) (omega only is_within)
-            (choose_grind_qf only (is_set, test_bit-suc y total))
+            (grind_qf only (is_set, test_bit-suc y total))
           ∙ ap (count_trailing_zeros total) same_half)
     ∙ sym (trailing_step total low)
 

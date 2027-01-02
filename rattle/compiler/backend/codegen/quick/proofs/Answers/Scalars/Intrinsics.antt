@@ -40,11 +40,11 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub scalars-intrinsics-act-fetch-requires-clause-exist :
     goal.scalars-intrinsics-act-fetch-requires-clause-exist-goal
-scalars-intrinsics-act-fetch-requires-clause-exist known = choose_grind_qf
+scalars-intrinsics-act-fetch-requires-clause-exist known = grind_qf
 
 pub scalars-intrinsics-act-on_words-requires-clause-exist :
     goal.scalars-intrinsics-act-on_words-requires-clause-exist-goal
-scalars-intrinsics-act-on_words-requires-clause-exist known = choose_grind_qf
+scalars-intrinsics-act-on_words-requires-clause-exist known = grind_qf
 
 pub scalars-intrinsics-act-returns-clause-meaning :
     goal.scalars-intrinsics-act-returns-clause-meaning-goal
@@ -66,38 +66,38 @@ scalars-intrinsics-act-returns-clause-exists known = elim known.match-operator.b
 
 pub scalars-intrinsics-any_intrinsic-repeat_argument-requires :
     goal.scalars-intrinsics-any_intrinsic-repeat_argument-requires-goal
-scalars-intrinsics-any_intrinsic-repeat_argument-requires known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-repeat_argument-requires known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-returns-in-Repeat-clause-exists :
     goal.scalars-intrinsics-any_intrinsic-returns-in-Repeat-clause-exists-goal
-scalars-intrinsics-any_intrinsic-returns-in-Repeat-clause-exists known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-returns-in-Repeat-clause-exists known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-transmute-requires :
     goal.scalars-intrinsics-any_intrinsic-transmute-requires-goal
-scalars-intrinsics-any_intrinsic-transmute-requires known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-transmute-requires known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-returns-in-Transmute-clause-exists :
     goal.scalars-intrinsics-any_intrinsic-returns-in-Transmute-clause-exists-goal
-scalars-intrinsics-any_intrinsic-returns-in-Transmute-clause-exists known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-returns-in-Transmute-clause-exists known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-returns-then-eq-clause-exists :
     goal.scalars-intrinsics-any_intrinsic-returns-then-eq-clause-exists-goal
 scalars-intrinsics-any_intrinsic-returns-then-eq-clause-exists known =
-    choose_grind_qf only (known.requires.exist, known.requires.sized, known.in_default.is,
+    grind_qf only (known.requires.exist, known.requires.sized, known.in_default.is,
       known.in_default-intrinsic.is, known.eq.ensures.value, known.if-eq.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value)
 
 pub scalars-intrinsics-any_intrinsic-operands-values-requires :
     goal.scalars-intrinsics-any_intrinsic-operands-values-requires-goal
-scalars-intrinsics-any_intrinsic-operands-values-requires known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-operands-values-requires known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-act-word-requires-clause-exist :
     goal.scalars-intrinsics-any_intrinsic-act-word-requires-clause-exist-goal
-scalars-intrinsics-any_intrinsic-act-word-requires-clause-exist known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-act-word-requires-clause-exist known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-from_word-requires-clause-exist :
     goal.scalars-intrinsics-any_intrinsic-from_word-requires-clause-exist-goal
-scalars-intrinsics-any_intrinsic-from_word-requires-clause-exist known = choose_grind_qf
+scalars-intrinsics-any_intrinsic-from_word-requires-clause-exist known = grind_qf
 
 pub scalars-intrinsics-any_intrinsic-returns-clause-acts :
     goal.scalars-intrinsics-any_intrinsic-returns-clause-acts-goal
@@ -122,23 +122,23 @@ scalars-intrinsics-any_intrinsic-returns-clause-exists known =
     let acted = known.act-word.ensures.exists in
     rw known.at-2.ensures.value (elim (known).if-is_scalar.branch [
       | inl v11 ↦ rw v11.value-is (
-          choose_grind_qf only (known.requires.exist, taken, acted, v11.from_word.ensures.exists,
+          grind_qf only (known.requires.exist, taken, acted, v11.from_word.ensures.exists,
             sym known.is_scalar.ensures.value ∙ v11.if-is_scalar.is))
       | inr v11 ↦
           rw (v11.end-l, v11.value-is)
-            (choose_grind_qf only (known.requires.exist, taken, acted,
+            (grind_qf only (known.requires.exist, taken, acted,
               sym known.is_scalar.ensures.value ∙ v11.if-is_scalar.is))
     ])
 
 pub scalars-intrinsics-atomic-returns-clause-exists :
     goal.scalars-intrinsics-atomic-returns-clause-exists-goal
-scalars-intrinsics-atomic-returns-clause-exists known = choose_grind_qf only (known.requires.exist,
+scalars-intrinsics-atomic-returns-clause-exists known = grind_qf only (known.requires.exist,
     known.requires.sized, known.decline.ensures.declines, known.decline.ensures.any)
 
 pub scalars-intrinsics-atomic-returns-then-not-is_scalar-clause-exists :
     goal.scalars-intrinsics-atomic-returns-then-not-is_scalar-clause-exists-goal
 scalars-intrinsics-atomic-returns-then-not-is_scalar-clause-exists known =
-    choose_grind_qf only (known.requires.exist, known.requires.sized, known.is_scalar.ensures.value,
+    grind_qf only (known.requires.exist, known.requires.sized, known.is_scalar.ensures.value,
       known.if-not-is_scalar.is, known.decline-then-not-is_scalar.ensures.declines,
       known.decline-then-not-is_scalar.ensures.any)
 
@@ -157,7 +157,7 @@ scalars-intrinsics-atomic-push-requires known =
         (rw
             ((simp (same_0, same_1, same_2) at
               (bridge.beside known.element-values.value known.op.ensures.value)).0)
-            (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+            (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 0, value_is_within known.args.values 1,
               value_is_within known.args.values 2)),
           refl))
@@ -191,12 +191,12 @@ scalars-intrinsics-atomic-returns-2-clause-meaning known = λ count.
 pub scalars-intrinsics-atomic-returns-2-clause-exists :
     goal.scalars-intrinsics-atomic-returns-2-clause-exists-goal
 scalars-intrinsics-atomic-returns-2-clause-exists known = rw known.end-l (
-    choose_grind_qf only (known.requires.exist, known.requires.sized, known.is_scalar.ensures.value,
+    grind_qf only (known.requires.exist, known.requires.sized, known.is_scalar.ensures.value,
       known.if-not-is_scalar.is, known.width.ensures.value, known.op.ensures.value,
       known.push.ensures.exists))
 
 pub scalars-intrinsics-expose-push-requires : goal.scalars-intrinsics-expose-push-requires-goal
-scalars-intrinsics-expose-push-requires known = choose_grind_qf
+scalars-intrinsics-expose-push-requires known = grind_qf
 
 pub scalars-intrinsics-expose-returns-clause-exposes :
     goal.scalars-intrinsics-expose-returns-clause-exposes-goal
@@ -212,7 +212,7 @@ pub scalars-intrinsics-expose-returns-clause-exists :
     goal.scalars-intrinsics-expose-returns-clause-exists-goal
 scalars-intrinsics-expose-returns-clause-exists known =
     rw known.end-l
-      (choose_grind_qf only (known.requires, known.op.ensures.value, known.push.ensures.exists))
+      (grind_qf only (known.requires, known.op.ensures.value, known.push.ensures.exists))
 
 pub scalars-intrinsics-on_words-expose-requires :
     goal.scalars-intrinsics-on_words-expose-requires-goal
@@ -221,12 +221,12 @@ scalars-intrinsics-on_words-expose-requires known =
       bridge.element_is known.args.values 0 known.element-values.value 0 known.element-values.is) in
     bridge.but known.element-values.value (
       simp same_0
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
 pub scalars-intrinsics-on_words-push-requires : goal.scalars-intrinsics-on_words-push-requires-goal
-scalars-intrinsics-on_words-push-requires known = choose_grind_qf only (known.requires.exist,
+scalars-intrinsics-on_words-push-requires known = grind_qf only (known.requires.exist,
     known.requires.sized, known.in-WithExposedProvenance.is, known.marker.ensures.value)
 
 pub scalars-intrinsics-on_words-expose-in-WithAddr-requires :
@@ -239,13 +239,13 @@ scalars-intrinsics-on_words-expose-in-WithAddr-requires known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
 pub scalars-intrinsics-on_words-push-in-SpinLoop-requires :
     goal.scalars-intrinsics-on_words-push-in-SpinLoop-requires-goal
-scalars-intrinsics-on_words-push-in-SpinLoop-requires known = choose_grind_qf only (known.requires.exist,
+scalars-intrinsics-on_words-push-in-SpinLoop-requires known = grind_qf only (known.requires.exist,
     known.requires.sized, known.in-SpinLoop.is, known.marker-in-SpinLoop.ensures.value)
 
 pub scalars-intrinsics-on_words-alu-requires : goal.scalars-intrinsics-on_words-alu-requires-goal
@@ -257,7 +257,7 @@ scalars-intrinsics-on_words-alu-requires known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
@@ -271,7 +271,7 @@ scalars-intrinsics-on_words-alu-in-Distance-requires known =
         known.element-values-2.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
@@ -288,18 +288,18 @@ scalars-intrinsics-on_words-choose-requires known =
         known.element-values-3.is) in
     bridge.but known.element-values.value (
       simp (same_0, same_1, same_2)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0, value_is_within known.args.values 1,
             value_is_within known.args.values 2),
           refl))
 
 pub scalars-intrinsics-on_words-atomic-requires-clause-exist :
     goal.scalars-intrinsics-on_words-atomic-requires-clause-exist-goal
-scalars-intrinsics-on_words-atomic-requires-clause-exist known = choose_grind_qf
+scalars-intrinsics-on_words-atomic-requires-clause-exist known = grind_qf
 
 pub scalars-intrinsics-on_words-by_routine-requires :
     goal.scalars-intrinsics-on_words-by_routine-requires-goal
-scalars-intrinsics-on_words-by_routine-requires known = choose_grind_qf
+scalars-intrinsics-on_words-by_routine-requires known = grind_qf
 
 pub scalars-intrinsics-on_words-returns-clause-meaning :
     goal.scalars-intrinsics-on_words-returns-clause-meaning-goal
@@ -436,44 +436,44 @@ scalars-intrinsics-on_words-returns-clause-exists known = elim known.match-intri
           bridge.element_is known.args.values 0 way.element-values.value 0 way.element-values.is) in
       bridge.but way.element-values.value (
         simp (same_0, way.end-l, way.value-is, way.intrinsic-is_full-is)
-          (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+          (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 0),
             refl))
-  | inr (inl way) ↦ choose_search bounds
+  | inr (inl way) ↦ search bounds
   | inr (inr (inl way)) ↦
       let same_0 =
         sym (
           bridge.element_is known.args.values 0 way.element-values.value 0 way.element-values.is) in
       bridge.but way.element-values.value (
         simp (same_0, way.end-l, way.value-is, way.intrinsic-is_full-is)
-          (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+          (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
               value_is_within known.args.values 0,
               (simp (same_0, way.end-l, way.value-is, way.intrinsic-is_full-is) at
                 (bridge.beside way.element-values.value way.push.ensures.exists)).0),
             refl))
-  | inr (inr (inr (inl way))) ↦ choose_search bounds
+  | inr (inr (inr (inl way))) ↦ search bounds
   | inr (inr (inr (inr (inl way)))) ↦ bridge.but known.args.l.new (
       simp (way.end-l, way.value-is, way.intrinsic-is_full-is)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0),
           refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but known.args.l.new (
       simp (way.end-l, way.value-is, way.intrinsic-is_full-is)
-        (choose_grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
+        (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0,
             (simp (way.end-l, way.value-is, way.intrinsic-is_full-is) at
               (bridge.beside known.args.l.new way.push-in-SpinLoop.ensures.exists)).0),
           refl))
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_search bounds
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_search bounds
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_search bounds
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_search bounds
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ choose_search bounds
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search bounds
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ search bounds
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ search bounds
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ search bounds
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ search bounds
 ]
 
 pub scalars-intrinsics-transmute-returns-then-eq-clause-exists :
     goal.scalars-intrinsics-transmute-returns-then-eq-clause-exists-goal
-scalars-intrinsics-transmute-returns-then-eq-clause-exists known = choose_grind_qf only (known.requires,
+scalars-intrinsics-transmute-returns-then-eq-clause-exists known = grind_qf only (known.requires,
     known.len.ensures.value, known.decline.ensures.declines, known.decline.ensures.any,
     known.at.ensures.value)
 
@@ -516,7 +516,7 @@ scalars-intrinsics-transmute-returns-clause-exists known =
 
 pub scalars-intrinsics-wait-constant-values-requires :
     goal.scalars-intrinsics-wait-constant-values-requires-goal
-scalars-intrinsics-wait-constant-values-requires known = choose_grind_qf
+scalars-intrinsics-wait-constant-values-requires known = grind_qf
 
 pub scalars-intrinsics-wait-routine-requires : goal.scalars-intrinsics-wait-routine-requires-goal
 scalars-intrinsics-wait-routine-requires known =
@@ -532,7 +532,7 @@ scalars-intrinsics-wait-routine-requires known =
     let moved = set values 3 (get_or values 2 0) in
     bridge.but known.element-values.value (
       simp (same_0, same_1, same_2)
-        (choose_grind_qf only (known.requires, known.constant-values.ensures.exists,
+        (grind_qf only (known.requires, known.constant-values.ensures.exists,
             value_is_within values 2, greatest-set suc values 3 (get_or values 2 0),
             greatest-set suc moved 2 known.constant-values.result),
           refl))
@@ -569,7 +569,7 @@ scalars-intrinsics-wait-returns-clause-meaning known =
               claim = λ _ fit (operands, _).
                   waits_by_count known.args.l.old known.borrow-constant.new _ accessed _ _ values
                     known.args.count (fit, operands)
-                    (let said = known.constant-values.ensures.meaning in choose_grind_qf,
+                    (let said = known.constant-values.ensures.meaning in grind_qf,
                       known.constant-values.ensures.fine)
                     ((simp (same_0, same_1, same_2) at
                       (bridge.beside known.element-values.value known.routine.ensures.writes)).0);
@@ -578,17 +578,17 @@ scalars-intrinsics-wait-returns-clause-meaning known =
 
 pub scalars-intrinsics-wait-returns-clause-exists :
     goal.scalars-intrinsics-wait-returns-clause-exists-goal
-scalars-intrinsics-wait-returns-clause-exists known = choose_search bounds
+scalars-intrinsics-wait-returns-clause-exists known = search bounds
 
 pub scalars-intrinsics-wake-constant-values-requires :
     goal.scalars-intrinsics-wake-constant-values-requires-goal
-scalars-intrinsics-wake-constant-values-requires known = choose_grind_qf
+scalars-intrinsics-wake-constant-values-requires known = grind_qf
 
 pub scalars-intrinsics-wake-routine-requires : goal.scalars-intrinsics-wake-routine-requires-goal
 scalars-intrinsics-wake-routine-requires known = elim (known).if-count-eq1.branch [
   | inl v11 ↦
       rw (v11.l-b-is, v11.values-is)
-        (choose_grind_qf only (known.requires, v11.constant-values.ensures.exists,
+        (grind_qf only (known.requires, v11.constant-values.ensures.exists,
           greatest-set suc known.args.values 1 v11.constant-values.result))
   | inr v11 ↦ rw (v11.l-b-is, v11.values-is) known.requires
 ]
@@ -622,6 +622,6 @@ scalars-intrinsics-wake-returns-clause-meaning known = λ accessed.
 pub scalars-intrinsics-wake-returns-clause-exists :
     goal.scalars-intrinsics-wake-returns-clause-exists-goal
 scalars-intrinsics-wake-returns-clause-exists known = elim known.if-count-eq1.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr way ↦ rw way.l-b-is at known.routine.ensures.exists
 ]

@@ -187,7 +187,7 @@ mod _ (this : Activation) (slots : Slots) (now : MirState) (to : Pointer) (size 
 
     stores_nothing : size ≡ 0 → HasStored later
     stores_nothing is_empty =
-        let same : now.memory ≡ after = choose_grind_qf only (went, is_empty) in
+        let same : now.memory ≡ after = grind_qf only (went, is_empty) in
         let outside : (address : ℕ) → in_range (range to.address size) address ≡ false =
           λ _. grind_qf only is_empty in
         subst (λ it. HasStored (moved now thread it (access_at to size true false))) same

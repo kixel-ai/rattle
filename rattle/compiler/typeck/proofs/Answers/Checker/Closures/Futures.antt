@@ -17,7 +17,7 @@ from std.Path use ◌≡◌
 
 still_has :
     (old new : Ids) → Grows old new → (it : Statement) → HasStatement old it → HasStatement new it
-still_has old new grows it has = choose_grind
+still_has old new grows it has = grind
 
 with_one_more : (old new : Ids) (list longer : List Statement) (it : Statement)
     → Grows old new
@@ -30,7 +30,7 @@ with_one_more old new list _ it grows all same has = rw same (
       has)
 
 grows_on : (a b c : Ids) → Grows a b → Grows b c → Grows a c
-grows_on a b c first second = choose_grind
+grows_on a b c first second = grind
 
 pub checker-closures-futures-impl-Checker-src-take_arguments-parameter-pattern-requires :
     goal.checker-closures-futures-impl-Checker-src-take_arguments-parameter-pattern-requires-goal
@@ -51,4 +51,4 @@ pub checker-closures-futures-impl-Checker-src-take_arguments-loop-index-preserve
     goal.checker-closures-futures-impl-Checker-src-take_arguments-loop-index-preserved-goal
 checker-closures-futures-impl-Checker-src-take_arguments-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })

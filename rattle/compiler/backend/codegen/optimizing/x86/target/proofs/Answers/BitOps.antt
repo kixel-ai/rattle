@@ -36,7 +36,7 @@ bit_ops-single_bits-returns known = elim known.match-before.branch [
               All-there known.args.p.new.writes known.args.p.new.nwrites (
                 omega (ap length wrote, known.requires.1, known.requires.2,
                   way_2.read_rm.ensures.value.0.reads, way_2.read_rm.ensures.value.0.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-Bit.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
@@ -101,9 +101,9 @@ bit_ops-single_bits-returns known = elim known.match-before.branch [
                         test_short way.in-Bit.op (Rm.Reg way.in-Bit.dst)
                           (Rm.Reg way_2.in-Bit-after.dst))))),
               refl))
-      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ choose_grind_qf | inr way_4 ↦ choose_grind_qf ]
+      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ grind_qf | inr way_4 ↦ grind_qf ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]

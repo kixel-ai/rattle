@@ -101,7 +101,7 @@ witnesses-built_in-impl-Pointer-a-read_rest-push_evidence-shown-requires-clause-
       arguments =
           plain_is_filled known.args.scope.now known.ranges.scope-invariant.is_sound
             known.args.relations.old.tables _ _ known.requires.opened.serves known.requires.known
-            known.requires.plain known.borrow-push_argument-2.new choose_grind_qf;
+            known.requires.plain known.borrow-push_argument-2.new grind_qf;
       values = record {
         each = λ _ _ never. absurd (grind_qf only (never, known.empty-2.ensures.end));
       };
@@ -110,7 +110,7 @@ witnesses-built_in-impl-Pointer-a-read_rest-push_evidence-shown-requires-clause-
 
 pub witnesses-built_in-impl-Rule-a-after_pointer-returns :
     goal.witnesses-built_in-impl-Rule-a-after_pointer-returns-goal
-witnesses-built_in-impl-Rule-a-after_pointer-returns known = choose_grind (usual, elements)
+witnesses-built_in-impl-Rule-a-after_pointer-returns known = grind (usual, elements)
 
 pub witnesses-built_in-impl-Rule-a-conditions_on-returns-then-eq :
     goal.witnesses-built_in-impl-Rule-a-conditions_on-returns-then-eq-goal
@@ -124,7 +124,7 @@ witnesses-built_in-impl-Rule-a-conditions_on-returns-then-eq known =
     let marker-item =
       loops.counted_item marker-loop marker-same marker-steps known.in-Some.field-0.now in
     let (_, usable, _, _) = known.data.ensures.found in
-    choose_grind (conditions_are_below _ _ _ usable known.data.ensures.kind)
+    grind (conditions_are_below _ _ _ usable known.data.ensures.kind)
 
 pub witnesses-built_in-impl-Rule-a-conditions_on-loop-marker-preserved :
     goal.witnesses-built_in-impl-Rule-a-conditions_on-loop-marker-preserved-goal
@@ -179,7 +179,7 @@ witnesses-built_in-impl-Written-a-term-returns-clause-supplies known =
       simp same_0
         (λ tables supplies.
             let home = known.args.self.now.home in
-            choose_grind (within_most (witnesses_in home.table.now home.generics.now) _ _ supplies.0),
+            grind (within_most (witnesses_in home.table.now home.generics.now) _ _ supplies.0),
           refl))
 
 pub witnesses-built_in-show_marker-push_evidence-shown-requires-clause-complete :
@@ -190,7 +190,7 @@ witnesses-built_in-show_marker-push_evidence-shown-requires-clause-complete know
       arguments =
           plain_is_filled known.args.scope.now known.ranges.scope-invariant.is_sound
             known.args.relations.old.tables _ _ marker.serves marker.known marker.plain
-            known.borrow-push_argument.new (choose_grind_qf only known.push_argument-first.ensures.grows);
+            known.borrow-push_argument.new (grind_qf only known.push_argument-first.ensures.grows);
       values = record {
         each = λ _ _ never. absurd (grind_qf only (never, known.empty-2.ensures.end));
       };

@@ -51,7 +51,7 @@ passes-propagate-facts-impl-Facts-built-returns-clause-learns known =
             (still_built known.args.self.now.events known.args.local _ _ known.in_ok-time.field-0
               (rw known.in-Construct.is at known.fact_at-variant.ensures.learns)
               ((rw way.if-are_unchanged.is at known.are_unchanged.ensures.value) refl)))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-facts-impl-Facts-event-returns-clause-learns :
@@ -131,7 +131,7 @@ passes-propagate-facts-impl-Facts-field-returns-clause-learns known =
               λ y later.
                 unchanged_ignores known.args.self.now.events known.in_ok-time.field-0 y later field
                   (known.is_unchanged.ensures.value way.if-is_unchanged.is))
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-facts-impl-Facts-field-returns-clause-names :
@@ -141,7 +141,7 @@ passes-propagate-facts-impl-Facts-field-returns-clause-names known =
       has_field_lem _ known.fact_at.result.now known.args.variant known.args.index
         known.in_ok-field.field-0 known.fact_at.ensures.names
         (rw known.in_ok-field.is at known.field_of-field.ensures.value) in
-    choose_grind_qf
+    grind_qf
 
 pub passes-propagate-facts-impl-Facts-field-returns-clause-typed :
     goal.passes-propagate-facts-impl-Facts-field-returns-clause-typed-goal
@@ -151,7 +151,7 @@ passes-propagate-facts-impl-Facts-field-returns-clause-typed known =
           field_in count known.fact_at.result.now known.args.variant known.args.index
             known.in_ok-field.field-0 (known.fact_at.ensures.typed count h)
             (rw known.in_ok-field.is at known.field_of-field.ensures.value)
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub passes-propagate-facts-impl-Facts-get-returns-clause-learns :
@@ -163,7 +163,7 @@ passes-propagate-facts-impl-Facts-get-returns-clause-learns known = elim known.i
             known.in_ok-time.field-0 known.fact_at-fact.result.now known.fact_at-fact.ensures.learns
             (known.is_fresh.ensures.value way.if-is_fresh.is),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 step_names : (P : ℕ → Type 0) (steps : List Projection) (index : ℕ) (step : Projection)
@@ -276,7 +276,7 @@ pub passes-propagate-facts-impl-Facts-pop-returns-clause-events :
     goal.passes-propagate-facts-impl-Facts-pop-returns-clause-events-goal
 passes-propagate-facts-impl-Facts-pop-returns-clause-events known =
     let restated-0 = bridge.popped _ known.pop.ensures.last known.pop.ensures.rest in
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub passes-propagate-facts-impl-Facts-push-invariant_of-self :
     goal.passes-propagate-facts-impl-Facts-push-invariant_of-self-goal

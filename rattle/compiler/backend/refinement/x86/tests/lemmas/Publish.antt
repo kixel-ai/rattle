@@ -317,7 +317,7 @@ mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 ho
           → new_bytes a ≡ bytes a =
         λ a outside.
           is_new a
-          ∙ store_bytes_outside old 1 pointer.address _ a (choose_grind_qf only outside)
+          ∙ store_bytes_outside old 1 pointer.address _ a (grind_qf only outside)
           ∙ sym (was a) in
       let stored =
         frame_after_store keeps.in_frame well_formed pointer 1 1 value after new_bytes is_shared
@@ -347,19 +347,19 @@ mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 ho
   has_movzx : HasInst host setting.image (entry + 0) movzx (entry + 3)
   unfolding lay_head lay_rm lay_disp
   has_movzx =
-      has_inst host _ entry code 0 movzx (record { fit = assumption; real = choose_grind_qf })
+      has_inst host _ entry code 0 movzx (record { fit = assumption; real = grind_qf })
         (runs_baseline host movzx refl refl) refl refl omega
 
   has_mov : HasInst host setting.image (entry + 3) mov (entry + 5)
   unfolding lay_head lay_rm lay_disp
   has_mov =
-      has_inst host _ entry code 3 mov (record { fit = assumption; real = choose_grind_qf })
+      has_inst host _ entry code 3 mov (record { fit = assumption; real = grind_qf })
         (runs_baseline host mov refl refl) refl refl omega
 
   has_xchg : HasInst host setting.image (entry + 5) xchg (entry + 7)
   unfolding lay_head lay_rm lay_disp
   has_xchg =
-      has_inst host _ entry code 5 xchg (record { fit = assumption; real = choose_grind_qf })
+      has_inst host _ entry code 5 xchg (record { fit = assumption; real = grind_qf })
         (runs_baseline host xchg refl refl) refl refl omega
 
   has_ret : HasInst host setting.image (entry + 7) Inst.Ret (entry + 8)

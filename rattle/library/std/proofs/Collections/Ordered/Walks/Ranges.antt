@@ -54,7 +54,7 @@ mod _ {K V : Type 0} (ks : List K) (vs : List V) where
       → run ks vs i ≡ run (take j ks) vs i ++ run ks vs j
   run_parts i j low high fits =
       let all = zip ks vs in
-      choose_grind only (between_parts all i j (length ks) low high, zips_fewer ks vs j,
+      grind only (between_parts all i j (length ks) low high, zips_fewer ks vs j,
         takes_all all (length ks) (omega only (fits, zip_length ks vs)))
 
 pub collections-btree_map-runs-impl-Run-a-K-V-empty-returns :
@@ -66,7 +66,7 @@ pub collections-btree_map-runs-impl-Run-a-K-V-new-returns :
     needs.collections-btree_map-runs-impl-Run-a-K-V-new-returns-goal
 collections-btree_map-runs-impl-Run-a-K-V-new-returns _ it =
     let all = it.args.entries.now in
-    choose_grind (zips_back all, zips_fewer (keys all) (values all) it.args.end)
+    grind (zips_back all, zips_fewer (keys all) (values all) it.args.end)
 
 pub collections-btree_map-runs-impl-Run-a-K-V-is_empty-returns :
     needs.collections-btree_map-runs-impl-Run-a-K-V-is_empty-returns-goal
@@ -90,7 +90,7 @@ pub collections-btree_map-runs-impl-Run-a-K-V-give_half-returns :
     needs.collections-btree_map-runs-impl-Run-a-K-V-give_half-returns-goal
 collections-btree_map-runs-impl-Run-a-K-V-give_half-returns _ it =
     let own = it.fields_of-self in
-    choose_grind (run_parts own.keys.now own.values.now own.start it.start.result,
+    grind (run_parts own.keys.now own.values.now own.start it.start.result,
       run_length own.keys.now own.values.now own.start)
 
 pub collections-btree_map-runs-impl-Run-a-K-V-give_half-returns-clause-any :
@@ -103,26 +103,26 @@ pub collections-btree_map-runs-impl-Run-a-K-V-next-returns-then-index-len :
     needs.collections-btree_map-runs-impl-Run-a-K-V-next-returns-then-index-len-goal
 collections-btree_map-runs-impl-Run-a-K-V-next-returns-then-index-len _ it =
     let own = it.fields_of-self in
-    choose_grind (run_ends own.keys.now own.values.now own.start)
+    grind (run_ends own.keys.now own.values.now own.start)
 
 pub collections-btree_map-runs-impl-Run-a-K-V-next_back-returns-then-start-len :
     needs.collections-btree_map-runs-impl-Run-a-K-V-next_back-returns-then-start-len-goal
 collections-btree_map-runs-impl-Run-a-K-V-next_back-returns-then-start-len _ it =
     let own = it.fields_of-self in
-    choose_grind (run_ends own.keys.now own.values.now own.start)
+    grind (run_ends own.keys.now own.values.now own.start)
 
 pub collections-btree_map-runs-impl-Run-a-K-V-next-returns :
     needs.collections-btree_map-runs-impl-Run-a-K-V-next-returns-goal
 collections-btree_map-runs-impl-Run-a-K-V-next-returns _ it =
     let own = it.fields_of-self in
-    choose_grind (run_starts own.keys.now own.values.now own.start it.element-self-keys.is it.element-self-values.is)
+    grind (run_starts own.keys.now own.values.now own.start it.element-self-keys.is it.element-self-values.is)
 
 pub collections-btree_map-runs-impl-Run-a-K-V-next_back-returns :
     needs.collections-btree_map-runs-impl-Run-a-K-V-next_back-returns-goal
 collections-btree_map-runs-impl-Run-a-K-V-next_back-returns _ it =
     let own = it.fields_of-self in
     let index = it.index.result in
-    choose_grind (run_starts own.keys.now own.values.now index it.element-keys.is it.element-self-values.is,
+    grind (run_starts own.keys.now own.values.now index it.element-keys.is it.element-self-values.is,
       run_parts own.keys.now own.values.now own.start index, run_ends own.keys.now own.values.now (suc index))
 
 -- ---- The first run between two gaps
@@ -179,7 +179,7 @@ collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-until-start 
     let (inside, before, after) =
       starts_at_own way own.entries own.children own.is index _ _ _ it.select_unpredictable-until.result.field-0 grind
         (grind (is_inner way.under _ _ own.is)) below.digits below.shift it.last.ensures.value grind grind in
-    choose_grind (own_within way.under own.entries own.children own.is index inside _ _ before after,
+    grind (own_within way.under own.entries own.children own.is index inside _ _ before after,
       within_parts it.args.self.now it.args.start.field-0 it.after.result.field-0 it.args.end.field-0)
 
 -- ---- The last
@@ -187,7 +187,7 @@ collections-btree_map-ranges-impl-RawMap-K-V-first_run-returns-then-until-start 
 pub collections-btree_map-ranges-impl-RawMap-K-V-last_run-returns-then-start-gap :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-last_run-returns-then-start-gap-goal
 collections-btree_map-ranges-impl-RawMap-K-V-last_run-returns-then-start-gap _ it =
-    choose_grind (within_parts it.args.self.now it.args.start.field-0 it.end_run-run.result.1.field-0 it.args.end.field-0)
+    grind (within_parts it.args.self.now it.args.start.field-0 it.end_run-run.result.1.field-0 it.args.end.field-0)
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-init :
     needs.collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-loop-node-init-goal
@@ -250,7 +250,7 @@ collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-after-en
     let next : index - 1 + 1 ≡ index = grind (digit, under.fits) in
     let (before, after) =
       around_own under own.entries own.children own.is (index - 1) gap (grind next) (grind (next, digit, under.fits)) in
-    choose_grind (next, own_within under own.entries own.children own.is (index - 1) (grind next) _ _ before after,
+    grind (next, own_within under own.entries own.children own.is (index - 1) (grind next) _ _ before after,
       within_parts it.args.self.now it.args.start.field-0 gap it.args.end.field-0)
 
 -- ---- A walk
@@ -258,7 +258,7 @@ collections-btree_map-ranges-impl-RawMap-K-V-find_last_run-returns-then-after-en
 pub collections-btree_map-ranges-impl-Entries-a-K-V-new-returns :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-new-returns-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-new-returns _ it =
-    choose_grind (all_within it.args.map.now it.end_run-front.result.1.field-0, append-nil)
+    grind (all_within it.args.map.now it.end_run-front.result.1.field-0, append-nil)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-between-returns :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-between-returns-goal
@@ -274,7 +274,7 @@ collections-btree_map-ranges-impl-Entries-a-K-V-between-returns _ it =
     let at : (gap : ℕ)
         → place map gap ≡ place map path.digits + index_in it.len-count.result path.shift (gap - path.digits) =
       λ gap. grind only (own.is, first, count, index gap, rising map gap gap, it.len-count.ensures) in
-    choose_grind only (it.of_parts-2.ensures, it.new-front.ensures, it.empty-2.ensures, it.len-count.ensures,
+    grind only (it.of_parts-2.ensures, it.new-front.ensures, it.empty-2.ensures, it.len-count.ensures,
       it.index_of.ensures, it.index_of-2.ensures, none_within map end end, append-nil, at start, at end,
       between_in {part = leaf.entries} occurs it.index_of.result it.index_of-2.result (place map start) (place map end))
 
@@ -285,14 +285,14 @@ collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-settled _ _ _ _ =
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next-returns-then-is_empty _ it =
-    choose_grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-back)
+    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-back)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next-loop-self-preserved _ it =
     elim it.if-start-end.branch [
-      | inl way ↦ choose_grind on_walks
-      | inr way ↦ choose_grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
+      | inl way ↦ grind on_walks
+      | inr way ↦ grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
     ]
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-settled :
@@ -303,19 +303,19 @@ collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-settled _ _ 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-not-has_met :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-not-has_met-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-not-has_met _ it =
-    choose_grind (on_walks, none_within it.fields_of-self.map.now _ _ it.if-start-end.is)
+    grind (on_walks, none_within it.fields_of-self.map.now _ _ it.if-start-end.is)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next_back-returns-then-is_empty _ it =
-    choose_grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-front)
+    grind (none_within it.fields_of-self.map.now _ _ it.if-start-end.is, is_nil it.loop-self.self-front)
 
 pub collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved :
     needs.collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved-goal
 collections-btree_map-ranges-impl-Entries-a-K-V-next_back-loop-self-preserved _ it =
     elim it.if-start-end.branch [
-      | inl way ↦ choose_grind on_walks
-      | inr way ↦ choose_grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
+      | inl way ↦ grind on_walks
+      | inr way ↦ grind (on_walks, none_within it.fields_of-self.map.now _ _ way.if-start-end.is)
     ]
 
 pub collections-btree_map-ranges-impl-RawMap-K-V-2-is_valid-loop-left-preserved :
@@ -345,9 +345,9 @@ collections-btree_map-iter-impl-RawMap-K-V-iter_mut-invariant_of-result _ it = r
 pub collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-next-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-next-returns-goal
 collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-next-returns _ it =
-    (it.in_ok-next.field-0, record { lower = choose_grind it.next.ensures.value.lower }, choose_grind)
+    (it.in_ok-next.field-0, record { lower = grind it.next.ensures.value.lower }, grind)
 
 pub collections-btree_map-iter-impl-DoubleEndedIterator-for-ValuesMut-a-K-V-next_back-returns :
     needs.collections-btree_map-iter-impl-DoubleEndedIterator-for-ValuesMut-a-K-V-next_back-returns-goal
 collections-btree_map-iter-impl-DoubleEndedIterator-for-ValuesMut-a-K-V-next_back-returns _ it =
-    (it.in_ok-next_back.field-0, record { lower = choose_grind it.next_back.ensures.value.lower }, choose_grind)
+    (it.in_ok-next_back.field-0, record { lower = grind it.next_back.ensures.value.lower }, grind)

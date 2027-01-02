@@ -140,7 +140,7 @@ addressSizeOf d p67 =
 pub run_addressSize : (s : DecodeState) (bs : List Byte)
     → run DecodeM.addressSize s bs ≡ some ((addressSizeOf s.dialect s.head.prefix67, s), bs)
 unfolding monad DecodeM.addressSize addressSizeOf
-run_addressSize s bs = choose_grind_qf
+run_addressSize s bs = grind_qf
 
 abbrev pub Width : (n : Nat) → Type 0
 Width n = (n ≡ 8) ⊎ ((n ≡ 16) ⊎ ((n ≡ 32) ⊎ (n ≡ 64)))
@@ -256,7 +256,7 @@ toNat_sext : (k : Nat) (y : Bits k)
     → (Bits.toNat (Bits.sext 64 y) ≡ Bits.toNat y)
       ⊎ (Bits.toNat (Bits.sext 64 y) + 2 ^ k ≡ Bits.toNat y + 2 ^ 64)
 unfolding bits Bits.sext BitVec.signExtend BitVec.ofInt BitVec.toInt
-toNat_sext k y le = choose_grind_qf (BitVec.toNat_lt y, pow-le-pow_right {n = 2} omega le)
+toNat_sext k y le = grind_qf (BitVec.toNat_lt y, pow-le-pow_right {n = 2} omega le)
 
 zext_sext :
     (n k : Nat) → k ≤ n → n ≤ 64 → (y : Bits k) → Bits.zext k (Bits.zext n (Bits.sext 64 y)) ≡ y
@@ -1136,7 +1136,7 @@ displaced_complete s bs m disp s' rest hm r sc k form w le e rm sib =
     let go = displaced_cases rm sib form scale k disp bs rest (Bits.field m 6 2) in
     let lt : Bits.field m 6 2 < 4 = rw (field_eq m 6 2) (mod-lt _ omega) in
     let three : (Bits.field m 6 2 ≡ 0) ⊎ ((Bits.field m 6 2 ≡ 1) ⊎ (Bits.field m 6 2 ≡ 2)) =
-      choose_grind_qf in
+      grind_qf in
     elim three [
       | inl f ↦
           let q = some_inj (rw (f, signed0 bs) at e') in

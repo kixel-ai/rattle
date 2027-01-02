@@ -19,7 +19,7 @@ from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
 
 pub shared-buffers-count_open-loop-first-init : goal.shared-buffers-count_open-loop-first-init-goal
-shared-buffers-count_open-loop-first-init known = choose_grind (usual, common_steps)
+shared-buffers-count_open-loop-first-init known = grind (usual, common_steps)
 
 pub shared-buffers-count_open-loop-first-preserved :
     goal.shared-buffers-count_open-loop-first-preserved-goal
@@ -29,7 +29,7 @@ shared-buffers-count_open-loop-first-preserved known =
     let one =
       rw (next, bridge.element_is _ _ _ bridge.none known.element-open_terms.is) at
         (drop_one terms known.first.result bridge.none omega) in
-    choose_grind_qf
+    grind_qf
 
 pub shared-buffers-impl-Buffers-take-returns-in-Some-clause-small :
     goal.shared-buffers-impl-Buffers-take-returns-in-Some-clause-small-goal

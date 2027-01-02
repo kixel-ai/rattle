@@ -63,7 +63,7 @@ pub view-impl-List-a-T-element-returns :
     ⦃hidden-0 : source-SourceFile-read-Hidden⦄ → goal.view-impl-List-a-T-element-returns-goal
 view-impl-List-a-T-element-returns generics known =
     let it = known.args.self in
-    choose_grind_qf (length-subtrees generics.T-View.shape it.first it.len,
+    grind_qf (length-subtrees generics.T-View.shape it.first it.len,
       element-subtrees generics.T-View.shape it.first it.len known.args.index)
 
 pub view-impl-List-a-T-len-returns :
@@ -77,7 +77,7 @@ unfolding leaf_text
 view-impl-Subtree-a-bytes-returns-then-not-is_leaf known = grind_qf
 
 pub view-impl-Subtree-a-bytes-index-requires : goal.view-impl-Subtree-a-bytes-index-requires-goal
-view-impl-Subtree-a-bytes-index-requires known = choose_grind_qf (span_is_piece known.args.self)
+view-impl-Subtree-a-bytes-index-requires known = grind_qf (span_is_piece known.args.self)
 
 pub view-impl-Subtree-a-bytes-returns : goal.view-impl-Subtree-a-bytes-returns-goal
 unfolding leaf_text
@@ -85,7 +85,7 @@ view-impl-Subtree-a-bytes-returns known = grind (usual, elements)
 
 pub view-impl-Subtree-a-child-returns : goal.view-impl-Subtree-a-child-returns-goal
 view-impl-Subtree-a-child-returns known =
-    choose_grind_qf
+    grind_qf
       (child-subtrees known.children-first.result.0 known.children-first.result.1 known.args.index)
 
 pub view-impl-Subtree-a-children-returns : goal.view-impl-Subtree-a-children-returns-goal
@@ -94,7 +94,7 @@ view-impl-Subtree-a-children-returns known =
     let it = known.args.self in
     let node = known.node-node.result.now in
     let first = record it { index = node.first_child } in
-    choose_grind_qf (range-subtrees first node.child_count it.index, count-subtrees first node.child_count,
+    grind_qf (range-subtrees first node.child_count it.index, count-subtrees first node.child_count,
       ordered_at it.tree.now.nodes 0 it.index)
 
 pub view-impl-Subtree-a-get-of-requires :

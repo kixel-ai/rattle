@@ -36,7 +36,7 @@ tables-impl-Tables-argument-returns-clause-role known =
 pub tables-impl-Tables-clear-invariant_of-self :
     goal.tables-impl-Tables-clear-invariant_of-self-goal
 tables-impl-Tables-clear-invariant_of-self known = record {
-  invariant = (choose_search rules, none_to_be_whole _ _ _ _ _ _ _ omega omega omega);
+  invariant = (search rules, none_to_be_whole _ _ _ _ _ _ _ omega omega omega);
 }
 
 pub tables-impl-Tables-entry-returns-clause-known :
@@ -51,7 +51,7 @@ tables-impl-Tables-entry-returns-clause-known known = elim known.match-find.bran
           (rw known.fields_of-self.is
               (known_at _ _ _ _ _ _ _ known.invariant_of-self.invariant.1 known.args.ty _ found),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub tables-impl-Tables-evidence-returns-clause-complete :
@@ -92,7 +92,7 @@ has_no_part _ empty _ _ _ found = grind only (empty, found)
 pub tables-impl-Tables-new-invariant_of-result :
     goal.tables-impl-Tables-new-invariant_of-result-goal
 tables-impl-Tables-new-invariant_of-result known = record {
-  invariant = ((search rules, search rules, search rules, choose_search rules, search rules, choose_search rules,
+  invariant = ((search rules, search rules, search rules, search rules, search rules, search rules,
         search rules, search rules, search rules, search rules, search rules, search rules,
         search rules, search rules, search rules, search rules, search rules, search rules,
         search rules, search rules, search rules, search rules, search rules, search rules,
@@ -120,7 +120,7 @@ tables-impl-Tables-own-returns-clause-filled known =
 pub tables-impl-Tables-push_argument-invariant_of-self :
     goal.tables-impl-Tables-push_argument-invariant_of-self-goal
 tables-impl-Tables-push_argument-invariant_of-self known = record {
-  invariant = (choose_grind,
+  invariant = (grind,
       rw known.push.ensures.value (
         wholes_later _ _ _ _ _ _ (kept_refines (push_keeps _ _ _ known.args.row))
           known.invariant_of-self.invariant.1));
@@ -129,7 +129,7 @@ tables-impl-Tables-push_argument-invariant_of-self known = record {
 pub tables-impl-Tables-push_argument-returns-clause-grows :
     goal.tables-impl-Tables-push_argument-returns-clause-grows-goal
 tables-impl-Tables-push_argument-returns-clause-grows known = bridge.but known.args.self.new (
-    simp known.end-self (((choose_grind,
+    simp known.end-self (((grind,
           rw
             ((simp known.end-self at (bridge.beside known.args.self.new known.fields_of-self.is)).0,
               known.push.ensures.value)
@@ -153,7 +153,7 @@ tables-impl-Tables-push_evidence-invariant_of-self known = record {
       let it = known.fields_of-self in
       let keeps = evidence_keeps it.table.value it.evidence it.arguments known.args.row grind in
       let whole = rw known.fields_of-self.is at known.requires.complete in
-      (choose_grind,
+      (grind,
         rw known.push.ensures.value (
           wholes_later _ _ _ _ _ _ (kept_refines keeps) (
             with_evidence _ _ _ _ _ _ _ known.invariant_of-self.invariant.1 known.args.row whole)));
@@ -165,7 +165,7 @@ tables-impl-Tables-push_evidence-returns-clause-grows known =
     let it = known.fields_of-self in
     let keeps = evidence_keeps it.table.value it.evidence it.arguments known.args.row grind in
     bridge.but known.args.self.new (
-      simp known.end-self (((choose_grind,
+      simp known.end-self (((grind,
             rw
               ((simp known.end-self at
                   (bridge.beside known.args.self.new known.fields_of-self.is)).0,
@@ -188,7 +188,7 @@ tables-impl-Tables-push_implied-invariant_of-self known =
         → HasItsBounds known.fields_of-self.implied it
         → HasItsBounds known.borrow-push.new it =
       rw known.push.ensures.value (entry_is_kept _ _) in
-    choose_grind only (kept, known.invariant_of-self.invariant)
+    grind only (kept, known.invariant_of-self.invariant)
 
 pub tables-impl-Tables-push_implied-returns-clause-grows :
     goal.tables-impl-Tables-push_implied-returns-clause-grows-goal
@@ -197,7 +197,7 @@ tables-impl-Tables-push_implied-returns-clause-grows known =
       rw known.push.ensures.value (kept_by_push _ _) in
     bridge.but known.args.self.new (
       simp known.end-self
-        (choose_grind only (kept,
+        (grind only (kept,
             sym (
               (simp known.end-self at
                 (bridge.beside known.args.self.new known.fields_of-self.is)).0)),
@@ -219,7 +219,7 @@ tables-impl-Tables-set_argument-invariant_of-self known = record {
       let within = rw known.fields_of-self.is at known.requires.id in
       let plain = rw known.fields_of-self.is at known.requires.plain in
       let assigns = set_assigns _ _ _ known.args.id known.args.row within plain in
-      (choose_grind,
+      (grind,
         rw known.set.ensures.value (
           wholes_later _ _ _ _ _ _ (assigned_refines assigns) known.invariant_of-self.invariant.1));
 }
@@ -247,7 +247,7 @@ tables-impl-Tables-set_entry-invariant_of-self known = record {
       let knowledge = rw known.fields_of-self.is at known.requires.known in
       let gains = known.pad_past.ensures.at in
       let within = rw known.index-index.ensures.value at known.pad_past.ensures.len in
-      (choose_grind,
+      (grind,
         rw (known.set.ensures.value, known.new.ensures.value, known.index-index.ensures.value)
           (with_entry _ _ _ _ _ _ _ known.invariant_of-self.invariant.1 _ known.args.ty
             known.args.entry gains within knowledge));
@@ -258,7 +258,7 @@ pub tables-impl-Tables-set_own-invariant_of-self :
 tables-impl-Tables-set_own-invariant_of-self known = record {
   invariant =
       let filled = rw known.fields_of-self.is at known.requires.filled in
-      (choose_grind, with_own _ _ _ _ _ _ _ known.invariant_of-self.invariant.1 known.args.value filled);
+      (grind, with_own _ _ _ _ _ _ _ known.invariant_of-self.invariant.1 known.args.value filled);
 }
 
 pub tables-impl-Tables-set_type-invariant_of-self :
@@ -268,7 +268,7 @@ tables-impl-Tables-set_type-invariant_of-self known = record {
       let within = rw known.fields_of-self.is at known.requires.id in
       let same = rw known.fields_of-self.is at known.requires.plain in
       let keeps = set_keeps _ _ _ known.args.id (Argument.«Type» known.args.regions) within same in
-      (choose_grind,
+      (grind,
         rw known.set.ensures.value
           (wholes_later _ _ _ _ _ _ (kept_refines keeps) known.invariant_of-self.invariant.1));
 }
@@ -283,7 +283,7 @@ tables-impl-Tables-set_type-returns known =
         known.requires.plain in
     let keeps = set_keeps _ _ _ known.args.id (Argument.«Type» known.args.regions) within same in
     bridge.but known.args.self.new (
-      simp known.end-self (((choose_grind,
+      simp known.end-self (((grind,
             rw
               ((simp known.end-self at
                   (bridge.beside known.args.self.new known.fields_of-self.is)).0,
@@ -300,7 +300,7 @@ tables-impl-Tables-set_witness-invariant_of-self known = record {
       let same = rw known.fields_of-self.is at known.requires.same in
       let keeps =
         set_keeps _ _ _ known.args.id (Argument.Witness known.args.evidence) within same in
-      (choose_grind,
+      (grind,
         rw known.set.ensures.value
           (wholes_later _ _ _ _ _ _ (kept_refines keeps) known.invariant_of-self.invariant.1));
 }
@@ -315,7 +315,7 @@ tables-impl-Tables-set_witness-returns known =
         known.requires.same in
     let keeps = set_keeps _ _ _ known.args.id (Argument.Witness known.args.evidence) within same in
     bridge.but known.args.self.new (
-      simp known.end-self (((choose_grind,
+      simp known.end-self (((grind,
             rw
               ((simp known.end-self at
                   (bridge.beside known.args.self.new known.fields_of-self.is)).0,

@@ -24,15 +24,15 @@ pub denotation-encoding-impl-Evaluator-begin_decoding-returns :
     goal.denotation-encoding-impl-Evaluator-begin_decoding-returns-goal
 unfolding Holds
 denotation-encoding-impl-Evaluator-begin_decoding-returns known = elim known.match-view.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
-        ((any_bytes_fit known.args.self.now.types known.args.ty choose_grind_qf known.requires.0, λ _. tt),
+        ((any_bytes_fit known.args.self.now.types known.args.ty grind_qf known.requires.0, λ _. tt),
           refl))
-  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
   | inr (inr (inr way)) ↦ elim way.if-omits_fields.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -84,7 +84,7 @@ denotation-encoding-impl-Evaluator-decode_fields-part-requires known =
 pub denotation-encoding-impl-Evaluator-decode_fields-loop-whole-preserved :
     goal.denotation-encoding-impl-Evaluator-decode_fields-loop-whole-preserved-goal
 denotation-encoding-impl-Evaluator-decode_fields-loop-whole-preserved known =
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)
 
 pub denotation-encoding-impl-Evaluator-decode_fields-returns :
     goal.denotation-encoding-impl-Evaluator-decode_fields-returns-goal

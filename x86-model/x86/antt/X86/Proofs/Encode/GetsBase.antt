@@ -484,8 +484,8 @@ addressed : (s : Size16Up) (g : Seg) (x : AddrOrigin) (d : Bits 64) (b : Bool)
       × (record (EncField.addressSize s) { seg = some g; rm = some (RmField.mem x d b) }
           ≡ Gives-addressed s g (RmField.mem x d b) false)
 unfolding writers
-addressed Size16Up.b16 g x d b = choose_assumption
-addressed _ g x d b = choose_assumption
+addressed Size16Up.b16 g x d b = assumption
+addressed _ g x d b = assumption
 
 pub Gets-memOrBroadcast :
     {α : Type 0} {w : Seen} {R : α → Operands → Type 0} (f g : Address → α)
@@ -746,7 +746,7 @@ pub Undoes-stackOpSize : {w : Seen} → Undoes w sizeSlots DecodeM.stackOpSize E
 Undoes-stackOpSize = undo λ _ _. Yields-stackOpSize λ _ g. same g refl
 
 either_of : (a b : Bool) → (a && ! b) ≡ false → ((! a) ≡ true) ⊎ (b ≡ true)
-either_of a b e = choose_grind_qf
+either_of a b e = grind_qf
 
 pub Undoes-branchOpSize : {w : Seen} → Undoes w sizeSlots DecodeM.branchOpSize EncField.branchOpSize
 unfolding writers DecodeM.branchOpSize
@@ -1199,7 +1199,7 @@ indexed : {w : Seen} {n : Nat} (s : Size16Up) (v : Vsib)
     → Gives w (Slot.vsib ∷ memSlots) (EncField.vsib (record v { addressSize = s })) n
 unfolding writers
 indexed Size16Up.b16 v e k = absurd cc
-indexed _ v e k = record { only = choose_assumption; ok = k }
+indexed _ v e k = record { only = assumption; ok = k }
 
 pub Undoes-vsib : {w : Seen} → Undoes w (Slot.vsib ∷ memSlots) DecodeM.vsib EncField.vsib
 unfolding slots DecodeM.vsib Operands-RmField-base

@@ -68,7 +68,7 @@ layout-measure-impl-Measure-a-add-returns-clause-measured known =
 pub layout-measure-impl-Measure-a-add-returns-clause-ok :
     goal.layout-measure-impl-Measure-a-add-returns-clause-ok-goal
 layout-measure-impl-Measure-a-add-returns-clause-ok known =
-    choose_grind (usual, sizes_fields, widest_fields, common_steps)
+    grind (usual, sizes_fields, widest_fields, common_steps)
 
 pub layout-measure-impl-Measure-a-add_all-loop-definition-init :
     goal.layout-measure-impl-Measure-a-add_all-loop-definition-init-goal
@@ -76,13 +76,13 @@ layout-measure-impl-Measure-a-add_all-loop-definition-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search (bounds, sizes_fields, widest_fields);
+  holds = search (bounds, sizes_fields, widest_fields);
 }
 
 pub layout-measure-impl-Measure-a-add_all-returns-in_err-add-clause-err :
     goal.layout-measure-impl-Measure-a-add_all-returns-in_err-add-clause-err-goal
 layout-measure-impl-Measure-a-add_all-returns-in_err-add-clause-err known =
-    let definition-same : known.into_iter.result ≡ known.args.definitions.now = choose_grind_qf in
+    let definition-same : known.into_iter.result ≡ known.args.definitions.now = grind_qf in
     let definition-loop = known.loop-definition.invariant in
     let definition-holds = definition-loop.holds in
     let definition-steps : known.loop-definition.definition-iterator ≡ known.in-Some.field-0.now
@@ -104,7 +104,7 @@ layout-measure-impl-Measure-a-add_all-returns-in_err-add-clause-err known =
 pub layout-measure-impl-Measure-a-add_all-loop-definition-preserved :
     goal.layout-measure-impl-Measure-a-add_all-loop-definition-preserved-goal
 layout-measure-impl-Measure-a-add_all-loop-definition-preserved known =
-    let definition-same : known.into_iter.result ≡ known.args.definitions.now = choose_grind_qf in
+    let definition-same : known.into_iter.result ≡ known.args.definitions.now = grind_qf in
     let definition-loop = known.loop-definition.invariant in
     let definition-steps : known.loop-definition.definition-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -113,12 +113,12 @@ layout-measure-impl-Measure-a-add_all-loop-definition-preserved known =
       loops.counted_item definition-loop definition-same definition-steps
         known.in-Some.field-0.now in
     loops.counted_step definition-loop definition-steps
-      (choose_grind (usual, sizes_fields, widest_fields, common_steps))
+      (grind (usual, sizes_fields, widest_fields, common_steps))
 
 pub layout-measure-impl-Measure-a-add_all-returns-clause-ok :
     goal.layout-measure-impl-Measure-a-add_all-returns-clause-ok-goal
 layout-measure-impl-Measure-a-add_all-returns-clause-ok known =
-    choose_grind (usual, sizes_fields, widest_fields, common_steps)
+    grind (usual, sizes_fields, widest_fields, common_steps)
 
 abbrev now : Bor (List Definition) → List Definition
 now batch = batch.now
@@ -129,13 +129,13 @@ layout-measure-impl-Measure-a-add_batches-loop-batch-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search (bounds, sizes_fields, widest_fields);
+  holds = search (bounds, sizes_fields, widest_fields);
 }
 
 pub layout-measure-impl-Measure-a-add_batches-returns-in_err-add_all-clause-err :
     goal.layout-measure-impl-Measure-a-add_batches-returns-in_err-add_all-clause-err-goal
 layout-measure-impl-Measure-a-add_batches-returns-in_err-add_all-clause-err known =
-    let batch-same : known.into_iter.result ≡ known.args.batches.now = choose_grind_qf in
+    let batch-same : known.into_iter.result ≡ known.args.batches.now = grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-holds = batch-loop.holds in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
@@ -156,7 +156,7 @@ layout-measure-impl-Measure-a-add_batches-returns-in_err-add_all-clause-err know
 pub layout-measure-impl-Measure-a-add_batches-loop-batch-preserved :
     goal.layout-measure-impl-Measure-a-add_batches-loop-batch-preserved-goal
 layout-measure-impl-Measure-a-add_batches-loop-batch-preserved known =
-    let batch-same : known.into_iter.result ≡ known.args.batches.now = choose_grind_qf in
+    let batch-same : known.into_iter.result ≡ known.args.batches.now = grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
@@ -164,12 +164,12 @@ layout-measure-impl-Measure-a-add_batches-loop-batch-preserved known =
     let batch-item =
       loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
     loops.counted_step batch-loop batch-steps
-      (choose_grind (usual, sizes_fields, widest_fields, common_steps))
+      (grind (usual, sizes_fields, widest_fields, common_steps))
 
 pub layout-measure-impl-Measure-a-add_batches-returns-clause-ok :
     goal.layout-measure-impl-Measure-a-add_batches-returns-clause-ok-goal
 layout-measure-impl-Measure-a-add_batches-returns-clause-ok known =
-    choose_grind (usual, sizes_fields, widest_fields, common_steps)
+    grind (usual, sizes_fields, widest_fields, common_steps)
 
 abbrev IsInside : (size : ℕ) → Pointer → Type 0
 IsInside size it = (it.offset + 8 ≤ size) × (it.addend ≤ MAX_IMAGE_BYTES)

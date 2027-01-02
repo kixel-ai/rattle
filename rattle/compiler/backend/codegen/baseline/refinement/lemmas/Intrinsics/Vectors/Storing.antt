@@ -307,7 +307,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                                                     (λ inside. inr (inl (grind_qf only inside)))
                                                     λ outside. inl (
                                                       stored.writes.keeps a
-                                                        (choose_grind_qf only (outside, has_size)));
+                                                        (grind_qf only (outside, has_size)));
                                           has_rsp = is_ready.has_rsp;
                                           has_rbp = is_ready.has_rbp;
                                           keeps_others = is_ready.keeps_others;
@@ -363,7 +363,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                         buffer_is_apart buffer now.frame source buffer.address
                           (omega only is_positive)
                           (in_range_of place _ (grind_qf only (inside, has_room, has_size)))))
-                      λ outside. choose_grind_qf only (outside, has_size)))
+                      λ outside. grind_qf only (outside, has_size)))
                 λ copied wrote holds _.
                   let is_elsewhere = λ (own : ℕ) (inside : (scope.depth + 8 ≤ own) × (own ≤ word)).
                     load_cong 8 (frame_base this - own) (frame_base this - own) u.bytes copied.bytes

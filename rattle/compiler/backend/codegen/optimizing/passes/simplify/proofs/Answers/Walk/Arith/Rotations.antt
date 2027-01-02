@@ -43,17 +43,17 @@ walk-arith-rotations-fixed_rotation-returns-then-same known = elim known.after-i
             ∙ known.imm.ensures.value)))
   | inr way ↦ elim way.not-then-eq.branch [
     | inl way_2 ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inl way_2) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr (inl way_2)) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     | inr (inr (inr way_2)) ↦
-        first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ]
 ]
 
@@ -90,7 +90,7 @@ walk-arith-rotations-is_rest-returns known = elim known.after-match-def.branch [
                 known.unmasked-count.result way.in-Bin.dst known.unmasked.ensures.value.1 d₁ r₁
                 through known.unmasked-count.ensures.value.1
                 (way_2.same-then-same.ensures.value.0
-                  let said = t in first_of (choose_grind_qf, choose_grind usual)),
+                  let said = t in first_of (grind_qf, grind usual)),
             refl))
     | inr way_2 ↦ elim way_2.not-then-same.branch [
       | inl way_3 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
@@ -166,9 +166,9 @@ walk-arith-rotations-varying_rotation-returns-then-opposite known =
               (first_of (grind_qf, grind usual)) (first_of (grind_qf, grind usual))
               ((rw known.if-same.is at known.same.ensures.value).0 tt)
               (elim w1.after-if-is_rest-in-Shr.branch [
-                | inl way ↦ inl (known.is_rest.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
+                | inl way ↦ inl (known.is_rest.ensures.value (first_of (grind_qf, grind usual)))
                 | inr way ↦
-                    inr (way.is_rest-else-is_rest.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
+                    inr (way.is_rest-else-is_rest.ensures.value (first_of (grind_qf, grind usual)))
               ])
         | inr way_2 ↦
             let p = known.requires in
@@ -181,11 +181,11 @@ walk-arith-rotations-varying_rotation-returns-then-opposite known =
               (first_of (grind_qf, grind usual)) (first_of (grind_qf, grind usual))
               ((rw known.if-same.is at known.same.ensures.value).0 tt)
               (elim w1.after-if-is_rest-in-Shr.branch [
-                | inl way ↦ inl (known.is_rest.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
+                | inl way ↦ inl (known.is_rest.ensures.value (first_of (grind_qf, grind usual)))
                 | inr way ↦
-                    inr (way.is_rest-else-is_rest.ensures.value (first_of (choose_grind_qf, choose_grind usual)))
+                    inr (way.is_rest-else-is_rest.ensures.value (first_of (grind_qf, grind usual)))
               ])
       ]
-      | inr w1 ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inr w1 ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
     ]

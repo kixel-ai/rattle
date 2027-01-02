@@ -227,12 +227,11 @@ mod _ (may_call : (name : String) → Bool) where
       of_rvalue (Mir.variant_at place) _ =
           of_place place _ λ _ ty. of_layout ty _ λ _. then _ _ λ _. holds refl
       of_rvalue (Mir.intrinsic it sources) allowed =
-          choose_search (either, nothing, then, of_intrinsic it sources allowed)
+          search (either, nothing, then, of_intrinsic it sources allowed)
       of_rvalue (Mir.extract _ _ _) _ = tested _ grind_qf
       of_rvalue (Mir.variant_of _) _ = tested _ grind_qf
       of_rvalue _ _ =
-          choose_search (then, of_mode, of_mode Mir.any_nan, of_layout, either, at_once, refl) depth
-            10
+          search (then, of_mode, of_mode Mir.any_nan, of_layout, either, at_once, refl) depth 10
 
   on_lanes : (it : Rvalue) → works_on_lanes it ≡ true → rvalue_calls_only may_call it ≡ true
   on_lanes _ works = grind_qf only works
@@ -252,43 +251,42 @@ mod _ (may_call : (name : String) → Bool) where
 
     of_stores : (is_scattered : Bool) (mask : Mir.Mask) (pointer source : Operand)
         → PlansAllowed (stores context locals ty nans is_scattered mask pointer source)
-    of_stores _ _ _ _ = choose_search (then_plan, by_lanes, then, either, at_once, refl) depth 10
+    of_stores _ _ _ _ = search (then_plan, by_lanes, then, either, at_once, refl) depth 10
 
     pub of_plan : (it : VectorOp) → PlansAllowed (plan_for context locals ty nans it)
     of_plan (Mir.each_lane it) = of_build _ λ _. of_lane it
-    of_plan (Mir.all_ones_if _) = choose_search (of_build, then, of_all_ones)
+    of_plan (Mir.all_ones_if _) = search (of_build, then, of_all_ones)
     of_plan VectorOp.lane_indices =
         of_build (λ own _ lane. elim own [ Ty.int it ↦ gives (Value.int it (pos lane)) | _ ↦ none ])
           λ _ _ _. tested _ grind_qf
     of_plan (VectorOp.select _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.set_lane _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.shuffle _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.shuffle_by _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.swizzle _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
-    of_plan (VectorOp.to_bools _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.to_bools _) = search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.masked_load _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.gather _ _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.avg_round _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.saturating_narrow _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.rounding_shr _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.dot_pairs _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.sum_abs_diff _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.simd_widening_mul _ _) =
-        choose_search (of_build, then, either, at_once, nothing, refl) depth 10
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (Mir.masked_store mask pointer source) = of_stores false mask pointer source
     of_plan (Mir.scatter mask pointers source) = of_stores true mask pointers source
-    of_plan (VectorOp.fold _ _ _) = choose_search (then_plan, one_lane, of_mode) depth 10
+    of_plan (VectorOp.fold _ _ _) = search (then_plan, one_lane, of_mode) depth 10
     of_plan _ = no_lanes _ grind_qf

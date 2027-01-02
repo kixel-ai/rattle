@@ -58,7 +58,7 @@ answer_has_width true _ _ = (refl, refl)
 answer_has_width false _ has = has
 
 pub scalars-binary-order-value-requires : goal.scalars-binary-order-value-requires-goal
-scalars-binary-order-value-requires known = choose_grind_qf
+scalars-binary-order-value-requires known = grind_qf
 
 pub scalars-binary-returns-in-ThreeWay-clause-meaning :
     goal.scalars-binary-returns-in-ThreeWay-clause-meaning-goal
@@ -70,18 +70,18 @@ scalars-binary-returns-in-ThreeWay-clause-meaning known =
 pub scalars-binary-returns-in-ThreeWay-clause-exists :
     goal.scalars-binary-returns-in-ThreeWay-clause-exists-goal
 scalars-binary-returns-in-ThreeWay-clause-exists known =
-    rw known.at.ensures.value (choose_grind (usual, known.requires.1))
+    rw known.at.ensures.value (grind (usual, known.requires.1))
 
 pub scalars-binary-returns-then-not-is_scalar-clause-exists :
     goal.scalars-binary-returns-then-not-is_scalar-clause-exists-goal
 scalars-binary-returns-then-not-is_scalar-clause-exists known =
     rw known.at-then-not-is_scalar.ensures.value (
-      choose_grind
+      grind
         (usual, rw known.if-not-is_scalar.is at known.is_scalar.ensures.value, known.requires.1))
 
 pub scalars-binary-remainder-left-requires-clause-exist :
     goal.scalars-binary-remainder-left-requires-clause-exist-goal
-scalars-binary-remainder-left-requires-clause-exist known = choose_grind_qf
+scalars-binary-remainder-left-requires-clause-exist known = grind_qf
 
 pub scalars-binary-returns-then-is_float-clause-meaning :
     goal.scalars-binary-returns-then-is_float-clause-meaning-goal
@@ -96,12 +96,12 @@ scalars-binary-returns-then-is_float-clause-meaning known =
 pub scalars-binary-returns-then-is_float-clause-exists :
     goal.scalars-binary-returns-then-is_float-clause-exists-goal
 scalars-binary-returns-then-is_float-clause-exists known = rw known.at-then-is_float.ensures.value (
-    choose_grind_qf only (known.remainder-left.ensures.exists,
+    grind_qf only (known.remainder-left.ensures.exists,
       rw known.if-is_float.is at known.is_float.ensures.value, known.requires.1))
 
 pub scalars-binary-on_two-value-requires-clause-exist :
     goal.scalars-binary-on_two-value-requires-clause-exist-goal
-scalars-binary-on_two-value-requires-clause-exist known = choose_grind_qf
+scalars-binary-on_two-value-requires-clause-exist known = grind_qf
 
 pub scalars-binary-returns-clause-meaning : goal.scalars-binary-returns-clause-meaning-goal
 scalars-binary-returns-clause-meaning known =
@@ -120,10 +120,10 @@ scalars-binary-returns-clause-exists known =
       (exists.0, scalar_exists known.args.l.new _ (exists.1, has.0, has.1))
 
 pub scalars-from_word-to_float-requires : goal.scalars-from_word-to_float-requires-goal
-scalars-from_word-to_float-requires known = choose_grind_qf
+scalars-from_word-to_float-requires known = grind_qf
 
 pub scalars-from_word-extend-requires : goal.scalars-from_word-extend-requires-goal
-scalars-from_word-extend-requires known = choose_grind_qf
+scalars-from_word-extend-requires known = grind_qf
 
 pub scalars-from_word-returns-clause-meaning : goal.scalars-from_word-returns-clause-meaning-goal
 scalars-from_word-returns-clause-meaning known = elim known.match-form.branch [
@@ -232,14 +232,14 @@ scalars-from_word-returns-clause-lowers known = elim known.match-form.branch [
                     (bridge.beside known.args.l.new way.extend.ensures.fine)).0)
                   fine (side is_not, some_bytes, few)),
           refl))
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub scalars-from_word-returns-clause-exists : goal.scalars-from_word-returns-clause-exists-goal
 scalars-from_word-returns-clause-exists known = elim known.match-form.branch [
-  | inl way ↦ choose_grind usual
-  | inr (inl way) ↦ choose_grind usual
-  | inr (inr way) ↦ choose_grind usual
+  | inl way ↦ grind usual
+  | inr (inl way) ↦ grind usual
+  | inr (inr way) ↦ grind usual
 ]
 
 pub scalars-on_one-returns-then-is_float-clause-meaning :
@@ -372,8 +372,8 @@ scalars-on_one-returns-clause-meaning known = elim known.after-match-operator.br
           refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦
       elim way.after-match-operator-2.branch [
-        | inl way_2 ↦ choose_grind (usual, common_steps)
-        | inr way_2 ↦ choose_grind (usual, common_steps)
+        | inl way_2 ↦ grind (usual, common_steps)
+        | inr way_2 ↦ grind (usual, common_steps)
       ]
 ]
 
@@ -418,9 +418,9 @@ scalars-on_one-returns-clause-fine known = elim known.after-match-operator.branc
               makes_after adds
                 (way.alu-else-is_bool.ensures.fine adds.are_fine ((word, other), (refl, refl)))),
           refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ bridge.but known.args.l.new (
       simp (way.end-l, way.value-is)
         (λ fine value.
@@ -473,9 +473,9 @@ scalars-on_one-returns-clause-fine known = elim known.after-match-operator.branc
 
 pub scalars-on_two-returns-clause-meaning : goal.scalars-on_two-returns-clause-meaning-goal
 scalars-on_two-returns-clause-meaning known = elim known.if-not-is_scalar.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦ elim way.if-is_float-is_float.branch [
-    | inl way_2 ↦ choose_search bounds
+    | inl way_2 ↦ search bounds
     | inr way_2 ↦ elim way_2.if-is_float.branch [
       | inl way_3 ↦ bridge.but (way.value-is 0) (
           simp (way.value-is, way_2.value-is, way_3.value-is)
@@ -580,13 +580,13 @@ scalars-on_two-returns-clause-fine known = elim known.if-not-is_scalar.branch [
               rw way_3.width.ensures.value (float_is_wide known.args.first.ty left.is_type side)))
       | inr way_3 ↦ elim way_3.after-match-program.branch [
         | inl way_4 ↦ elim way_4.if-turn-gt0.branch [
-          | inl way_5 ↦ choose_grind usual
+          | inl way_5 ↦ grind usual
           | inr way_5 ↦ elim way_5.if-turns_wide.branch [
-            | inl way_6 ↦ choose_grind usual
-            | inr way_6 ↦ choose_grind usual
+            | inl way_6 ↦ grind usual
+            | inr way_6 ↦ grind usual
           ]
         ]
-        | inr way_4 ↦ choose_grind usual
+        | inr way_4 ↦ grind usual
       ]
     ]
   ]
@@ -594,9 +594,9 @@ scalars-on_two-returns-clause-fine known = elim known.if-not-is_scalar.branch [
 
 pub scalars-order-returns-clause-meaning : goal.scalars-order-returns-clause-meaning-goal
 scalars-order-returns-clause-meaning known = elim known.if-not-is_in_word.branch [
-  | inl way ↦ choose_search bounds
+  | inl way ↦ search bounds
   | inr way ↦ elim way.if-not-is_in_word-else-not-is_in_word.branch [
-    | inl way_2 ↦ choose_search bounds
+    | inl way_2 ↦ search bounds
     | inr way_2 ↦ bridge.but (way.value-is 0) (
         simp (way.value-is, way_2.value-is)
           (λ _ (first, second).
@@ -634,13 +634,13 @@ scalars-order-returns-clause-fine known = elim known.if-not-is_in_word.branch [
                   way_2.decline-then-not-is_in_word.ensures.any)
                 fine,
             refl))
-    | inr way_2 ↦ choose_grind usual
+    | inr way_2 ↦ grind usual
   ]
 ]
 
 pub scalars-unary-on_one-value-requires-clause-exist :
     goal.scalars-unary-on_one-value-requires-clause-exist-goal
-scalars-unary-on_one-value-requires-clause-exist known = choose_grind_qf
+scalars-unary-on_one-value-requires-clause-exist known = grind_qf
 
 pub scalars-unary-returns-clause-meaning : goal.scalars-unary-returns-clause-meaning-goal
 scalars-unary-returns-clause-meaning known =
@@ -657,7 +657,7 @@ scalars-unary-returns-clause-exists known =
       (exists.0, scalar_exists known.args.l.new _ (exists.1, has.0, has.1))
 
 pub scalars-on_two-returns-clause-exists : goal.scalars-on_two-returns-clause-exists-goal
-scalars-on_two-returns-clause-exists known = choose_grind usual
+scalars-on_two-returns-clause-exists known = grind usual
 
 pub scalars-on_one-returns-clause-exists : goal.scalars-on_one-returns-clause-exists-goal
-scalars-on_one-returns-clause-exists known = choose_grind usual
+scalars-on_one-returns-clause-exists known = grind usual

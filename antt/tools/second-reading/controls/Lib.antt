@@ -19,21 +19,21 @@ one = suc zero
 two : N
 two = suc (suc zero)
 
--- `choose_search` takes the first of its list that fits, so each of these moves when the list is reversed.
-stated : At (choose_search (one, two))
+-- `search` takes the first of its list that fits, so each of these moves when the list is reversed.
+stated : At (search (one, two))
 stated = here
 
 at_one : At one
 at_one = here
 
-loses_its_proof : At (choose_search (one, two))
+loses_its_proof : At (search (one, two))
 loses_its_proof = at_one
 
-has_a_hole : At (choose_search (one, two))
+has_a_hole : At (search (one, two))
 has_a_hole = ?
 
 mutual
-  first : N → At (choose_search (one, two))
+  first : N → At (search (one, two))
   first zero = at_one
   first (suc n) = second n
 
@@ -42,22 +42,22 @@ mutual
   second (suc n) = first n
 
 data D : Type 0 where
-  d : At (choose_search (one, two)) → D
+  d : At (search (one, two)) → D
 
 record R : Type 0 where
-  r : At (choose_search (one, two))
+  r : At (search (one, two))
 
 abbrev open_body : N
-open_body = choose_search (one, two)
+open_body = search (one, two)
 
 unfoldable unfoldable_body : N
-unfoldable_body = choose_search (one, two)
+unfoldable_body = search (one, two)
 
 shut_body : N
-shut_body = choose_search (one, two)
+shut_body = search (one, two)
 
 unfolded_body : N
-unfolded_body = choose_search (one, two)
+unfolded_body = search (one, two)
 
 reads_it : At unfolded_body → At one
 unfolding unfolded_body
@@ -73,7 +73,7 @@ abbrev both : {A : Type 0} → (A → N) → (A → N) → (N → A) → N × N
 both f g a = (f (a zero), g (a zero))
 
 two_wait : N × N → N × N
-two_wait pair = both (λ p. p.1) (λ q. q.0) λ n. pair
+two_wait pair = both (λ p. p.1) (λ q. q.0) (λ n. pair)
 
 both_ends : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → N
 both_ends i = zero
@@ -85,6 +85,4 @@ mod _ (add : N → N → N) (comm : (a b : N) → add a b ≡ add b a) (l m : N 
   in_place : At (add (size {A = N × N} l) (size {A = N × N} m)) → N
   in_place h =
       let u : N = unfold one in zero in
-      let y : At (add (size m) (size l)) =
-        first_of (choose_search (comm, h) depth 1, choose_search here) in
-      u
+      let y : At (add (size m) (size l)) = first_of (search (comm, h) depth 1, search here) in u

@@ -159,8 +159,8 @@ scope-returned-impl-Scope-a-add_parts_of-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
-      holds = first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements));
+      holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements));
     })
 
 pub scope-returned-impl-Scope-a-assume_impls-assume_impl-requires-clause-names :
@@ -168,7 +168,7 @@ pub scope-returned-impl-Scope-a-assume_impls-assume_impl-requires-clause-names :
 scope-returned-impl-Scope-a-assume_impls-assume_impl-requires-clause-names known =
     let index-loop = known.loop-index.invariant in
     let index-holds = index-loop.holds in
-    first_of (choose_grind (usual, elements), choose_grind (usual, common_steps, elements))
+    first_of (grind (usual, elements), grind (usual, common_steps, elements))
 
 pub scope-returned-impl-Scope-a-close_all-closed_bound-bound-requires-clause-promise :
     scope-returned-impl-Scope-a-close_all-closed_bound-bound-requires-clause-promise-goal
@@ -407,8 +407,8 @@ scope-returned-impl-Scope-a-require_promised-loop-bound-preserved known =
     let bound-item =
       loops.counted_item bound-loop bound-same bound-steps known.in-Some.field-0.now in
     loops.counted_step bound-loop bound-steps (
-      first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements)))
+      first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+        grind (usual, elements)))
 
 pub scope-returned-impl-Scope-a-take_unconditional-returns :
     scope-returned-impl-Scope-a-take_unconditional-returns-goal
@@ -468,17 +468,17 @@ scope-returned-impl-Scope-a-with_inherited-loop-part-preserved known =
 pub scope-returned-mark_first-returns : scope-returned-mark_first-returns-goal
 scope-returned-mark_first-returns known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub scope-returned-mentions-loop-walk-init : scope-returned-mentions-loop-walk-init-goal
 scope-returned-mentions-loop-walk-init known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub scope-returned-mentions-loop-walk-preserved : scope-returned-mentions-loop-walk-preserved-goal
 scope-returned-mentions-loop-walk-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub scope-returned-take_bindings-returns-clause-bindings :
     scope-returned-take_bindings-returns-clause-bindings-goal

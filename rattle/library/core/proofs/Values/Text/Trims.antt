@@ -83,7 +83,7 @@ strips_start whole (byte ∷ text) so_far =
     by_bool (is_ascii_whitespace byte)
       (λ test.
         let is = encode_ascii (blank_is_ascii byte test) in
-        let first : IsFirst (byte ∷ text) byte text = (choose_grind only (blank_is_ascii byte test), rw is refl) in
+        let first : IsFirst (byte ∷ text) byte text = (grind only (blank_is_ascii byte test), rw is refl) in
         rw test (later (another (byte ∷ text) 1 so_far (byte, text, first, test, rw is refl))))
       λ test. rw test (so_far,
           inl λ c rest first blank. grind only (first.1, encode_ascii (blank_is_ascii c blank), blank, test))
@@ -106,7 +106,7 @@ blank_is_last : (front : List ℕ) (byte : ℕ)
     → IsLast (front ++ [ byte ]) byte front × (1 ≡ length (encode byte))
 blank_is_last front byte test =
     let is = encode_ascii (blank_is_ascii byte test) in
-    ((choose_grind only (blank_is_ascii byte test), rw is refl), rw is refl)
+    ((grind only (blank_is_ascii byte test), rw is refl), rw is refl)
 
 same_last : (front rest : List ℕ) (byte c : ℕ) → front ++ [ byte ] ≡ rest ++ [ c ] → byte ≡ c
 same_last front rest byte c same =

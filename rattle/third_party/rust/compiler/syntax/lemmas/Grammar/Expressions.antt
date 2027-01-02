@@ -71,7 +71,7 @@ semicolon start = after Semicolon (close start Form.Statement) ∣ nothing
 
 pub expressions_step : (closer : TokenKind)
     → Gives (expression >> comma closer) (as_a Sort.expr) (G.expr <· N.separator "," (at closer))
-expressions_step closer cx text = choose_grind_qf
+expressions_step closer cx text = grind_qf
 
 pub expressions_fitting : (closer : TokenKind)
     → Fitting
@@ -106,12 +106,12 @@ suffix start =
 
 pub suffixes_step : (start : Mark) → Extends (suffix start) G.suffix
 unfolding G.suffix
-suffixes_step start cx left text also = choose_grind_qf
+suffixes_step start cx left text also = grind_qf
 
 pub suffixes_grow : (start : Mark)
     → Grows (non (at OpenParen or at OpenBracket or at Question or at Dot)) (suffix start) true
 unfolding part_fits
-suffixes_grow start left text guard goes fit = choose_grind_qf
+suffixes_grow start left text guard goes fit = grind_qf
 
 abbrev pub suffixes : (start : Mark) → Rule
 suffixes start =
@@ -145,7 +145,7 @@ operator start structs = with_next λ kind.
 pub operators_step :
     (start : Mark) (structs : Bool) → Extends (operator start structs) (G.operator structs)
 unfolding G.operator
-operators_step start structs cx left text also = choose_grind_qf
+operators_step start structs cx left text also = grind_qf
 
 pub operators_grow : (start : Mark) (lowest : ℕ) (structs : Bool)
     → Grows (non (at_operator lowest)) (operator start structs) (ltb 0 lowest)
@@ -187,7 +187,7 @@ statement_steps =
 
 statement_gives : Gives statement_steps (as_a Sort.statement) G.statement
 unfolding G.statement
-statement_gives cx text = choose_grind_qf
+statement_gives cx text = grind_qf
 
 pub statement_agrees : Agrees M.statement (as_a Sort.statement) G.statement
 unfolding same_steps M.statement M.let_statement M.annotation M.initializer M.expression M.semicolon
@@ -198,7 +198,7 @@ statement_agrees = by_steps statement_steps (as_a Sort.statement) G.statement st
 
 statement_fitting : Fitting statement_steps (one_of Sort.statement)
 unfolding part_fits
-statement_fitting text before = choose_grind_qf steps 10000000
+statement_fitting text before = grind_qf steps 10000000
 
 pub statement_makes : (cx : Context) → Makes (M.statement cx.deeper) (one_of Sort.statement)
 unfolding same_steps M.statement M.let_statement M.annotation M.initializer M.expression M.semicolon
@@ -213,7 +213,7 @@ statement =
       statement_makes
 
 pub statements_step : Gives (hints >> statement) (as_a Sort.statement) (G.hinted G.statement)
-statements_step cx text = choose_grind_qf
+statements_step cx text = grind_qf
 
 pub statements_fitting :
     Fitting (hints >> statement) (element_of (at_list_end CloseBrace) (Shape.syntax Sort.statement))
@@ -233,7 +233,7 @@ block_steps = node Form.Block (open_block >> statements >> expect CloseBrace)
 
 block_gives : Gives block_steps as_a_block G.block
 unfolding G.block
-block_gives cx text = choose_grind_qf
+block_gives cx text = grind_qf
 
 pub block_agrees : Agrees M.block as_a_block G.block
 unfolding same_steps M.block
@@ -268,7 +268,7 @@ arm_steps = node Form.Arm (
 
 arm_gives : Gives arm_steps (as_a Sort.arm) G.arm
 unfolding G.arm
-arm_gives cx text = choose_grind_qf
+arm_gives cx text = grind_qf
 
 pub arm_agrees : Agrees M.arm (as_a Sort.arm) G.arm
 unfolding same_steps M.arm M.expression M.after_block_like M.suffix M.member M.segment M.name
@@ -279,7 +279,7 @@ arm_agrees = by_steps arm_steps (as_a Sort.arm) G.arm arm_gives
 
 arm_fitting : Fitting arm_steps (one_of Sort.arm)
 unfolding part_fits
-arm_fitting text before = choose_grind_qf
+arm_fitting text before = grind_qf
 
 pub arm_makes : (cx : Context) → Makes (M.arm cx.deeper) (one_of Sort.arm)
 unfolding same_steps M.arm M.expression M.after_block_like M.suffix M.member M.segment M.name
@@ -292,7 +292,7 @@ abbrev pub arm : Rule
 arm = called M.arm (as_a Sort.arm) G.arm arm_agrees (one_of Sort.arm) arm_makes
 
 pub arms_step : Gives (hints >> arm >> eat Comma) (as_a Sort.arm) (G.hinted G.arm <· N.flag ",")
-arms_step cx text = choose_grind_qf
+arms_step cx text = grind_qf
 
 pub arms_fitting :
     Fitting
@@ -319,7 +319,7 @@ labeled_steps = marked λ start.
 
 labeled_gives : Gives labeled_steps as_an_expr G.labeled
 unfolding G.labeled
-labeled_gives cx text = choose_grind_qf
+labeled_gives cx text = grind_qf
 
 pub labeled_agrees : Agrees M.labeled as_an_expr G.labeled
 unfolding same_steps M.labeled M.condition
@@ -327,7 +327,7 @@ labeled_agrees = by_steps labeled_steps as_an_expr G.labeled labeled_gives
 
 labeled_fitting : Fitting labeled_steps (one_after (non at_block) Sort.expr)
 unfolding part_fits has_label
-labeled_fitting text before = choose_grind_qf
+labeled_fitting text before = grind_qf
 
 pub labeled_makes :
     (cx : Context) → Makes (M.labeled cx.deeper) (one_after (non at_block) Sort.expr)
@@ -353,7 +353,7 @@ any_block_like_steps =
 
 any_block_like_gives : Gives any_block_like_steps as_an_expr G.any_block_like
 unfolding G.any_block_like
-any_block_like_gives cx text = choose_grind_qf
+any_block_like_gives cx text = grind_qf
 
 pub any_block_like_agrees : Agrees M.any_block_like as_an_expr G.any_block_like
 unfolding same_steps M.any_block_like M.if_else M.condition M.arm_list
@@ -362,7 +362,7 @@ any_block_like_agrees =
 
 any_block_like_fitting : Fitting any_block_like_steps (one_of Sort.expr)
 unfolding part_fits
-any_block_like_fitting text before = choose_grind_qf
+any_block_like_fitting text before = grind_qf
 
 pub any_block_like_makes : (cx : Context) → Makes (M.any_block_like cx.deeper) (one_of Sort.expr)
 unfolding same_steps M.any_block_like M.if_else M.condition M.arm_list
@@ -377,7 +377,7 @@ borrow_steps structs = marked λ start.
 
 borrow_gives : (structs : Bool) → Gives (borrow_steps structs) as_an_expr (G.borrow structs)
 unfolding G.borrow
-borrow_gives structs cx text = choose_grind_qf
+borrow_gives structs cx text = grind_qf
 
 pub borrow_agrees : (structs : Bool) → Agrees (M.borrow structs) as_an_expr (G.borrow structs)
 unfolding same_steps M.borrow M.const_or_mut M.borrow_access M.access
@@ -386,7 +386,7 @@ borrow_agrees structs =
 
 borrow_fitting : (structs : Bool) → Fitting (borrow_steps structs) (one_of Sort.expr)
 unfolding part_fits
-borrow_fitting structs text before = choose_grind_qf
+borrow_fitting structs text before = grind_qf
 
 pub borrow_makes :
     (structs : Bool) (cx : Context) → Makes (M.borrow structs cx.deeper) (one_of Sort.expr)
@@ -405,7 +405,7 @@ field_value_steps = marked λ start.
 
 field_value_gives : Gives field_value_steps (as_a Sort.field_expr) G.field_value
 unfolding G.field_value
-field_value_gives cx text = choose_grind_qf (name_is_no_other text)
+field_value_gives cx text = grind_qf (name_is_no_other text)
 
 pub field_value_agrees : Agrees M.field_value (as_a Sort.field_expr) G.field_value
 unfolding same_steps M.field_value M.expression
@@ -430,14 +430,14 @@ pub field_values_step :
       (hints >> field_value >> comma CloseBrace)
       (as_a Sort.field_expr)
       (G.hinted G.field_value <· N.separator "," (at CloseBrace))
-field_values_step cx text = choose_grind_qf
+field_values_step cx text = grind_qf
 
 pub field_values_fitting :
     Fitting
       (hints >> field_value >> comma CloseBrace)
       (element_of (at_list_end CloseBrace or at DotDot) (Shape.syntax Sort.field_expr))
 unfolding part_fits
-field_values_fitting text before = choose_grind_qf
+field_values_fitting text before = grind_qf
 
 abbrev pub field_values : Rule
 field_values =
@@ -466,7 +466,7 @@ path_expression_steps structs = marked λ start.
 path_expression_gives :
     (structs : Bool) → Gives (path_expression_steps structs) as_an_expr (G.path_expr structs)
 unfolding G.path_expr
-path_expression_gives structs cx text = choose_grind_qf
+path_expression_gives structs cx text = grind_qf
 
 pub path_expression_agrees :
     (structs : Bool) → Agrees (M.path_expression structs) as_an_expr (G.path_expr structs)
@@ -478,7 +478,7 @@ path_expression_agrees structs =
 path_expression_fitting :
     (structs : Bool) → Fitting (path_expression_steps structs) (one_of Sort.expr)
 unfolding part_fits
-path_expression_fitting structs text before = choose_grind_qf
+path_expression_fitting structs text before = grind_qf
 
 pub path_expression_makes :
     (structs : Bool) (cx : Context) → Makes (M.path_expression structs cx.deeper) (one_of Sort.expr)
@@ -518,7 +518,7 @@ plain_parameter_steps = node Form.Parameter (alternative >> annotation)
 
 plain_parameter_gives : Gives plain_parameter_steps (as_a Sort.parameter) G.pattern_parameter
 unfolding G.pattern_parameter
-plain_parameter_gives cx text = choose_grind_qf
+plain_parameter_gives cx text = grind_qf
 
 pub plain_parameter_agrees : Agrees M.plain_parameter (as_a Sort.parameter) G.pattern_parameter
 unfolding same_steps M.plain_parameter M.annotation
@@ -545,14 +545,14 @@ pub closure_parameters_step :
       (hints >> plain_parameter >> comma Or)
       (as_a Sort.parameter)
       (G.hinted G.pattern_parameter <· N.separator "," (at Or))
-closure_parameters_step cx text = choose_grind_qf
+closure_parameters_step cx text = grind_qf
 
 pub closure_parameters_fitting :
     Fitting
       (hints >> plain_parameter >> comma Or)
       (element_of (at_list_end Or) (Shape.syntax Sort.parameter))
 unfolding part_fits
-closure_parameters_fitting text before = choose_grind_qf
+closure_parameters_fitting text before = grind_qf
 
 abbrev pub closure_parameters : Rule
 closure_parameters =
@@ -573,7 +573,7 @@ clause_steps = node Form.Clause (
 
 clause_gives : Gives clause_steps (as_a Sort.clause) G.clause
 unfolding G.clause
-clause_gives cx text = choose_grind_qf
+clause_gives cx text = grind_qf
 
 pub clause_agrees : Agrees M.clause (as_a Sort.clause) G.clause
 unfolding same_steps M.clause
@@ -581,7 +581,7 @@ clause_agrees = by_steps clause_steps (as_a Sort.clause) G.clause clause_gives
 
 clause_fitting : Fitting clause_steps (one_after at_clause Sort.clause)
 unfolding part_fits
-clause_fitting text before = choose_grind_qf
+clause_fitting text before = grind_qf
 
 pub clause_makes : (cx : Context) → Makes (M.clause cx.deeper) (one_after at_clause Sort.clause)
 unfolding same_steps M.clause
@@ -593,7 +593,7 @@ clause =
       clause_makes
 
 pub clauses_step : Gives clause (as_a Sort.clause) G.clause
-clauses_step cx text = choose_grind_qf
+clauses_step cx text = grind_qf
 
 pub clauses_fitting : Fitting clause (element_of (non at_clause) (Shape.syntax Sort.clause))
 unfolding part_fits
@@ -608,7 +608,7 @@ clause_list_steps = node Form.List clauses
 
 clause_list_gives : Gives clause_list_steps (as_many Sort.clause) G.clauses
 unfolding G.clauses
-clause_list_gives cx text = choose_grind_qf
+clause_list_gives cx text = grind_qf
 
 pub clause_list_agrees : Agrees M.clause_list (as_many Sort.clause) G.clauses
 unfolding same_steps M.clause_list
@@ -644,7 +644,7 @@ closure_steps structs = node Form.Closure (
 
 closure_gives : (structs : Bool) → Gives (closure_steps structs) as_an_expr (G.closure structs)
 unfolding G.closure G.partial_mark
-closure_gives structs cx text = choose_grind_qf
+closure_gives structs cx text = grind_qf
 
 pub closure_agrees : (structs : Bool) → Agrees (M.closure structs) as_an_expr (G.closure structs)
 unfolding same_steps M.closure M.partial_mark M.closure_parameter_list M.result_type
@@ -653,7 +653,7 @@ closure_agrees structs =
 
 closure_fitting : (structs : Bool) → Fitting (closure_steps structs) (one_of Sort.expr)
 unfolding part_fits
-closure_fitting structs text before = choose_grind_qf
+closure_fitting structs text before = grind_qf
 
 pub closure_makes :
     (structs : Bool) (cx : Context) → Makes (M.closure structs cx.deeper) (one_of Sort.expr)
@@ -684,7 +684,7 @@ keyword_expression_steps structs =
 keyword_expression_gives :
     (structs : Bool) → Gives (keyword_expression_steps structs) as_an_expr (G.keyword_expr structs)
 unfolding G.keyword_expr
-keyword_expression_gives structs cx text = choose_grind_qf
+keyword_expression_gives structs cx text = grind_qf
 
 pub keyword_expression_agrees :
     (structs : Bool) → Agrees (M.keyword_expression structs) as_an_expr (G.keyword_expr structs)
@@ -697,7 +697,7 @@ keyword_expression_fitting :
     (structs : Bool) → Fitting (keyword_expression_steps structs) (one_of Sort.expr)
 unfolding part_fits
 keyword_expression_fitting structs text before =
-    (λ is_1. grind_qf, λ not_1. (λ is_2. choose_grind_qf, λ not_2. (λ is_3. grind_qf, λ not_3. choose_grind_qf)))
+    (λ is_1. grind_qf, λ not_1. (λ is_2. grind_qf, λ not_2. (λ is_3. grind_qf, λ not_3. grind_qf)))
 
 pub keyword_expression_makes : (structs : Bool) (cx : Context)
     → Makes (M.keyword_expression structs cx.deeper) (one_of Sort.expr)
@@ -725,7 +725,7 @@ primary_steps structs =
 
 primary_gives : (structs : Bool) → Gives (primary_steps structs) as_an_expr (G.primary structs)
 unfolding G.primary
-primary_gives structs cx text = choose_grind_qf
+primary_gives structs cx text = grind_qf
 
 pub primary_agrees : (structs : Bool) → Agrees (M.primary structs) as_an_expr (G.primary structs)
 unfolding same_steps M.primary M.prove M.tuple M.expression M.array
@@ -734,7 +734,7 @@ primary_agrees structs =
 
 primary_fitting : (structs : Bool) → Fitting (primary_steps structs) (one_of Sort.expr)
 unfolding part_fits
-primary_fitting structs text before = choose_grind_qf
+primary_fitting structs text before = grind_qf
 
 pub primary_makes :
     (structs : Bool) (cx : Context) → Makes (M.primary structs cx.deeper) (one_of Sort.expr)
@@ -756,7 +756,7 @@ unary_steps structs =
 
 unary_gives : (structs : Bool) → Gives (unary_steps structs) as_an_expr (G.unary structs)
 unfolding G.unary
-unary_gives structs cx text = choose_grind_qf
+unary_gives structs cx text = grind_qf
 
 pub unary_agrees : (structs : Bool) → Agrees (M.unary structs) as_an_expr (G.unary structs)
 unfolding same_steps M.unary M.range M.optional_operand M.suffix M.member M.segment M.name
@@ -767,7 +767,7 @@ unary_agrees structs =
 
 unary_fitting : (structs : Bool) → Fitting (unary_steps structs) (one_of Sort.expr)
 unfolding part_fits
-unary_fitting structs text before = choose_grind_qf
+unary_fitting structs text before = grind_qf
 
 pub unary_makes :
     (structs : Bool) (cx : Context) → Makes (M.unary structs cx.deeper) (one_of Sort.expr)

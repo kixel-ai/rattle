@@ -240,7 +240,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
       → Agree world guest (also here own) now l m
   also_agrees {own} {l = l} {m} here agree one = record {
     values = λ position p q.
-        let which : (position ≡ here) ⊎ (own position ≡ true) = choose_grind_qf only p in
+        let which : (position ≡ here) ⊎ (own position ≡ true) = grind_qf only p in
         elim which [
           | inl same ↦
               subst (λ at. Agrees world.frame guest.frame l m (guest.binding at) at) (sym same) one

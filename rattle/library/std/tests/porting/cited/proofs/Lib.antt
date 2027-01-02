@@ -29,7 +29,7 @@ pub shortest_wait-returns-clause-listed : needs.shortest_wait-returns-clause-lis
 shortest_wait-returns-clause-listed it = moves_to (Permᴰ.symm it.sort.ensures.moves) 0 _ it.element-waits.is
 
 pub accepted_note-returns : needs.accepted_note-returns-goal
-accepted_note-returns it = choose_grind (default_tactic, utf8_of_ascii it.args.raw)
+accepted_note-returns it = grind (default_tactic, utf8_of_ascii it.args.raw)
 
 pub greek_letter-unwrap-allowed : needs.greek_letter-unwrap-allowed-goal
 greek_letter-unwrap-allowed it missing =
@@ -40,7 +40,7 @@ pub greek_letter-returns : needs.greek_letter-returns-goal
 greek_letter-returns it = ((it.from_u32.ensures.value _).0 it.unwrap.ensures.value).0
 
 pub default_port-returns : needs.default_port-returns-goal
-default_port-returns it = (it.parse.ensures.value 8443).1 (inl (grind, choose_grind, refl), omega)
+default_port-returns it = (it.parse.ensures.value 8443).1 (inl (grind, grind, refl), omega)
 
 pub reread_ticket-returns : needs.reread_ticket-returns-goal
 reread_ticket-returns it =
@@ -56,7 +56,7 @@ relayed_turn-returns it =
     grind (default_tactic, read)
 
 pub file_mode-returns : needs.file_mode-returns-goal
-file_mode-returns it = (it.from_str_radix.ensures.parses 416).1 (inl (grind, choose_grind, refl), omega)
+file_mode-returns it = (it.from_str_radix.ensures.parses 416).1 (inl (grind, grind, refl), omega)
 
 pub half_price-returns : needs.half_price-returns-goal
 half_price-returns it =

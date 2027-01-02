@@ -34,10 +34,10 @@ items-writes-impl-Items-pop-invariant_of-self known =
     let left = known.borrow-pop.new in
     let index = known.in_ok-index.field-0 in
     let held = known.invariant_of-self.invariant in
-    let rest : left ≡ take index added = choose_grind usual in
+    let rest : left ≡ take index added = grind usual in
     let others : (k : ℕ) → (k ≡ index) ⊎ (slice_get left k ≡ slice_get added k) =
       rw rest (same_but_dropped added _ (grind usual)) in
-    let had : slice_get added index ≡ Some known.element-value.value = choose_grind usual in
+    let had : slice_get added index ≡ Some known.element-value.value = grind usual in
     let gone : slice_get left index ≡ None = slice_get_past left (grind usual) in
     record {
       invariant =
@@ -106,11 +106,11 @@ items-writes-impl-Items-replace-invariant_of-self known =
     let index = known.args.index in
     let came = known.args.item in
     let held = known.invariant_of-self.invariant in
-    let is_set : known.borrow-deref_mut.new ≡ slice_set added index came = choose_grind usual in
+    let is_set : known.borrow-deref_mut.new ≡ slice_set added index came = grind usual in
     let others : (k : ℕ)
         → (k ≡ index) ⊎ (slice_get known.borrow-deref_mut.new k ≡ slice_get added k) =
       rw is_set (same_but_set added index came) in
-    let had : slice_get added index ≡ Some known.replace-old.result = choose_grind usual in
+    let had : slice_get added index ≡ Some known.replace-old.result = grind usual in
     let has : slice_get known.borrow-deref_mut.new index ≡ Some came =
       rw is_set (slice_get-set_same added index came (grind usual)) in
     record {
@@ -152,7 +152,7 @@ items-writes-impl-Items-set_position-invariant_of-self known = record {
         items_of it.libraries it.shared it.added it.by_id [] it.by_lang
           (are_none it.changes.are_known it.changes.written it.changes.displaced) in
       (λ knowledge.
-          let was : referent known.as_ref.result ≡ item_at old known.args.id = choose_grind in
+          let was : referent known.as_ref.result ≡ item_at old known.args.id = grind in
           rw (known.note.ensures.written grind_qf,
               known.note.ensures.displaced grind_qf ∙ ap (with_item it.changes.displaced) was)
             (after_moving old _ _ (known.invariant_of-self.invariant.0 grind_qf) _ known.args.id

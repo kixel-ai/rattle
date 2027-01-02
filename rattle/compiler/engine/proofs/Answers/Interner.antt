@@ -38,7 +38,7 @@ mod _ {K : Type 0} where
       → ((key : K) → after key ≡ (if eq new key then Some (length keys) else before key))
       → IsIndex after (keys ++ new ∷ [])
   index_push eq before after keys new reflexive exact index absent updated key slot =
-      (λ found. choose_grind_qf (index key slot, updated key, exact new key, reflexive key,
+      (λ found. grind_qf (index key slot, updated key, exact new key, reflexive key,
           get_elem?-push keys new slot, get_elem?-push_other keys new slot,
           get_elem?-eq-none keys {n = slot}),
         λ found. grind_qf (index key slot, updated key, exact new key, reflexive key,
@@ -112,7 +112,7 @@ pub interner-impl-Interner-K-intern-returns-clause-slot :
     ⦃hidden-1 : collections-hash_map-map-HashMap-kept_invariants-Hidden⦄
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
     → goal.interner-impl-Interner-K-intern-returns-clause-slot-goal
-interner-impl-Interner-K-intern-returns-clause-slot generics known = choose_grind (usual, elements)
+interner-impl-Interner-K-intern-returns-clause-slot generics known = grind (usual, elements)
 
 pub interner-impl-Interner-K-intern-returns-clause-no_repeats :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄

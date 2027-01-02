@@ -43,7 +43,7 @@ from std.Option use Option, none as None, some as Some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 cases_lt : (a b : ℕ) → (a < b) ⊎ (b ≤ a)
-cases_lt _ _ = choose_grind
+cases_lt _ _ = grind
 
 found_before : {A B : Type 0} (next : A → Option B) (it : Option A) (later : B)
     → and_then next it ≡ Some later
@@ -111,7 +111,7 @@ mod _ (world : Reach) (family : Family) (outer id : ℕ)
           → IsHiddenImpl world.full impl family.outer.now family.item.now hidden
           → Goal)
       → Goal
-  with_both next = choose_grind only (inside.generics, next)
+  with_both next = grind only (inside.generics, next)
 
   pub inside_counts :
       (parameters_of world.full id + parameter_count family.outer.now + 1
@@ -245,7 +245,7 @@ mod _ (scope : Scope) (tables : Sizes) (table : Table) (generics : Generics) (in
   unfolding IsListed
   same_family sees is trait position =
       let listed = is.listed in
-      let same : world tables ≡ seen scope = choose_grind only sees in
+      let same : world tables ≡ seen scope = grind only sees in
       let id : it.id ≡ family.item.now.path.id =
         cc only (rw same at it.is_listed, listed.listed, trait, position) in
       record {

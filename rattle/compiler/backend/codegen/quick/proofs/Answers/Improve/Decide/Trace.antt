@@ -51,13 +51,13 @@ improve-decide-trace-arithmetic-returns-clause-meaning known = elim known.after-
         let cells = known.args.cells.now in
         let wide : is_wide known.args.op.width ≡ true = grind_qf only known.requires.2 in
         let (operator, found) =
-          has_operator known.args.op.x (choose_grind_qf only way_2.matches!in_0.is) in
+          has_operator known.args.op.x (grind_qf only way_2.matches!in_0.is) in
         rw (way.value-is, way.folded.ensures.value operator found wide)
           (operates (text_of known.args.span.now) order (length cells) (cells_of cells)
             known.args.op _ _ operator (way.in-Alu.is, found, wide)
             (rw way.in_ok-word.is at (way.word.ensures.meaning order),
               rw way.in_ok-word-2.is at (way.word-then-matches.ensures.meaning order)))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ λ order.
       let cells = known.args.cells.now in
@@ -85,13 +85,13 @@ improve-decide-trace-arithmetic-returns-clause-meaning known = elim known.after-
                 ((rw way.in_ok-word-5.is at way.word-then-d-width.ensures).meaning order)),
           refl))
   | inr (inr (inr way)) ↦ elim way.after-match-kind-2.branch [
-    | inl way_2 ↦ elim way_2.matches!match-x.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inl way_2 ↦ elim way_2.matches!match-x.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
     | inr (inl way_2) ↦ elim way_2.not-then-x-eq4.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr way_3) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr way_3) ↦ grind_qf
     ]
-    | inr (inr way_2) ↦ choose_grind_qf
+    | inr (inr way_2) ↦ grind_qf
   ]
 ]
 
@@ -131,9 +131,9 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
               (rw here at way.in-Branch.is)
               (rw (here, way_3.if-test.is) at (rw way_2.in-Some.is at way.test.ensures.value)))
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inl way)) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
   | inr (inr (inr (inl way))) ↦ elim way.match-word.branch [
     | inl way_2 ↦
         let text = text_of known.args.span.now in
@@ -145,7 +145,7 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
             (rw (← here) (way.in-Set.is, sym way.entry.ensures.side ∙ way.if-is_float.is,
               (rw way_2.in-Some-word.is at way.word.ensures).exists))
             (rw here at ((rw way_2.in-Some-word.is at way.word.ensures).meaning known.args.order)))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦
       let text = text_of known.args.span.now in
@@ -170,7 +170,7 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
         bridge.but known.len.result (
           simp (known.len.ensures.value, way.value-is)
             (passes text known.args.order (length cells) (cells_of cells) known.requires.1
-                let said = rw here at way_2.in-Nothing.is in choose_grind_qf,
+                let said = rw here at way_2.in-Nothing.is in grind_qf,
               refl))
     | inr (inl way_2) ↦
         let text = text_of known.args.span.now in
@@ -181,7 +181,7 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
         bridge.but known.len.result (
           simp (known.len.ensures.value, way.value-is)
             (passes text known.args.order (length cells) (cells_of cells) known.requires.1
-                let said = rw here at way_2.in-Constant.is in choose_grind_qf,
+                let said = rw here at way_2.in-Constant.is in grind_qf,
               refl))
     | inr (inr way_2) ↦
         let text = text_of known.args.span.now in
@@ -192,7 +192,7 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
         bridge.but known.len.result (
           simp (known.len.ensures.value, way.value-is)
             (passes text known.args.order (length cells) (cells_of cells) known.requires.1
-                let said = rw here at way_2.in-Label.is in choose_grind_qf,
+                let said = rw here at way_2.in-Label.is in grind_qf,
               refl))
   ]
   | inr (inr (inr (inr (inr (inr way))))) ↦ elim way.after-match-result_of.branch [
@@ -212,9 +212,9 @@ improve-decide-trace-effect-returns known = elim known.after-match-kind.branch [
             (rw (← here) (way_2.if-class-le8.is, small))
             (rw here at (rw way_2.in-Some-result_of.is at way.result_of.ensures).meaning))
     | inr way_2 ↦ elim way_2.not-in-Some.branch [
-      | inl way_3 ↦ choose_grind_qf
-      | inr (inl way_3) ↦ choose_grind_qf
-      | inr (inr way_3) ↦ choose_grind_qf
+      | inl way_3 ↦ grind_qf
+      | inr (inl way_3) ↦ grind_qf
+      | inr (inr way_3) ↦ grind_qf
     ]
   ]
 ]
@@ -439,7 +439,7 @@ improve-decide-trace-result_of-returns-clause-meaning known = elim known.after-m
                 (extends text order _ _ known.args.op _ (way.in-Extend.is, way.if-x-eq0.is, is_it)
                   ((rw way.in_ok-word.is at way.word.ensures).meaning order)),
               refl))
-    | inr way_2 ↦ choose_grind usual
+    | inr way_2 ↦ grind usual
   ]
   | inr (inr (inr (inl way))) ↦
       let cells = known.args.cells.now in
@@ -449,38 +449,38 @@ improve-decide-trace-result_of-returns-clause-meaning known = elim known.after-m
           (rw way.in_ok-word-2.is at (way.word-then-x-le3.ensures.meaning known.args.order)))
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-kind-3.branch [
     | inl way_2 ↦ elim way_2.matches!match-width.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inl way_2) ↦ elim way_2.matches!match-width-else-x-eq0.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.matches!match-width-else-b-eq0.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inr (inr way_2)) ↦ elim way_2.matches!match-width-in_default.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
   ]
   | inr (inr (inr (inr (inr way)))) ↦ elim way.after-match-kind-2.branch [
     | inl way_2 ↦ elim way_2.matches!match-width.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inl way_2) ↦ elim way_2.matches!match-width-else-x-eq0.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inr (inl way_2)) ↦ elim way_2.matches!match-width-else-b-eq0.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
     | inr (inr (inr way_2)) ↦ elim way_2.matches!match-width-in_default.branch [
-      | inl way_3 ↦ choose_grind usual
-      | inr way_3 ↦ choose_grind usual
+      | inl way_3 ↦ grind usual
+      | inr way_3 ↦ grind usual
     ]
   ]
 ]
@@ -502,5 +502,5 @@ improve-decide-trace-word-returns-clause-meaning known = elim known.match-item.b
           (omega only (known.if-value-start.is, known.requires.0.1, known.requires.1))
           (rw (← known.op-op.ensures.value) (other, known.if-class-gt8.is))
           (cell_got cells _ known.item.ensures.value ∙ way.in-Word.is))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]

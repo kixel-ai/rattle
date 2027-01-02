@@ -94,7 +94,7 @@ emitter-places-locate_part-by_address-else-is_slice-requires-clause-memory known
     let (whole, names, has_type) : IsNamed old
         known.places-places.result.of.function.now.tables.places known.args.parent
         known.is_slice.result =
-      (_, known.is_slice.ensures.names, choose_assumption) in
+      (_, known.is_slice.ensures.names, assumption) in
     is_in_memory old known.args.parent known.args.base known.requires.form (
       indexes_memory old known.args.parent known.in-Element.field-0 whole
         (rw known.places-places.ensures.value at has_type) (sym names ∙ known.if-is_slice.is)
@@ -103,7 +103,7 @@ emitter-places-locate_part-by_address-else-is_slice-requires-clause-memory known
 pub emitter-places-locate_part-returns-clause-form :
     goal.emitter-places-locate_part-returns-clause-form-goal
 emitter-places-locate_part-returns-clause-form known = elim known.after-match-step.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let old = known.args.emitter.old in
       bridge.but (way.value-is 0) (
@@ -130,8 +130,8 @@ emitter-places-locate_part-returns-clause-form known = elim known.after-match-st
                 (step_is_no_variable (world_in old) (lang_in_use old) (body_in old) known.args.place
                   known.args.parent known.args.step known.requires.splits)),
             refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub emitter-places-locate_part-returns-clause-finds :
@@ -210,7 +210,7 @@ emitter-places-locate_part-returns-clause-finds known = elim known.after-match-s
             let (whole, tests, has_type) : IsTested known.args.emitter.old
                 known.places-places.result.of.function.now.tables.places parent
                 way.is_slice.result =
-              (_, way.is_slice.ensures.value, choose_assumption) in
+              (_, way.is_slice.ensures.value, assumption) in
             let uses : Uses known.args.emitter.old [ whole ] =
               kept_uses based.0 [ whole ]
                 (place_is_among_uses old _ places parent whole has_type) in
@@ -248,7 +248,7 @@ emitter-places-locate_part-returns-clause-finds known = elim known.after-match-s
             let (whole, tests, has_type) : IsTested known.args.emitter.old
                 known.places-places.result.of.function.now.tables.places parent
                 way.is_slice.result =
-              (_, way.is_slice.ensures.value, choose_assumption) in
+              (_, way.is_slice.ensures.value, assumption) in
             let uses : Uses known.args.emitter.old [ whole ] =
               kept_uses based.0 [ whole ]
                 (place_is_among_uses old _ places parent whole has_type) in

@@ -33,7 +33,7 @@ pub well_formed-earlier-check_at-returns-clause-formed :
     goal.well_formed-earlier-check_at-returns-clause-formed-goal
 unfolding IsFormedAt
 well_formed-earlier-check_at-returns-clause-formed known = λ item found _.
-    let same : known.args.item.now ≡ item = choose_grind_qf only (found, known.requires) in
+    let same : known.args.item.now ≡ item = grind_qf only (found, known.requires) in
     subst (IsFormed known.args.items.now) same
       (rw known.in_ok-check_formed.is at known.check_formed.ensures.value)
 
@@ -69,13 +69,13 @@ well_formed-earlier-impl-Earlier-is_new_at-returns known = elim known.match-at.b
           simp (way.value-is, way_2.value-is)
             (λ passes item found _.
                 let same : way.in-Some.field-0.now ≡ item =
-                  choose_grind_qf only (found, rw way.in-Some.is at known.at.ensures.value) in
+                  grind_qf only (found, rw way.in-Some.is at known.at.ensures.value) in
                 inr (
                   subst (MayBeNew known.args.items.now) same
                     (way_3.may_be_new.ensures.value let said = passes in grind_qf)),
               refl))
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
@@ -88,7 +88,7 @@ pub well_formed-earlier-impl-Earlier-of-loop-position-preserved :
     goal.well_formed-earlier-impl-Earlier-of-loop-position-preserved-goal
 well_formed-earlier-impl-Earlier-of-loop-position-preserved known =
     loops.ranged_at (known.loop-position.position + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, common_steps) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub well_formed-earlier-impl-Earlier-of-invariant_of-result :
     goal.well_formed-earlier-impl-Earlier-of-invariant_of-result-goal
@@ -127,7 +127,7 @@ well_formed-earlier-impl-Earlier-passes-returns known =
 
 pub well_formed-earlier-impl-Earlier-passes_at-returns-else-get :
     goal.well_formed-earlier-impl-Earlier-passes_at-returns-else-get-goal
-well_formed-earlier-impl-Earlier-passes_at-returns-else-get known = choose_grind (usual, common_steps)
+well_formed-earlier-impl-Earlier-passes_at-returns-else-get known = grind (usual, common_steps)
 
 pub well_formed-earlier-impl-Earlier-passes_at-returns-then-has_stayed :
     goal.well_formed-earlier-impl-Earlier-passes_at-returns-then-has_stayed-goal
@@ -148,7 +148,7 @@ well_formed-earlier-survives-returns known = elim known.match-find.branch [
       | inl way_3 ↦ bridge.but (way.value-is 0) (
           simp (way.value-is, way_2.value-is)
             (λ same. inl (
-                choose_grind_qf only (way.is_clone_of.ensures.value let said = same in grind_qf,
+                grind_qf only (way.is_clone_of.ensures.value let said = same in grind_qf,
                   rw way.in-Some.is at known.find.ensures.value, known.id.ensures.value)),
               refl))
       | inr way_3 ↦ bridge.but (way.value-is 0) (
@@ -157,12 +157,12 @@ well_formed-earlier-survives-returns known = elim known.match-find.branch [
                 let old = known.args.old.now in
                 inr (
                   IsSomeAnd-from_value _ (MayGiveWay old) _
-                    (choose_grind_qf only
+                    (grind_qf only
                       (rw way.in-Some.is at known.find.ensures.value, known.id.ensures.value))
                     (way_3.may_give_way.ensures.value let said = may in grind_qf)),
               refl))
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]

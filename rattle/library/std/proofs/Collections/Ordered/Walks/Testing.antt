@@ -31,7 +31,7 @@ mod _ {A : Type 0} where
       → length front ≡ length one
       → (front ≡ one) × (back ≡ other)
   same_parts front back one other same count =
-      choose_grind only (same, takes_front front back _ refl, takes_front one other _ count)
+      grind only (same, takes_front front back _ refl, takes_front one other _ count)
 
   put_before : (first : Option A) (front back : List A) → put first (front ++ back) ≡ put first front ++ back
   put_before none _ _ = refl
@@ -46,18 +46,18 @@ mod _ {A : Type 0} where
   in_range {all} before part later from to is starts fits =
       let past = from + length part in
       let cut = is_between before part later from past (sym starts) refl in
-      (choose_grind only (is, takes_front before (part ++ later) from (sym starts)),
-        choose_grind only (is, cut, between_parts all from past to omega fits),
+      (grind only (is, takes_front before (part ++ later) from (sym starts)),
+        grind only (is, cut, between_parts all from past to omega fits),
         (same_parts (take past all) later (take past all) _
-          (choose_grind only (is, cut, both_parts all past, in_three all past to fits)) refl).1)
+          (grind only (is, cut, both_parts all past, in_three all past to fits)) refl).1)
 
   set_parts : (list : List A) (i : ℕ) (old new : A)
       → HasAt list i old
       → (list ≡ take i list ++ old ∷ drop (suc i) list) × (set list i new ≡ take i list ++ new ∷ drop (suc i) list)
         × (length (take i list) ≡ i)
   set_parts [] _ _ _ at = absurd (grind only at)
-  set_parts (_ ∷ _) zero _ _ at = choose_grind only at
-  set_parts (_ ∷ rest) (suc i) old new at = choose_grind only (set_parts rest i old new at)
+  set_parts (_ ∷ _) zero _ _ at = grind only at
+  set_parts (_ ∷ rest) (suc i) old new at = grind only (set_parts rest i old new at)
 
 takes_middle : {K V : Type 0} (front back : List (K × V)) (entry : K × V) {old new : List (K × V)} {index : ℕ}
     (taken : K × V)
@@ -65,7 +65,7 @@ takes_middle : {K V : Type 0} (front back : List (K × V)) (entry : K × V) {old
     → (old ≡ front ++ entry ∷ back) × (index ≡ length front)
     → (taken ≡ entry) × (new ≡ front ++ back)
 takes_middle front back entry {old = old} {index = index} taken takes (was, count) =
-    choose_grind only (was, takes.1, takes_front front (entry ∷ back) index count, drop_at old index taken takes.0)
+    grind only (was, takes.1, takes_front front (entry ∷ back) index count, drop_at old index taken takes.0)
 
 mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
   fails_more : (test last after : Test) (failed kept more others : List (K × V))
@@ -90,7 +90,7 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
   finds_later test last after failed kept more others none fails finds =
       (fails_more test last after failed kept more others fails finds.0, refl)
   finds_later test last _ failed kept _ others (some _) fails (also, was, latest, parts, more, passes) =
-      (failed ++ also, was, latest, choose_grind only (parts, append_assoc),
+      (failed ++ also, was, latest, grind only (parts, append_assoc),
         fails_more test last latest failed kept also others fails more, passes)
 
   finds_among : (test after : Test) (tested kept rest : List (K × V)) (passed : Option (K × V))
@@ -101,14 +101,14 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
       (omega only (as_many test after tested kept fails), λ empty. rw (empty refl, append-nil tested) (fails, refl))
   finds_among test _ _ kept _ (some _) (failed, was, last, parts, fails, passes) =
       (grind only (parts, lengths, as_many test last failed kept fails),
-        λ _. (failed, was, last, choose_grind only (parts, append_assoc), fails, passes))
+        λ _. (failed, was, last, grind only (parts, append_assoc), fails, passes))
 
   tests_none : (list : List (K × V)) (start : ℕ) (test : Test)
       → start ≤ length list
       → Tests gives list list start start test none test
   tests_none list start _ inside =
       let counted : length (take start list) ≡ start = grind only (inside, lengths) in
-      let whole : list ≡ take start list ++ drop start list = choose_grind only (both_parts list start) in
+      let whole : list ≡ take start list ++ drop start list = grind only (both_parts list start) in
       (take start list, drop start list,
         record {
           before = take start list; tested = []; kept = []; parts = (whole, sym (append-nil _), counted);
@@ -130,7 +130,7 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
         before = first.before;
         tested = first.tested ++ next.tested;
         kept = first.kept ++ next.kept;
-        parts = choose_grind only (meets, first.parts, next.parts.1, append_assoc);
+        parts = grind only (meets, first.parts, next.parts.1, append_assoc);
         finds = finds_later _ _ _ first.tested first.kept next.tested next.kept passed first.finds.0 next.finds;
       }
 
@@ -152,7 +152,7 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
               finds = ((entry.1.new, after, [], answer, record { lower = (refl, refl) }, refl), refl);
             })
             refl,
-          choose_grind only (is, append_assoc), grind only (counted, length-append))
+          grind only (is, append_assoc), grind only (counted, length-append))
 
     one_passes : gives last entry true after
         → Tests gives old (set middle index changed) start index test (some changed) after
@@ -181,11 +181,11 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
       let (before, inside, others) = in_range it.before it.tested later _ end it.parts.0 it.parts.2 fits in
       let same : (between old start end ≡ between old (min start end) end)
           × (take start (take end old) ≡ take (min start end) old) =
-        choose_grind only (between_none old start end, between_none old end end, take-take start end old) in
+        grind only (between_none old start end, between_none old end end, take-take start end old) in
       (it.kept, rest,
         rw (same.0, inside) (finds λ fails. is_nil rest
           (grind only (fails, sums, count, counted, it.parts.2, lengths))),
-        choose_grind only (same.1, before, others, it.parts.1, append_assoc), omega only (counted, it.parts.2))
+        grind only (same.1, before, others, it.parts.1, append_assoc), omega only (counted, it.parts.2))
 
   -- The tests of a run are those of its map.
   in_map : {old new : RawMap K V} {row : MutValue (List (K × V))} {start end digits shift from to until : ℕ}
@@ -210,14 +210,14 @@ mod _ {Test K V : Type 0} (gives : Tester {𝓁} Test K V) where
       (run.before ++ it.kept, rest ++ run.after,
         record {
           before = run.before; tested = it.tested; kept = it.kept; finds = it.finds;
-          parts = (choose_grind only (run.was.0, tested, append_assoc), refl, run.was.1);
+          parts = (grind only (run.was.0, tested, append_assoc), refl, run.was.1);
         },
         grind only (counted, it.parts.2, run.was.1, length-append),
         λ left is same.
           let parts : row.new ≡ take from row.old ++ ((it.kept ++ put left rest) ++ drop to row.old) =
-            choose_grind only (is, it.parts.1, before, others, put_before left rest (drop to row.old), append_assoc) in
+            grind only (is, it.parts.1, before, others, put_before left rest (drop to row.old), append_assoc) in
           run.is _ parts (λ inner. grind only (same inner, ap length parts, run.fits, lengths))
-          ∙ choose_grind only (put_before left rest run.after, append_assoc))
+          ∙ grind only (put_before left rest run.after, append_assoc))
 
 -- ---- In one row
 
@@ -258,7 +258,7 @@ pub collections-btree_map-extracting-impl-RawMap-K-V-remove_next-loop-start-init
 collections-btree_map-extracting-impl-RawMap-K-V-remove_next-loop-start-init g it =
     let map = it.args.self.old in
     let end = it.args.rest.old.end.field-0 in
-    let same : it.fields_of-self.root.all ≡ map.entries = choose_grind in
+    let same : it.fields_of-self.root.all ≡ map.entries = grind in
     (grind, grind, rw same (tests_none g.F-FnMut.post map.entries _ _ (omega only (rising map end end omega).1)))
 
 pub collections-btree_map-extracting-impl-RawMap-K-V-remove_next-loop-start-preserved :
@@ -338,7 +338,7 @@ collections-btree_map-extracting-impl-RawMap-K-V-remove_next-returns g it =
         (grind only (order, inside)) in
     let (taken, left) =
       takes_middle before after entry it.remove.result
-        (it.remove.ensures.value, choose_grind only it.remove.ensures.rest) (is, sym stops) in
+        (it.remove.ensures.value, grind only it.remove.ensures.rest) (is, sym stops) in
     let shorter = leaves none left (λ inner. absurd (grind only (inner, it.if-not-is_leaf.is))) in
     let (at, cut, moves) = run.in_leaf it.if-not-is_leaf.is in
     let moved = moves grind in

@@ -119,7 +119,7 @@ pub walk-deciding-picked-numbers-in_any_order-returns :
 walk-deciding-picked-numbers-in_any_order-returns known = elim known.match-one_test.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (Picks-swapped known.args.out.now known.args.v.now known.args.tests.first
@@ -159,7 +159,7 @@ walk-deciding-picked-numbers-is_number-loop-counter-preserved known =
                     first_of (grind_qf, grind usual) in
                   let side : (known.in-Select.yes ≡ Operand.Reg known.in-Float.lhs)
                       ⊎ (known.in-Select.yes ≡ Operand.Reg known.in-Float.rhs) =
-                    first_of (choose_grind_qf, choose_grind usual) in
+                    first_of (grind_qf, grind usual) in
                   let def =
                     rw (known.in-Select.is, known.in-Float.is, own) at
                       known.def-cond.ensures.value in
@@ -187,7 +187,7 @@ walk-deciding-picked-numbers-is_number-loop-counter-preserved known =
                     first_of (grind_qf, grind usual) in
                   let side : (known.in-Select.yes ≡ Operand.Reg known.in-Float.lhs)
                       ⊎ (known.in-Select.yes ≡ Operand.Reg known.in-Float.rhs) =
-                    first_of (choose_grind_qf, choose_grind usual) in
+                    first_of (grind_qf, grind usual) in
                   let def =
                     rw (known.in-Select.is, known.in-Float.is, own) at
                       known.def-cond.ensures.value in

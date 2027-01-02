@@ -51,12 +51,12 @@ mod _ {plan : Plan} {old new : Codegen} where
   pub emitting :
       {fragment : Plan → Fragment} → Emits old new fragment → Uses plan old new (fragment plan)
   emitting step = record {
-    run = λ agrees. let (same, code) = step.1 plan agrees in (choose_grind only same, code);
+    run = λ agrees. let (same, code) = step.1 plan agrees in (grind only same, code);
   }
 
   pub writing : {fragment : Fragment} → Writes old new fragment → Uses plan old new fragment
   writing (same, code) = record {
-    run = λ _. (choose_grind only same, λ has_room. (rw same at has_room, code));
+    run = λ _. (grind only same, λ has_room. (rw same at has_room, code));
   }
 
   pub adding : {fragment : Fragment} → Adds old new fragment → Uses plan old new fragment
@@ -101,7 +101,7 @@ earlier ⊳ later = record {
   run = λ agrees.
       let (middle, code) = earlier.run agrees in
       let (last, rest) = later.run (agrees_after earlier agrees) in
-      (choose_grind only (middle, last),
+      (grind only (middle, last),
         λ has_room.
           let (between, second) = rest has_room in ((code between).0, (code between).1 ▸ second));
 }
@@ -113,7 +113,7 @@ pub labeling : {plan : Plan} {a b c : Codegen} (fragment : Label → Fragment) (
 labeling {plan} fragment label made step = record {
   run = λ agrees.
       let (last, code) = step.run (subst⁻¹ (Agrees plan) made.0 agrees) in
-      (choose_grind only (made.0, last),
+      (grind only (made.0, last),
         λ has_room.
           (rw made.0 at (code has_room).0, with_label fragment label made.1 (code has_room).1));
 }
@@ -147,7 +147,7 @@ mod _ {plan : Plan} {old new : Codegen} where
 
   pub written : {fragment : Fragment} → Writes old new fragment → Puts plan old new fragment
   written (same, code) = record {
-    run = λ _. (choose_grind only same, λ has_room. (rw same at has_room, code));
+    run = λ _. (grind only same, λ has_room. (rw same at has_room, code));
   }
 
   pub added : {fragment : Fragment} → Adds old new fragment → Puts plan old new fragment
@@ -181,7 +181,7 @@ earlier ▶ later = record {
   run = λ agrees.
       let (middle, code) = earlier.run agrees in
       let (last, rest) = later.run (still earlier agrees) in
-      (choose_grind only (middle, last),
+      (grind only (middle, last),
         λ has_room.
           let (between, second) = rest has_room in ((code between).0, (code between).1 ▸ second));
 }
@@ -200,7 +200,7 @@ pub labeled : {plan : Plan} {a b c : Codegen} (fragment : Label → Fragment) (l
 labeled {plan} fragment label made step = record {
   run = λ agrees.
       let (last, code) = step.run (subst⁻¹ (Agrees plan) made.0 agrees) in
-      (choose_grind only (made.0, last),
+      (grind only (made.0, last),
         λ has_room.
           (rw made.0 at (code has_room).0, with_label fragment label made.1 (code has_room).1));
 }
@@ -230,7 +230,7 @@ pub putting : {plan : Plan} {old new : Codegen} {fragment : Fragment}
     → Puts plan old new fragment
     → Uses plan old new fragment
 putting step = record {
-  run = λ agrees. let (same, code) = step.run agrees in (choose_grind only same, code);
+  run = λ agrees. let (same, code) = step.run agrees in (grind only same, code);
 }
 
 pub same_depth : {plan : Plan} {old new : Codegen} {fragment : Fragment}

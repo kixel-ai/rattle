@@ -70,7 +70,7 @@ kept_if_small : (m : Meaning) (option : maybe.Option Shapes.Shape) (shape : Shap
     → bind option (if_small m.program) ≡ some shape
     → option ≡ some shape
 kept_if_small m none _ kept = kept
-kept_if_small m (some own) shape kept = choose_grind_qf only (sym (if_small_is m own) ∙ kept)
+kept_if_small m (some own) shape kept = grind_qf only (sym (if_small_is m own) ∙ kept)
 
 mod _ (m : Meaning) (fields : Types.Concrete → maybe.Option Scalars.Layout) (ty : Types.Concrete)
     (shape : Shapes.Shape) (found : shape_by m.program fields ty ≡ some shape) where

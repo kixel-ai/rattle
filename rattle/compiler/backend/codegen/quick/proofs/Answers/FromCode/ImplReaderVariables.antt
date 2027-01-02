@@ -25,8 +25,8 @@ from_code-impl-Reader-variables-loop-number-init known = record {
   stays = grind_qf;
   holds = record {
     meaning = declares_none (both known.args.self.old known.args.s.old);
-    flows = choose_search rules;
-    exists = choose_search rules;
+    flows = search rules;
+    exists = search rules;
     same = (known.requires.inside.0, (refl, refl), ap length known.requires.inside.1);
     made = (refl, refl);
   };
@@ -96,19 +96,19 @@ from_code-impl-Reader-variables-loop-number-preserved known =
                     known.borrow-home_for.new known.home_for-kept.ensures.meaning.0),
                 known.home_for-kept.ensures.meaning.1)
               known.variable-variable.ensures.declares);
-        flows = choose_search rules;
+        flows = search rules;
         exists =
             let (looks, knows) = known.type_of-ty.ensures.exists.1 in
             let made = rw looks at known.variable-variable.ensures.exists in
             rw looks (
-              choose_grind_qf only (number-holds.exists, knows, made,
+              grind_qf only (number-holds.exists, knows, made,
                 variable_pushed _ _ (rw looks at known.push.ensures.items) made.1.2));
         same =
             let looks = known.type_of-ty.ensures.exists.1.0 in
             let ((can, sizes), (tables, code), counted) = number-holds.same in
             let (still, same) =
               can_still_read known.loop-number.self known.loop-number.s known.borrow-home_for.new
-                (choose_grind_qf only (known.type_of-ty.ensures.same, known.home_for-kept.ensures.same))
+                (grind_qf only (known.type_of-ty.ensures.same, known.home_for-kept.ensures.same))
                 can in
             rw looks ((still,
                 record { values = sizes.values; owners = sizes.owners; uses = sizes.uses }),

@@ -119,15 +119,15 @@ spells_code : (a b d e : ℕ)
 spells_code a _ _ _ h k l =
     let widths : a < 0xe0 ⊎ (0xe0 ≤ a × a < 0xf0) ⊎ 0xf0 ≤ a = omega in
     elim widths [
-      | inl w ↦ spelled_in (choose_grind only (h, w)) (choose_grind only (h, w))
-      | inr (inl w) ↦ spelled_in (choose_grind only (h, k w.0, w)) (choose_grind only (h, k w.0, w))
-      | inr (inr w) ↦ spelled_in (choose_grind only (h, k, l w, w)) (choose_grind only (h, k, l w, w))
+      | inl w ↦ spelled_in (grind only (h, w)) (grind only (h, w))
+      | inr (inl w) ↦ spelled_in (grind only (h, k w.0, w)) (grind only (h, k w.0, w))
+      | inr (inr w) ↦ spelled_in (grind only (h, k, l w, w)) (grind only (h, k, l w, w))
     ]
 
 lead_out : (byte : ℕ) (rest : List ℕ)
     → is_utf8 (byte ∷ rest) ≡ true
     → (byte < 0x80 ⊎ (0xc2 ≤ byte × byte ≤ 0xf4)) × (passes rest (following byte) byte ≡ true)
-lead_out _ _ h = choose_grind only h
+lead_out _ _ h = grind only h
 
 inner_out : (index count previous : ℕ) (bytes : List ℕ)
     → passes (drop index bytes) count previous ≡ true
@@ -287,7 +287,7 @@ pub boundary_in_whole : (text : List ℕ) (start end : ℕ)
     → IsBoundary text end
     → IsBoundary text start
 boundary_in_whole text start end h k = (grind only (lengths, h.0), λ byte later e.
-    let ways : start < end ⊎ (start ≡ end) = choose_grind only (lengths, h.0) in
+    let ways : start < end ⊎ (start ≡ end) = grind only (lengths, h.0) in
     elim ways [
       | inl before ↦ h.1 byte later (kept_in_front text start end before ∙ e)
       | inr same ↦ k.1 byte (omega only (later, same)) (cc only (same, e))
@@ -324,7 +324,7 @@ recased f keeps (byte ∷ rest) count previous =
     grind only (keeps byte, keeps previous, recased f keeps rest (next count byte) byte)
 
 pub test_lowercase : (bytes : List ℕ) → is_utf8 (in_lowercase bytes) ≡ is_utf8 bytes
-test_lowercase bytes = recased to_ascii_lowercase (λ _. choose_grind) bytes 0 0
+test_lowercase bytes = recased to_ascii_lowercase (λ _. grind) bytes 0 0
 
 pub test_uppercase : (bytes : List ℕ) → is_utf8 (in_uppercase bytes) ≡ is_utf8 bytes
-test_uppercase bytes = recased to_ascii_uppercase (λ _. choose_grind) bytes 0 0
+test_uppercase bytes = recased to_ascii_uppercase (λ _. grind) bytes 0 0

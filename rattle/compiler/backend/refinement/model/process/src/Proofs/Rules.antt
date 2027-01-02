@@ -32,7 +32,7 @@ from X86User.Machine.KernelProg use
     KernelExit, KernelProg, KernelReq, KernelReq-Ans, attempt, bind, interpret
 
 pub nil_of_isEmpty : {A : Type 0} (items : List A) → List.isEmpty items ≡ true → items ≡ []
-nil_of_isEmpty _ is_empty = choose_grind_qf
+nil_of_isEmpty _ is_empty = grind_qf
 
 mod _ {Good : SyscallReply → Type 0} {A : Type 0} {Then : A → Type 0} where
   pub Proceeds-bind : {B : Type 0} {Middle : B → Type 0} {first : M B} {rest : B → M A}
@@ -184,8 +184,7 @@ mod _ {Good : SyscallReply → Type 0} {A : Type 0} (asked : Request)
           let (reply, passes, quiet) =
             plain_reply Good asked (λ it. Option.isSome (admit it state)) (takes state) in
           (reply, Option.getD (admit reply state) state,
-            choose_grind_qf only (true_of_Passes (Option.isSome (admit reply state)) passes),
-            quiet _))
+            grind_qf only (true_of_Passes (Option.isSome (admit reply state)) passes), quiet _))
         λ answer _. later answer
 
   -- A poll doesn't wait, so it needs no reply.

@@ -63,8 +63,8 @@ walk-tasks-impl-Tasks-a-run_next-perform-requires known =
         known.invariant_of-self.invariant.0 in
     let is_open = wanted-depth (reverse known.borrow-pop.new) in
     let walk = record known.args.walk.old { is_outermost = known.in-Task.field-1 } in
-    let has = HasTask-grows known.fields_of-self.seen.value walk choose_grind _ next.0.0.0 in
-    ((choose_grind, (has, next.0.0.1, next.0.0.2, next.0.0.3, next.0.0.4)), grind, grind, grind, grind)
+    let has = HasTask-grows known.fields_of-self.seen.value walk grind _ next.0.0.0 in
+    ((grind, (has, next.0.0.1, next.0.0.2, next.0.0.3, next.0.0.4)), grind, grind, grind, grind)
 
 pub walk-tasks-impl-Tasks-a-run_next-leave_closure-requires :
     walk-tasks-impl-Tasks-a-run_next-leave_closure-requires-goal
@@ -76,7 +76,7 @@ walk-tasks-impl-Tasks-a-run_next-leave_closure-requires known =
     let next =
       popped _ _ known.borrow-pop.new known.in-Some.field-0 _ split known.in-Closure.is
         known.invariant_of-self.invariant.0 in
-    choose_grind
+    grind
 
 pub walk-tasks-impl-Tasks-a-run_next-returns-in-None-clause-done :
     walk-tasks-impl-Tasks-a-run_next-returns-in-None-clause-done-goal
@@ -92,7 +92,7 @@ unfolding AllWait
 walk-tasks-impl-Tasks-a-run_next-invariant_of-self-2 known = elim known.match-pop-in-Some.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr way ↦
       let split =
         bridge.popped known.fields_of-self.entries (sym known.in-Some.is ∙ known.pop.ensures.last)
@@ -110,8 +110,8 @@ pub walk-tasks-impl-Tasks-a-run_next-returns-clause-settles :
 unfolding AllWait
 walk-tasks-impl-Tasks-a-run_next-returns-clause-settles known =
     elim known.match-pop-in-Some.branch [
-      | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way ↦ first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
       | inr way ↦
           let split =
             bridge.popped known.fields_of-self.entries
@@ -119,5 +119,5 @@ walk-tasks-impl-Tasks-a-run_next-returns-clause-settles known =
           let next =
             popped _ _ known.borrow-pop.new known.in-Some.field-0 _ split way.in-Closure.is
               known.invariant_of-self.invariant.0 in
-          let is_open = wanted-depth (reverse known.borrow-pop.new) in choose_grind
+          let is_open = wanted-depth (reverse known.borrow-pop.new) in grind
     ]

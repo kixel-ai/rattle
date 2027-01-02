@@ -37,9 +37,11 @@ walk-deciding-lookup-orders-impl-Nested-Task-for-Proposing-p-a-start-returns kno
               refl))
   ];
   descends = elim known.match-task.branch [
-    | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements))
-    | inr way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps),
-        choose_grind (usual, elements))
+    | inl way ↦
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
+    | inr way ↦
+        first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
+          grind (usual, elements))
   ];
 }

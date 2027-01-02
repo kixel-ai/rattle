@@ -183,7 +183,7 @@ num-elementary-narrow-exp-exp-returns-then-not-is_below it = elim it.if-x-lt.bra
 
 pub num-elementary-narrow-exp-exp-returns : needs.num-elementary-narrow-exp-exp-returns-goal
 num-elementary-narrow-exp-exp-returns it =
-    Octave.only_exp it.args.x it.raised.result it.ranges.x.0 grind_qf choose_grind_qf
+    Octave.only_exp it.args.x it.raised.result it.ranges.x.0 grind_qf grind_qf
 
 pub num-elementary-narrow-exp-exp2-returns-then-x-lt :
     needs.num-elementary-narrow-exp-exp2-returns-then-x-lt-goal
@@ -195,7 +195,7 @@ pub num-elementary-narrow-exp-exp2-returns : needs.num-elementary-narrow-exp-exp
 num-elementary-narrow-exp-exp2-returns it =
     subst (λ o. IsOnly o it.settled-found.result) (canonical-exp2 it.args.x)
       (only_exp2 (canonicalize it.args.x) it.settled-found.result
-        (still_fits it.args.x it.ranges.x.0) choose_grind_qf)
+        (still_fits it.args.x it.ranges.x.0) grind_qf)
 
 pub num-elementary-narrow-exp-less_one-returns :
     needs.num-elementary-narrow-exp-less_one-returns-goal

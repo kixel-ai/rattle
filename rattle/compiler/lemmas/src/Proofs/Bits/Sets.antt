@@ -56,7 +56,7 @@ mod _ where
 
   pub HasBit-bit_or :
       (a b place : ℕ) → HasBit (bit_or a b) place ↔ (HasBit a place ⊎ HasBit b place)
-  HasBit-bit_or a b place = choose_grind_qf (test_bit-bit_or a b place)
+  HasBit-bit_or a b place = grind_qf (test_bit-bit_or a b place)
 
   pub HasBit-bit_xor :
       (a b place : ℕ) → HasBit (bit_xor a b) place ↔ (bit_value a place ≢ bit_value b place)
@@ -64,8 +64,7 @@ mod _ where
 
   pub HasBit_inserted :
       (n k place : ℕ) → HasBit (bit_or n (2 ^ k)) place ↔ ((place ≡ k) ⊎ HasBit n place)
-  HasBit_inserted n k place =
-      choose_grind_qf (test_bit-bit_or n (2 ^ k) place, test_bit-two-pow k place)
+  HasBit_inserted n k place = grind_qf (test_bit-bit_or n (2 ^ k) place, test_bit-two-pow k place)
 
   pub HasBit-lt : (n width place : ℕ) → n < 2 ^ width → HasBit n place → place < width
   HasBit-lt n width place fits has = grind_qf (test_bit_of_lt-two-pow width n place fits)

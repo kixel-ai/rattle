@@ -52,7 +52,7 @@ number_of-injective a b same = grind
 pub All-get :
     {X : Type 0} (P : X → Type 0) (xs : List X) → All P xs → (k : ℕ) → IfSome (get_elem? xs k) P
 All-get P [] all k = grind
-All-get P (x ∷ xs) all zero = choose_grind (All-head P x xs all)
+All-get P (x ∷ xs) all zero = grind (All-head P x xs all)
 All-get P (x ∷ xs) all (suc k) = All-get P xs (All-tail P x xs all) k
 
 pub get-beyond : {X : Type 0} (xs : List X) (k : ℕ) → length xs ≤ k → get_elem? xs k ≡ None
@@ -92,7 +92,7 @@ listed-holds : (outlines : Outlines) (P : ℕ × Sort × ℕ → Type 0)
     → EachListed outlines P
     → (id : ℕ) → IfSome (listed_at outlines id) P
 unfolding listed_at
-listed-holds outlines P each id = choose_grind (each.0, All-get P outlines.needs each.1)
+listed-holds outlines P each id = grind (each.0, All-get P outlines.needs each.1)
 
 pub widened-holds : (P : Header → Type 0)
     → ((item : Header) → P item → P (with_one_more item))
@@ -118,7 +118,7 @@ like-holds : (outlines : Outlines) (P : Header → Type 0)
     → All P outlines.kept
     → (position : ℕ) → IfSome (like_at outlines position) P
 unfolding like_at
-like-holds outlines P more all position = choose_grind (All-get P outlines.kept all, widened-holds P more)
+like-holds outlines P more all position = grind (All-get P outlines.kept all, widened-holds P more)
 
 unbounded_last : (P : Option Ty → Type 0) (all : List Parameter)
     → P None
@@ -222,7 +222,7 @@ mod _ (table : Table) (P : Option Ty → Type 0)
   plain_part-holds : (part : Part) → IsTrue (is_plain_part table part) → P (witness_of part)
   plain_part-holds (Part.«Type» _) plain = holds None refl
   plain_part-holds (Part.Witness bound) plain = holds (Some bound) plain
-  plain_part-holds (Part.Family _) plain = choose_grind
+  plain_part-holds (Part.Family _) plain = grind
 
   abbrev HoldsOfKind : ItemKind → Type 0
   HoldsOfKind kind =
@@ -406,7 +406,7 @@ mod _ (items : Items) (outlines : Outlines) (has : EachListed outlines (Meets it
       → KnowsItem items (or_stand_in outlines found id like)
   unfolding or_stand_in
   or_stand_in-known None id like known = known
-  or_stand_in-known (Some item) id like known = choose_grind (admits-known item)
+  or_stand_in-known (Some item) id like known = grind (admits-known item)
 
 pub renamed-known : (items : Items) (item : Header) (id : ℕ)
     → KnowsItem items item
@@ -458,7 +458,7 @@ item_in-known read items file has kept position =
     let each_known = λ (id : ℕ) (like : Header) (known : KnowsItem items like).
       or_stand_in-known items file.outlines has (read_at read file position id) id
         like (renamed-known items like id known) in
-    choose_grind
+    grind
       (each_known, like-holds file.outlines (KnowsItem items) (one_more-known items) kept position)
 
 found-meets : (items : Items) (item : Header) → IsFound items item → Meets items (outline_of item)
@@ -480,7 +480,7 @@ own-met read items file found position =
     let each_meets = λ (id : ℕ) (like : Header).
       stand_in-meets items file.outlines (read_at read file position id) id
         like in
-    choose_grind (each_meets, found position)
+    grind (each_meets, found position)
 
 pub Holds-ids : (read : List ℕ → List ℕ → Option Header) (file : Packed) (all : List Header)
     → Holds read file all
@@ -489,7 +489,7 @@ unfolding Holds item_in
 Holds-ids read file all holds position =
     let same = λ (id : ℕ) (like : Header).
       or_stand_in-outline file.outlines (read_at read file position id) id like in
-    choose_grind (same, holds position)
+    grind (same, holds position)
 
 pub Holds-each :
     (read : List ℕ → List ℕ → Option Header) (file : Packed) (all : List Header)
@@ -508,20 +508,20 @@ pub Holds-all :
     → All P all
 unfolding Holds
 Holds-all read file all P holds each k default within =
-    choose_grind (holds k, each k, get_elem?-eq-get_or all default {n = k} within)
+    grind (holds k, each k, get_elem?-eq-get_or all default {n = k} within)
 
 pub take-next : {X : Type 0} (xs : List X) (k : ℕ) (x : X)
     → get_elem? xs k ≡ Some x
     → take k xs ++ x ∷ [] ≡ take (suc k) xs
-take-next [] k x found = choose_grind
-take-next (y ∷ xs) zero x found = choose_grind
+take-next [] k x found = grind
+take-next (y ∷ xs) zero x found = grind
 take-next (y ∷ xs) (suc k) x found = ap (λ rest. y ∷ rest) (take-next xs k x found)
 
 pub Holds-at : (read : List ℕ → List ℕ → Option Header) (file : Packed) (all : List Header)
     → Holds read file all
     → (position : ℕ) → item_in read file position ≡ get_elem? all position
 unfolding Holds
-Holds-at read file all holds position = choose_grind (holds position)
+Holds-at read file all holds position = grind (holds position)
 
 mod _ (items : Items) (outlines : Outlines) (has : EachListed outlines (MeetsIfTrait items)) where
   is_bound-names : (table : Table) (bound : Option Ty)
@@ -551,7 +551,7 @@ mod _ (items : Items) (outlines : Outlines) (has : EachListed outlines (MeetsIfT
       → HasItsTraits items (or_stand_in outlines found id like)
   unfolding or_stand_in
   or_stand_in-names None id like names = names
-  or_stand_in-names (Some item) id like names = choose_grind (admits-names item)
+  or_stand_in-names (Some item) id like names = grind (admits-names item)
 
 renamed-names : (items : Items) (item : Header) (id : ℕ)
     → HasItsTraits items item
@@ -568,5 +568,5 @@ item_in-names read items file has kept position =
     let each_names = λ (id : ℕ) (like : Header) (names : HasItsTraits items like).
       or_stand_in-names items file.outlines has (read_at read file position id) id
         like (renamed-names items like id names) in
-    choose_grind (each_names,
+    grind (each_names,
       like-holds file.outlines (HasItsTraits items) (one_more-names items) kept position)

@@ -227,7 +227,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                         each = λ lane inside.
                             by_test (ltb lane (8 * last))
                               (λ is_earlier.
-                                stores.keeps (start + lane) (choose_grind_qf only is_earlier)
+                                stores.keeps (start + lane) (grind_qf only is_earlier)
                                 ∙ ap (λ bytes. bytes (start + lane)) same_bytes
                                 ∙ wrote.each lane (grind_qf only is_earlier))
                               λ is_new.
@@ -262,7 +262,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         let cleared = with_local_written ready.frame well_formed target s.bytes λ a.
           by_test (in_range (local_place scope target) a) (λ inside. inr (inr inside))
             λ outside.
-              inl (wrote.others.keeps a (choose_grind_qf only (outside, in_home scope has_words))) in
+              inl (wrote.others.keeps a (grind_qf only (outside, in_home scope has_words))) in
         subst⁻¹ (Ready scope scope.bottom (update locals target whole) h.shared) wrote.keeps
           (record {
             frame = with_value locals target whole cleared (record {

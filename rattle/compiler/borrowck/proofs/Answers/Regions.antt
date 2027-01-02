@@ -36,7 +36,7 @@ regions-impl-Relations-lifetimes-loop-lifetime-preserved known =
     let lifetime-steps : known.loop-lifetime.lifetime-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step lifetime-loop lifetime-steps choose_grind_qf
+    loops.counted_step lifetime-loop lifetime-steps grind_qf
 
 pub regions-impl-Relations-reserve_arguments-loop-added-preserved :
     goal.regions-impl-Relations-reserve_arguments-loop-added-preserved-goal
@@ -49,7 +49,7 @@ regions-impl-Relations-reserve_arguments-loop-added-preserved known =
       holds =
           let pushed = known.push_argument.ensures in
           record {
-            grows = choose_grind only (added-holds.grows, pushed.grows);
+            grows = grind only (added-holds.grows, pushed.grows);
             count = grind;
             plain = rw pushed.one_more (
                 plain_next _ _ _ _ pushed.grows.0.1 added-holds.plain

@@ -76,7 +76,7 @@ mod _ {linked : Linked} {this : Activation linked} where
 
   pub is_aside :
       (address : ℕ) → is_temporary this address ≡ false → IsAside (stack_pointer this) 0 address
-  is_aside _ is_not = choose_grind_qf only (is_not, (is_ordered this).has_reserve)
+  is_aside _ is_not = grind_qf only (is_not, (is_ordered this).has_reserve)
 
   pub is_at : {s : Core}
       → HasRegisters this s
@@ -115,7 +115,7 @@ mod _ {linked : Linked} {this : Activation linked} where
               grind_qf only is_hidden;
           reads = λ address may. (grind_qf only may, is_aside address (grind_qf only may));
           writes = λ address may. (grind_qf only may, is_aside address (grind_qf only may),
-              choose_grind_qf only (may, order.has_frame, order.has_plan));
+              grind_qf only (may, order.has_frame, order.has_plan));
         }
 
   mod _ {goal : Goal (runner_of this.host)} {frames : List Stack.Frame} {thread : Thread} {h : Heap}

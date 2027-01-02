@@ -355,13 +355,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (old : State) (number : �
                   widens = widens_refl now;
                   same_blocks = refl;
                   values = λ position _. rw (row_is_no_variable it position number counted).1 refl;
-                  variables = λ _ _ differs. choose_grind_qf only differs;
+                  variables = λ _ _ differs. grind_qf only differs;
                 } in
               let still = still_has later value x (ready_to_read hand) has_x in
               let holds : Holds scene.world (update l (variable it number) x) number x = record {
                 ty = entry.ty;
                 has_type = has_term;
-                value = rw is_other (choose_grind_qf only);
+                value = rw is_other (grind_qf only);
                 typed = rw same at typed_x;
               } in
               let (knows, keeps) =

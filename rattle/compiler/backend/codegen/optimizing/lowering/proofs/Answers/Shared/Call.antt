@@ -62,18 +62,18 @@ pub shared-call-call_generic-returns-then-len-eq0 :
     goal.shared-call-call_generic-returns-then-len-eq0-goal
 shared-call-call_generic-returns-then-len-eq0 known =
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (choose_grind common_steps, refl))
+      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (grind common_steps, refl))
 
 pub shared-call-call_generic-returns-else-get : goal.shared-call-call_generic-returns-else-get-goal
 shared-call-call_generic-returns-else-get known =
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (choose_grind common_steps, refl))
+      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (grind common_steps, refl))
 
 pub shared-call-call_generic-returns-then-not-are_enough :
     goal.shared-call-call_generic-returns-then-not-are_enough-goal
 shared-call-call_generic-returns-then-not-are_enough known =
     bridge.but known.len.result
-      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (choose_grind common_steps, refl))
+      (simp (known.len.ensures.value, known.end-shared, known.end-pass) (grind common_steps, refl))
 
 pub shared-call-call_generic-pass_declared-arguments-requires-clause-suit :
     goal.shared-call-call_generic-pass_declared-arguments-requires-clause-suit-goal
@@ -136,7 +136,7 @@ shared-call-call_through-returns known =
       known.land_through.ensures.value
 
 pub shared-call-expect_address-returns : goal.shared-call-expect_address-returns-goal
-shared-call-expect_address-returns known = choose_search bounds
+shared-call-expect_address-returns known = search bounds
 
 pub shared-call-forget_lent-returns : goal.shared-call-forget_lent-returns-goal
 shared-call-forget_lent-returns known =
@@ -269,7 +269,7 @@ shared-call-pass_declared-loop-passing-init known = record {
     main = ([], refl, refl,
         hands_none _ _ _ known.new-arguments.ensures.lists known.new-arguments.ensures.words);
     suit = known.requires.suit;
-    exists = choose_grind_qf;
+    exists = grind_qf;
   };
 }
 
@@ -302,7 +302,7 @@ shared-call-pass_declared-loop-passing-preserved known =
           suit =
               (suit_apart known.args.pass.old known.args.parameters.now _ Passing.Nothing
                 passing-test next rest (rw steps at passing-holds.suit)).1;
-          exists = choose_grind_qf;
+          exists = grind_qf;
         }
 
 pub shared-call-pass_declared-returns : goal.shared-call-pass_declared-returns-goal
@@ -397,7 +397,7 @@ pub shared-call-pass_words-loop-operands-init : goal.shared-call-pass_words-loop
 shared-call-pass_words-loop-operands-init known = record {
   main = ([], refl,
       hands_none _ _ _ known.new-arguments.ensures.lists known.new-arguments.ensures.words);
-  exists = choose_grind_qf;
+  exists = grind_qf;
 }
 
 pub shared-call-pass_words-loop-operands-preserved :
@@ -412,7 +412,7 @@ shared-call-pass_words-loop-operands-preserved known = record {
           ∙ sym (append_assoc done [ next ] _),
         rw (map-append (λ _. in_one_word) done [ next ])
           (hands_more hands known.pass_word.ensures.value));
-  exists = choose_grind_qf;
+  exists = grind_qf;
 }
 
 pub shared-call-pass_words-returns : goal.shared-call-pass_words-returns-goal

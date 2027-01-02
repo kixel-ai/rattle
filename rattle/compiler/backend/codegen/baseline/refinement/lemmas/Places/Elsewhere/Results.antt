@@ -158,7 +158,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {rsp : �
     frame =
         with_outcome (some local)
           (with_locals ready.frame _
-            λ other it is_set. ready.frame.has_values other it (choose_grind_qf only is_set))
+            λ other it is_set. ready.frame.has_values other it (grind_qf only is_set))
           (λ other is_other.
             let same : local ≡ other = cc only is_other in
             rw (← same) (is_so,
@@ -187,7 +187,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {rsp : �
         frame =
             with_outcome scope.outcome set.frame is_scope.has_outcome λ other it is_set is_other.
               let same : local ≡ other = cc only (is_out, is_other) in
-              let is_value : value ≡ it = choose_grind_qf only (is_set, same) in
+              let is_value : value ≡ it = grind_qf only (is_set, same) in
               subst (λ own. HoldsIn this shared own (bytes_from (result_part this).start k.bytes))
                 is_value holds;
         has_rsp = set.has_rsp;

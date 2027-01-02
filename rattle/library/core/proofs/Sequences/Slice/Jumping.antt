@@ -112,8 +112,8 @@ mod _ {A : Type 0} where
   cuts_end = Lifted CutsFromEnd
 
   pub drop_min : (count : ℕ) (items : List A) → drop (min count (length items)) items ≡ drop count items
-  drop_min zero _ = choose_grind
-  drop_min (suc _) [] = choose_grind
+  drop_min zero _ = grind
+  drop_min (suc _) [] = grind
   drop_min (suc count) (x ∷ rest) =
       let one_more : min (suc count) (length (x ∷ rest)) ≡ suc (min count (length rest)) = grind in
       ap (λ n. drop n (x ∷ rest)) one_more ∙ drop_min count rest
@@ -127,7 +127,7 @@ mod _ {A : Type 0} where
   passes_windows zero _ _ _ _ = record { lower = refl }
   passes_windows (suc count) rest size sized fits =
       let later = passes_windows count (drop 1 rest) size sized (grind only (lengths, fits)) in
-      let same : drop count (drop 1 rest) ≡ drop (suc count) rest = choose_grind only (drop-drop count 1 rest) in
+      let same : drop count (drop 1 rest) ≡ drop (suc count) rest = grind only (drop-drop count 1 rest) in
       (record { now = take size rest }, cut (drop 1 rest) size, record { lower = (omega, refl, (refl, refl)) },
         rw (← same) later)
 
@@ -166,11 +166,11 @@ mod _ {A : Type 0} where
   passes_chunks : (count : ℕ) (rest : List A) (size : ℕ)
       → count * size < length rest + size
       → Passes cuts (cut rest size) count (cut (drop (count * size) rest) size)
-  passes_chunks zero _ _ _ = record { lower = choose_grind }
+  passes_chunks zero _ _ _ = record { lower = grind }
   passes_chunks (suc count) rest size fits =
       let later = passes_chunks count (drop size rest) size (grind only (lengths, fits)) in
       let same : drop (count * size) (drop size rest) ≡ drop (suc count * size) rest =
-        choose_grind only (drop-drop (count * size) size rest) in
+        grind only (drop-drop (count * size) size rest) in
       (record { now = take size rest }, cut (drop size rest) size, record { lower = (omega, refl, (refl, refl)) },
         rw (← same) later)
 
@@ -178,7 +178,7 @@ mod _ {A : Type 0} where
       → cuts (cut (drop (index * size) rest) size) it after
       → Skips cuts (cut rest size) index it after
   skips_chunks zero rest size it _ step =
-      let same : drop (0 * size) rest ≡ rest = choose_grind in
+      let same : drop (0 * size) rest ≡ rest = grind in
       (0, _, record { lower = refl }, rw same at step, all_suffice 0 0 it refl)
   skips_chunks (suc _) [] _ (some _) _ step = absurd (grind only (lengths, step.lower.0))
   skips_chunks (suc index) [] size none _ step =
@@ -187,7 +187,7 @@ mod _ {A : Type 0} where
   skips_chunks (suc index) (x ∷ xs) size it after step =
       let rest = x ∷ xs in
       let same : drop (index * size) (drop size rest) ≡ drop (suc index * size) rest =
-        choose_grind only (drop-drop (index * size) size rest) in
+        grind only (drop-drop (index * size) size rest) in
       let (passed, middle, passes, last, suffices) = skips_chunks index (drop size rest) size it after (rw same step) in
       (suc passed, middle,
         (record { now = take size rest }, cut (drop size rest) size, record { lower = (grind, refl, (refl, refl)) },
@@ -221,12 +221,12 @@ mod _ {A : Type 0} where
   passes_end : (count : ℕ) (rest : List A) (size : ℕ)
       → count * size < length rest + size
       → Passes cuts_end (cut rest size) count (cut (take (length rest - count * size) rest) size)
-  passes_end zero rest _ _ = record { lower = choose_grind only (take_of_length-le rest {i = length rest} omega) }
+  passes_end zero rest _ _ = record { lower = grind only (take_of_length-le rest {i = length rest} omega) }
   passes_end (suc count) rest size fits =
       let front = take (length rest - size) rest in
       let later = passes_end count front size (grind only (lengths, fits)) in
       let same : take (length front - count * size) front ≡ take (length rest - suc count * size) rest =
-        choose_grind only (lengths, take-take (length front - count * size) (length rest - size) rest) in
+        grind only (lengths, take-take (length front - count * size) (length rest - size) rest) in
       (record { now = drop (length rest - size) rest }, cut front size, record { lower = (omega, refl, (refl, refl)) },
         rw (← same) later)
 
@@ -244,7 +244,7 @@ mod _ {A : Type 0} where
       let rest = x ∷ xs in
       let front = take (length rest - size) rest in
       let same : take (length front - index * size) front ≡ take (length rest - suc index * size) rest =
-        choose_grind only (lengths, take-take (length front - index * size) (length rest - size) rest) in
+        grind only (lengths, take-take (length front - index * size) (length rest - size) rest) in
       let (passed, middle, passes, last, suffices) = skips_end index front size it after (rw same step) in
       (suc passed, middle,
         (record { now = drop (length rest - size) rest }, cut front size, record { lower = (grind, refl, (refl, refl)) },
@@ -288,12 +288,12 @@ mod _ {A : Type 0} where
       → 0 < size
       → count ≤ length rest - (size - 1)
       → Passes slides_back (cut rest size) count (cut (take (length rest - count) rest) size)
-  passes_windows_back zero rest _ _ _ = record { lower = choose_grind only (take_of_length-le rest {i = length rest} omega) }
+  passes_windows_back zero rest _ _ _ = record { lower = grind only (take_of_length-le rest {i = length rest} omega) }
   passes_windows_back (suc count) rest size sized fits =
       let front = take (length rest - 1) rest in
       let later = passes_windows_back count front size sized (grind only (lengths, fits)) in
       let same : take (length front - count) front ≡ take (length rest - suc count) rest =
-        choose_grind only (lengths, take-take (length front - count) (length rest - 1) rest) in
+        grind only (lengths, take-take (length front - count) (length rest - 1) rest) in
       (record { now = drop (length rest - size) rest }, cut front size, record { lower = (omega, refl, (refl, refl)) },
         rw (← same) later)
 
@@ -326,7 +326,7 @@ mod _ {A : Type 0} where
       let long : length front ≡ start = grind only lengths in
       let same : take (left_of index (length front) size) front ≡ take (left_of (suc index) (length rest) size) rest =
         rw (long, left_later index (length rest) size sized)
-          (choose_grind only (take-take (left_of index start size) start rest, left_within index start size)) in
+          (grind only (take-take (left_of index start size) start rest, left_within index start size)) in
       let (passed, middle, passes, last, suffices) = skips_back index front size it after sized (rw same step) in
       (suc passed, middle,
         (record { now = drop start rest }, cut front size, record { lower = (grind, refl, (refl, refl)) }, passes),
@@ -337,7 +337,7 @@ mod _ {A : Type 0} where
       → cuts_end_back (cut (drop (length rest - left_of index (length rest) size) rest) size) it after
       → Skips cuts_end_back (cut rest size) index it after
   skips_end_back zero rest size it _ _ step =
-      let same : drop (length rest - length rest) rest ≡ rest = choose_grind in
+      let same : drop (length rest - length rest) rest ≡ rest = grind in
       (0, _, record { lower = refl }, rw same at step, all_suffice 0 0 it refl)
   skips_end_back (suc _) [] _ (some _) _ _ step = absurd (grind only (lengths, step.lower.0))
   skips_end_back (suc index) [] size none _ _ step =
@@ -352,7 +352,7 @@ mod _ {A : Type 0} where
       let same : drop (length later - left_of index (length later) size) later
           ≡ drop (length rest - left_of (suc index) (length rest) size) rest =
         rw (long, left_later index (length rest) size sized)
-          (choose_grind only (drop-drop (start - left_of index start size) end rest, left_within index start size)) in
+          (grind only (drop-drop (start - left_of index start size) end rest, left_within index start size)) in
       let (passed, middle, passes, last, suffices) = skips_end_back index later size it after sized (rw same step) in
       (suc passed, middle,
         (record { now = take end rest }, cut later size, record { lower = (grind, refl, (refl, refl)) }, passes),
@@ -404,7 +404,7 @@ pub slice-iter-impl-Iterator-for-Windows-a-T-nth-returns :
 slice-iter-impl-Iterator-for-Windows-a-T-nth-returns _ known =
     let own = known.fields_of-self in
     let left : known.split_at-rest.result.1.now
-        ≡ drop (min known.args.index (length own.rest.now - (own.size - 1))) own.rest.now = choose_grind in
+        ≡ drop (min known.args.index (length own.rest.now - (own.size - 1))) own.rest.now = grind in
     rw (own.is, known.end-self) (
       skips_in slides _ _ _ _ (
         skips_windows _ own.rest.now own.size _ _ known.invariant_of-self.is_sized (rw left at known.next.ensures.value)))
@@ -429,7 +429,7 @@ pub slice-iter-impl-Iterator-for-Chunks-a-T-nth-returns :
 slice-iter-impl-Iterator-for-Chunks-a-T-nth-returns _ known =
     let own = known.fields_of-self in
     let left : known.split_at-rest.result.1.now ≡ drop (known.args.index * own.size) own.rest.now =
-      choose_grind (drop_min (known.args.index * own.size) own.rest.now) in
+      grind (drop_min (known.args.index * own.size) own.rest.now) in
     rw (own.is, known.end-self) (
       skips_in cuts _ _ _ _ (skips_chunks _ own.rest.now own.size _ _ (rw left at known.next.ensures.value)))
 
@@ -452,7 +452,7 @@ pub slice-back_chunks-impl-Iterator-for-RChunks-a-T-nth-returns :
 slice-back_chunks-impl-Iterator-for-RChunks-a-T-nth-returns _ known =
     let own = known.fields_of-self in
     let left : known.split_at-rest.result.0.now
-        ≡ take (length own.rest.now - known.args.index * own.size) own.rest.now = choose_grind in
+        ≡ take (length own.rest.now - known.args.index * own.size) own.rest.now = grind in
     rw (own.is, known.end-self) (
       skips_in cuts_end _ _ _ _ (skips_end _ own.rest.now own.size _ _ (rw left at known.next.ensures.value)))
 
@@ -594,7 +594,7 @@ slice-iter-impl-DoubleEndedIterator-for-Windows-a-T-nth_back-returns _ known =
     let own = known.fields_of-self in
     let len = length own.rest.now in
     let left : known.split_at-rest.result.0.now ≡ take (len - min known.args.index (len - (own.size - 1))) own.rest.now =
-      choose_grind in
+      grind in
     rw (own.is, known.end-self) (
       skips_in slides_back _ _ _ _ (
         skips_windows_back _ own.rest.now own.size _ _ known.invariant_of-self.is_sized
@@ -606,7 +606,7 @@ slice-iter-impl-DoubleEndedIterator-for-Chunks-a-T-nth_back-returns _ known =
     let own = known.fields_of-self in
     let left : known.split_at-rest.result.0.now
         ≡ take (left_of known.args.index (length own.rest.now) own.size) own.rest.now =
-      choose_grind (left_is known.args.index (length own.rest.now) own.size) in
+      grind (left_is known.args.index (length own.rest.now) own.size) in
     rw (own.is, known.end-self) (
       skips_in cuts_back _ _ _ _ (
         skips_back _ own.rest.now own.size _ _ known.invariant_of-self.is_sized (rw left at known.next_back.ensures.value)))
@@ -617,7 +617,7 @@ slice-back_chunks-impl-DoubleEndedIterator-for-RChunks-a-T-nth_back-returns _ kn
     let own = known.fields_of-self in
     let len = length own.rest.now in
     let left : known.split_at-rest.result.1.now ≡ drop (len - left_of known.args.index len own.size) own.rest.now =
-      choose_grind (left_is known.args.index len own.size) in
+      grind (left_is known.args.index len own.size) in
     rw (own.is, known.end-self) (
       skips_in cuts_end_back _ _ _ _ (
         skips_end_back _ own.rest.now own.size _ _ known.invariant_of-self.is_sized
@@ -651,7 +651,7 @@ slice-parts-impl-DoubleEndedIterator-for-ChunksExact-a-T-nth_back-returns _ know
     let end = known.without_chunks-end in
     let left : take end.result items ≡ take (left_of known.args.index (length rest) size) rest =
       rw (long, ← left_is known.args.index own.end size, ← end.ensures.value) (
-        choose_grind only (end.ensures.within, take-take end.result own.end items)) in
+        grind only (end.ensures.within, take-take end.result own.end items)) in
     let remainder = drop (length items - length items % size) items in
     let (step, kept) = known.next_back.ensures.value.lower in
     let after = known.borrow-next_back.new in

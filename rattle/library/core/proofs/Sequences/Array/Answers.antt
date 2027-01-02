@@ -133,7 +133,7 @@ mod _ {State A B : Type 0} {post : State → ℕ → B → State → Type 𝓁} 
       → Steps post it turns made
       → length made ≡ length (rest it)
       → map view made ≡ rest it
-  views_all it [] [] _ same = choose_grind only (same, length-eq-zero_iff (rest it))
+  views_all it [] [] _ same = grind only (same, length-eq-zero_iff (rest it))
   views_all _ (_ ∷ turns) (x ∷ made) (next, gave, later) same =
       let first = takes _ _ _ _ gave in
       let count : suc (length made) ≡ suc (length (rest next)) = same ∙ ap length first in
@@ -145,31 +145,31 @@ at_view : {A B : Type 0} (view : B → A) (list : List B) (index : ℕ) (x : B)
     → get_elem? list index ≡ some x
     → get_elem? (map view list) index ≡ some (view x)
 at_view _ [] _ _ e = absurd cc
-at_view _ (_ ∷ _) zero _ e = choose_grind only e
+at_view _ (_ ∷ _) zero _ e = grind only e
 at_view view (_ ∷ list) (suc index) x e = at_view view list index x e
 
 pub array-impl-T-N-each_ref : (generics : _) → needs.array-impl-T-N-each_ref-needs generics
 array-impl-T-N-each_ref _ = record {
   from_fn-requires = λ known index made _ below steps.
-      choose_grind (still_left (λ it. it.items.old) (λ x. x.now) (λ _ _ _ _ gave. gave.lower) _ _ 0 index made steps);
+      grind (still_left (λ it. it.items.old) (λ x. x.now) (λ _ _ _ _ gave. gave.lower) _ _ 0 index made steps);
   returns = λ known.
       views_all (λ it. it.items.old) (λ x. x.now) (λ _ _ _ _ gave. gave.lower) _ _ _ known.from_fn.ensures.value grind
         ∙ known.iter-items.ensures.value;
   returns-clause-each = λ known index x found.
       let all = views_all (λ it. it.items.old) (λ x. x.now) (λ _ _ _ _ gave. gave.lower) _ _ _
         known.from_fn.ensures.value grind in
-      choose_grind only (all, known.iter-items.ensures.value, at_view (λ x. x.now) known.from_fn.result index x found);
+      grind only (all, known.iter-items.ensures.value, at_view (λ x. x.now) known.from_fn.result index x found);
 }
 
 pub array-impl-T-N-each_mut : (generics : _) → needs.array-impl-T-N-each_mut-needs generics
 array-impl-T-N-each_mut _ = record {
   from_fn-requires = λ known index made _ below steps.
-      choose_grind (still_left (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ 0 index made steps);
+      grind (still_left (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ 0 index made steps);
   returns-clause-before = λ known.
-      choose_grind (views_all (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ _
+      grind (views_all (λ it. it.items.old.rest.old) (λ x. x.old) (λ _ _ _ _ gave. gave.lower.0) _ _ _
         known.from_fn.ensures.value grind);
   returns-clause-after = λ known.
-      choose_grind (views_all (λ it. it.items.old.rest.new) (λ x. x.new) (λ _ _ _ _ gave. gave.lower.1) _ _ _
+      grind (views_all (λ it. it.items.old.rest.new) (λ x. x.new) (λ _ _ _ _ gave. gave.lower.1) _ _ _
         known.from_fn.ensures.value grind);
 }
 

@@ -13,7 +13,7 @@ from Rattle.syntax.specs.Lemmas.Loops use after_item_step
 
 pub parser-item_text-item_text-returns : goal.parser-item_text-item_text-returns-goal
 unfolding item_text
-parser-item_text-item_text-returns known = (choose_grind_qf, choose_grind)
+parser-item_text-item_text-returns known = (grind_qf, grind)
 
 pub parser-item_text-skip_item-returns-then-at_list_end-clause-len :
     goal.parser-item_text-skip_item-returns-then-at_list_end-clause-len-goal
@@ -35,7 +35,7 @@ parser-item_text-skip_item-loop-parser-preserved known =
     loops.ranged_at (known.loop-parser.for-counter + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = choose_grind_qf (
+      holds = grind_qf (
           after_item_step (MAX_FILE_BYTES - known.loop-parser.for-counter) known.loop-parser.part
             known.loop-parser.parser.tokens.rest);
     })

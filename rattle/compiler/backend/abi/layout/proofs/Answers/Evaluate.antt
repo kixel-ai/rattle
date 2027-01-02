@@ -38,7 +38,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub evaluate-append-loop-index-init :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.evaluate-append-loop-index-init-goal
-evaluate-append-loop-index-init known = choose_search (bounds, entry_fields)
+evaluate-append-loop-index-init known = search (bounds, entry_fields)
 
 pub evaluate-append-intern-list-requires :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.evaluate-append-intern-list-requires-goal
@@ -46,7 +46,7 @@ evaluate-append-intern-list-requires known =
     let knows =
       (rw known.in_ok-argument.is at known.lookup-argument.ensures).known _
         known.loop-index.invariant.known in
-    choose_assumption
+    assumption
 
 pub evaluate-append-loop-index-preserved :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.evaluate-append-loop-index-preserved-goal
@@ -67,12 +67,12 @@ evaluate-append-loop-index-preserved known = record {
 
 pub evaluate-append-returns-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.evaluate-append-returns-clause-step-goal
-evaluate-append-returns-clause-step known = choose_search (bounds, entry_fields)
+evaluate-append-returns-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-build-returns-clause-step : goal.evaluate-build-returns-clause-step-goal
 evaluate-build-returns-clause-step known = elim known.match-term.branch [
-  | inl way ↦ choose_grind (usual, entry_fields, common_steps)
-  | inr way ↦ choose_grind (usual, entry_fields, common_steps)
+  | inl way ↦ grind (usual, entry_fields, common_steps)
+  | inr way ↦ grind (usual, entry_fields, common_steps)
 ]
 
 pub evaluate-evaluate-returns-clause-step :
@@ -121,23 +121,23 @@ evaluate-lookup_all-loop-index-preserved known = bridge.but known.len.result (
 
 pub evaluate-lookup_all-returns-clause-values :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.evaluate-lookup_all-returns-clause-values-goal
-evaluate-lookup_all-returns-clause-values known = choose_search (bounds, entry_fields)
+evaluate-lookup_all-returns-clause-values known = search (bounds, entry_fields)
 
 pub evaluate-method-returns-in_err-id-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.evaluate-method-returns-in_err-id-clause-step-goal
-evaluate-method-returns-in_err-id-clause-step generics known = choose_search (bounds, entry_fields)
+evaluate-method-returns-in_err-id-clause-step generics known = search (bounds, entry_fields)
 
 pub evaluate-method-returns-else-get-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.evaluate-method-returns-else-get-clause-step-goal
-evaluate-method-returns-else-get-clause-step generics known = choose_search (bounds, entry_fields)
+evaluate-method-returns-else-get-clause-step generics known = search (bounds, entry_fields)
 
 pub evaluate-method-returns-in_err-declaration-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.evaluate-method-returns-in_err-declaration-clause-step-goal
 evaluate-method-returns-in_err-declaration-clause-step generics known =
-    choose_search (bounds, entry_fields)
+    search (bounds, entry_fields)
 
 pub evaluate-method-returns-else-nth-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -172,7 +172,7 @@ evaluate-method-returns-else-nth-clause-step generics known =
 pub evaluate-method-returns-then-not-eq-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
     → goal.evaluate-method-returns-then-not-eq-clause-step-goal
-evaluate-method-returns-then-not-eq-clause-step generics known = choose_search (bounds, entry_fields)
+evaluate-method-returns-then-not-eq-clause-step generics known = search (bounds, entry_fields)
 
 pub evaluate-method-returns-in_err-environment-clause-step :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ ⦃hidden-1 : packed-PackedDeclaration-read-Hidden⦄
@@ -277,23 +277,23 @@ evaluate-method-returns-clause-known generics known =
 
 pub evaluate-node_for-returns-in_err-resolve-clause-step :
     goal.evaluate-node_for-returns-in_err-resolve-clause-step-goal
-evaluate-node_for-returns-in_err-resolve-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-resolve-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-resolve-2-clause-step :
     goal.evaluate-node_for-returns-in_err-resolve-2-clause-step-goal
-evaluate-node_for-returns-in_err-resolve-2-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-resolve-2-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-resolve-3-clause-step :
     goal.evaluate-node_for-returns-in_err-resolve-3-clause-step-goal
-evaluate-node_for-returns-in_err-resolve-3-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-resolve-3-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-lookup-clause-step :
     goal.evaluate-node_for-returns-in_err-lookup-clause-step-goal
-evaluate-node_for-returns-in_err-lookup-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-lookup-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-lookup-2-clause-step :
     goal.evaluate-node_for-returns-in_err-lookup-2-clause-step-goal
-evaluate-node_for-returns-in_err-lookup-2-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-lookup-2-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-as_const-requires : goal.evaluate-node_for-as_const-requires-goal
 evaluate-node_for-as_const-requires known =
@@ -301,15 +301,15 @@ evaluate-node_for-as_const-requires known =
 
 pub evaluate-node_for-returns-in_err-as_const-clause-step :
     goal.evaluate-node_for-returns-in_err-as_const-clause-step-goal
-evaluate-node_for-returns-in_err-as_const-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-as_const-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-lookup-3-clause-step :
     goal.evaluate-node_for-returns-in_err-lookup-3-clause-step-goal
-evaluate-node_for-returns-in_err-lookup-3-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-lookup-3-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-lookup-4-clause-step :
     goal.evaluate-node_for-returns-in_err-lookup-4-clause-step-goal
-evaluate-node_for-returns-in_err-lookup-4-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-lookup-4-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-as_const-in-Simd-requires :
     goal.evaluate-node_for-as_const-in-Simd-requires-goal
@@ -318,11 +318,11 @@ evaluate-node_for-as_const-in-Simd-requires known =
 
 pub evaluate-node_for-returns-in_err-as_const-2-clause-step :
     goal.evaluate-node_for-returns-in_err-as_const-2-clause-step-goal
-evaluate-node_for-returns-in_err-as_const-2-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-as_const-2-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-in_err-lookup-5-clause-step :
     goal.evaluate-node_for-returns-in_err-lookup-5-clause-step-goal
-evaluate-node_for-returns-in_err-lookup-5-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-lookup-5-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-as_witness-id-requires : goal.evaluate-node_for-as_witness-id-requires-goal
 evaluate-node_for-as_witness-id-requires known =
@@ -330,18 +330,18 @@ evaluate-node_for-as_witness-id-requires known =
 
 pub evaluate-node_for-returns-in_err-id-clause-step :
     goal.evaluate-node_for-returns-in_err-id-clause-step-goal
-evaluate-node_for-returns-in_err-id-clause-step known = choose_search (bounds, entry_fields)
+evaluate-node_for-returns-in_err-id-clause-step known = search (bounds, entry_fields)
 
 pub evaluate-node_for-returns-clause-step : goal.evaluate-node_for-returns-clause-step-goal
 evaluate-node_for-returns-clause-step known = elim known.match-term.branch [
-  | inl way ↦ choose_search (bounds, entry_fields)
-  | inr (inl way) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inl way)) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inr (inl way))) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inr (inr (inl way)))) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_search (bounds, entry_fields)
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_search (bounds, entry_fields)
+  | inl way ↦ search (bounds, entry_fields)
+  | inr (inl way) ↦ search (bounds, entry_fields)
+  | inr (inr (inl way)) ↦ search (bounds, entry_fields)
+  | inr (inr (inr (inl way))) ↦ search (bounds, entry_fields)
+  | inr (inr (inr (inr (inl way)))) ↦ search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ search (bounds, entry_fields)
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ rw way.value-is (
       Grows-so (rw way.in_ok-append-3.is at way.append-in-Apply.ensures).step
         λ m explains appends depth environment agrees.
@@ -351,32 +351,32 @@ evaluate-node_for-returns-clause-step known = elim known.match-term.branch [
               (rw way.in_ok-id.is at way.as_witness-id.ensures).witness m explains,
               from_args-to_args, list)
             (_, refl, refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_search (bounds, entry_fields)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ search (bounds, entry_fields)
 ]
 
 pub evaluate-node_for-returns-clause-parts : goal.evaluate-node_for-returns-clause-parts-goal
 evaluate-node_for-returns-clause-parts known = elim known.match-term.branch [
   | inl way ↦
       let knows = (rw way.in_ok-resolve.is at way.resolve.ensures).known _ known.requires in
-      choose_grind_qf
+      grind_qf
   | inr (inl way) ↦
       let knows =
         (rw way.in_ok-resolve-2.is at way.resolve-in-FixedSimd.ensures).known _ known.requires in
-      choose_grind_qf
+      grind_qf
   | inr (inr (inl way)) ↦
       let knows =
         (rw way.in_ok-resolve-3.is at way.resolve-in-MaybeUninit.ensures).known _ known.requires in
-      choose_grind_qf
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
+      grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
   | inr (inr (inr (inr (inl way)))) ↦
-      let knows = (rw way.in_ok-lookup.is at way.lookup.ensures).known _ known.requires in choose_grind_qf
+      let knows = (rw way.in_ok-lookup.is at way.lookup.ensures).known _ known.requires in grind_qf
   | inr (inr (inr (inr (inr (inl way))))) ↦
       let knows = (rw way.in_ok-lookup-3.is at way.lookup-in-Simd.ensures).known _ known.requires in
-      choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ choose_grind_qf
+      grind_qf
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
 ]
 
 yields : {A : Type 0} (old : List A) (first : Option A) (new : List A)

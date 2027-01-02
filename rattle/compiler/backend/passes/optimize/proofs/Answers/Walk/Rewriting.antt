@@ -86,9 +86,9 @@ pub walk-rewriting-close-returns :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
     → goal.walk-rewriting-close-returns-goal
 walk-rewriting-close-returns generics known = elim known.match-frame.branch [
-  | inl way ↦ choose_grind usual
-  | inr (inl way) ↦ choose_grind usual
-  | inr (inr (inl way)) ↦ choose_grind usual
+  | inl way ↦ grind usual
+  | inr (inl way) ↦ grind usual
+  | inr (inr (inl way)) ↦ grind usual
   | inr (inr (inr way)) ↦ rw way.value-is λ how.
       (rw (way.deref_mut-arms.ensures.unnamed-2, way.end-value) at way.next_arm.ensures.value)
         how.old how.task
@@ -480,8 +480,8 @@ walk-rewriting-open-returns generics known = elim known.match-statement.branch [
                     (way.open-outer-in-WithStorage.ensures.inner,
                       way.open-outer-in-WithStorage.ensures.outer)
                     first did closes)))
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub walk-rewriting-open_branch-next_arm-requires :
@@ -581,4 +581,4 @@ walk-rewriting-open_branch-returns generics known =
 pub walk-rewriting-leaves-open-requires :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
     → goal.walk-rewriting-leaves-open-requires-goal
-walk-rewriting-leaves-open-requires generics known = choose_grind usual
+walk-rewriting-leaves-open-requires generics known = grind usual

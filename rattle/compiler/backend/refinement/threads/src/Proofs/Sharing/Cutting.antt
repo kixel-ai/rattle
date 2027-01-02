@@ -49,7 +49,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
       → perform_memory x86_64 (unmap_pages pointer size) tt memory ≡ done (tt, after)
       → Cutting memory pointer size after
   cutting_found after went =
-      let named : (block : BlockId) × (block_id pointer ≡ some block) = choose_grind_qf only went in
+      let named : (block : BlockId) × (block_id pointer ≡ some block) = grind_qf only went in
       elim (block_cases memory named.0) [
         | inr (missing, _, _) ↦ absurd (grind_qf only (went, named.1, missing))
         | inl (found, inside) ↦
@@ -66,7 +66,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
                 × (pointer.address % 4096 ≡ 0)
                 × ((size % 4096 ≡ 0) ⊎ (pointer.address + size ≡ end_of it.addresses))
                 × (set memory named.0 cut ≡ after) =
-              choose_grind_qf only (went, named.1, found) in
+              grind_qf only (went, named.1, found) in
             record {
               block = named.0;
               has_block = named.1;

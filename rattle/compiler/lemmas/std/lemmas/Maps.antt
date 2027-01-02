@@ -63,14 +63,14 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
 
   value_of-remove : (key other : K) (list : List (K × V))
       → value_of (eq other) (remove key list) ≡ cond (eq key other) none (value_of (eq other) list)
-  value_of-remove _ _ [] = choose_grind_qf
-  value_of-remove key other (first ∷ rest) = choose_grind_qf only (value_of-remove key other rest,
+  value_of-remove _ _ [] = grind_qf
+  value_of-remove key other (first ∷ rest) = grind_qf only (value_of-remove key other rest,
       laws.congr key other first.0, laws.congr key first.0 other, laws.symm other first.0)
 
   remove_absent :
       (key : K) (list : List (K × V)) → value_of (eq key) list ≡ none → remove key list ≡ list
   remove_absent _ [] _ = refl
-  remove_absent key (_ ∷ rest) absent = choose_grind_qf only (absent, remove_absent key rest)
+  remove_absent key (_ ∷ rest) absent = grind_qf only (absent, remove_absent key rest)
 
   AreDistinct-remove :
       (key : K) (list : List (K × V)) → AreDistinct eq list → AreDistinct eq (remove key list)
@@ -78,7 +78,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
   AreDistinct-remove key (first ∷ rest) (absent, distinct) =
       let later = AreDistinct-remove key rest distinct in
       by_test (eq key first.0) (λ is. rw is later)
-        λ is. rw is (choose_grind_qf only (absent, value_of-remove key first.0 rest), later)
+        λ is. rw is (grind_qf only (absent, value_of-remove key first.0 rest), later)
 
   All_of_lookups : (P : V → Type 0) (list : List (K × V))
       → AreDistinct eq list
@@ -87,7 +87,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
   All_of_lookups P [] _ _ = All-nil P
   All_of_lookups P (first ∷ rest) (absent, distinct) each =
       All-cons P _ _ (rw (laws.refl first.0) at (each first.0)) (
-        All_of_lookups P rest distinct λ key. choose_grind_qf only (each key, laws.symm key first.0,
+        All_of_lookups P rest distinct λ key. grind_qf only (each key, laws.symm key first.0,
           value_of-remove first.0 key rest, remove_absent first.0 rest absent))
 
   mod _ (weight : V → ℕ) where
@@ -114,7 +114,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         let later =
           total_of_lookups rest (remove first.0 other) distinct
             (AreDistinct-remove first.0 other others)
-            λ key. choose_grind_qf only (same key, laws.symm key first.0,
+            λ key. grind_qf only (same key, laws.symm key first.0,
               value_of-remove first.0 key other, value_of-remove first.0 key rest,
               remove_absent first.0 rest absent) in
         grind_qf only (later, same first.0, laws.refl first.0, total-remove first.0 other others,
@@ -127,7 +127,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
     pub All-Assigns : (P : V → Type 0) → All P (values old) → IfSome value P → All P (values new)
     All-Assigns P all holds =
         All_of_lookups P (entries new) assigns.is_map.distinct λ other.
-          choose_grind_qf only (assigns.lookups other, holds, All-value_of P (eq other) (entries old) all)
+          grind_qf only (assigns.lookups other, holds, All-value_of P (eq other) (entries old) all)
 
     pub sum_by-Assigns : (weight : V → ℕ)
         → sum_by weight (values new) + map_or weight (get eq old key) 0
@@ -138,7 +138,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         let others =
           total_of_lookups weight _ _ (AreDistinct-remove key _ after)
             (AreDistinct-remove key _ before)
-            λ other. choose_grind_qf only (assigns.lookups other, value_of-remove key other (entries old),
+            λ other. grind_qf only (assigns.lookups other, value_of-remove key other (entries old),
               value_of-remove key other (entries new)) in
         grind_qf only (others, assigns.lookups key, laws.refl key, total-remove weight key _ before,
           total-remove weight key _ after)

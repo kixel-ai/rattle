@@ -30,7 +30,7 @@ mod _ {A : Type 0} where
       → contents (take (suc i) slots) ≡ contents (take i (set slots i left)) ++ [ x ]
   popped [] _ _ _ found = absurd grind
   popped (none ∷ _) zero _ _ found = absurd grind
-  popped (some _ ∷ _) zero _ _ found = choose_grind
+  popped (some _ ∷ _) zero _ _ found = grind
   popped (none ∷ rest) (suc i) x left found = popped rest i x left found
   popped (some y ∷ rest) (suc i) x left found = ap (λ l. y ∷ l) (popped rest i x left found)
 

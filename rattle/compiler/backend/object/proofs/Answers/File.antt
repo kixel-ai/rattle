@@ -87,7 +87,7 @@ file-decode_batches-returns known =
     known.all_or_none.ensures.value
     ∙ ap join (
         each_read _ known.args.blocks.now known.map.result
-          (bridge.maps_each _ (λ block part post. choose_search rules) _ _ known.map.ensures.value))
+          (bridge.maps_each _ (λ block part post. search rules) _ _ known.map.ensures.value))
 
 each_written :
     {A G : Type 0} (format : Format A) (part : G → A) (groups : List G) (blocks : List (Vec ℕ))
@@ -102,18 +102,18 @@ each_written format part (_ ∷ groups) (_ ∷ blocks) each =
 pub file-encode_groups-returns : goal.file-encode_groups-returns-goal
 file-encode_groups-returns known =
     each_written _ _ _ _
-      (bridge.maps_each _ (λ group block post. choose_search rules) _ _ known.map.ensures.value)
+      (bridge.maps_each _ (λ group block post. search rules) _ _ known.map.ensures.value)
 
 pub file-groups_in-loop-batch-preserved : goal.file-groups_in-loop-batch-preserved-goal
 file-groups_in-loop-batch-preserved known =
-    let batch-same : known.into_iter.result ≡ known.args.batches.now = choose_grind_qf in
+    let batch-same : known.into_iter.result ≡ known.args.batches.now = grind_qf in
     let batch-loop = known.loop-batch.invariant in
     let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let batch-item =
       loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
-    loops.counted_step batch-loop batch-steps (choose_grind (usual, common_steps))
+    loops.counted_step batch-loop batch-steps (grind (usual, common_steps))
 
 pub file-impl-Encode-for-Index-decode-returns : goal.file-impl-Encode-for-Index-decode-returns-goal
 file-impl-Encode-for-Index-decode-returns known = grind (usual, formats)
@@ -121,16 +121,16 @@ file-impl-Encode-for-Index-decode-returns known = grind (usual, formats)
 pub file-impl-Object-from_bytes-returns-in_err-index_len :
     goal.file-impl-Object-from_bytes-returns-in_err-index_len-goal
 unfolding read_object
-file-impl-Object-from_bytes-returns-in_err-index_len known = choose_grind_qf
+file-impl-Object-from_bytes-returns-in_err-index_len known = grind_qf
 
 pub file-impl-Object-from_bytes-returns-in_err-index :
     goal.file-impl-Object-from_bytes-returns-in_err-index-goal
 unfolding read_object
-file-impl-Object-from_bytes-returns-in_err-index known = choose_grind_qf
+file-impl-Object-from_bytes-returns-in_err-index known = grind_qf
 
 pub file-impl-Object-from_bytes-returns : goal.file-impl-Object-from_bytes-returns-goal
 unfolding read_object
-file-impl-Object-from_bytes-returns known = choose_grind_qf
+file-impl-Object-from_bytes-returns known = grind_qf
 
 cut-flat_map :
     (blocks : List (Vec ℕ)) → cut (map length blocks) (flat_map (λ list. list) blocks) ≡ blocks
@@ -208,15 +208,15 @@ file-index_of-loop-block-preserved known =
 
 pub file-read_blocks-returns-then-not-eq : goal.file-read_blocks-returns-then-not-eq-goal
 unfolding read_blocks
-file-read_blocks-returns-then-not-eq known = choose_grind_qf
+file-read_blocks-returns-then-not-eq known = grind_qf
 
 pub file-read_blocks-returns-in_err-batches : goal.file-read_blocks-returns-in_err-batches-goal
 unfolding read_blocks
-file-read_blocks-returns-in_err-batches known = choose_grind_qf
+file-read_blocks-returns-in_err-batches known = grind_qf
 
 pub file-read_blocks-returns : goal.file-read_blocks-returns-goal
 unfolding read_blocks
-file-read_blocks-returns known = choose_grind_qf
+file-read_blocks-returns known = grind_qf
 
 pub file-room_for-loop-it-preserved : goal.file-room_for-loop-it-preserved-goal
 file-room_for-loop-it-preserved known =

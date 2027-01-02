@@ -94,11 +94,11 @@ mapping-list_intrinsic-returns known = grind (usual, common_steps)
 
 pub mapping-list_leaf-returns : goal.mapping-list_leaf-returns-goal
 mapping-list_leaf-returns known = elim known.match-leaf.branch [
-  | inl way ↦ choose_grind (usual, common_steps)
-  | inr (inl way) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inl way)) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inl way))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr way))) ↦ choose_grind (usual, common_steps)
+  | inl way ↦ grind (usual, common_steps)
+  | inr (inl way) ↦ grind (usual, common_steps)
+  | inr (inr (inl way)) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inl way))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr way))) ↦ grind (usual, common_steps)
 ]
 
 pub mapping-list_operands-loop-operands-preserved :
@@ -110,24 +110,24 @@ mapping-list_operands-returns known = search bounds
 
 pub mapping-list_rvalue-returns : goal.mapping-list_rvalue-returns-goal
 mapping-list_rvalue-returns known = elim known.match-rvalue.branch [
-  | inl way ↦ choose_grind (usual, common_steps)
-  | inr (inl way) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inl way)) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inl way))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind (usual, common_steps)
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind (usual, common_steps)
+  | inl way ↦ grind (usual, common_steps)
+  | inr (inl way) ↦ grind (usual, common_steps)
+  | inr (inr (inl way)) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inl way))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind (usual, common_steps)
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
-      choose_grind (usual, common_steps)
+      grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
-      choose_grind (usual, common_steps)
+      grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦
-      choose_grind (usual, common_steps)
+      grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦
-      choose_grind (usual, common_steps)
+      grind (usual, common_steps)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
       λ is_leaf.
         let steps =
@@ -135,12 +135,12 @@ mapping-list_rvalue-returns known = elim known.match-rvalue.branch [
         rw (way.in-Load.is, steps)
           (_, refl, adds_more way.ty-in-Load.ensures.value way.operand-in-Load.ensures.value)
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))))))))) ↦
-      choose_grind (usual, common_steps)
+      grind (usual, common_steps)
 ]
 
 pub mapping-replay_argument-returns : goal.mapping-replay_argument-returns-goal
 mapping-replay_argument-returns known = elim known.match-argument.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ rw way.value-is (
       rw way.in-FromTable.is (record {
         same_form = refl;
@@ -157,15 +157,15 @@ mapping-replay_argument-returns known = elim known.match-argument.branch [
 
 pub mapping-replay_arguments-loop-arguments-preserved :
     goal.mapping-replay_arguments-loop-arguments-preserved-goal
-mapping-replay_arguments-loop-arguments-preserved known = choose_grind (usual, common_steps)
+mapping-replay_arguments-loop-arguments-preserved known = grind (usual, common_steps)
 
 pub mapping-replay_arguments-returns : goal.mapping-replay_arguments-returns-goal
-mapping-replay_arguments-returns known = choose_search bounds
+mapping-replay_arguments-returns known = search bounds
 
 pub mapping-replay_callee-returns : goal.mapping-replay_callee-returns-goal
 mapping-replay_callee-returns known = elim known.match-callee.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr (inl way)) ↦ rw way.value-is (
       rw way.in-Indirect.is (record {
         same_form = refl;
@@ -353,9 +353,9 @@ mapping-replay_rvalue-returns known = elim known.match-rvalue.branch [
                     way.replay_argument-in-IsSame-2.ensures.value.same_counts,
                     length-append x.operands y.operands, length-append x.mentions y.mentions)),
                 refl))
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind usual
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind usual
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦
       rw way.in-TablePointer.is
         let term = way.term.ensures.value in

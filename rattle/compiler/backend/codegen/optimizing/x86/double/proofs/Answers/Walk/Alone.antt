@@ -42,7 +42,7 @@ walk-alone-adds-returns known = elim known.match-inst.branch [
             (adds_with known.args.tables.old known.args.tables.new way_2.borrow-given.new
               (Inst.Havoc (Loc.Xmm x)) x.n way_2.given-value.result unknown known.requires e.0
               way_2.set_after.ensures.value λ l. Added.havoc x l e.1))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.match-dst-in-Move.branch [
     | inl way_2 ↦ elim way_2.match-src.branch [
@@ -55,18 +55,18 @@ walk-alone-adds-returns known = elim known.match-inst.branch [
                 way_3.after_of-value.result.low way_3.after_of-value.result.high
                 way_3.set_after-in-Xmm.ensures.value
                 λ l. rw way_3.after_of-value.ensures.value (Added.move d s l)))
-      | inr way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ grind_qf
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub walk-alone-adds_op-returns : goal.walk-alone-adds_op-returns-goal
 unfolding view_of
 walk-alone-adds_op-returns known = elim known.match-op.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ elim way.match-loaded.branch [
     | inl way_2 ↦
         let h =
@@ -76,7 +76,7 @@ walk-alone-adds_op-returns known = elim known.match-op.branch [
           (adds_by known.args.tables.old known.args.tables.new (Inst.Op known.args.op)
             way.in-VecLoad.dst.n way_2.in-Some.field-0 unknown way_2.set_after.ensures.value
             λ l. rw way.in-VecLoad.is (Added.load way.in-VecLoad.dst way.in-VecLoad.src l h))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.match-src.branch [
     | inl way_2 ↦
@@ -93,9 +93,9 @@ walk-alone-adds_op-returns known = elim known.match-op.branch [
                 λ l.
                   rw (way.in-Vector.is, way_2.in-Xmm.is)
                     (Added.vector way.in-Vector.by way.in-Vector.dst way.in-Vector.first x l
-                      let said = p in choose_grind_qf),
+                      let said = p in grind_qf),
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦
       let e = way.pure-value-in-ShiftLanes.ensures.value in
@@ -107,7 +107,7 @@ walk-alone-adds_op-returns known = elim known.match-op.branch [
               unknown known.requires e.0 way.set_after-in-ShiftLanes.ensures.value
               λ l. rw way.in-ShiftLanes.is (
                 Added.shift way.in-ShiftLanes.op way.in-ShiftLanes.w way.in-ShiftLanes.dst
-                  way.in-ShiftLanes.src way.in-ShiftLanes.count l let said = p in choose_grind_qf),
+                  way.in-ShiftLanes.src way.in-ShiftLanes.count l let said = p in grind_qf),
             refl))
   | inr (inr (inr (inr (inl way)))) ↦
       let e = way.pure-value-in-Pshufd.ensures.value in
@@ -119,7 +119,7 @@ walk-alone-adds_op-returns known = elim known.match-op.branch [
               known.requires e.0 way.set_after-in-Pshufd.ensures.value
               λ l. rw way.in-Pshufd.is (
                 Added.shuffle way.in-Pshufd.dst way.in-Pshufd.src way.in-Pshufd.order l
-                  let said = p in choose_grind_qf),
+                  let said = p in grind_qf),
             refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.match-src-in-MixLanes.branch [
     | inl way_2 ↦
@@ -138,9 +138,9 @@ walk-alone-adds_op-returns known = elim known.match-op.branch [
                   rw (way.in-MixLanes.is, way_2.in-Xmm-src.is)
                     (Added.fma way.in-MixLanes.f way.in-MixLanes.dst way.in-MixLanes.first x l p),
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]
 
 pub walk-alone-adopt-returns-then-same : goal.walk-alone-adopt-returns-then-same-goal
@@ -234,12 +234,12 @@ walk-alone-drops-returns known = elim known.match-inst.branch [
                 λ l.
                   rw way_3.before_of-value.ensures.value
                     (Dropped.move way_2.in-Xmm.xmm way_3.in-Xmm-src.xmm l)))
-      | inr way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ grind_qf
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inl way)) ↦ choose_grind_qf
-  | inr (inr (inr way)) ↦ choose_grind_qf
+  | inr (inr (inl way)) ↦ grind_qf
+  | inr (inr (inr way)) ↦ grind_qf
 ]
 
 pub walk-alone-drops_long-returns : goal.walk-alone-drops_long-returns-goal
@@ -265,15 +265,15 @@ walk-alone-drops_long-returns known = elim known.match-op.branch [
               λ s l.
                 Dropped.broadcast way.in-Broadcast.w way.in-Broadcast.dst way.in-Broadcast.src l
                   s.made))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub walk-alone-drops_op-returns : goal.walk-alone-drops_op-returns-goal
 unfolding view_of
 walk-alone-drops_op-returns known = elim known.match-op.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let e = way.note_load-value.ensures.value in
       rw way.value-is (
@@ -296,9 +296,9 @@ walk-alone-drops_op-returns known = elim known.match-op.branch [
                 λ l.
                   rw (way.in-Vector.is, way_2.in-Xmm.is)
                     (Dropped.vector way.in-Vector.by way.in-Vector.dst way.in-Vector.first x l
-                      let said = p in choose_grind_qf),
+                      let said = p in grind_qf),
               refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦
       let e = way.pure-value-in-ShiftLanes.ensures.value in
@@ -310,7 +310,7 @@ walk-alone-drops_op-returns known = elim known.match-op.branch [
               known.requires e.0 way.set_before-in-ShiftLanes.ensures.value
               λ l. rw way.in-ShiftLanes.is (
                 Dropped.shift way.in-ShiftLanes.op way.in-ShiftLanes.w way.in-ShiftLanes.dst
-                  way.in-ShiftLanes.src way.in-ShiftLanes.count l let said = p in choose_grind_qf),
+                  way.in-ShiftLanes.src way.in-ShiftLanes.count l let said = p in grind_qf),
             refl))
   | inr (inr (inr (inr (inl way)))) ↦
       let e = way.pure-value-in-Pshufd.ensures.value in
@@ -322,7 +322,7 @@ walk-alone-drops_op-returns known = elim known.match-op.branch [
               known.requires e.0 way.set_before-in-Pshufd.ensures.value
               λ l. rw way.in-Pshufd.is (
                 Dropped.shuffle way.in-Pshufd.dst way.in-Pshufd.src way.in-Pshufd.order l
-                  let said = p in choose_grind_qf),
+                  let said = p in grind_qf),
             refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.match-src-in-MixLanes.branch [
     | inl way_2 ↦
@@ -339,9 +339,9 @@ walk-alone-drops_op-returns known = elim known.match-op.branch [
             λ l.
               rw (way.in-MixLanes.is, way_2.in-Xmm-src.is)
                 (Dropped.fma way.in-MixLanes.f way.in-MixLanes.dst way.in-MixLanes.first x l p))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inr (inr (inr way))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]
 
 pub walk-alone-pure-returns : goal.walk-alone-pure-returns-goal

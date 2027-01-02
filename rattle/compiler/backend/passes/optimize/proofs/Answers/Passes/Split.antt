@@ -69,7 +69,7 @@ passes-split-construct-returns-clause-tries known =
     let same : assign known.in-Assign.field-0
           (construct (ty_of known.in-Construct.field-0) variant (map operand_of known.clone.result))
         ≡ statement_of known.args.leaf.now =
-      choose_grind_qf in
+      grind_qf in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value) ((append first second,
             writes_both (text known.args.out.old) first second known.copy_each.ensures.code
@@ -112,7 +112,7 @@ passes-split-construct-returns-clause-typed known =
         ≡ assign known.in-Assign.field-0 (
             construct (ty_of known.in-Construct.field-0) known.in-Construct.field-1
               (map operand_of known.clone.result)) =
-      choose_grind_qf in
+      grind_qf in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value)
         (λ count leaf before.
@@ -199,7 +199,7 @@ passes-split-define-returns-clause-typed known = elim known.match-leaf.branch [
 
 pub passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-leaf :
     goal.passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-leaf-goal
-passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-leaf known = choose_search bounds
+passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-leaf known = search bounds
 
 pub passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-names :
     goal.passes-split-impl-Rewriter-for-Splitter-p-leaf-split_leaf-requires-clause-names-goal
@@ -222,7 +222,7 @@ passes-split-impl-Rewriter-for-Splitter-p-leaf-invariant_of-self known = record 
 
 pub passes-split-impl-Rewriter-for-Splitter-p-leaf-returns :
     goal.passes-split-impl-Rewriter-for-Splitter-p-leaf-returns-goal
-passes-split-impl-Rewriter-for-Splitter-p-leaf-returns known = choose_grind (usual, common_steps)
+passes-split-impl-Rewriter-for-Splitter-p-leaf-returns known = grind (usual, common_steps)
 
 pub passes-split-impl-Rewriter-for-Splitter-p-storage-returns :
     goal.passes-split-impl-Rewriter-for-Splitter-p-storage-returns-goal
@@ -232,12 +232,12 @@ passes-split-impl-Rewriter-for-Splitter-p-storage-returns known = record {
         λ w h. (h, (skip, writes_nothing (text known.args._out.old),
           (ap (λ (it : Plan). parts_in it.parts known.args.pointer) h.same ∙ known.requires.names.1,
           λ _. refl)));
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
-  room = choose_grind_qf;
-  tame = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
+  room = grind_qf;
+  tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-split-impl-Rewriter-for-Splitter-p-test-returns :
@@ -245,12 +245,12 @@ pub passes-split-impl-Rewriter-for-Splitter-p-test-returns :
 passes-split-impl-Rewriter-for-Splitter-p-test-returns known = record {
   learns = rw (ended_at known.args.self known.end-self) λ w h.
       (h, stays_whole w.1 [] (operand_of known.args.test) (rw h.same known.requires.names) w.0 w.2);
-  items = choose_grind_qf;
-  steady = choose_grind_qf;
-  room = choose_grind_qf;
+  items = grind_qf;
+  steady = grind_qf;
+  room = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
-  typed = choose_grind_qf;
+  typed = grind_qf;
 }
 
 pub passes-split-on_wholes-returns-else-split_target-clause-locals :
@@ -734,4 +734,4 @@ passes-split-split_leaf-returns-clause-typed known = λ count parts leaf.
     }
 
 pub passes-split-split-returns-clause-typed : goal.passes-split-split-returns-clause-typed-goal
-passes-split-split-returns-clause-typed known = choose_grind usual
+passes-split-split-returns-clause-typed known = grind usual

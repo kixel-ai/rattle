@@ -42,7 +42,7 @@ mod _ {K V : Type 0} where
   put_before (some _) _ _ = refl
 
   is_first : (child first : Node K V) (others : List (Node K V)) → HasAt (first ∷ others) 0 child → child ≡ first
-  is_first _ _ _ at = choose_grind only at
+  is_first _ _ _ at = grind only at
 
   alone : (new : Option (K × V)) (entries : List (K × V)) → in_order (put new entries) [] ≡ put new (in_order entries [])
   alone none _ = refl
@@ -83,20 +83,20 @@ mod _ {K V : Type 0} (edit : Edit K V) where
       → Edits (front ++ entry ∷ old) (front ++ entry ∷ new) found
   skip front entry old new found greater edits =
       past front entry old (entry ∷ new) found (λ less. cc only (less, greater))
-        λ all. (choose_grind only (greater, (edits all.1).0), choose_grind only (greater, (edits all.1).1))
+        λ all. (grind only (greater, (edits all.1).0), grind only (greater, (edits all.1).1))
 
   short_of : (front : List (K × V)) (entry : K × V) (rest : List (K × V))
       → edit.query entry.0 ≡ Less
       → (lookup edit.query front ≡ lookup edit.query (front ++ entry ∷ rest))
         × (altered edit.query edit.added edit.value front ++ entry ∷ rest
             ≡ altered edit.query edit.added edit.value (front ++ entry ∷ rest))
-  short_of [] entry rest less = (choose_grind only less, choose_grind only (less, put_before edit.added [] (entry ∷ rest)))
+  short_of [] entry rest less = (grind only less, grind only (less, put_before edit.added [] (entry ∷ rest)))
   short_of (first ∷ front) entry rest less =
       let further = short_of front entry rest less in
       by_ordering (edit.query first.0)
-        (λ e. (choose_grind only e, choose_grind only (e, put_before edit.added (first ∷ front) (entry ∷ rest))))
-        (λ e. (choose_grind only e, choose_grind only (e, put_before (keyed first.0 edit.value) front (entry ∷ rest))))
-        λ e. (choose_grind only (e, further.0), choose_grind only (e, further.1))
+        (λ e. (grind only e, grind only (e, put_before edit.added (first ∷ front) (entry ∷ rest))))
+        (λ e. (grind only e, grind only (e, put_before (keyed first.0 edit.value) front (entry ∷ rest))))
+        λ e. (grind only (e, further.0), grind only (e, further.1))
 
   pub in_child :
       (entries : List (K × V)) (children : List (Node K V)) (i : ℕ) (old new : Node K V) (found : Option V)
@@ -128,7 +128,7 @@ mod _ {K V : Type 0} (edit : Edit K V) where
   in_leaf _ (_ ∷ _) zero _ _ beyond = absurd (grind only beyond)
   in_leaf [] [] zero _ _ _ = λ _. (refl, alone edit.added [])
   in_leaf (entry ∷ rest) [] zero _ place _ = λ _.
-      let less = place.1 entry refl in (choose_grind only less, choose_grind only (less, alone edit.added (entry ∷ rest)))
+      let less = place.1 entry refl in (grind only less, grind only (less, alone edit.added (entry ∷ rest)))
   in_leaf (entry ∷ rest) children (suc i) inside place beyond =
       skip (in_first children) entry _ _ none (place.0).0
         (in_leaf rest (later children) i (grind only inside) ((place.0).1, place.1) (fewer children i beyond))
@@ -141,7 +141,7 @@ mod _ {K V : Type 0} (edit : Edit K V) where
   at_own (entry ∷ rest) children zero own place at =
       let equal : edit.query entry.0 ≡ Equal = grind only ((place.1).1, (place.1).2) in
       past (in_first children) entry _ _ _ (λ less. cc only (less, equal))
-        λ _. (choose_grind only (equal, at), choose_grind only (equal, at))
+        λ _. (grind only (equal, at), grind only (equal, at))
   at_own (entry ∷ rest) children (suc i) own place at =
       skip (in_first children) entry _ _ _ (place.0).0
         (at_own rest (later children) i own ((place.0).1, place.1) at)

@@ -22,17 +22,17 @@ from std.Path use refl
 pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-krate :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-in_err-krate-goal
 contracts-impl-Encode-for-Contracts-decode-returns-in_err-krate known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-fingerprints :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-in_err-fingerprints-goal
 contracts-impl-Encode-for-Contracts-decode-returns-in_err-fingerprints known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-declarations :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-in_err-declarations-goal
 contracts-impl-Encode-for-Contracts-decode-returns-in_err-declarations known =
-    bridge.but known.args.input.new (simp known.end-input (choose_grind formats, refl))
+    bridge.but known.args.input.new (simp known.end-input (grind formats, refl))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-summaries :
     goal.contracts-impl-Encode-for-Contracts-decode-returns-in_err-summaries-goal
@@ -49,7 +49,7 @@ contracts-impl-Encode-for-Contracts-decode-returns-in_err-summaries known =
                 (rw known.in_ok-declarations.is at known.decode-declarations.ensures.value)
                 (Reads-bind_fails _
                   (rw known.in_err-summaries.is at known.decode-summaries.ensures.value)
-                  choose_grind_qf))),
+                  grind_qf))),
           refl))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns-in_err-unstated :
@@ -68,7 +68,7 @@ contracts-impl-Encode-for-Contracts-decode-returns-in_err-unstated known =
                 (Reads-bind _ (rw known.in_ok-summaries.is at known.decode-summaries.ensures.value)
                   (Reads-bind_fails _
                     (rw known.in_err-unstated.is at known.decode-unstated.ensures.value)
-                    choose_grind_qf)))),
+                    grind_qf)))),
           refl))
 
 pub contracts-impl-Encode-for-Contracts-decode-returns :
@@ -84,7 +84,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                     rw (way.value-is, way.end-input)
                       (Reads-bind_fails _
                         (rw way.in_err-hidden_types.is at known.decode-hidden_types.ensures.value)
-                        choose_grind_qf)
+                        grind_qf)
                 | inr in-hidden_types ↦ rw in-hidden_types.value-is (
                     Reads-bind _
                       (rw in-hidden_types.in_ok-hidden_types.is at
@@ -95,7 +95,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                               (Reads-bind_fails _
                                 (rw way.in_err-hidden_parts.is at
                                   in-hidden_types.decode-hidden_parts.ensures.value)
-                                choose_grind_qf)
+                                grind_qf)
                         | inr in-hidden_parts ↦ rw in-hidden_parts.value-is (
                             Reads-bind _
                               (rw in-hidden_parts.in_ok-hidden_parts.is at
@@ -106,7 +106,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                       (Reads-bind_fails _
                                         (rw way.in_err-taking.is at
                                           in-hidden_parts.decode-taking.ensures.value)
-                                        choose_grind_qf)
+                                        grind_qf)
                                 | inr in-taking ↦ rw in-taking.value-is (
                                     Reads-bind _
                                       (rw in-taking.in_ok-taking.is at
@@ -117,7 +117,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                               (Reads-bind_fails _
                                                 (rw way.in_err-definitions.is at
                                                   in-taking.decode-definitions.ensures.value)
-                                                choose_grind_qf)
+                                                grind_qf)
                                         | inr in-definitions ↦ rw in-definitions.value-is (
                                             Reads-bind _
                                               (rw in-definitions.in_ok-definitions.is at
@@ -128,7 +128,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                       (Reads-bind_fails _
                                                         (rw way.in_err-passers.is at
                                                           in-definitions.decode-passers.ensures.value)
-                                                        choose_grind_qf)
+                                                        grind_qf)
                                                 | inr in-passers ↦ rw in-passers.value-is (
                                                     Reads-bind _
                                                       (rw in-passers.in_ok-passers.is at
@@ -139,7 +139,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                             (Reads-bind_fails _
                                                             (rw way.in_err-kinds.is at
                                                             in-passers.decode-kinds.ensures.value)
-                                                            choose_grind_qf)
+                                                            grind_qf)
                                                         | inr in-kinds ↦
                                                             rw in-kinds.value-is (
                                                             Reads-bind _
@@ -151,7 +151,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                 (Reads-bind_fails _
                                                                 (rw way.in_err-private_fields.is at
                                                                 in-kinds.decode-private_fields.ensures.value)
-                                                                choose_grind_qf)
+                                                                grind_qf)
                                                               | inr in-private_fields ↦
                                                                 rw in-private_fields.value-is (
                                                                 Reads-bind _
@@ -165,7 +165,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                     (Reads-bind_fails _
                                                                     (rw way.in_err-unvarying.is at
                                                                     in-private_fields.decode-unvarying.ensures.value)
-                                                                    choose_grind_qf)
+                                                                    grind_qf)
                                                                   | inr in-unvarying ↦
                                                                     rw in-unvarying.value-is (
                                                                     Reads-bind _
@@ -180,7 +180,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (Reads-bind_fails _
                                                                         (rw way.in_err-rules.is at
                                                                         in-unvarying.decode-rules.ensures.value)
-                                                                        choose_grind_qf)
+                                                                        grind_qf)
                                                                       | inr (inl way) ↦
                                                                         rw (way.value-is,
                                                                         way.end-input)
@@ -191,7 +191,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (rw way.in_err-in_specs.is
                                                                         at
                                                                         way.decode-in_specs.ensures.value)
-                                                                        choose_grind_qf))
+                                                                        grind_qf))
                                                                       | inr (inr (inl way)) ↦
                                                                         rw (way.value-is,
                                                                         way.end-input)
@@ -205,7 +205,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (rw way.in_err-returned.is
                                                                         at
                                                                         way.decode-returned.ensures.value)
-                                                                        choose_grind_qf)))
+                                                                        grind_qf)))
                                                                       | inr (inr (inr (inl way))) ↦
                                                                         rw (way.value-is,
                                                                         way.end-input)
@@ -222,7 +222,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (rw way.in_err-for_tests.is
                                                                         at
                                                                         way.decode-for_tests.ensures.value)
-                                                                        choose_grind_qf))))
+                                                                        grind_qf))))
                                                                       | inr
                                                                         (inr (inr (inr
                                                                         (inl way)))) ↦
@@ -244,7 +244,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (Reads-bind_fails _
                                                                         (rw way.in_err-claimed.is at
                                                                         way.decode-claimed.ensures.value)
-                                                                        choose_grind_qf)))))
+                                                                        grind_qf)))))
                                                                       | inr
                                                                         (inr (inr (inr
                                                                         (inr way)))) ↦
@@ -269,7 +269,7 @@ contracts-impl-Encode-for-Contracts-decode-returns known =
                                                                         (rw way.in_err-specified.is
                                                                         at
                                                                         way.decode-specified.ensures.value)
-                                                                        choose_grind_qf))))))
+                                                                        grind_qf))))))
                                                                     ]))
                                                                 ]))
                                                             ]))
@@ -321,7 +321,7 @@ contracts-impl-Encode-for-Contracts-decode-returns-2 known =
                                         (Reads-bind _
                                           (rw known.in_ok-specified.is at
                                             known.decode-specified.ensures.value)
-                                          (Reads-return _ choose_grind_qf grind_qf)))))))))))))))))))
+                                          (Reads-return _ grind_qf grind_qf)))))))))))))))))))
 
 pub contracts-impl-Encode-for-Contracts-encode-returns :
     goal.contracts-impl-Encode-for-Contracts-encode-returns-goal
@@ -345,4 +345,4 @@ contracts-impl-Encode-for-Contracts-encode-returns known =
                                     Writes-bind _ known.encode-17.ensures.value (
                                       Writes-bind _ known.encode-18.ensures.value (
                                         Writes-bind _ known.encode-19.ensures.value
-                                          (Writes-return _ choose_grind_qf grind_qf)))))))))))))))))))
+                                          (Writes-return _ grind_qf grind_qf)))))))))))))))))))

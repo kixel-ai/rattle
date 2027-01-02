@@ -117,7 +117,7 @@ pub session-impl-Session-a-function-returns-clause-advances :
 session-impl-Session-a-function-returns-clause-advances known =
     rw (ended_at known.args.self known.end-self) (
       advances known.args.self.old _
-        (ap (λ (it : Session). it.parts) choose_grind_qf ∙ known.seal.ensures.value.0)
+        (ap (λ (it : Session). it.parts) grind_qf ∙ known.seal.ensures.value.0)
         known.function-found.ensures.lends known.function-found.ensures.ready
         known.function-found.ensures.keeps)
 
@@ -142,7 +142,7 @@ pub session-impl-Session-a-kept_instance-returns-clause-advances :
 session-impl-Session-a-kept_instance-returns-clause-advances known =
     rw (ended_at known.args.self known.end-self) (
       advances known.args.self.old _
-        (ap (λ (it : Session). it.parts) choose_grind_qf ∙ known.seal.ensures.value.0) (lends_itself _)
+        (ap (λ (it : Session). it.parts) grind_qf ∙ known.seal.ensures.value.0) (lends_itself _)
         (λ _ held _. held)
         λ _ held _. (knows_more held (follows_itself _), (follows_itself _).owes))
 
@@ -164,7 +164,7 @@ session-impl-Session-a-kept_instance-returns-clause-gives known = elim known.mat
                   read _ listed in
               let term = same_found (rw has_record at it.has_term) own.has_term in
               is_version _ (rw (same_found (rw term at it.has_callee) own.has_callee) at it.walked)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub session-impl-Session-a-new-invariant_of-result :
@@ -332,5 +332,5 @@ session-impl-Session-a-set_aside-seal-requires-clause-aside known =
     let set =
       maps.assigned _ _ known.in-Some.field-0.id
         (known.insert.ensures.value bridge.default_hasher).1 in
-    (λ id copy found. choose_grind_qf only (set id, found, shown_aside it served id copy, due),
+    (λ id copy found. grind_qf only (set id, found, shown_aside it served id copy, due),
       shown_kept it served)

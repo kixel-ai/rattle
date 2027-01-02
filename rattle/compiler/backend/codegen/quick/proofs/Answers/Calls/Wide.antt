@@ -30,7 +30,7 @@ pub calls-wide-as_words-returns-then-at-eq4294967295-clause-exists :
 calls-wide-as_words-returns-then-at-eq4294967295-clause-exists known =
     let (backed, (parts, is_type), long) = known.requires in
     rw (known.end-l, known.at.ensures.value, known.in_words-in_words.ensures.value)
-      (choose_grind_qf only backed, (omega only,
+      (grind_qf only backed, (omega only,
         elim known.after-if-not-eq-2.branch [
           | inl way ↦
               let form : known.args.value.ty.form ≡ Form.Words =
@@ -48,7 +48,7 @@ calls-wide-as_words-address-from-requires known =
       grind_qf only (rw form at known.requires.1.0.0, known.if-at-eq4294967295.is))
 
 pub calls-wide-as_words-load_words-requires : goal.calls-wide-as_words-load_words-requires-goal
-calls-wide-as_words-load_words-requires known = choose_search bounds
+calls-wide-as_words-load_words-requires known = search bounds
 
 pub calls-wide-as_words-returns-clause-meaning :
     goal.calls-wide-as_words-returns-clause-meaning-goal
@@ -102,8 +102,8 @@ calls-wide-settle-returns-clause-exists known =
         × ValueExists known.args.l.new.b known.if-room-eq0.place =
       elim known.if-room-eq0.branch [
         | inl way ↦
-            rw way.place-is (choose_grind_qf only (way.room-place.ensures.exists, rw way.l-is at stores))
-        | inr way ↦ rw way.place-is (choose_grind_qf only (room, rw way.l-is at stores))
+            rw way.place-is (grind_qf only (way.room-place.ensures.exists, rw way.l-is at stores))
+        | inr way ↦ rw way.place-is (grind_qf only (room, rw way.l-is at stores))
       ] in
     rw known.at.ensures.value (done.0, (rw form (grind_qf only done.1), is_type))
 

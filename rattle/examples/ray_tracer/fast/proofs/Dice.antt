@@ -55,12 +55,12 @@ dice-impl-Turns-all-returns known lane =
     let turn = known.part-part.ensures.value 0 in
     let angle : Near (whole 7) (ε / 35) _ (whole 2 * π * part known.args.halves) =
       Near-step known.get.result known.get.ensures.value
-        (check_lane known.mul.result 0 (choose_search steps depth 9) (linear two_parts (reify atom))) in
+        (check_lane known.mul.result 0 (search steps depth 9) (linear two_parts (reify atom))) in
     let cosine = Near-cos binary32 _ angle (of32 _ _ known.sin_cos-sin.ensures.cosine) in
     let sine = Near-sin binary32 _ angle (of32 _ _ known.sin_cos-sin.ensures.sine) in
     (known.part-part.ensures.value lane,
-      check_lane known.all-2.result lane (choose_search steps) (linear tt (reify atom)),
-      check_lane known.all-3.result lane (choose_search steps) (linear tt (reify atom)))
+      check_lane known.all-2.result lane (search steps) (linear tt (reify atom)),
+      check_lane known.all-3.result lane (search steps) (linear tt (reify atom)))
 
 mod _ {A : Type 0} {P : A → ℕ → Type 0} {list : List A} {n : ℕ} where
   unfolding Filled
@@ -70,7 +70,7 @@ mod _ {A : Type 0} {P : A → ℕ → Type 0} {list : List A} {n : ℕ} where
 
   Filled-grows :
       {next : ℕ} {a : A} → Filled n list P → P a n → next ≡ suc n → Filled next (set list n a) P
-  Filled-grows {a} before here is k it early found = choose_grind (before k it, elements, lengths,
+  Filled-grows {a} before here is k it early found = grind (before k it, elements, lengths,
       get_elem?-eq-get_or list a, get_elem?-eq-get_or (set list n a) a)
 
   Filled-ends : {count : ℕ} → Filled n list P → count Nat.≤ n → Filled count list P
@@ -167,14 +167,14 @@ mod _ where
       let cosine : cos angle ≤± 𝟙 → Near 𝟙 (ε / 7) (known.sub-cos.result lane) (cos angle) =
         rw (second.wraps, turned cos cos_periodic _ _ small, cos-add)
           λ size.
-            check_lane known.sub-cos.result lane (choose_search steps depth 9)
+            check_lane known.sub-cos.result lane (search steps depth 9)
               (linear size (reify atom)) in
       let sine : sin angle ≤± 𝟙 → Near 𝟙 (ε / 7) (known.add-sin.result lane) (sin angle) =
         rw (second.wraps, turned sin sin_periodic _ _ small, sin-add)
           λ size.
-            check_lane known.add-sin.result lane (choose_search steps depth 9)
+            check_lane known.add-sin.result lane (search steps depth 9)
               (linear size (reify atom)) in
       let x = cosine (cos_size _) in
       let y = sine (sin_size _) in
       check_all (axes known.mul-6.result known.mul-7.result known.sub-2.result) lane
-        (choose_search steps depth 9) (linear (depth.1 & whole_nonneg ℝ (a n)) (reify atom))
+        (search steps depth 9) (linear (depth.1 & whole_nonneg ℝ (a n)) (reify atom))

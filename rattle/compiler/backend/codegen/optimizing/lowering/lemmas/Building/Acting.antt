@@ -56,7 +56,7 @@ from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 pub is_early : (builder : Builder) (word : Word)
     → is_earlier (count builder) word ≡ true
     → IsEarly (taken_by builder) word
-is_early _ (Word.Reg _) earlier = choose_grind_qf only earlier
+is_early _ (Word.Reg _) earlier = grind_qf only earlier
 is_early _ (Word.Imm _) _ = tt
 
 pub still_there : (word : Word) (low high : ℕ)
@@ -148,7 +148,7 @@ mod _ {it : Run} {graph : Graph} {old new : Builder} (hosts : Hosts it graph old
                   | inl pinned ↦ grind_qf only (pinned, temporary.0)
                   | inr (local, used) ↦ grind_qf only (used, temporary.1 local)
                 ])
-              λ outside. spares.registers register (choose_grind_qf only outside) unwritten;
+              λ outside. spares.registers register (grind_qf only outside) unwritten;
         memory = λ address. elim (spares.memory address) [
           | inl unchanged ↦ inl unchanged
           | inr (inl scratch) ↦

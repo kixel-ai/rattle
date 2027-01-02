@@ -73,7 +73,7 @@ str-utf8-from_utf8-loop-index-preserved it =
 
 pub str-utf8-from_utf8-loop-index-preserved-2 : needs.str-utf8-from_utf8-loop-index-preserved-2-goal
 str-utf8-from_utf8-loop-index-preserved-2 it =
-    past_one it.args.bytes.now it.loop-index.index it.in-Ok.field-0 it.index.result (choose_grind drop-drop)
+    past_one it.args.bytes.now it.loop-index.index it.in-Ok.field-0 it.index.result (grind drop-drop)
       grind it.loop-index.invariant
 
 pub str-utf8-from_utf8-returns-in-Err :
@@ -95,7 +95,7 @@ str-utf8-from_utf8-returns-in-Err-clause-locates it =
     let wrong = it.in-Err.field-0 in
     let inside : index < length bytes = grind only (it.loop-index-test.is, it.len.ensures) in
     let found : HasNo IsFirst rest × IsFirstWrong rest wrong =
-      choose_grind only (it.decode.ensures.value, it.in-Err.is, it.split_at-rest.ensures.rest) in
+      grind only (it.decode.ensures.value, it.in-Err.is, it.split_at-rest.ensures.rest) in
     let error : IsError bytes index (len_of wrong (length rest)) = (inside,
       longest bytes index (omega only inside) it.loop-index.invariant.1 found.0,
       error_len rest wrong (grind only (lengths, inside)) found.1) in
@@ -124,7 +124,7 @@ str-utf8-byte_at-returns it =
 pub str-utf8-decode-returns : needs.str-utf8-decode-returns-goal
 str-utf8-decode-returns it =
     first_in it.args.bytes.now it.in-Some.field-0
-      (choose_grind (it.from_u32-first.ensures.value it.in-Some.field-0))
+      (grind (it.from_u32-first.ensures.value it.in-Some.field-0))
 
 pub str-utf8-decode-returns-in-Err : needs.str-utf8-decode-returns-in-Err-goal
 str-utf8-decode-returns-in-Err it =
@@ -145,20 +145,20 @@ str-utf8-decode-returns-else-from_u32 it =
 pub str-utf8-combine-returns-then-second-high-clause-locates :
     needs.str-utf8-combine-returns-then-second-high-clause-locates-goal
 str-utf8-combine-returns-then-second-high-clause-locates it =
-    (omega, wrong_second it.args.first it.args.second it.args.third it.args.fourth grind choose_grind)
+    (omega, wrong_second it.args.first it.args.second it.args.third it.args.fourth grind grind)
 
 pub str-utf8-combine-returns-then-third-gt191-clause-locates :
     needs.str-utf8-combine-returns-then-third-gt191-clause-locates-goal
 str-utf8-combine-returns-then-third-gt191-clause-locates it =
-    (omega, wrong_third it.args.first it.args.second it.args.third it.args.fourth grind choose_grind)
+    (omega, wrong_third it.args.first it.args.second it.args.third it.args.fourth grind grind)
 
 pub str-utf8-combine-returns-then-fourth-gt191-clause-locates :
     needs.str-utf8-combine-returns-then-fourth-gt191-clause-locates-goal
 str-utf8-combine-returns-then-fourth-gt191-clause-locates it =
-    (omega, wrong_fourth it.args.first it.args.second it.args.third it.args.fourth grind choose_grind)
+    (omega, wrong_fourth it.args.first it.args.second it.args.third it.args.fourth grind grind)
 
 pub char-impl-char-encode_utf8-from_utf8_unchecked-requires :
     needs.char-impl-char-encode_utf8-from_utf8_unchecked-requires-goal
 char-impl-char-encode_utf8-from_utf8_unchecked-requires it =
     let is_encoded : it.split_at.result.0.now ≡ encode it.args.self = grind in
-    subst IsUtf8 (sym is_encoded) (utf8_encode it.args.self choose_grind)
+    subst IsUtf8 (sym is_encoded) (utf8_encode it.args.self grind)

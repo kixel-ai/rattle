@@ -72,13 +72,13 @@ interner-impl-Interner-as_witness-returns-then-is_scalar-clause-witness known = 
 pub interner-impl-Interner-as_witness-returns-clause-definite :
     goal.interner-impl-Interner-as_witness-returns-clause-definite-goal
 interner-impl-Interner-as_witness-returns-clause-definite known = elim known.match-get.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ rw way.value-is λ closed.
       is_plain_value closed known.requires known.get.ensures.at (elim way.in-Unknown.is [
         | inl it ↦ inl (it.field-0, it.is)
         | inr it ↦ inr (it.field-0, it.field-1, it.is)
       ])
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 no_lane : (m : Meaning) (index count : ℕ) (node : Node)
@@ -114,9 +114,9 @@ interner-impl-Interner-check_vector-get-requires-clause-high known =
 pub interner-impl-Interner-clear-invariant_of-self :
     goal.interner-impl-Interner-clear-invariant_of-self-goal
 interner-impl-Interner-clear-invariant_of-self known = record {
-  invariant = (search rules, choose_search rules,
+  invariant = (search rules, search rules,
       record {
-        size = choose_grind_qf;
+        size = grind_qf;
         counted = grind_qf (taken-le-length known.borrow-clear-2.new);
         half = grind_qf;
       });
@@ -124,11 +124,11 @@ interner-impl-Interner-clear-invariant_of-self known = record {
 
 pub interner-impl-Interner-form-returns-clause-step :
     goal.interner-impl-Interner-form-returns-clause-step-goal
-interner-impl-Interner-form-returns-clause-step known = choose_grind (usual, entry_fields, common_steps)
+interner-impl-Interner-form-returns-clause-step known = grind (usual, entry_fields, common_steps)
 
 pub interner-impl-Interner-intern-returns-in-Some-clause-step :
     goal.interner-impl-Interner-intern-returns-in-Some-clause-step-goal
-interner-impl-Interner-intern-returns-in-Some-clause-step known = choose_search (bounds, entry_fields)
+interner-impl-Interner-intern-returns-in-Some-clause-step known = search (bounds, entry_fields)
 
 pub interner-impl-Interner-intern-invariant_of-self :
     goal.interner-impl-Interner-intern-invariant_of-self-goal
@@ -147,7 +147,7 @@ interner-impl-Interner-intern-invariant_of-self known = record {
 
 pub interner-impl-Interner-intern-returns-clause-step :
     goal.interner-impl-Interner-intern-returns-clause-step-goal
-interner-impl-Interner-intern-returns-clause-step known = choose_grind (usual, elements)
+interner-impl-Interner-intern-returns-clause-step known = grind (usual, elements)
 
 pub interner-impl-Interner-intern-returns-clause-at :
     goal.interner-impl-Interner-intern-returns-clause-at-goal
@@ -171,7 +171,7 @@ interner-impl-Interner-list-loop-argument-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search (bounds, entry_fields);
+  holds = search (bounds, entry_fields);
 }
 
 pub interner-impl-Interner-list-intern-list-requires :
@@ -202,11 +202,11 @@ interner-impl-Interner-list-loop-argument-preserved known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let argument-item =
       loops.counted_item argument-loop argument-same argument-steps known.in-Some.field-0.now in
-    loops.counted_step argument-loop argument-steps (choose_grind (usual, entry_fields, common_steps))
+    loops.counted_step argument-loop argument-steps (grind (usual, entry_fields, common_steps))
 
 pub interner-impl-Interner-list-returns-clause-step :
     goal.interner-impl-Interner-list-returns-clause-step-goal
-interner-impl-Interner-list-returns-clause-step known = choose_grind (usual, entry_fields, common_steps)
+interner-impl-Interner-list-returns-clause-step known = grind (usual, entry_fields, common_steps)
 
 pub interner-impl-Interner-listed-loop-left-preserved :
     goal.interner-impl-Interner-listed-loop-left-preserved-goal
@@ -220,7 +220,7 @@ interner-impl-Interner-listed-loop-left-preserved known =
 
 pub interner-impl-Interner-stacked-loop-self-init :
     goal.interner-impl-Interner-stacked-loop-self-init-goal
-interner-impl-Interner-stacked-loop-self-init known = choose_search (bounds, entry_fields)
+interner-impl-Interner-stacked-loop-self-init known = search (bounds, entry_fields)
 
 pub interner-impl-Interner-stacked-loop-self-preserved :
     goal.interner-impl-Interner-stacked-loop-self-preserved-goal
@@ -240,12 +240,12 @@ pub interner-impl-Interner-unknowns-loop-index-init :
 interner-impl-Interner-unknowns-loop-index-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_search (bounds, entry_fields);
+  holds = search (bounds, entry_fields);
 }
 
 pub interner-impl-Interner-unknowns-intern-list-requires :
     goal.interner-impl-Interner-unknowns-intern-list-requires-goal
-interner-impl-Interner-unknowns-intern-list-requires known = choose_grind (usual, elements)
+interner-impl-Interner-unknowns-intern-list-requires known = grind (usual, elements)
 
 pub interner-impl-Interner-unknowns-loop-index-preserved :
     goal.interner-impl-Interner-unknowns-loop-index-preserved-goal
@@ -253,7 +253,7 @@ interner-impl-Interner-unknowns-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
-      holds = choose_grind (usual, entry_fields, common_steps);
+      holds = grind (usual, entry_fields, common_steps);
     })
 
 pub interner-impl-Interner-unpack-loop-left-preserved :
@@ -276,14 +276,14 @@ interner-impl-Interner-unpack-loop-left-preserved known =
 
 pub interner-impl-Interner-unpack-returns-clause-agrees :
     goal.interner-impl-Interner-unpack-returns-clause-agrees-goal
-interner-impl-Interner-unpack-returns-clause-agrees known = choose_search (bounds, entry_fields)
+interner-impl-Interner-unpack-returns-clause-agrees known = search (bounds, entry_fields)
 
 pub interner-impl-Interner-with_capacity-invariant_of-result :
     goal.interner-impl-Interner-with_capacity-invariant_of-result-goal
 interner-impl-Interner-with_capacity-invariant_of-result known = record {
-  invariant = (search rules, choose_search rules,
+  invariant = (search rules, search rules,
       record {
-        size = choose_grind_qf;
+        size = grind_qf;
         counted = grind_qf (taken-le-length known.new.result);
         half = grind_qf;
       });

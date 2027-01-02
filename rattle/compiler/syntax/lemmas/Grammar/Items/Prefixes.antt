@@ -43,7 +43,7 @@ attribute_steps = node Form.Attribute (
 
 attribute_gives : Gives attribute_steps as_an_attribute G.attribute
 unfolding G.attribute
-attribute_gives cx text = choose_grind_qf
+attribute_gives cx text = grind_qf
 
 pub attribute_agrees : Agrees M.attribute as_an_attribute G.attribute
 unfolding same_steps M.attribute M.initializer M.expression M.expression_list
@@ -51,7 +51,7 @@ attribute_agrees = by_steps attribute_steps as_an_attribute G.attribute attribut
 
 attribute_fitting : Fitting attribute_steps (one_of Sort.attribute)
 unfolding part_fits
-attribute_fitting text before = choose_grind_qf steps 20000000
+attribute_fitting text before = grind_qf steps 20000000
 
 pub attribute_makes : (cx : Context) → Makes (M.attribute cx.deeper) (one_of Sort.attribute)
 unfolding same_steps M.attribute M.initializer M.expression M.expression_list
@@ -63,7 +63,7 @@ attribute =
       attribute_makes
 
 pub attributes_step : Gives attribute (as_a Sort.attribute) G.attribute
-attributes_step cx text = choose_grind_qf
+attributes_step cx text = grind_qf
 
 pub attributes_fitting :
     Fitting attribute (element_of (non (at Pound)) (Shape.syntax Sort.attribute))
@@ -80,7 +80,7 @@ attribute_list_steps = node Form.List attributes
 
 attribute_list_gives : Gives attribute_list_steps (as_many Sort.attribute) G.attributes
 unfolding G.attributes
-attribute_list_gives cx text = choose_grind_qf
+attribute_list_gives cx text = grind_qf
 
 pub attribute_list_agrees : Agrees M.attribute_list (as_many Sort.attribute) G.attributes
 unfolding same_steps M.attribute_list
@@ -117,7 +117,7 @@ visibility_steps =
 
 visibility_gives : Gives visibility_steps (as_a Sort.visibility) G.visibility
 unfolding G.visibility
-visibility_gives cx text = choose_grind_qf
+visibility_gives cx text = grind_qf
 
 pub visibility_agrees : Agrees M.visibility (as_a Sort.visibility) G.visibility
 unfolding same_steps M.visibility
@@ -125,7 +125,7 @@ visibility_agrees = by_steps visibility_steps (as_a Sort.visibility) G.visibilit
 
 visibility_fitting : Fitting visibility_steps (one_of Sort.visibility)
 unfolding part_fits
-visibility_fitting text before = choose_grind_qf
+visibility_fitting text before = grind_qf
 
 pub visibility_makes : (cx : Context) → Makes (M.visibility cx.deeper) (one_of Sort.visibility)
 unfolding same_steps M.visibility

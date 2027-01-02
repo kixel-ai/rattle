@@ -126,7 +126,7 @@ place-pieces-add_partition-loop-leaf-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = record { main = adds_nothing _; exists = choose_grind_qf };
+  holds = record { main = adds_nothing _; exists = grind_qf };
 }
 
 pub place-pieces-add_partition-add_piece-requires :
@@ -178,7 +178,7 @@ place-pieces-add_partition-loop-leaf-preserved known =
                             ((simp same_0 at (bridge.beside known.in-Some.field-0.now leaf-holds)).0
                               ).main.count,
                           refl);
-                  exists = choose_grind_qf;
+                  exists = grind_qf;
                 },
                   refl))))
 
@@ -205,7 +205,7 @@ place-pieces-add_piece-returns known =
       (rw (← known.fresh-reg.ensures.fresh.0) refl, refl)
 
 pub place-pieces-add_tag-returns : goal.place-pieces-add_tag-returns-goal
-place-pieces-add_tag-returns known = choose_grind (usual, common_steps)
+place-pieces-add_tag-returns known = grind (usual, common_steps)
 
 pub place-pieces-add_words-loop-done-init : goal.place-pieces-add_words-loop-done-init-goal
 place-pieces-add_words-loop-done-init known = (starts_itself _,
@@ -351,7 +351,7 @@ place-pieces-cuts-loop-ty-preserved known =
 
 pub place-pieces-enter-returns-then-len-gt256-clause-grows :
     goal.place-pieces-enter-returns-then-len-gt256-clause-grows-goal
-place-pieces-enter-returns-then-len-gt256-clause-grows known = choose_search bounds
+place-pieces-enter-returns-then-len-gt256-clause-grows known = search bounds
 
 pub place-pieces-enter-returns-then-len-gt256-clause-holds :
     goal.place-pieces-enter-returns-then-len-gt256-clause-holds-goal
@@ -369,7 +369,7 @@ place-pieces-enter-returns-then-len-gt256-clause-holds known =
                       (grind usual)),
                   held),
               refl))
-      | inr way ↦ choose_grind usual
+      | inr way ↦ grind usual
     ]
 
 pub place-pieces-enter-tag_bytes-start-requires-clause-parts :
@@ -391,8 +391,8 @@ place-pieces-enter-returns-clause-near known = elim known.after-match.branch [
 
 pub place-pieces-enter-returns-clause-pending : goal.place-pieces-enter-returns-clause-pending-goal
 place-pieces-enter-returns-clause-pending known = elim known.after-match.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ elim way.not-in-Some.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ elim way.not-in-Some.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
   | inr (inr way) ↦ elim way.not-in-Some.branch [
     | inl way_2 ↦ bridge.but known.len.result (
         simp known.len.ensures.value
@@ -466,7 +466,7 @@ place-pieces-enter-returns-clause-holds known = elim known.after-match.branch [
                   λ variant listed index. fields own is_own variant index listed (omega only),
                 others),
             refl))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
 ]
 
@@ -549,7 +549,7 @@ place-pieces-first_from-loop-leaf-preserved known = elim known.after-if-offset-o
         let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
         let leaf-item =
           loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-        loops.counted_step leaf-loop leaf-steps choose_grind_qf
+        loops.counted_step leaf-loop leaf-steps grind_qf
     | inr way_2 ↦
         let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
         let leaf-loop = known.loop-leaf.invariant in
@@ -561,7 +561,7 @@ place-pieces-first_from-loop-leaf-preserved known = elim known.after-if-offset-o
         let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
         let leaf-item =
           loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-        loops.counted_step leaf-loop leaf-steps choose_grind_qf
+        loops.counted_step leaf-loop leaf-steps grind_qf
   ]
 ]
 
@@ -588,11 +588,11 @@ place-pieces-is_nested-loop-outer-preserved known =
 
 pub place-pieces-new_local-returns-then-stays-clause-lays_out :
     goal.place-pieces-new_local-returns-then-stays-clause-lays_out-goal
-place-pieces-new_local-returns-then-stays-clause-lays_out known = choose_search bounds
+place-pieces-new_local-returns-then-stays-clause-lays_out known = search bounds
 
 pub place-pieces-new_local-returns-in-Some-clause-lays_out :
     goal.place-pieces-new_local-returns-in-Some-clause-lays_out-goal
-place-pieces-new_local-returns-in-Some-clause-lays_out known = choose_search bounds
+place-pieces-new_local-returns-in-Some-clause-lays_out known = search bounds
 
 pub place-pieces-new_local-returns-in-Some-clause-is_local :
     goal.place-pieces-new_local-returns-in-Some-clause-is_local-goal

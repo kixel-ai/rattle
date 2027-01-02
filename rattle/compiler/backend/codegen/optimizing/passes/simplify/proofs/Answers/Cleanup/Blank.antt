@@ -89,7 +89,7 @@ cleanup-blank-fill_at-returns known = elim known.if-leaves-holds.branch [
             refl))
   | inr way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
 pub cleanup-blank-fill_block-fill_at-requires : goal.cleanup-blank-fill_block-fill_at-requires-goal
@@ -149,15 +149,15 @@ cleanup-blank-holds-loop-next-preserved known =
                           (((simp same_0 at (
                                 bridge.beside known.element-f-insts.value
                                   known.spares.ensures.value)).0)
-                              (choose_grind_qf only all),
+                              (grind_qf only all),
                             ((simp same_0 at (
                                 bridge.beside known.element-f-insts.value
                                   known.leaves.ensures.value)).0)
-                              (choose_grind_qf only all),
+                              (grind_qf only all),
                             ((simp same_0 at (
                                 bridge.beside known.element-f-insts.value
                                   known.keeps.ensures.value)).0)
-                              (choose_grind_qf only all)))
+                              (grind_qf only all)))
                 ]),
               refl));
     })
@@ -182,7 +182,7 @@ pub cleanup-blank-spares-returns : goal.cleanup-blank-spares-returns-goal
 cleanup-blank-spares-returns known = elim known.match-inst.branch [
   | inl way ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ t. inr (
@@ -191,8 +191,8 @@ cleanup-blank-spares-returns known = elim known.match-inst.branch [
           refl))
   | inr (inr (inl way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr way)) ↦
       first_of
-        (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+        (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]

@@ -45,7 +45,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
   spreads _ _ _ _ is_width same takes makes place core low fits _ =
       reaches_then (takes place core low fits tt) λ middle (spares, has).
         reaches_less (makes place middle low spares.0.fits tt) λ _ (spared, made).
-          (spares_less _ (spares_then spares spared λ _ is. is) λ _ is. choose_grind_qf only is,
+          (spares_less _ (spares_then spares spared λ _ is. is) λ _ is. grind_qf only is,
             λ it is. made ∙ spreads_low op.width _ it is_width (rw (has, same) is))
 
   mod _ (kind : op.kind ≡ Kind.Signs) (early : List Line)
@@ -55,7 +55,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
     pub keeps_tops : op.x ≡ 0 → Tops program op first second given to kind early
     keeps_tops zero place core low fits _ =
         reaches_less (gives place core low fits tt)
-          λ _ (spares, has). (spares_less _ spares λ _ is. choose_grind_qf only is, rw zero has)
+          λ _ (spares, has). (spares_less _ spares λ _ is. grind_qf only is, rw zero has)
 
     pub flips_tops : (late : List Line)
         → ¬ (op.x ≡ 0)
@@ -65,7 +65,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
         let test : eqb op.x 0 ≡ false = grind_qf only other in
         reaches_then (gives place core low fits tt) λ middle (spares, has).
           reaches_less (applies place middle low spares.0.fits (tt, tt, tt)) λ _ (spared, made).
-            (spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) spared λ _ is. is,
+            (spares_then (spares_less _ spares λ _ is. grind_qf only is) spared λ _ is. is,
               rw test (rw has at (made _ refl)))
 
   mod _ (kind : op.kind ≡ Kind.GetLane) where
@@ -75,7 +75,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
         → Halves program op first second given to kind lines
     takes_low _ zero gives place core low fits _ =
         reaches_less (gives place core low fits tt)
-          λ _ (spares, has). (spares_less _ spares λ _ is. choose_grind_qf only is, rw (zero, div-one) has)
+          λ _ (spares, has). (spares_less _ spares λ _ is. grind_qf only is, rw (zero, div-one) has)
 
     pub takes_high : (early late : List Line)
         → op.x ≡ 1
@@ -85,8 +85,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
     takes_high _ _ one makes gives place core low fits _ =
         reaches_then (makes place core low fits tt) λ middle (spares, has).
           reaches_less (gives place middle low spares.0.fits tt) λ _ (spared, gave).
-            (spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) spared
-                λ _ is. choose_grind_qf only is,
+            (spares_then (spares_less _ spares λ _ is. grind_qf only is) spared
+                λ _ is. grind_qf only is,
               rw one (rw has at gave ∙ high_comes_down _))
 
   mod _ (kind : op.kind ≡ Kind.SetLane) (is_word : holder second 0 < 16) where
@@ -107,9 +107,9 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                 let kept = spared.0.vectors to is_xmm (grind_qf only apart) in
                 let word = gpr_kept spares.0 _ is_word (grind_qf only (is_word, is_xmm)) in
                 (spares_then
-                    (spares_then (spares_less _ spares λ _ is. choose_grind_qf only is) spared
-                      λ _ is. choose_grind_qf only is)
-                    last λ _ is. choose_grind_qf only is,
+                    (spares_then (spares_less _ spares λ _ is. grind_qf only is) spared
+                      λ _ is. grind_qf only is)
+                    last λ _ is. grind_qf only is,
                   whole early to, λ moved. fetched (moved_alike 31 to first (omega, omega) moved),
                   rw one (rw (kept, has, word) at made ∙ joins_low _ _)))
 
@@ -119,7 +119,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
         → Joins program op first second given to kind to lines
     joins_nothing _ (zero, stays) takes place core low fits _ =
         reaches_less (takes place core low fits tt) λ _ (spares, has).
-          (spares_less _ spares λ _ is. choose_grind_qf only is, 0, λ moved. absurd (stays moved),
+          (spares_less _ spares λ _ is. grind_qf only is, 0, λ moved. absurd (stays moved),
             rw zero (omega only (has, fits.0 (holder second 0))))
 
     pub joins_below : (holding taking doubling last : List Line)
@@ -144,8 +144,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                   let word = gpr_kept only.0 _ is_word (grind_qf only is_word) in
                   let low_half = rw (has, word) at twice ∙ joins_low _ _ in
                   (spares_then
-                      (spares_then (spares_less _ only λ _ is. choose_grind_qf only is) both
-                        λ _ is. choose_grind_qf only is)
-                      last λ _ is. choose_grind_qf only is,
+                      (spares_then (spares_less _ only λ _ is. grind_qf only is) both
+                        λ _ is. grind_qf only is)
+                      last λ _ is. grind_qf only is,
                     whole one (holder first 31), held,
                     rw zero (omega only (rw kept at made ∙ joins_high _ _, low_half))))

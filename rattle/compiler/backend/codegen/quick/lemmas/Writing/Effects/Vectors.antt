@@ -178,7 +178,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
   may_change : (register : ℕ)
       → (register ≡ to) ⊎ IsIn register scratch
       → AreAmong [ register ] (to ∷ scratch)
-  may_change _ either _ is = choose_grind_qf only (either, is)
+  may_change _ either _ is = grind_qf only (either, is)
 
   held_spares : {old new : Core} (from : Place) (spare : ℕ)
       → IsIn spare scratch
@@ -232,7 +232,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
             last
         → ComputesWhole program op first second to result (fetching ++ holding ++ last)
     computes_lanes result by fetching holding _ is_by (is_xmm, which) shares fetches holds makes =
-        let own = may_change result (choose_grind_qf only which) in
+        let own = may_change result (grind_qf only which) in
         (is_xmm,
           λ symbol it placement now place core are_low fits (has_a, has_b, found).
             after (vector program placement now op.a) _
@@ -276,7 +276,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                                 yields
                                   (spares_then
                                     (spares_then (spares_less _ spares own)
-                                      (held_spares second 30 choose_grind_qf spared) λ _ is. is)
+                                      (held_spares second 30 grind_qf spared) λ _ is. is)
                                     last own)
                                   (rw (made, has_left, has_right) (spells_vector _))))
 
@@ -304,14 +304,14 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                       is_vector program given.any_is_zero op.a first given.has_first
                         constant_sides.0 has_a _ bits (fits, spares.0.fits.1 _) is_bits held in
                     yields
-                      (spares_then (held_spares first 31 choose_grind_qf spares) last
+                      (spares_then (held_spares first 31 grind_qf spares) last
                         (may_change to (inl refl)))
                       (rw (made, same) (spells_vector _))))
 
   mod _ (kind : op.kind ≡ Kind.Broadcast) where
     pub broadcast_sides :
         (is_on program given.any_is_zero op.a false ≡ true) × (op.class ≡ 16) × IsWidth op.width
-    broadcast_sides = choose_grind_qf only (rw kind at given.has_right_sides, rw kind at given.is_valid)
+    broadcast_sides = grind_qf only (rw kind at given.has_right_sides, rw kind at given.is_valid)
 
     -- The lines after the word is held spread what they take of it.
     abbrev pub Spreads : List Line → Type 0
@@ -350,8 +350,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                               has_number has_a op.width lane (omega only broadcast_sides.2)
                                 is_lane in
                             yields
-                              (spares_then (held_spares first 0 choose_grind_qf spares) last
-                                λ _ is. choose_grind_qf only is)
+                              (spares_then (held_spares first 0 grind_qf spares) last
+                                λ _ is. grind_qf only is)
                               (rw (made lane (rw has same)) (spells_vector _))))
 
     pub computes_spread : (bits : ℕ)
@@ -371,7 +371,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                         has_number has_a op.width lane (omega only broadcast_sides.2) is_lane in
                       let alike =
                         spreads_low op.width bits lane broadcast_sides.2 (rw constant at same) in
-                      yields (spares_less _ spares λ _ is. choose_grind_qf only is)
+                      yields (spares_less _ spares λ _ is. grind_qf only is)
                         (rw (made, alike) (spells_vector _))))
 
     pub computes_zero : (lines : List Line)
@@ -393,12 +393,12 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                     let alike =
                       spreads_low op.width 0 lane broadcast_sides.2 (rw constant at same) in
                     let none = sym (spreads_zero op.width broadcast_sides.2) ∙ alike in
-                    yields (spares_less _ spares λ _ is. choose_grind_qf only is)
+                    yields (spares_less _ spares λ _ is. grind_qf only is)
                       (rw (made ∙ cancels _ ∙ none) (spells_vector _))))
 
   mod _ (kind : op.kind ≡ Kind.Signs) where
     pub signs_sides : is_float op.a × (op.class ≤ 8) × IsIn op.width [ 1, 4, 8 ]
-    signs_sides = choose_grind_qf only (rw kind at given.has_right_sides, rw kind at given.is_valid)
+    signs_sides = grind_qf only (rw kind at given.has_right_sides, rw kind at given.is_valid)
 
     abbrev pub Tops : List Line → Type 0
     Tops =
@@ -431,8 +431,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                       rw (← is_it, gave, same) (spells_plain _ _ refl) in
                     record {
                       spares = rw kind (
-                          spares_then (held_spares first 31 choose_grind_qf spares) last
-                            λ _ is. choose_grind_qf only is);
+                          spares_then (held_spares first 31 grind_qf spares) last
+                            λ _ is. grind_qf only is);
                       spells = spells;
                       fits =
                           fits_class program placement now op _ _ it (rw kind refl) classed
@@ -489,8 +489,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                               rw (has, one) (spells_high_half actual own above) in
                         record {
                           spares = rw kind (
-                              spares_then (held_spares first 31 choose_grind_qf spares) last
-                                λ _ is. choose_grind_qf only is);
+                              spares_then (held_spares first 31 grind_qf spares) last
+                                λ _ is. grind_qf only is);
                           spells = rw width (
                               spells_unless_blank 8 _ half (low_part 8 half (plain 0)) (
                                 spells_parts 8 _ _ 0 half (plain 0) (part, refl)
@@ -562,8 +562,8 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                             let spells : Spells (one.gpr (holder second 0)) half =
                               rw has (has_word has_b half is_half).0 in
                             yields
-                              (spares_then (held_spares second 0 choose_grind_qf spares) last
-                                λ _ is. choose_grind_qf only is)
+                              (spares_then (held_spares second 0 grind_qf spares) last
+                                λ _ is. grind_qf only is)
                               (by_test (eqb op.x 0)
                                 (λ is.
                                   let zero : op.x ≡ 0 = grind_qf only is in
@@ -628,7 +628,7 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                     (rw still (omega only may.0))
                     (rw (still, spared.0.rights, spares.0.rights) may.1))
                   λ new (keeps, written).
-                    (keeps_then (keeps_then spares.0 only.0 λ _ is. choose_grind_qf only is) keeps
+                    (keeps_then (keeps_then spares.0 only.0 λ _ is. grind_qf only is) keeps
                         λ _ never. absurd never,
                       λ moved byte. rw (written, still, number, held moved,
                         whole_kept grind_qf spares stored

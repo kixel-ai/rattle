@@ -103,14 +103,14 @@ policy-exposed-shopper-impl-Shopper-add_targets-loop-index-preserved known =
             let index-starts = index-loop.starts in
             let index-stays = index-loop.stays in
             loops.ranged_at (known.loop-index.index + 1) grind_qf
-              (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
+              (record { starts = omega; stays = grind_qf; holds = grind_qf })
         | inr way_2 ↦
             let index-loop = known.loop-index.invariant in
             let index-holds = index-loop.holds in
             let index-starts = index-loop.starts in
             let index-stays = index-loop.stays in
             loops.ranged_at (known.loop-index.index + 1) grind_qf
-              (record { starts = omega; stays = grind_qf; holds = choose_grind_qf })
+              (record { starts = omega; stays = grind_qf; holds = grind_qf })
       ]
     ]
 
@@ -318,7 +318,7 @@ policy-exposed-shopper-impl-Shopper-note_bought-returns-clause-adds known =
                   has_id = way.instance_id.ensures.value;
                 }))
           ]
-      | inr way ↦ elim way.not-then-is_copied.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+      | inr way ↦ elim way.not-then-is_copied.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
     ]
 
 pub policy-exposed-shopper-impl-Shopper-raise_questions-loop-question-preserved :

@@ -58,8 +58,8 @@ is_laid = record {
   incoming = refl;
   sized = refl;
   aligned = λ never. absurd (omega only never);
-  params = choose_grind_qf;
-  results = choose_grind_qf;
+  params = grind_qf;
+  results = grind_qf;
   home = λ _. none;
   blocks = λ _ _ never. absurd (none-ne-some _ never);
   lone = λ _. refl;
@@ -117,7 +117,7 @@ refers_to_nothing (suc (suc _)) _ found = absurd (none-ne-some _ found)
 has_bytes : Relocated lines [] right_code
 unfolding computes
 has_bytes =
-    is_relocated (λ _. 0) lines choose_grind_qf [] (λ _. omega)
+    is_relocated (λ _. 0) lines grind_qf [] (λ _. omega)
       (inr (refl,
         λ _ (i, line, found, refers, _).
           none-ne-some _ (sym (refers_to_nothing i line found) ∙ refers)))

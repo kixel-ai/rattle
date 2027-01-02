@@ -54,7 +54,7 @@ mod _ {K V : Type 0} where
         → rest.new ≡ rest.old
         → IsLast steps (counted whole) (some (part last))
     last_lent whole rest last lends kept =
-        let parts : before_last rest.old last ≡ whole = choose_grind only (lends, kept) in
+        let parts : before_last rest.old last ≡ whole = grind only (lends, kept) in
         let only = counted (before_last [] last) in
         subst (λ it. IsLast steps (counted it) (some (part last))) parts (
           is_last steps _ (length rest.old) only (part last) (finished 0) (finished 0)
@@ -133,7 +133,7 @@ mod _ {A : Type 0} where
       let ends : owned done none done = record { lower = λ _. (refl, (refl, refl)) } in
       elim (ℕ_discrete source.len (length source.left)) [
         | yes is ↦
-            let parts : all_of (after.left ++ [ last ]) ≡ source = choose_grind only (is, (step is).1) in
+            let parts : all_of (after.left ++ [ last ]) ≡ source = grind only (is, (step is).1) in
             subst (λ it. IsLast owned it (some last)) parts (
               is_last owned _ (length after.left) (all_of [ last ]) last done done (passes_owned after.left last)
                 (record { lower = λ _. (refl, refl) }) ends)
@@ -156,14 +156,14 @@ pub collections-btree_map-iter-impl-Iterator-for-RangeMut-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-RangeMut-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-RangeMut-a-K-V-last-returns _ it =
     rw it.fields_of-self.is (
-      last_in_range it.fields_of-self.entries it.borrow-next_back.new _ it.next_back.ensures.value choose_grind)
+      last_in_range it.fields_of-self.entries it.borrow-next_back.new _ it.next_back.ensures.value grind)
 
 pub collections-btree_map-iter-impl-Iterator-for-IterMut-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-IterMut-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-IterMut-a-K-V-last-returns _ it =
-    last_in_map it.args.self it.borrow-next_back.new it.next_back.result it.next_back.ensures.value.lower choose_grind
+    last_in_map it.args.self it.borrow-next_back.new it.next_back.result it.next_back.ensures.value.lower grind
 
 pub collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-last-returns :
     needs.collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-last-returns-goal
 collections-btree_map-iter-impl-Iterator-for-ValuesMut-a-K-V-last-returns _ it =
-    last_value it.args.self it.borrow-next_back.new it.next_back.result it.next_back.ensures.value choose_grind
+    last_value it.args.self it.borrow-next_back.new it.next_back.result it.next_back.ensures.value grind

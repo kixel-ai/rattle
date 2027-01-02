@@ -27,7 +27,7 @@ from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub writer-impl-Writer-stack_arms-arms-init : goal.writer-impl-Writer-stack_arms-arms-init-goal
-writer-impl-Writer-stack_arms-arms-init known = choose_search bounds
+writer-impl-Writer-stack_arms-arms-init known = search bounds
 
 pub writer-impl-Writer-stack_arms-arms-preserved :
     goal.writer-impl-Writer-stack_arms-arms-preserved-goal
@@ -62,14 +62,14 @@ writer-impl-Writer-write_branch-write_switch-requires known =
 
 pub writer-impl-Writer-write_branch-returns : goal.writer-impl-Writer-write_branch-returns-goal
 writer-impl-Writer-write_branch-returns known = elim known.if-is_cond.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       let stacks = way.stack_arms-else-is_cond.ensures in
       let popped =
         rw way.unwrap-last.ensures.value at
           (bridge.popped _ way.pop.ensures.last way.pop.ensures.rest) in
       rw (next_text way.borrow-pop.new way.unwrap-last.result popped refl) (
-        choose_grind_qf only
+        grind_qf only
           (rw (stacks.arms, stacks.same, way.keyed.ensures.value) at way.write_switch.ensures.value,
             rw way.if-is_cond.is at known.is_cond.ensures.value))
 ]
@@ -184,8 +184,8 @@ writer-pop-returns known = stacked-push known.args.stack.new known.unwrap.result
 
 pub writer-push_cond-returns : goal.writer-push_cond-returns-goal
 writer-push_cond-returns known =
-    let given-fact = sym (append-skip (body_of known.args.out.old)) in choose_grind_qf
+    let given-fact = sym (append-skip (body_of known.args.out.old)) in grind_qf
 
 pub writer-push_switch-returns : goal.writer-push_switch-returns-goal
 writer-push_switch-returns known =
-    let given-fact = sym (append-skip (body_of known.args.out.old)) in choose_grind_qf
+    let given-fact = sym (append-skip (body_of known.args.out.old)) in grind_qf

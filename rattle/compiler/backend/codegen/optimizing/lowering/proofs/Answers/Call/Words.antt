@@ -113,14 +113,14 @@ call-words-call_with_words-returns known =
     }
 
 pub call-words-float_remainder-returns : goal.call-words-float_remainder-returns-goal
-call-words-float_remainder-returns known = choose_search bounds
+call-words-float_remainder-returns known = search bounds
 
 pub call-words-fresh_for-loop-location-init : goal.call-words-fresh_for-loop-location-init-goal
 call-words-fresh_for-loop-location-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub call-words-fresh_for-loop-location-preserved :
@@ -136,7 +136,7 @@ call-words-fresh_for-loop-location-preserved known =
           rw known.push.ensures.value (
             takes_more _ _ location-holds.main known.fresh.ensures.writes
               known.fresh.ensures.fresh);
-      exists = choose_grind_qf (known.push.ensures.value,
+      exists = grind_qf (known.push.ensures.value,
           greatest-append needed_by_register known.loop-location.registers [ known.fresh.result ]);
     })
 
@@ -198,7 +198,7 @@ call-words-in_classes-loop-index-preserved known =
                             ((simp (known.len.ensures.value, same_1, same_2) at
                               (bridge.beside known.len.result known.in_class.ensures.value)).0))),
                       grind usual);
-                exists = choose_grind_qf (known.push.ensures.value,
+                exists = grind_qf (known.push.ensures.value,
                     greatest-append needed_by known.loop-index.operands [ known.in_class.result ]);
               },
                 refl));

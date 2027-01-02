@@ -90,7 +90,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} {instruction : Instr
       let is_user = Represents_is_user represents in
       let (next, is_end, leads) = LeadsTo-instructionCycle is_user is_at in
       let fetched : Represents view env core end (after_fetch regs next) memory =
-        choose_assumption (fixed_part-after_fetch is_user next ∙ represents.same_fixed) in
+        assumption (fixed_part-after_fetch is_user next ∙ represents.same_fixed) in
       let runs : Wp env (run instruction) (after_fetch regs next) memory
           (λ _. Represents view env after.core after.pc) =
         Wp_of_same_tree {other = dispatch instruction}

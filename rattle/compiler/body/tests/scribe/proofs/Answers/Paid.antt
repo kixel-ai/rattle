@@ -38,7 +38,7 @@ paid-one_await-returns-clause-in_range known =
     known.finish.ensures.in_range
       (known.push-2.ensures.keeps.ranged terms
         (known.begin_cancel.ensures.keeps.ranged terms ended λ _ _. tt)
-        λ _ covers. choose_grind_qf covers.variables)
+        λ _ covers. grind_qf covers.variables)
       (grind_qf, known.requires) (rw (known.push-2.ensures.view, length-append) omega)
 
 pub paid-one_await-returns-clause-scoped : goal.paid-one_await-returns-clause-scoped-goal
@@ -91,7 +91,7 @@ paid-one_call-returns-clause-in_range known =
         (known.arguments-arguments.ensures.made terms) in
     let listed = known.operands-operands.ensures.keeps.ranged terms named λ it covers.
       only (OperandIn it) (Operand.Move known.declare-parameter.result)
-        (choose_grind_qf covers.variables) in
+        (grind_qf covers.variables) in
     let called = known.push.ensures.keeps.ranged terms listed λ it covers.
       (grind_qf covers.variables,
         known.callee-callee.ensures.made terms it

@@ -214,7 +214,7 @@ mod _ {linked : Linked} (runner : Runner linked) (abi : Abi runner.chip)
               (still_well_formed (lets_write rights) well_formed wrote λ address holds.
                 grind_qf only (modest.in_scratch address holds, well_formed.image_is_apart address,
                   well_formed.cache_is_apart address))
-              λ address. choose_grind_qf only (wrote address, so_far address, modest.in_scratch address)
+              λ address. grind_qf only (wrote address, so_far address, modest.in_scratch address)
 
     abbrev IsDone : State (the_processor runner) → Type 0
     IsDone now = IsIdle now → Safe now.cpu

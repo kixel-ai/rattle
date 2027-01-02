@@ -13,15 +13,15 @@ from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 pub lanes-sums-gathered-filled-zero-requires : goal.lanes-sums-gathered-filled-zero-requires-goal
-lanes-sums-gathered-filled-zero-requires known = choose_grind_qf
+lanes-sums-gathered-filled-zero-requires known = grind_qf
 
 pub lanes-sums-gathered-on_lanes-halves-requires :
     goal.lanes-sums-gathered-on_lanes-halves-requires-goal
-lanes-sums-gathered-on_lanes-halves-requires known = choose_grind_qf
+lanes-sums-gathered-on_lanes-halves-requires known = grind_qf
 
 pub lanes-sums-gathered-with_those_from-requires-clause-exist :
     goal.lanes-sums-gathered-with_those_from-requires-clause-exist-goal
-lanes-sums-gathered-with_those_from-requires-clause-exist known = choose_grind_qf
+lanes-sums-gathered-with_those_from-requires-clause-exist known = grind_qf
 
 pub lanes-sums-gathered-returns-then-width-eq1-clause-meaning :
     goal.lanes-sums-gathered-returns-then-width-eq1-clause-meaning-goal
@@ -36,17 +36,17 @@ lanes-sums-gathered-returns-then-width-eq1-clause-meaning known =
 pub lanes-sums-gathered-returns-then-width-eq1-clause-exists :
     goal.lanes-sums-gathered-returns-then-width-eq1-clause-exists-goal
 lanes-sums-gathered-returns-then-width-eq1-clause-exists known =
-    choose_grind_qf only (known.filled-zero.ensures.exists, known.on_lanes-halves.ensures.exists,
+    grind_qf only (known.filled-zero.ensures.exists, known.on_lanes-halves.ensures.exists,
       known.with_those_from.ensures.exists)
 
 pub lanes-sums-gathered-with_those_from-halves-requires-clause-exist :
     goal.lanes-sums-gathered-with_those_from-halves-requires-clause-exist-goal
-lanes-sums-gathered-with_those_from-halves-requires-clause-exist known = choose_grind_qf
+lanes-sums-gathered-with_those_from-halves-requires-clause-exist known = grind_qf
 
 pub lanes-sums-gathered-with_those_from-quarters-requires-clause-exist :
     goal.lanes-sums-gathered-with_those_from-quarters-requires-clause-exist-goal
 lanes-sums-gathered-with_those_from-quarters-requires-clause-exist known =
-    choose_grind_qf only known.with_those_from-halves.ensures.exists
+    grind_qf only known.with_those_from-halves.ensures.exists
 
 pub lanes-sums-gathered-returns-then-width-eq4-clause-meaning :
     goal.lanes-sums-gathered-returns-then-width-eq4-clause-meaning-goal
@@ -70,7 +70,7 @@ pub lanes-sums-gathered-returns-then-width-eq4-clause-exists :
     goal.lanes-sums-gathered-returns-then-width-eq4-clause-exists-goal
 lanes-sums-gathered-returns-then-width-eq4-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-l at
               (bridge.beside known.args.l.new known.with_those_from-halves.ensures.exists)).0,
             known.with_those_from-quarters.ensures.exists),
@@ -79,7 +79,7 @@ lanes-sums-gathered-returns-then-width-eq4-clause-exists known = bridge.but know
 pub lanes-sums-gathered-with_those_from-2-requires-clause-exist :
     goal.lanes-sums-gathered-with_those_from-2-requires-clause-exist-goal
 lanes-sums-gathered-with_those_from-2-requires-clause-exist known =
-    choose_grind_qf only known.with_those_from-quarters.ensures.exists
+    grind_qf only known.with_those_from-quarters.ensures.exists
 
 pub lanes-sums-gathered-returns-clause-meaning :
     goal.lanes-sums-gathered-returns-clause-meaning-goal
@@ -99,5 +99,5 @@ lanes-sums-gathered-returns-clause-meaning known =
 
 pub lanes-sums-gathered-returns-clause-exists : goal.lanes-sums-gathered-returns-clause-exists-goal
 lanes-sums-gathered-returns-clause-exists known =
-    choose_grind_qf only (known.with_those_from-halves.ensures.exists,
+    grind_qf only (known.with_those_from-halves.ensures.exists,
       known.with_those_from-quarters.ensures.exists, known.with_those_from-2.ensures.exists)

@@ -28,13 +28,13 @@ data-parts-widened-returns-then-size-ne0-clause-meaning known =
 
 pub data-parts-widened-returns-then-size-ne0-clause-exists :
     goal.data-parts-widened-returns-then-size-ne0-clause-exists-goal
-data-parts-widened-returns-then-size-ne0-clause-exists known = choose_grind_qf
+data-parts-widened-returns-then-size-ne0-clause-exists known = grind_qf
 
 pub data-parts-widened-to_word-word-requires : goal.data-parts-widened-to_word-word-requires-goal
-data-parts-widened-to_word-word-requires known = choose_grind_qf
+data-parts-widened-to_word-word-requires known = grind_qf
 
 pub data-parts-widened-word-word-requires : goal.data-parts-widened-word-word-requires-goal
-data-parts-widened-word-word-requires known = choose_grind_qf
+data-parts-widened-word-word-requires known = grind_qf
 
 pub data-parts-widened-loop-width-init : goal.data-parts-widened-loop-width-init-goal
 data-parts-widened-loop-width-init known =
@@ -75,7 +75,7 @@ data-parts-widened-loop-width-init known =
                         begins_doubling l _ element b word (scalar, stride, has_bytes)
                           (rw other (tiles_alike l b _ element.at _ word finds made))),
                       ap (λ (own : Builder). own.objects) finds.0, made.1);
-            exists = choose_grind_qf only (known.requires.0, way.to_word-word.ensures.exists);
+            exists = grind_qf only (known.requires.0, way.to_word-word.ensures.exists);
             flows = way.to_word-word.ensures.flows;
           })
       | inr way ↦
@@ -88,14 +88,14 @@ data-parts-widened-loop-width-init known =
             meaning = λ fit (there, has_bytes). rw (width, found.meaning) (
                 begins_in_words l _ element (form, stride, has_bytes) there, refl,
                 word_is_there l element form there 0 (grind_qf only stride) fit.1);
-            exists = choose_grind_qf only (known.requires.0, found.exists);
-            flows = choose_grind_qf;
+            exists = grind_qf only (known.requires.0, found.exists);
+            flows = grind_qf;
           })
     ]
 
 pub data-parts-widened-insert-word-requires-clause-exist :
     goal.data-parts-widened-insert-word-requires-clause-exist-goal
-data-parts-widened-insert-word-requires-clause-exist known = choose_search rules
+data-parts-widened-insert-word-requires-clause-exist known = search rules
 
 pub data-parts-widened-loop-width-preserved : goal.data-parts-widened-loop-width-preserved-goal
 data-parts-widened-loop-width-preserved known =
@@ -116,7 +116,7 @@ data-parts-widened-loop-width-preserved known =
       simp known.width-2.is
         (record {
           keeps = refl;
-          stride = choose_grind_qf only (was.stride, short);
+          stride = grind_qf only (was.stride, short);
           meaning = λ fit given.
               let (so_far, objects, side) = was.meaning fit given in
               let has = has_value middle.b _ side.is_there in
@@ -129,7 +129,7 @@ data-parts-widened-loop-width-preserved known =
                   known.loop-width.width so_far
                   (tiles_twice middle _ known.args.size _ _ _ does made (was.stride, short)),
                 ap (λ (own : Builder). own.objects) does.0 ∙ objects, made.1);
-          exists = choose_grind_qf only (was.exists, known.insert-word.ensures.exists);
+          exists = grind_qf only (was.exists, known.insert-word.ensures.exists);
           flows = λ flow has. known.insert-word.ensures.flows flow (was.flows flow has);
         },
           refl))
@@ -153,7 +153,7 @@ pub data-parts-widened-returns-clause-exists : goal.data-parts-widened-returns-c
 data-parts-widened-returns-clause-exists known = bridge.but known.args.l.new (
     simp known.end-l
       (rw known.at.ensures.value (
-          choose_grind_qf only (
+          grind_qf only (
             (simp known.end-l at
               (bridge.beside known.args.l.new known.loop-width.invariant.exists)).0)),
         refl))

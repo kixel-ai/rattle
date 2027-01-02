@@ -54,7 +54,7 @@ pub promote-add_cells-loop-word-init : goal.promote-add_cells-loop-word-init-goa
 promote-add_cells-loop-word-init known = record {
   starts = omega;
   stays = grind_qf;
-  holds = choose_grind (usual, common_steps);
+  holds = grind (usual, common_steps);
 }
 
 pub promote-add_cells-loop-word-preserved : goal.promote-add_cells-loop-word-preserved-goal
@@ -71,7 +71,7 @@ promote-add_cells-loop-word-preserved known =
             λ wide.
               adds_floats known.args.b.old known.add_word.ensures.adds.0
                 (floats wide, known.add_word.ensures.floats wide),
-            choose_grind_qf only (grown, known.add_word.ensures.exists));
+            grind_qf only (grown, known.add_word.ensures.exists));
     })
 
 pub promote-add_word-returns-clause-adds : goal.promote-add_word-returns-clause-adds-goal
@@ -463,7 +463,7 @@ promote-impl-Promoter-access_cells-returns-then-are_vectors-clause-meaning known
         (rw (← is_op)
           ((rw known.if-is_store.is at known.is_store.ensures).yes refl, known.if-width-eq16.is))
         (let said = known.if-is_store.is in grind_qf)
-        let said = rw is_op at (rw (← source) at known.write_vector.ensures.meaning) in choose_grind_qf
+        let said = rw is_op at (rw (← source) at known.write_vector.ensures.meaning) in grind_qf
 
 pub promote-impl-Promoter-access_cells-returns-then-are_vectors-clause-fine :
     goal.promote-impl-Promoter-access_cells-returns-then-are_vectors-clause-fine-goal
@@ -509,7 +509,7 @@ promote-impl-Promoter-access_cells-returns-then-width-eq16-clause-meaning known 
         (rw (← is_op)
           ((rw known.if-is_store.is at known.is_store.ensures).yes refl, known.if-width-eq16.is))
         (let said = known.if-is_store.is in grind_qf)
-        let said = rw is_op at (rw (← source) at known.split_cells.ensures.meaning) in choose_grind_qf
+        let said = rw is_op at (rw (← source) at known.split_cells.ensures.meaning) in grind_qf
 
 pub promote-impl-Promoter-access_cells-returns-then-width-eq16-clause-fine :
     goal.promote-impl-Promoter-access_cells-returns-then-width-eq16-clause-fine-goal
@@ -554,7 +554,7 @@ promote-impl-Promoter-access_cells-returns-then-is_store-clause-meaning known =
         known.cells.ensures.value
         (rw (← is_op)
           ((rw known.if-is_store.is at known.is_store.ensures).yes refl, known.if-width-eq16.is))
-        let said = rw is_op at (rw (← source) at known.write_cells.ensures.meaning) in choose_grind_qf
+        let said = rw is_op at (rw (← source) at known.write_cells.ensures.meaning) in grind_qf
 
 pub promote-impl-Promoter-access_cells-returns-then-is_store-clause-fine :
     goal.promote-impl-Promoter-access_cells-returns-then-is_store-clause-fine-goal
@@ -601,7 +601,7 @@ promote-impl-Promoter-access_cells-returns-then-are_vectors-2-clause-meaning kno
           (is_load is_access ((rw known.if-is_store.is at known.is_store.ensures).no refl),
             known.if-width-eq16-else-is_store.is))
         (let said = known.if-is_store.is in grind_qf)
-        let said = known.read_vector.ensures.meaning in choose_grind_qf
+        let said = known.read_vector.ensures.meaning in grind_qf
 
 pub promote-impl-Promoter-access_cells-returns-then-are_vectors-2-clause-fine :
     goal.promote-impl-Promoter-access_cells-returns-then-are_vectors-2-clause-fine-goal
@@ -643,7 +643,7 @@ promote-impl-Promoter-access_cells-returns-then-width-eq16-2-clause-meaning know
           (is_load is_access ((rw known.if-is_store.is at known.is_store.ensures).no refl),
             known.if-width-eq16-else-is_store.is))
         (let said = known.if-is_store.is in grind_qf)
-        let said = known.join_cells.ensures.meaning in choose_grind_qf
+        let said = known.join_cells.ensures.meaning in grind_qf
 
 pub promote-impl-Promoter-access_cells-returns-then-width-eq16-2-clause-fine :
     goal.promote-impl-Promoter-access_cells-returns-then-width-eq16-2-clause-fine-goal

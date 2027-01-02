@@ -31,7 +31,7 @@ from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
 pub sweep-sets-clear-loop-index-preserved : goal.sweep-sets-clear-loop-index-preserved-goal
 sweep-sets-clear-loop-index-preserved known =
     loops.ranged_at (known.loop-index.index + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub sweep-sets-compacted-loop-index-init : goal.sweep-sets-compacted-loop-index-init-goal
 sweep-sets-compacted-loop-index-init known =
@@ -272,10 +272,10 @@ changes here number old _ is_live inside found way =
     marks _ number _ is_live inside λ other narrow. rw found (elim way [
       | inl (is, same) ↦
           rw (same, one)
-            (choose_grind_qf only (is, HasBit-bit_or old (2 ^ bit) other, HasBit-two-pow bit other))
+            (grind_qf only (is, HasBit-bit_or old (2 ^ bit) other, HasBit-two-pow bit other))
       | inr (is, same) ↦
           rw (same, one)
-            (choose_grind_qf only (is, narrow, HasBit-bit_and old (2 ^ 64 - 1 - 2 ^ bit) other,
+            (grind_qf only (is, narrow, HasBit-bit_and old (2 ^ 64 - 1 - 2 ^ bit) other,
               HasBit-two-pow bit other, HasBit_complement 64 (2 ^ bit) other (rw (← one) omega)))
     ])
 
@@ -344,7 +344,7 @@ sweep-sets-impl-Sets-replace-join-requires-clause-inside known = grind (usual, e
 
 pub sweep-sets-impl-Sets-replace-invariant_of-self :
     goal.sweep-sets-impl-Sets-replace-invariant_of-self-goal
-sweep-sets-impl-Sets-replace-invariant_of-self known = choose_search bounds
+sweep-sets-impl-Sets-replace-invariant_of-self known = search bounds
 
 pub sweep-sets-impl-Sets-replace-returns-clause-saves :
     goal.sweep-sets-impl-Sets-replace-returns-clause-saves-goal
@@ -380,7 +380,7 @@ sweep-sets-impl-Sets-replace-returns-clause-same known = bridge.but known.args.s
 
 pub sweep-sets-impl-Sets-restart-invariant_of-self :
     goal.sweep-sets-impl-Sets-restart-invariant_of-self-goal
-sweep-sets-impl-Sets-restart-invariant_of-self known = choose_grind (usual, common_steps)
+sweep-sets-impl-Sets-restart-invariant_of-self known = grind (usual, common_steps)
 
 pub sweep-sets-impl-Sets-restart-returns : goal.sweep-sets-impl-Sets-restart-returns-goal
 sweep-sets-impl-Sets-restart-returns known = bridge.but known.args.self.new (
@@ -392,7 +392,7 @@ sweep-sets-impl-Sets-restart-returns known = bridge.but known.args.self.new (
 
 pub sweep-sets-impl-Sets-save-invariant_of-self :
     goal.sweep-sets-impl-Sets-save-invariant_of-self-goal
-sweep-sets-impl-Sets-save-invariant_of-self known = choose_search bounds
+sweep-sets-impl-Sets-save-invariant_of-self known = search bounds
 
 pub sweep-sets-impl-Sets-save-returns : goal.sweep-sets-impl-Sets-save-returns-goal
 sweep-sets-impl-Sets-save-returns known = bridge.but known.args.self.new (
@@ -471,10 +471,10 @@ sweep-sets-join-loop-index-preserved known =
 pub sweep-sets-list_again-loop-word-preserved : goal.sweep-sets-list_again-loop-word-preserved-goal
 sweep-sets-list_again-loop-word-preserved known =
     loops.ranged_at (known.loop-word.word + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_grind (usual, elements) })
+      (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub sweep-sets-list_again-returns : goal.sweep-sets-list_again-returns-goal
-sweep-sets-list_again-returns known = rw known.end-marked (choose_grind common_steps)
+sweep-sets-list_again-returns known = rw known.end-marked (grind common_steps)
 
 pub sweep-sets-write-returns-clause-covers : goal.sweep-sets-write-returns-clause-covers-goal
-sweep-sets-write-returns-clause-covers known = choose_grind (usual, elements)
+sweep-sets-write-returns-clause-covers known = grind (usual, elements)

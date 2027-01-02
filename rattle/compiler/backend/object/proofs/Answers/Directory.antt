@@ -27,7 +27,7 @@ unchanged {old} same empty = record {
 
 pub directory-impl-Targets-add-returns : goal.directory-impl-Targets-add-returns-goal
 directory-impl-Targets-add-returns known = elim known.after-match-item.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       unchanged {old = known.args.self.old.ids} {new = known.args.self.new.ids} grind_qf grind_qf
 ]
@@ -38,7 +38,7 @@ directory-impl-Targets-add_code-loop-relocation-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub directory-impl-Targets-add_code-loop-relocation-preserved :
@@ -59,7 +59,7 @@ directory-impl-Targets-add_code-loop-relocation-preserved known =
         (rw known.target-2.ensures.value at known.add.ensures.value))
 
 pub directory-impl-Targets-add_code-returns : goal.directory-impl-Targets-add_code-returns-goal
-directory-impl-Targets-add_code-returns known = choose_grind (usual, common_steps)
+directory-impl-Targets-add_code-returns known = grind (usual, common_steps)
 
 pub directory-impl-Targets-add_data-loop-pointer-init :
     goal.directory-impl-Targets-add_data-loop-pointer-init-goal
@@ -67,7 +67,7 @@ directory-impl-Targets-add_data-loop-pointer-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_search bounds;
+  holds = search bounds;
 }
 
 pub directory-impl-Targets-add_data-loop-pointer-preserved :
@@ -87,7 +87,7 @@ directory-impl-Targets-add_data-loop-pointer-preserved known =
         (rw known.target-2.ensures.value at known.add.ensures.value))
 
 pub directory-impl-Targets-add_data-returns : goal.directory-impl-Targets-add_data-returns-goal
-directory-impl-Targets-add_data-returns known = choose_grind (usual, common_steps)
+directory-impl-Targets-add_data-returns known = grind (usual, common_steps)
 
 pub directory-impl-Targets-add_item-returns-in-Some :
     goal.directory-impl-Targets-add_item-returns-in-Some-goal
@@ -113,7 +113,7 @@ directory-impl-Targets-add_those_of-returns known =
 pub directory-targets_of-loop-definition-preserved :
     goal.directory-targets_of-loop-definition-preserved-goal
 directory-targets_of-loop-definition-preserved known =
-    let definition-same : known.into_iter.result ≡ known.args.definitions.now = choose_grind_qf in
+    let definition-same : known.into_iter.result ≡ known.args.definitions.now = grind_qf in
     let definition-loop = known.loop-definition.invariant in
     let definition-holds = definition-loop.holds in
     let definition-steps : known.loop-definition.definition-iterator ≡ known.in-Some.field-0.now
@@ -129,4 +129,4 @@ directory-targets_of-loop-definition-preserved known =
         (Gains-then definition-holds known.add_those_of.ensures.value))
 
 pub directory-targets_of-returns : goal.directory-targets_of-returns-goal
-directory-targets_of-returns known = choose_grind (usual, common_steps)
+directory-targets_of-returns known = grind (usual, common_steps)

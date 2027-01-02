@@ -19,11 +19,11 @@ from std.Path use refl, ◌≡◌
 pub rows-clamps-saturated-below_in-returns : goal.rows-clamps-saturated-below_in-returns-goal
 unfolding compare
 rows-clamps-saturated-below_in-returns known = elim known.after-match-test.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let sgt : way.in-Int.cond ≡ Cond.Sgt = way.in-Sgt.is in
       bridge.but (way.value-is 0) (simp way.value-is (λ ρ. rw (way.in-Int.is, sgt) refl, refl))
-  | inr (inr way) ↦ elim way.match-test.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr (inr way) ↦ elim way.match-test.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 pub rows-clamps-saturated-clamped-returns : goal.rows-clamps-saturated-clamped-returns-goal
@@ -63,11 +63,11 @@ rows-clamps-saturated-clamped-returns known = elim known.after-if-fits.branch [
               (way.is_limit.ensures.value way.if-is_limit.is),
             refl))
   | inr way ↦ elim way.not-then-fits.branch [
-    | inl way_2 ↦ choose_grind_qf
-    | inr (inl way_2) ↦ choose_grind_qf
-    | inr (inr (inl way_2)) ↦ choose_grind_qf
-    | inr (inr (inr (inl way_2))) ↦ choose_grind_qf
-    | inr (inr (inr (inr way_2))) ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
+    | inr (inl way_2) ↦ grind_qf
+    | inr (inr (inl way_2)) ↦ grind_qf
+    | inr (inr (inr (inl way_2))) ↦ grind_qf
+    | inr (inr (inr (inr way_2))) ↦ grind_qf
   ]
 ]
 

@@ -309,7 +309,7 @@ scalars-steps-run-loop-next-init known = record {
           meaning = λ (starts, held). (held, grows_by_nothing b 0 starts,
               begins b known.args.ty known.args.steps.now known.args.operands.now);
           fine = λ fine words. (words, refines_itself b fine);
-          exists = choose_grind_qf only known.requires.exist;
+          exists = grind_qf only known.requires.exist;
           flows = λ _ was. was;
         });
 }
@@ -355,7 +355,7 @@ scalars-steps-run-loop-next-preserved known =
               let made = step.fine before.are_fine (rw known.deref.ensures.value words) in
               (rw pushed (words_with_last values made words), refines_then before made.0);
           exists = rw pushed (
-              choose_grind_qf only
+              grind_qf only
                 (next-holds.exists, step.exists, greatest-push suc values known.step-value.result));
           flows = λ flow had. step.flows flow (next-holds.flows flow had);
         }
@@ -434,7 +434,7 @@ scalars-steps-run-returns-clause-exists known =
           rw (known.len-2.ensures.value, known.deref-3.ensures.value) at
             known.element-value-2.is))) in
     rw known.end-b (
-      choose_grind_qf only (next-holds.exists, next-holds.exists.0.0.0.has_any, low.0, last.0,
+      grind_qf only (next-holds.exists, next-holds.exists.0.0.0.has_any, low.0, last.0,
         value_is_within values (length values - 2), value_is_within values (length values - 1)))
 
 pub scalars-steps-test-returns-clause-meaning : goal.scalars-steps-test-returns-clause-meaning-goal
@@ -481,4 +481,4 @@ scalars-steps-signed_high-returns-clause-fine known = λ fine words.
       fine words (refl, omega only) refl (inl refl)
 
 pub scalars-steps-apply-returns-clause-fine : goal.scalars-steps-apply-returns-clause-fine-goal
-scalars-steps-apply-returns-clause-fine known = choose_grind usual
+scalars-steps-apply-returns-clause-fine known = grind usual

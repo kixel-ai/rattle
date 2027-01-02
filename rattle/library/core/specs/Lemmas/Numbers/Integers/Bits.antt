@@ -47,7 +47,7 @@ highest : (bits x : ℕ) → 0 < x → x < 2 ^ bits
     → (place : ℕ) × (place + leading_zeros bits x + 1 ≡ bits) × IsHighest place x
 highest zero x positive fits = let never : ⊥ = omega in elim never [ ]
 highest (suc place) x positive fits =
-    let order : (x < 2 ^ place) ⊎ (2 ^ place ≤ x) = choose_grind in
+    let order : (x < 2 ^ place) ⊎ (2 ^ place ≤ x) = grind in
     let split : leading_zeros (suc place) x ≡ is_above place x + leading_zeros place x = refl in
     elim order [
       | inl small ↦

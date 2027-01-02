@@ -14,7 +14,7 @@ pub collections-btree_map-room-transfer-returns-clause-gains :
 collections-btree_map-room-transfer-returns-clause-gains _ it i past inside =
     let args = it.args in
     let parts = it.split_at_mut-2.result in
-    choose_grind (lengths, spliced args.target.old args.to parts.0.new parts.1.new i omega,
+    grind (lengths, spliced args.target.old args.to parts.0.new parts.1.new i omega,
       in_window args.source.old args.from args.count (i - args.to) omega)
 
 pub collections-btree_map-room-transfer-returns-clause-keeps :
@@ -25,11 +25,10 @@ collections-btree_map-room-transfer-returns-clause-keeps _ it =
     let source = it.split_at_mut-4.result in
     ((grind,
         λ i early.
-          choose_grind
-            ((spliced args.source.old args.from source.0.new source.1.new i omega).0 early)),
+          grind ((spliced args.source.old args.from source.0.new source.1.new i omega).0 early)),
       (grind,
       λ i early.
-        choose_grind ((spliced args.target.old args.to target.0.new target.1.new i omega).0 early)))
+        grind ((spliced args.target.old args.to target.0.new target.1.new i omega).0 early)))
 
 -- ---- Moving the entries that precede an index
 
@@ -37,26 +36,26 @@ pub collections-btree_map-room-open_front-returns-clause-keys :
     needs.collections-btree_map-room-open_front-returns-clause-keys-goal
 collections-btree_map-room-open_front-returns-clause-keys _ it =
     let moved = it.move_start.ensures.keys in
-    (λ i. choose_grind (it.lower.ensures.keys i, moved (i + 1)),
-      λ i. choose_grind (it.lower.ensures.rest.0 i, moved i))
+    (λ i. grind (it.lower.ensures.keys i, moved (i + 1)),
+      λ i. grind (it.lower.ensures.rest.0 i, moved i))
 
 pub collections-btree_map-room-close-returns-clause-keys :
     needs.collections-btree_map-room-close-returns-clause-keys-goal
 collections-btree_map-room-close-returns-clause-keys _ it =
     let moved = it.move_start.ensures.keys in
-    (λ i. choose_grind (it.raise.ensures.keys (i + 1), moved i),
-      λ i. choose_grind (it.raise.ensures.rest.0 (i + 1), moved i))
+    (λ i. grind (it.raise.ensures.keys (i + 1), moved i),
+      λ i. grind (it.raise.ensures.rest.0 (i + 1), moved i))
 
 pub collections-btree_map-room-open_front-returns-clause-values :
     needs.collections-btree_map-room-open_front-returns-clause-values-goal
 collections-btree_map-room-open_front-returns-clause-values _ it =
     let moved = it.move_start.ensures.values in
-    (λ i. choose_grind (it.lower.ensures.values i, moved (i + 1)),
-      λ i. choose_grind (it.lower.ensures.rest.1 i, moved i))
+    (λ i. grind (it.lower.ensures.values i, moved (i + 1)),
+      λ i. grind (it.lower.ensures.rest.1 i, moved i))
 
 pub collections-btree_map-room-close-returns-clause-values :
     needs.collections-btree_map-room-close-returns-clause-values-goal
 collections-btree_map-room-close-returns-clause-values _ it =
     let moved = it.move_start.ensures.values in
-    (λ i. choose_grind (it.raise.ensures.values (i + 1), moved i),
-      λ i. choose_grind (it.raise.ensures.rest.1 (i + 1), moved i))
+    (λ i. grind (it.raise.ensures.values (i + 1), moved i),
+      λ i. grind (it.raise.ensures.rest.1 (i + 1), moved i))

@@ -63,7 +63,7 @@ pub session-impl-Session-a-write-returns-clause-advances :
 session-impl-Session-a-write-returns-clause-advances known =
     rw (ended_at known.args.self known.end-self) (
       advances known.args.self.old _
-        (ap (λ (it : Session). it.parts) choose_grind_qf ∙ known.seal.ensures.value.0)
+        (ap (λ (it : Session). it.parts) grind_qf ∙ known.seal.ensures.value.0)
         known.instance-found.ensures.lends known.instance-found.ensures.ready
         known.instance-found.ensures.keeps)
 
@@ -80,5 +80,5 @@ session-impl-Session-a-write-returns-clause-gives known = elim known.match-found
             λ ready lent read. rw way.in-Some-found.is at (
               known.instance-found.ensures.gives program own.term callee ready lent read
                 own.has_term own.has_callee)
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]

@@ -410,7 +410,7 @@ pub shrinks_one : (old new : Lowerer) (side : Side) (result : ℕ)
     → TakesWhole old new side result
     → Shrinks old new side result
 shrinks_one _ _ side _ (narrow, counted) takes = lowers_so takes λ _ claim readable.
-    let (lists, is_vector, runs) = claim (readable, choose_grind_qf only (narrow, counted)) in
+    let (lists, is_vector, runs) = claim (readable, grind_qf only (narrow, counted)) in
     (lists, is_vector,
       runs_as runs λ _ _ _ _ packs view all.
         let (n, (long, has), goes) = packs view λ index inside. all index (rw counted inside) in
@@ -430,7 +430,7 @@ mod _ (side : Side) (narrow : IsNarrow side.lane.size)
   }
 
   is_sixteen : (index : ℕ) → IsSixteen (half_side side index)
-  is_sixteen _ = choose_grind_qf only (narrow, counted)
+  is_sixteen _ = grind_qf only (narrow, counted)
 
   sees_half : (view : View) (index own : ℕ)
       → index < 2

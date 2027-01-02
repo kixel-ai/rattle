@@ -68,11 +68,11 @@ copy_word-returns known = elim known.match-class.branch [
                   fm.0.1.same_source)
               ∙ q.1))
         m.0 m.1 m.2
-  | inr (inr way) ↦ choose_grind_qf
+  | inr (inr way) ↦ grind_qf
 ]
 
 pub value-copy_word-requires : goal.value-copy_word-requires-goal
-value-copy_word-requires known = choose_grind (usual, elements)
+value-copy_word-requires known = grind (usual, elements)
 
 pub value-copy_word-in-AssumeFits-requires : goal.value-copy_word-in-AssumeFits-requires-goal
 value-copy_word-in-AssumeFits-requires known =
@@ -131,7 +131,7 @@ value-sext-requires known =
     let h = rw told at known.requires.2 in (r, b.1.0, row_List chip c₀ _ _ r h (λ q t. t) b.0)
 
 pub value-set-requires : goal.value-set-requires-goal
-value-set-requires known = choose_grind (usual, elements)
+value-set-requires known = grind (usual, elements)
 
 pub value-select-requires : goal.value-select-requires-goal
 value-select-requires known =
@@ -167,10 +167,10 @@ value-select-requires known =
             (operand_regs known.in-Select.yes ++ operand_regs known.in-Select.no) b.0)))
 
 pub value-lea-requires : goal.value-lea-requires-goal
-value-lea-requires known = choose_grind (usual, elements)
+value-lea-requires known = grind (usual, elements)
 
 pub value-load-requires : goal.value-load-requires-goal
-value-load-requires known = choose_grind (usual, elements)
+value-load-requires known = grind (usual, elements)
 
 pub value-bin-in-FloatBin-requires : goal.value-bin-in-FloatBin-requires-goal
 value-bin-in-FloatBin-requires known =
@@ -267,10 +267,10 @@ value-divide_long-requires known =
         b.0.1.1)
 
 pub value-havoc-requires-clause-ready_reg : goal.value-havoc-requires-clause-ready_reg-goal
-value-havoc-requires-clause-ready_reg known = choose_grind (usual, elements)
+value-havoc-requires-clause-ready_reg known = grind (usual, elements)
 
 pub value-address-requires-clause-ready_reg : goal.value-address-requires-clause-ready_reg-goal
-value-address-requires-clause-ready_reg known = choose_grind (usual, elements)
+value-address-requires-clause-ready_reg known = grind (usual, elements)
 
 pub value-alone-requires : goal.value-alone-requires-goal
 value-alone-requires known =
@@ -306,7 +306,7 @@ value-alone-in-Block-requires known =
 
 pub value-returns : goal.value-returns-goal
 value-returns known = elim known.match-inst.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let told = way.in-AssumeFits.is in
       rw told (
@@ -317,55 +317,55 @@ value-returns known = elim known.match-inst.branch [
       rw told (
         line_as chip _ _ _ _ way.copy_word-in-AssumeIs.ensures.value
           (λ area ρ m f x. is_moves _ _ _ area ρ m f x) refl)
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦ choose_grind_qf
-  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr (inl way)))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))) ↦ grind_qf
+  | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way))))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way)))))))))))))))) ↦
       elim way.match-op.branch [
-        | inl way_2 ↦ choose_grind_qf
-        | inr (inl way_2) ↦ choose_grind_qf
-        | inr (inr (inl way_2)) ↦ choose_grind_qf
-        | inr (inr (inr way_2)) ↦ choose_grind_qf
+        | inl way_2 ↦ grind_qf
+        | inr (inl way_2) ↦ grind_qf
+        | inr (inr (inl way_2)) ↦ grind_qf
+        | inr (inr (inr way_2)) ↦ grind_qf
       ]
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way))))))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way)))))))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr
             (inl way))))))))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
           inr (inl way)))))))))))))))))))) ↦
-      choose_grind_qf
+      grind_qf
   | inr
         (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (
           inr (inr way)))))))))))))))))))) ↦
       bridge.but known.args.cx.new (
         simp way.end-cx
           (subst (λ (i : MidInst). LineSelected known.args.cx.old known.args.cx.old i)
-              (sym (only_nop {1} known.args.inst.now known.requires.1 choose_grind_qf))
+              (sym (only_nop {1} known.args.inst.now known.requires.1 grind_qf))
               (nothing_line chip known.args.cx.old known.requires.0),
             refl))
 ]

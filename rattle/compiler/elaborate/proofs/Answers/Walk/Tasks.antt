@@ -31,7 +31,7 @@ unfolding AllWait
 walk-tasks-impl-Tasks-a-enter_closure-invariant_of-self known = record {
   invariant =
       (rw (known.push.ensures.value, reverse-push, known.new-3.ensures.value)
-          (choose_grind, rw known.replace-3.ensures.value known.invariant_of-self.invariant.0),
+          (grind, rw known.replace-3.ensures.value known.invariant_of-self.invariant.0),
         grind bounds, grind bounds);
 }
 
@@ -40,13 +40,13 @@ pub walk-tasks-impl-Tasks-a-enter_closure-returns :
 unfolding wanted
 walk-tasks-impl-Tasks-a-enter_closure-returns known =
     bridge.but known.args.self.new
-      (simp known.end-self (rw (known.push.ensures.value, reverse-push) choose_grind, refl))
+      (simp known.end-self (rw (known.push.ensures.value, reverse-push) grind, refl))
 
 pub walk-tasks-impl-Tasks-a-give_place-invariant_of-self :
     walk-tasks-impl-Tasks-a-give_place-invariant_of-self-goal
 walk-tasks-impl-Tasks-a-give_place-invariant_of-self known = record {
   invariant =
-      (AllWait-grows known.fields_of-self.seen.value known.of-seen.result.value choose_grind _
+      (AllWait-grows known.fields_of-self.seen.value known.of-seen.result.value grind _
           known.invariant_of-self.invariant.0,
         grind bounds, grind bounds);
 }
@@ -55,7 +55,7 @@ pub walk-tasks-impl-Tasks-a-give_value-invariant_of-self :
     walk-tasks-impl-Tasks-a-give_value-invariant_of-self-goal
 walk-tasks-impl-Tasks-a-give_value-invariant_of-self known = record {
   invariant =
-      (AllWait-grows known.fields_of-self.seen.value known.of-seen.result.value choose_grind _
+      (AllWait-grows known.fields_of-self.seen.value known.of-seen.result.value grind _
           known.invariant_of-self.invariant.0,
         grind bounds, grind bounds);
 }
@@ -70,7 +70,7 @@ walk-tasks-impl-Tasks-a-new-invariant_of-result known = record {
 pub walk-tasks-impl-Tasks-a-new-returns : walk-tasks-impl-Tasks-a-new-returns-goal
 unfolding wanted
 walk-tasks-impl-Tasks-a-new-returns known =
-    rw (known.with_capacity.ensures.value, known.of.ensures.value) choose_grind
+    rw (known.with_capacity.ensures.value, known.of.ensures.value) grind
 
 pub walk-tasks-impl-Tasks-a-push-invariant_of-self :
     walk-tasks-impl-Tasks-a-push-invariant_of-self-goal
@@ -78,8 +78,8 @@ unfolding AllWait
 walk-tasks-impl-Tasks-a-push-invariant_of-self known = record {
   invariant =
       (rw (known.push.ensures.value, reverse-push, known.of-seen.ensures.value)
-          ((known.requires.1.0, grind, grind, grind, choose_grind),
-            AllWait-grows known.fields_of-self.seen.value known.args.walk.now choose_grind _
+          ((known.requires.1.0, grind, grind, grind, grind),
+            AllWait-grows known.fields_of-self.seen.value known.args.walk.now grind _
               known.invariant_of-self.invariant.0),
         grind, grind);
 }
@@ -88,7 +88,7 @@ pub walk-tasks-impl-Tasks-a-push-returns : walk-tasks-impl-Tasks-a-push-returns-
 unfolding wanted
 walk-tasks-impl-Tasks-a-push-returns known = bridge.but known.args.self.new (
     simp known.end-self
-      (rw (known.push.ensures.value, reverse-push, known.of-seen.ensures.value) choose_grind, refl))
+      (rw (known.push.ensures.value, reverse-push, known.of-seen.ensures.value) grind, refl))
 
 pub walk-tasks-impl-Tasks-a-take_place-invariant_of-self :
     walk-tasks-impl-Tasks-a-take_place-invariant_of-self-goal

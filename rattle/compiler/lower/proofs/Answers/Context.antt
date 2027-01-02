@@ -54,7 +54,7 @@ context-impl-Context-a-check_pointer_to-returns-then-matches-clause-explains kno
             rw (← found, ← known.kind.ensures.value, known.in-Function.is,
                 ← known.matches!implementation.ensures.value)
               none)
-      | inr way ↦ choose_grind_qf
+      | inr way ↦ grind_qf
     ]
 
 pub context-impl-Context-a-check_pointer_to-returns-clause-refuses :
@@ -63,7 +63,7 @@ unfolding known_of
 context-impl-Context-a-check_pointer_to-returns-clause-refuses known =
     elim known.not-in-Some.branch [
       | inl way ↦
-          let missing : known.find.result ≡ None = choose_assumption in
+          let missing : known.find.result ≡ None = assumption in
           rw (← known.find.ensures.value, missing) λ never. absurd never
       | inr (inl way) ↦
           let other : the_tag way.kind.result.now ≢ 3 = grind usual in
@@ -89,4 +89,4 @@ context-impl-Context-a-listed-unwrap-allowed known = grind_qf
 
 pub context-impl-Lowered-declare_packed-returns-clause-grows :
     goal.context-impl-Lowered-declare_packed-returns-clause-grows-goal
-context-impl-Lowered-declare_packed-returns-clause-grows known = choose_search bounds
+context-impl-Lowered-declare_packed-returns-clause-grows known = search bounds

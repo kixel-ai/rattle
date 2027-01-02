@@ -269,7 +269,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
             none (position + added) (omega only inside)
               (rw (bound_before label (position + added) (omega only inside), back) binds) in
           name_is label ∙ rw name;
-      small = λ label. rw (name_is label) (choose_grind_qf only (named.small label, it.size.1, order));
+      small = λ label. rw (name_is label) (grind_qf only (named.small label, it.size.1, order));
     }
 
     is_innermost : IsInnermost (program_of now) own (start + added) (end + added)
@@ -301,7 +301,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
     is_private position inside =
         let (a, b, c) = may.1 (position - added) (omega only (inside, it.size.0)) in
         rw (was position (omega only (inside, it.size.0, order)))
-          (choose_grind_qf only a, choose_grind_qf only b, choose_grind_qf only (c, order.0))
+          (grind_qf only a, grind_qf only b, grind_qf only (c, order.0))
 
     same_aim : (op : Op) → aimed (fresh_in later_names) op ≡ aimed (fresh_after names added) op
     same_aim op =

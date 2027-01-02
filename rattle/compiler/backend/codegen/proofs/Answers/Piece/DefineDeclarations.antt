@@ -17,7 +17,7 @@ from std.Path use ◌≡◌
 pub piece-define_declarations-loop-named-preserved :
     goal.piece-define_declarations-loop-named-preserved-goal
 piece-define_declarations-loop-named-preserved known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-holds = named-loop.holds in
     let named-steps : known.loop-named.named-iterator ≡ known.in-Some.field-0.now
@@ -38,9 +38,9 @@ piece-define_declarations-loop-named-preserved known =
 pub piece-define_declarations-returns-clause-adds :
     goal.piece-define_declarations-returns-clause-adds-goal
 piece-define_declarations-returns-clause-adds known =
-    let named-same : known.into_iter.result ≡ known.args.declarations.now = choose_grind_qf in
+    let named-same : known.into_iter.result ≡ known.args.declarations.now = grind_qf in
     let named-loop = known.loop-named.invariant in
     let named-steps : known.loop-named.named-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
     let named-test = loops.counted_ended named-loop named-same named-steps in
-    choose_grind (usual, common_steps)
+    grind (usual, common_steps)

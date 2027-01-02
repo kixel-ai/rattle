@@ -247,14 +247,14 @@ statement-impl-Codegen-a-continue_after-returns known = elim known.match-after.b
       simp (way.end-scopes, way.after-is, way.value-is, way.after-is_full-is)
         (rw way.in-Arm.is λ _ same.
           rw (← same) (way.after_arm.ensures.value known.args.scopes.old known.requires.targets))
-  | inr (inr (inl way)) ↦ choose_grind (usual, appending, common_steps)
-  | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending, common_steps)
-  | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending, common_steps)
+  | inr (inr (inl way)) ↦ grind (usual, appending, common_steps)
+  | inr (inr (inr (inl way))) ↦ grind (usual, appending, common_steps)
+  | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending, common_steps)
   | inr (inr (inr (inr (inr (inl way))))) ↦ rw way.value-is (
       rw way.in-Storage.is
         λ outer same. (way.end_storage.ensures.scopes outer same, way.end_storage.ensures.ends))
   | inr (inr (inr (inr (inr (inr way))))) ↦
-      let is_boxed : way.into_inner.result ≡ way.in-Witness.field-0 = choose_grind in
+      let is_boxed : way.into_inner.result ≡ way.in-Witness.field-0 = grind in
       rw way.value-is (
         rw way.in-Witness.is λ _ same. ((rw is_boxed at way.end_witness.ensures.scopes) ∙ same,
           rw is_boxed at way.end_witness.ensures.ends))
@@ -271,20 +271,20 @@ pub statement-impl-Codegen-a-flat_statement-returns-clause-compiles :
     goal.statement-impl-Codegen-a-flat_statement-returns-clause-compiles-goal
 statement-impl-Codegen-a-flat_statement-returns-clause-compiles known =
     elim known.match-statement.branch [
-      | inl way ↦ choose_grind (usual, appending)
-      | inr (inl way) ↦ choose_grind (usual, appending)
-      | inr (inr (inl way)) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inl way))) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inr (inl way)))) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inr (inr (inl way))))) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ choose_grind (usual, appending)
+      | inl way ↦ grind (usual, appending)
+      | inr (inl way) ↦ grind (usual, appending)
+      | inr (inr (inl way)) ↦ grind (usual, appending)
+      | inr (inr (inr (inl way))) ↦ grind (usual, appending)
+      | inr (inr (inr (inr (inl way)))) ↦ grind (usual, appending)
+      | inr (inr (inr (inr (inr (inl way))))) ↦ grind (usual, appending)
+      | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ grind (usual, appending)
+      | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ grind (usual, appending)
       | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦
           rw way.in-Label.is (record {
             moves = λ plan nesting _. way.resume_here.ensures.resumes.moves plan nesting;
           })
-      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ choose_grind (usual, appending)
-      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ choose_grind (usual, appending)
+      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦ grind (usual, appending)
+      | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr way))))))))) ↦ grind (usual, appending)
     ]
 
 pub statement-impl-Codegen-a-front-returns-else-found-clause-compiles :
@@ -435,7 +435,7 @@ statement-impl-Codegen-a-next_arm-returns known = λ scopes targets.
 
 pub statement-impl-Codegen-a-restore_rsp-returns :
     goal.statement-impl-Codegen-a-restore_rsp-returns-goal
-statement-impl-Codegen-a-restore_rsp-returns known = choose_grind (usual, appending)
+statement-impl-Codegen-a-restore_rsp-returns known = grind (usual, appending)
 
 pub statement-impl-Codegen-a-switch-jump_to_case-requires :
     goal.statement-impl-Codegen-a-switch-jump_to_case-requires-goal
@@ -447,7 +447,7 @@ statement-impl-Codegen-a-switch-jump_to_case-requires known =
 
 pub statement-impl-Codegen-a-switch-next_arm-requires :
     goal.statement-impl-Codegen-a-switch-next_arm-requires-goal
-statement-impl-Codegen-a-switch-next_arm-requires known = choose_grind (usual, appending, common_steps)
+statement-impl-Codegen-a-switch-next_arm-requires known = grind (usual, appending, common_steps)
 
 pub statement-impl-Codegen-a-switch-returns : goal.statement-impl-Codegen-a-switch-returns-goal
 statement-impl-Codegen-a-switch-returns known = λ scopes targets.
@@ -495,7 +495,7 @@ statement-impl-Codegen-a-switch_on_variant-cases_for-cases-requires-clause-made 
 pub statement-impl-Codegen-a-switch_on_variant-next_arm-requires :
     goal.statement-impl-Codegen-a-switch_on_variant-next_arm-requires-goal
 statement-impl-Codegen-a-switch_on_variant-next_arm-requires known =
-    choose_grind (usual, appending, common_steps)
+    grind (usual, appending, common_steps)
 
 pub statement-impl-Codegen-a-switch_on_variant-returns :
     goal.statement-impl-Codegen-a-switch_on_variant-returns-goal

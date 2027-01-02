@@ -46,27 +46,27 @@ from_mir-rvalues-accessed-returns-clause-meaning known = elim known.match-access
         (reads_accessed _ _ _ _ _ (sym known.accessed_type.ensures.value ∙ way.in-Some.is)
             way.ty.ensures.reads,
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub from_mir-rvalues-accessed-returns-clause-exists :
     goal.from_mir-rvalues-accessed-returns-clause-exists-goal
 from_mir-rvalues-accessed-returns-clause-exists known = elim known.match-accessed_type.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr way ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only (known.requires, known.accessed_type.ensures.value, way.in-None.is))
+        (grind_qf only (known.requires, known.accessed_type.ensures.value, way.in-None.is))
 ]
 
 pub from_mir-rvalues-align_of-returns-else-shape-clause-exists :
     goal.from_mir-rvalues-align_of-returns-else-shape-clause-exists-goal
 from_mir-rvalues-align_of-returns-else-shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.shape-shape.ensures.value, known.in-None.is,
+    grind_qf only (known.requires, known.shape-shape.ensures.value, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-align_of-constant-requires :
     goal.from_mir-rvalues-align_of-constant-requires-goal
-from_mir-rvalues-align_of-constant-requires known = choose_grind_qf
+from_mir-rvalues-align_of-constant-requires known = grind_qf
 
 pub from_mir-rvalues-align_of-returns-clause-meaning :
     goal.from_mir-rvalues-align_of-returns-clause-meaning-goal
@@ -94,12 +94,12 @@ from_mir-rvalues-align_of-returns-clause-meaning known = bridge.but known.args.r
 pub from_mir-rvalues-align_of-returns-clause-exists :
     goal.from_mir-rvalues-align_of-returns-clause-exists-goal
 from_mir-rvalues-align_of-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.shape-shape.ensures.value, known.align.ensures.value,
+    grind_qf only (known.requires, known.shape-shape.ensures.value, known.align.ensures.value,
       known.constant.ensures.exists, known.at-2.ensures.value))
 
 pub from_mir-rvalues-black_box-operand-requires :
     goal.from_mir-rvalues-black_box-operand-requires-goal
-from_mir-rvalues-black_box-operand-requires known = choose_grind_qf
+from_mir-rvalues-black_box-operand-requires known = grind_qf
 
 pub from_mir-rvalues-black_box-returns-clause-meaning :
     goal.from_mir-rvalues-black_box-returns-clause-meaning-goal
@@ -115,28 +115,28 @@ from_mir-rvalues-black_box-returns-clause-meaning known = elim known.match-next.
               computes_value local (assign local (intrinsic (black_box ty) (first ∷ rest))) _
                 (reads_passing _ _ local first _ (hidden ty first rest) way.operand.ensures.reads)),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub from_mir-rvalues-black_box-returns-clause-exists :
     goal.from_mir-rvalues-black_box-returns-clause-exists-goal
 from_mir-rvalues-black_box-returns-clause-exists known = elim known.match-next.branch [
-  | inl way ↦ rw way.value-is (choose_grind_qf only (known.requires, way.operand.ensures.exists))
+  | inl way ↦ rw way.value-is (grind_qf only (known.requires, way.operand.ensures.exists))
   | inr way ↦
       rw (way.end-r, way.value-is)
-        (choose_grind_qf only (known.requires, way.in-None.is, way.decline.ensures.declines,
+        (grind_qf only (known.requires, way.in-None.is, way.decline.ensures.declines,
           way.decline.ensures.any, way.at.ensures.value))
 ]
 
 pub from_mir-rvalues-const_value-returns-else-constant_of-clause-exists :
     goal.from_mir-rvalues-const_value-returns-else-constant_of-clause-exists-goal
 from_mir-rvalues-const_value-returns-else-constant_of-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.in-None.is, known.decline.ensures.declines,
+    grind_qf only (known.requires, known.in-None.is, known.decline.ensures.declines,
       known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-const_value-constant-requires :
     goal.from_mir-rvalues-const_value-constant-requires-goal
-from_mir-rvalues-const_value-constant-requires known = choose_grind_qf
+from_mir-rvalues-const_value-constant-requires known = grind_qf
 
 pub from_mir-rvalues-const_value-returns-clause-meaning :
     goal.from_mir-rvalues-const_value-returns-clause-meaning-goal
@@ -159,11 +159,11 @@ pub from_mir-rvalues-const_value-returns-clause-exists :
     goal.from_mir-rvalues-const_value-returns-clause-exists-goal
 from_mir-rvalues-const_value-returns-clause-exists known =
     rw known.end-r
-      (choose_grind_qf only (known.requires, known.constant.ensures.exists, known.at-2.ensures.value))
+      (grind_qf only (known.requires, known.constant.ensures.exists, known.at-2.ensures.value))
 
 pub from_mir-rvalues-constant-literal-requires :
     goal.from_mir-rvalues-constant-literal-requires-goal
-from_mir-rvalues-constant-literal-requires known = choose_grind_qf
+from_mir-rvalues-constant-literal-requires known = grind_qf
 
 pub from_mir-rvalues-constant-returns-in-Some-clause-reads :
     goal.from_mir-rvalues-constant-returns-in-Some-clause-reads-goal
@@ -195,18 +195,18 @@ pub from_mir-rvalues-constant-returns-in-Some-clause-exists :
     goal.from_mir-rvalues-constant-returns-in-Some-clause-exists-goal
 from_mir-rvalues-constant-returns-in-Some-clause-exists known =
     rw known.end-r
-      (choose_grind_qf only (known.requires, known.sign_of.ensures.value, known.literal.ensures.exists))
+      (grind_qf only (known.requires, known.sign_of.ensures.value, known.literal.ensures.exists))
 
 pub from_mir-rvalues-constant-returns-then-may_be_long-clause-exists :
     goal.from_mir-rvalues-constant-returns-then-may_be_long-clause-exists-goal
 from_mir-rvalues-constant-returns-then-may_be_long-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.sign_of.ensures.value, known.in-None.is,
+    grind_qf only (known.requires, known.sign_of.ensures.value, known.in-None.is,
       known.ty-ty.ensures.exists, known.may_be_long.ensures.value, known.if-may_be_long.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-constant-literal-2-requires :
     goal.from_mir-rvalues-constant-literal-2-requires-goal
-from_mir-rvalues-constant-literal-2-requires known = choose_grind_qf only (known.requires,
+from_mir-rvalues-constant-literal-2-requires known = grind_qf only (known.requires,
     known.sign_of.ensures.value, known.in-None.is, known.ty-ty.ensures.exists,
     known.may_be_long.ensures.value, known.if-may_be_long.is)
 
@@ -247,7 +247,7 @@ from_mir-rvalues-constant-returns-clause-among known = bridge.but known.args.r.n
 pub from_mir-rvalues-constant-returns-clause-exists :
     goal.from_mir-rvalues-constant-returns-clause-exists-goal
 from_mir-rvalues-constant-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.sign_of.ensures.value, known.in-None.is,
+    grind_qf only (known.requires, known.sign_of.ensures.value, known.in-None.is,
       known.ty-ty.ensures.exists, known.may_be_long.ensures.value, known.if-may_be_long.is,
       known.literal-2.ensures.exists))
 
@@ -263,7 +263,7 @@ from_mir-rvalues-construct-find_shape-found-requires known =
 pub from_mir-rvalues-construct-returns-else-find_shape-clause-exists :
     goal.from_mir-rvalues-construct-returns-else-find_shape-clause-exists-goal
 from_mir-rvalues-construct-returns-else-find_shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-home.ensures.exists, known.shape.ensures.value, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
@@ -277,15 +277,15 @@ from_mir-rvalues-construct-loop-index-init known = record {
         (record {
           meaning = ([], (record { same = refl }, refl),
               lists_none known.args.r.old known.unwrap-shape.result known.args.variant);
-          flows = choose_search rules;
-          exists = choose_search rules;
+          flows = search rules;
+          exists = search rules;
         },
           refl));
 }
 
 pub from_mir-rvalues-construct-operand-field-requires :
     goal.from_mir-rvalues-construct-operand-field-requires-goal
-from_mir-rvalues-construct-operand-field-requires known = choose_grind_qf
+from_mir-rvalues-construct-operand-field-requires known = grind_qf
 
 pub from_mir-rvalues-construct-offset-offset-requires-clause-exist :
     goal.from_mir-rvalues-construct-offset-offset-requires-clause-exist-goal
@@ -310,7 +310,7 @@ pub from_mir-rvalues-construct-add_field-requires :
     goal.from_mir-rvalues-construct-add_field-requires-goal
 from_mir-rvalues-construct-add_field-requires known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (choose_grind_qf only (known.operand-field.ensures.exists, known.offset-offset.ensures.exists),
+      (grind_qf only (known.operand-field.ensures.exists, known.offset-offset.ensures.exists),
         refl))
 
 pub from_mir-rvalues-construct-loop-index-preserved :
@@ -343,9 +343,9 @@ from_mir-rvalues-construct-loop-index-preserved known =
                         (rw (length-map given operand_of, count)
                           known.offset-offset.ensures.meaning)
                         (rw known.low.ensures.value at known.add_field.ensures.meaning.1)));
-              flows = choose_search rules;
+              flows = search rules;
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.len.ensures.value at
                           (bridge.beside known.len.result index-holds)).0
                         ).exists,
@@ -373,7 +373,7 @@ from_mir-rvalues-construct-room-room-requires-clause-exist known =
     let index-holds = index-loop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
-        (choose_grind_qf only
+        (grind_qf only
             (((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0
                 ).exists,
               known.add_tag.ensures.exists),
@@ -432,7 +432,7 @@ from_mir-rvalues-construct-returns-clause-exists known =
     let index-holds = index-loop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-r)
-        (choose_grind_qf only
+        (grind_qf only
             (((simp (known.len.ensures.value, known.end-r) at
                   (bridge.beside known.len.result index-holds)).0
                 ).exists,
@@ -442,17 +442,17 @@ from_mir-rvalues-construct-returns-clause-exists known =
 pub from_mir-rvalues-extract-returns-else-find-clause-exists :
     goal.from_mir-rvalues-extract-returns-else-find-clause-exists-goal
 from_mir-rvalues-extract-returns-else-find-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-ty.ensures.exists, known.find-home.ensures.value, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-extract-operand-whole-requires :
     goal.from_mir-rvalues-extract-operand-whole-requires-goal
-from_mir-rvalues-extract-operand-whole-requires known = choose_grind_qf
+from_mir-rvalues-extract-operand-whole-requires known = grind_qf
 
 pub from_mir-rvalues-extract-offset-offset-requires-clause-exist :
     goal.from_mir-rvalues-extract-offset-offset-requires-clause-exist-goal
-from_mir-rvalues-extract-offset-offset-requires-clause-exist known = choose_grind_qf
+from_mir-rvalues-extract-offset-offset-requires-clause-exist known = grind_qf
 
 pub from_mir-rvalues-extract-offset-offset-requires-clause-current :
     goal.from_mir-rvalues-extract-offset-offset-requires-clause-current-goal
@@ -499,7 +499,7 @@ from_mir-rvalues-extract-returns-clause-meaning known =
 pub from_mir-rvalues-extract-returns-clause-exists :
     goal.from_mir-rvalues-extract-returns-clause-exists-goal
 from_mir-rvalues-extract-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-ty.ensures.exists, known.find-home.ensures.value, known.shape.ensures.value,
       known.operand-whole.ensures.exists, known.offset-offset.ensures.exists,
       known.low.ensures.value, known.part.ensures.exists))
@@ -507,12 +507,12 @@ from_mir-rvalues-extract-returns-clause-exists known = rw known.end-r (
 pub from_mir-rvalues-size_of-returns-else-shape-clause-exists :
     goal.from_mir-rvalues-size_of-returns-else-shape-clause-exists-goal
 from_mir-rvalues-size_of-returns-else-shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.shape-shape.ensures.value, known.in-None.is,
+    grind_qf only (known.requires, known.shape-shape.ensures.value, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-size_of-constant-requires :
     goal.from_mir-rvalues-size_of-constant-requires-goal
-from_mir-rvalues-size_of-constant-requires known = choose_grind_qf
+from_mir-rvalues-size_of-constant-requires known = grind_qf
 
 pub from_mir-rvalues-size_of-returns-clause-meaning :
     goal.from_mir-rvalues-size_of-returns-clause-meaning-goal
@@ -540,35 +540,35 @@ from_mir-rvalues-size_of-returns-clause-meaning known = bridge.but known.args.r.
 pub from_mir-rvalues-size_of-returns-clause-exists :
     goal.from_mir-rvalues-size_of-returns-clause-exists-goal
 from_mir-rvalues-size_of-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.shape-shape.ensures.value, known.size.ensures.value,
+    grind_qf only (known.requires, known.shape-shape.ensures.value, known.size.ensures.value,
       known.constant.ensures.exists, known.at-2.ensures.value))
 
 pub from_mir-rvalues-transmute-on_arguments-requires-clause-exist :
     goal.from_mir-rvalues-transmute-on_arguments-requires-clause-exist-goal
-from_mir-rvalues-transmute-on_arguments-requires-clause-exist known = choose_grind_qf
+from_mir-rvalues-transmute-on_arguments-requires-clause-exist known = grind_qf
 
 pub from_mir-rvalues-transmute-returns-then-not-eq-clause-exists :
     goal.from_mir-rvalues-transmute-returns-then-not-eq-clause-exists-goal
-from_mir-rvalues-transmute-returns-then-not-eq-clause-exists known = choose_search bounds
+from_mir-rvalues-transmute-returns-then-not-eq-clause-exists known = search bounds
 
 pub from_mir-rvalues-transmute-returns-then-starts_with-clause-exists :
     goal.from_mir-rvalues-transmute-returns-then-starts_with-clause-exists-goal
 from_mir-rvalues-transmute-returns-then-starts_with-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-ty.ensures.exists, known.eq.ensures.value, known.if-not-eq.is,
       known.copy.ensures.value, known.starts_with.ensures.value, known.if-starts_with.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-transmute-list-requires : goal.from_mir-rvalues-transmute-list-requires-goal
-from_mir-rvalues-transmute-list-requires known = choose_grind_qf
+from_mir-rvalues-transmute-list-requires known = grind_qf
 
 pub from_mir-rvalues-transmute-room-room-requires-clause-exist :
     goal.from_mir-rvalues-transmute-room-room-requires-clause-exist-goal
-from_mir-rvalues-transmute-room-room-requires-clause-exist known = choose_grind_qf
+from_mir-rvalues-transmute-room-room-requires-clause-exist known = grind_qf
 
 pub from_mir-rvalues-transmute-repeat_argument-requires :
     goal.from_mir-rvalues-transmute-repeat_argument-requires-goal
-from_mir-rvalues-transmute-repeat_argument-requires known = choose_grind_qf
+from_mir-rvalues-transmute-repeat_argument-requires known = grind_qf
 
 pub from_mir-rvalues-transmute-returns-clause-meaning :
     goal.from_mir-rvalues-transmute-returns-clause-meaning-goal
@@ -587,7 +587,7 @@ from_mir-rvalues-transmute-returns-clause-meaning known = bridge.but known.args.
 pub from_mir-rvalues-transmute-returns-clause-exists :
     goal.from_mir-rvalues-transmute-returns-clause-exists-goal
 from_mir-rvalues-transmute-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-ty.ensures.exists, known.eq.ensures.value, known.if-not-eq.is,
       known.copy.ensures.value, known.starts_with.ensures.value, known.if-starts_with.is,
       known.list.ensures.exists, known.room-room.ensures.exists,
@@ -595,31 +595,31 @@ from_mir-rvalues-transmute-returns-clause-exists known = rw known.end-r (
 
 pub from_mir-rvalues-variant_at-place-address-requires :
     goal.from_mir-rvalues-variant_at-place-address-requires-goal
-from_mir-rvalues-variant_at-place-address-requires known = choose_grind_qf
+from_mir-rvalues-variant_at-place-address-requires known = grind_qf
 
 pub from_mir-rvalues-variant_at-returns-else-known-clause-exists :
     goal.from_mir-rvalues-variant_at-returns-else-known-clause-exists-goal
 from_mir-rvalues-variant_at-returns-else-known-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.place-address.ensures.exists, known.in-None.is,
+    grind_qf only (known.requires, known.place-address.ensures.exists, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-variant_at-returns-else-find_shape-clause-exists :
     goal.from_mir-rvalues-variant_at-returns-else-find_shape-clause-exists-goal
 from_mir-rvalues-variant_at-returns-else-find_shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.place-address.ensures.exists, known.in-None-find_shape.is,
+    grind_qf only (known.requires, known.place-address.ensures.exists, known.in-None-find_shape.is,
       known.decline-else-find_shape.ensures.declines, known.decline-else-find_shape.ensures.any,
       known.at-else-find_shape.ensures.value))
 
 pub from_mir-rvalues-variant_at-pointer-requires :
     goal.from_mir-rvalues-variant_at-pointer-requires-goal
 from_mir-rvalues-variant_at-pointer-requires known =
-    choose_grind_qf only known.place-address.ensures.exists
+    grind_qf only known.place-address.ensures.exists
 
 pub from_mir-rvalues-variant_at-variant-requires :
     goal.from_mir-rvalues-variant_at-variant-requires-goal
 from_mir-rvalues-variant_at-variant-requires known =
     rw known.in_memory-whole.ensures.value
-      (choose_grind_qf only (known.place-address.ensures.exists, known.pointer.ensures.exists))
+      (grind_qf only (known.place-address.ensures.exists, known.pointer.ensures.exists))
 
 pub from_mir-rvalues-variant_at-returns-clause-meaning :
     goal.from_mir-rvalues-variant_at-returns-clause-meaning-goal
@@ -641,13 +641,13 @@ from_mir-rvalues-variant_at-returns-clause-meaning known = bridge.but known.args
 pub from_mir-rvalues-variant_at-returns-clause-exists :
     goal.from_mir-rvalues-variant_at-returns-clause-exists-goal
 from_mir-rvalues-variant_at-returns-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires, known.place-address.ensures.exists, known.pointer.ensures.exists,
+    grind_qf only (known.requires, known.place-address.ensures.exists, known.pointer.ensures.exists,
       known.in_memory-whole.ensures.value, known.variant.ensures.exists, known.at-2.ensures.value))
 
 pub from_mir-rvalues-variant_of-returns-else-find-clause-exists :
     goal.from_mir-rvalues-variant_of-returns-else-find-clause-exists-goal
 from_mir-rvalues-variant_of-returns-else-find-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.exist, known.requires.shaped, known.find-home.ensures.value,
+    grind_qf only (known.requires.exist, known.requires.shaped, known.find-home.ensures.value,
       known.in-None.is, known.decline.ensures.declines, known.decline.ensures.any,
       known.at.ensures.value))
 
@@ -659,14 +659,14 @@ from_mir-rvalues-variant_of-find_shape-own-requires known =
 pub from_mir-rvalues-variant_of-returns-else-find_shape-clause-exists :
     goal.from_mir-rvalues-variant_of-returns-else-find_shape-clause-exists-goal
 from_mir-rvalues-variant_of-returns-else-find_shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.exist, known.requires.shaped, known.find-home.ensures.value,
+    grind_qf only (known.requires.exist, known.requires.shaped, known.find-home.ensures.value,
       known.shape.ensures.value, known.in-None-find_shape.is,
       known.decline-else-find_shape.ensures.declines, known.decline-else-find_shape.ensures.any,
       known.at-else-find_shape.ensures.value))
 
 pub from_mir-rvalues-variant_of-operand-whole-requires :
     goal.from_mir-rvalues-variant_of-operand-whole-requires-goal
-from_mir-rvalues-variant_of-operand-whole-requires known = choose_grind_qf
+from_mir-rvalues-variant_of-operand-whole-requires known = grind_qf
 
 pub from_mir-rvalues-variant_of-variant-requires :
     goal.from_mir-rvalues-variant_of-variant-requires-goal
@@ -711,7 +711,7 @@ pub from_mir-rvalues-variant_of-returns-clause-exists :
     goal.from_mir-rvalues-variant_of-returns-clause-exists-goal
 from_mir-rvalues-variant_of-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (choose_grind_qf only (known.requires.exist,
+      (grind_qf only (known.requires.exist,
           (simp known.end-r at (bridge.beside known.args.r.new known.find-home.ensures.value)).0,
           rw known.in-Some.is at (
             (simp known.end-r at (bridge.beside known.args.r.new known.find-home.ensures.value)).0),
@@ -730,14 +730,14 @@ from_mir-rvalues-with_two_results-find_shape-found-requires known =
 pub from_mir-rvalues-with_two_results-returns-else-find_shape-clause-exists :
     goal.from_mir-rvalues-with_two_results-returns-else-find_shape-clause-exists-goal
 from_mir-rvalues-with_two_results-returns-else-find_shape-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-home.ensures.exists, known.shape.ensures.value, known.in-None.is,
       known.decline.ensures.declines, known.decline.ensures.any, known.at.ensures.value))
 
 pub from_mir-rvalues-with_two_results-returns-else-places-clause-exists :
     goal.from_mir-rvalues-with_two_results-returns-else-places-clause-exists-goal
 from_mir-rvalues-with_two_results-returns-else-places-clause-exists known = rw known.end-r (
-    choose_grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
+    grind_qf only (known.requires.given, known.requires.exist, known.requires.shaped,
       known.home-home.ensures.exists, known.shape.ensures.value, known.in-None-places.is,
       known.decline-else-places.ensures.declines, known.decline-else-places.ensures.any,
       known.at-else-places.ensures.value))
@@ -749,7 +749,7 @@ from_mir-rvalues-with_two_results-first_sign-sign-requires known =
 
 pub from_mir-rvalues-with_two_results-list-requires :
     goal.from_mir-rvalues-with_two_results-list-requires-goal
-from_mir-rvalues-with_two_results-list-requires known = choose_grind_qf
+from_mir-rvalues-with_two_results-list-requires known = grind_qf
 
 pub from_mir-rvalues-with_two_results-pair-requires :
     goal.from_mir-rvalues-with_two_results-pair-requires-goal
@@ -788,7 +788,7 @@ pub from_mir-rvalues-with_two_results-returns-clause-exists :
     goal.from_mir-rvalues-with_two_results-returns-clause-exists-goal
 from_mir-rvalues-with_two_results-returns-clause-exists known = bridge.but known.args.r.new (
     simp known.end-r
-      (choose_grind_qf only
+      (grind_qf only
           ((simp known.end-r at (bridge.beside known.args.r.new known.list.ensures.exists)).0,
             known.pair.ensures.exists),
         refl))

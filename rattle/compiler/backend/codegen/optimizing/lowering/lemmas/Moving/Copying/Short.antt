@@ -68,7 +68,7 @@ two_stores bytes target source last i are_bytes short inside =
         ∙ byte_of_load 8 source i bytes are_bytes (grind_qf only is_low))
       λ is_high.
         let within : i - last < 8 = omega only inside in
-        store_bytes_outside _ 8 (target + 0) _ (target + i) (choose_grind_qf only is_high)
+        store_bytes_outside _ 8 (target + 0) _ (target + i) (grind_qf only is_high)
         ∙ ap (store_bytes bytes 8 (target + last) _) {x = target + i}
             {y = target + last + (i - last)} (grind_qf only (is_high, short))
         ∙ store_bytes_inside bytes 8 (target + last) _ (i - last) within

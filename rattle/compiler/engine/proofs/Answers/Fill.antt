@@ -24,7 +24,7 @@ store-fill-impl-Store-R-keep_value-invariant_of-self generics known =
     let was = known.invariant_of-self.invariant in
     let asked = rw known.fields_of-self.is at known.requires in
     let (old, has_memo, computed) = asked.can_keep in
-    let same : known.unwrap-memo.result ≡ old = choose_grind_qf (has_memo, known.replace.ensures.old) in
+    let same : known.unwrap-memo.result ≡ old = grind_qf (has_memo, known.replace.ensures.old) in
     let (sound, grows, _) =
       fill_sound was.sound known.args.log asked.stale
         (Replaces-twice known.replace.ensures.replaces known.replace-2.ensures.replaces)
@@ -54,7 +54,7 @@ store-fill-impl-Store-R-reuse-invariant_of-self generics known =
     let asked = rw known.fields_of-self.is at known.requires in
     let green = asked.green in
     let old = known.unwrap-memo.result in
-    let same : old ≡ green.memo = choose_grind_qf (green.has_memo, known.replace.ensures.old) in
+    let same : old ≡ green.memo = grind_qf (green.has_memo, known.replace.ensures.old) in
     let origin =
       known.mark_verified.ensures.value green.verified_at green.log (rw same green.has_origin) in
     let (sound, grows, _) =

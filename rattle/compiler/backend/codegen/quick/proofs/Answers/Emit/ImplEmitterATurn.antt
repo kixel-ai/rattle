@@ -92,7 +92,7 @@ emit-impl-Emitter-a-turn-returns-then-binds-clause-turns known =
             let same : op_at (setup_of given).program position ≡ op = grind_qf only (kept, kind) in
             rw (add-one position, known.walking-then-binds.ensures.value)
               (passes_label (setup_of given) position e _ known.args.walk _ inside loud ready caught
-                _ _ (rw same let said = kind in choose_grind_qf) (grind_qf only (left, kind))
+                _ _ (rw same let said = kind in grind_qf) (grind_qf only (left, kind))
                 (record { tables = (refl, refl, refl); sizes = (refl, refl) }, refl, refl)
                 (rw same known.bind.ensures.value)
                 (rw same (
@@ -292,7 +292,7 @@ emit-impl-Emitter-a-turn-returns-clause-turns known = λ given (sized, inside, b
             again))
         (rw kept.0 arrives) known.operation.ensures.same
         (rw alike.1 known.latest_call.ensures.value,
-          rw (alike.0, kept.0) (choose_grind_qf only known.falls.ensures.value))
+          rw (alike.0, kept.0) (grind_qf only known.falls.ensures.value))
         did)
 
 pub emit-impl-Emitter-a-turn-returns-then-is_low_half-clause-turns :
@@ -657,7 +657,7 @@ emit-impl-Emitter-a-turn-returns-in-Some-clause-turns known = λ given (sized, i
     let (moves, chose) = known.access.ensures.operates in
     rw (add-one position, known.keeping.ensures.value)
       (passes_low_half (setup_of given) position e _ walk _ _
-        (inside, rw kept.0 (choose_grind_qf only kinds), holds) ready (known.access.ensures.same, moves)
+        (inside, rw kept.0 (grind_qf only kinds), holds) ready (known.access.ensures.same, moves)
         (rw (has_left, has_right)
           (chose given walk.call (record {
             is_sized = sized;
@@ -701,7 +701,7 @@ emit-impl-Emitter-a-turn-returns-in-Some-3-clause-turns known =
       let (moves, chose) = done.ensures.operates in
       rw (add-one position, known.keeping-in-Some.ensures.value)
         (passes_high_half it position e middle known.args.walk _ inside loud ready caught _ _ _
-          (rw kept.0 (choose_grind_qf only kinds), home) (done.ensures.same, moves)
+          (rw kept.0 (grind_qf only kinds), home) (done.ensures.same, moves)
           (subst
             (λ own.
               Chose own position settled middle.out.old known.args.self.new.out.old

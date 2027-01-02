@@ -81,7 +81,7 @@ vector-words-each_word-loop-index-init known = record {
         λ world regs _ all _. rw known.new.ensures.value (
           no_parts world regs known.args.out.old known.args.made.width known.args.made.count
             (made_by (floats_of world) known.args.way known.args.made.width all));
-  exists = choose_grind_qf;
+  exists = grind_qf;
 }
 
 pub vector-words-each_word-loop-index-preserved :
@@ -129,7 +129,7 @@ vector-words-each_word-loop-index-preserved known = elim known.if-index-count.br
           exists =
               let had : HasParts known.args.out.old known.borrow-in_pair.new
                   known.loop-index.parts =
-                choose_grind_qf in
+                grind_qf in
               rw (way.push-then-index-count.ensures.value, known.push.ensures.value)
                 (has_more_parts known.args.out.old known.borrow-part.new
                   way.borrow-part-then-index-count.new _ _
@@ -169,7 +169,7 @@ vector-words-each_word-loop-index-preserved known = elim known.if-index-count.br
           exists =
               let had : HasParts known.args.out.old known.borrow-in_pair.new
                   known.loop-index.parts =
-                choose_grind_qf in
+                grind_qf in
               rw known.push.ensures.value (
                 has_more_parts known.args.out.old known.borrow-in_pair.new known.borrow-part.new _ _
                   had known.part.ensures.exists);
@@ -205,7 +205,7 @@ vector-words-in_lanes-returns known =
 
 pub vector-words-in_pair-returns : goal.vector-words-in_pair-returns-goal
 vector-words-in_pair-returns known = elim known.match-way.branch [
-  | inl way ↦ choose_grind usual
+  | inl way ↦ grind usual
   | inr (inl way) ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ (suit, fills, _).
@@ -457,7 +457,7 @@ vector-words-top_bits-loop-index-preserved known = bridge.but known.before-2.res
                     let said =
                         adds_tops w (index * per w) (per w + per w) lanes next.some next.fits in
                       grind_qf);
-        exists = choose_grind_qf;
+        exists = grind_qf;
       },
         refl))
 

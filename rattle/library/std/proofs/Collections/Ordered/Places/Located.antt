@@ -30,7 +30,7 @@ mod _ {A : Type 0} where
 
   pub set_past : (front rest : List A) (i sum : ℕ) (x : A)
       → sum ≡ length front + i → set (front ++ rest) sum x ≡ front ++ set rest i x
-  set_past [] _ _ _ _ is = choose_grind only is
+  set_past [] _ _ _ _ is = grind only is
   set_past (_ ∷ _) _ _ zero _ is = absurd (grind only is)
   set_past (first ∷ front) rest i (suc sum) x is = ap (λ it. first ∷ it) (set_past front rest i sum x (grind only is))
 
@@ -39,7 +39,7 @@ mod _ {A : Type 0} where
 
   without_past : (front rest : List A) (i sum : ℕ)
       → sum ≡ length front + i → without (front ++ rest) sum ≡ front ++ without rest i
-  without_past [] _ _ _ is = choose_grind only is
+  without_past [] _ _ _ is = grind only is
   without_past (_ ∷ _) _ _ zero is = absurd (grind only is)
   without_past (first ∷ front) rest i (suc sum) is = ap (λ it. first ∷ it) (without_past front rest i sum (grind only is))
 
@@ -101,10 +101,10 @@ mod _ {K V : Type 0} where
   child_place _ [] _ _ _ _ _ _ at _ _ = absurd (grind only at)
   child_place [] (_ ∷ _) (suc _) _ _ _ _ inside _ _ _ = absurd (grind only inside)
   child_place [] (_ ∷ _) zero _ _ _ _ _ at has is =
-      (choose_grind only (at, has, is), λ _ _ new. choose_grind only (at, is, new), λ _ new. choose_grind only (at, is, new))
+      (grind only (at, has, is), λ _ _ new. grind only (at, is, new), λ _ new. grind only (at, is, new))
   child_place (entry ∷ rest) (first ∷ others) zero inner _ child x _ at has is =
       let here = in_front child.all (entry ∷ in_order rest others) inner x has in
-      (choose_grind only (at, is, here.0), λ _ y new. choose_grind only (at, is, new, here.1 y), λ _ new. choose_grind only (at, is, new, here.2))
+      (grind only (at, is, here.0), λ _ y new. grind only (at, is, new, here.1 y), λ _ new. grind only (at, is, new, here.2))
   child_place (entry ∷ rest) (first ∷ others) (suc i) inner index child x inside at has is =
       let back = entry ∷ in_order rest others in
       let place = in_children i others + i + inner in
@@ -161,9 +161,9 @@ mod _ {K V : Type 0} where
   child_ascends _ _ [] _ _ _ at _ = absurd (grind only at)
   child_ascends _ [] (_ ∷ _) (suc _) _ inside _ _ = absurd (grind only inside)
   child_ascends cmp [] (first ∷ _) zero child _ at all =
-      let same : first ≡ child = choose_grind only at in subst (λ (it : Node K V). Ascends cmp it.all) same all
+      let same : first ≡ child = grind only at in subst (λ (it : Node K V). Ascends cmp it.all) same all
   child_ascends cmp (entry ∷ rest) (first ∷ others) zero child _ at all =
-      let same : first ≡ child = choose_grind only at in
+      let same : first ≡ child = grind only at in
       subst (λ (it : Node K V). Ascends cmp it.all) same (parts_ascend cmp first.all (entry ∷ in_order rest others) all).0
   child_ascends cmp (entry ∷ rest) (first ∷ others) (suc i) child inside at all =
       child_ascends cmp rest others i child (grind only inside) at
@@ -207,7 +207,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
         × (altered query none none list ≡ without list i)
   found_at _ [] _ _ _ at _ = absurd (grind only at)
   found_at _ (first ∷ _) zero x _ at equal =
-      let same : first ≡ x = choose_grind only at in
+      let same : first ≡ x = grind only at in
       rw (same, equal) (refl, λ _ _. refl, refl)
   found_at guides (first ∷ rest) (suc i) x all at equal =
       let less = above_all first.0 rest i x all.0 at in
@@ -238,6 +238,6 @@ mod _ {K V : Type 0} (query : K → Ordering) where
         elim [
           | Less ↦ λ is. absurd (grind only (is, found))
           | Equal ↦ λ is. rw is refl
-          | Greater ↦ λ is. rw is (ap (λ it. first ∷ it) (if_present added value had rest (choose_grind only (is, found))))
+          | Greater ↦ λ is. rw is (ap (λ it. first ∷ it) (if_present added value had rest (grind only (is, found))))
         ] in
       go (query first.0) refl

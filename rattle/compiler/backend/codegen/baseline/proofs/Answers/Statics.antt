@@ -26,7 +26,7 @@ from std.Path use refl, ◌≡◌
 pub statics-aggregate_shape-returns-clause-fields :
     goal.statics-aggregate_shape-returns-clause-fields-goal
 statics-aggregate_shape-returns-clause-fields known = elim known.match-kind.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ rw way.value-is (
       current_has_shape known.args.layouts.now known.in_ok-shape.field-0
         (rw known.in_ok-shape.is at known.shape_of-shape.ensures).current
@@ -77,11 +77,11 @@ statics-contents-returns-then-is_all_zeros-clause-written known = search (bounds
 
 pub statics-impl-Fields-a-next-returns-in_err-count :
     goal.statics-impl-Fields-a-next-returns-in_err-count-goal
-statics-impl-Fields-a-next-returns-in_err-count known = choose_grind no_copies
+statics-impl-Fields-a-next-returns-in_err-count known = grind no_copies
 
 pub statics-impl-Fields-a-next-returns : goal.statics-impl-Fields-a-next-returns-goal
 statics-impl-Fields-a-next-returns known = elim known.match-self.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       simp (known.end-self, way.end-copies, way.self-is, way.value-is)
         (rw (way.in-Repeated.is, way.get.ensures.value) (one_copy_less _ _ _ grind_qf))
@@ -116,7 +116,7 @@ one_more _ zero _ positive = absurd omega
 one_more _ (suc count) _ _ = let fewer : suc count - 1 ≡ count = omega in rw (fewer, append_assoc)
 
 pub statics-push_number-loop-left-preserved : goal.statics-push_number-loop-left-preserved-goal
-statics-push_number-loop-left-preserved known = choose_grind (common_steps,
+statics-push_number-loop-left-preserved known = grind (common_steps,
     one_more known.loop-left.out known.loop-left.left known.loop-left.rest known.loop-left-test.is)
 
 pub statics-push_number-returns : goal.statics-push_number-returns-goal
@@ -130,7 +130,7 @@ statics-shape_of-returns-clause-current known = elim known.match-shape_or_term.b
   | inl way ↦ rw way.value-is (
       shape_is_current known.args.layouts.now known.args.ty _
         (rw way.in-Ok.is at known.shape_or_term.ensures.value))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub statics-sort-returns : goal.statics-sort-returns-goal

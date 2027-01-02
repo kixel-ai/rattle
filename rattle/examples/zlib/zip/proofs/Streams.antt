@@ -43,7 +43,7 @@ mod _ {X : Type 0} where
   expect_own : (expected rest : List ℕ) (K : List ℕ → Option X)
       → expect expected (expected ++ rest) K ≡ K rest
   expect_own [] _ _ = refl
-  expect_own (e ∷ es) rest K = choose_grind_qf (expect_own es rest K)
+  expect_own (e ∷ es) rest K = grind_qf (expect_own es rest K)
 
 abbrev ends : (out rest : List ℕ) → Option (List ℕ)
 ends out rest = pick (length rest == 0) (some out) none

@@ -103,8 +103,8 @@ by_sign : (s : Bool) (m : ℕ) (e : ℤ)
     → T (fits binary64 (fin s m e))
     → cond s (2048 ≤ exponent (fin s m e)) (exponent (fin s m e) < 2048)
 by_sign false m e fit =
-    let is = sign_bit (fin false m e) fit in let less = to_bits-lt binary64 (fin false m e) fit in choose_grind_qf only (is, less)
-by_sign true m e fit = let is = sign_bit (fin true m e) fit in choose_grind_qf only is
+    let is = sign_bit (fin false m e) fit in let less = to_bits-lt binary64 (fin false m e) fit in grind_qf only (is, less)
+by_sign true m e fit = let is = sign_bit (fin true m e) fit in grind_qf only is
 
 top : (b : ℕ) → b / 2 ^ 52 ≡ 2047 → F.finite (F.of_bits binary64 b) ≡ false
 top b is = let field : b % 2 ^ 63 / 2 ^ 52 ≡ 2047 = omega only is in rw field grind
@@ -206,7 +206,7 @@ of_whole : (x : Float)
 of_whole (nan _ _ _) _ never _ _ _ = absurd (false≢true never)
 of_whole (inf false) _ never _ _ _ = absurd (false≢true never)
 of_whole (inf true) _ never _ _ _ = absurd (false≢true never)
-of_whole (fin true zero e) _ _ _ _ is = choose_grind
+of_whole (fin true zero e) _ _ _ _ is = grind
 of_whole (fin true (suc m) e) _ never _ _ _ = absurd grind
 of_whole (fin false m e) fit has high it is =
     let x = fin false m e in

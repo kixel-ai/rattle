@@ -66,7 +66,7 @@ mod _ {A : Type 0} where
   first_picked [] _ _ _ _ found _ _ _ = absurd (grind only found)
   first_picked (none ∷ _) _ _ zero _ found _ _ _ = absurd (grind only found)
   first_picked (some here ∷ rest) old new zero it found chosen _ passes =
-      let same : here ≡ it = choose_grind only found in
+      let same : here ≡ it = grind only found in
       let later =
         same_picked rest (λ i. old (suc i)) (λ i. new (suc i)) λ i. grind only (passes (suc i)) in
       rw (chosen, passes 0, same, later) refl

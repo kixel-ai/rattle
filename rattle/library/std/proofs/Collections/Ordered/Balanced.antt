@@ -101,11 +101,11 @@ collections-btree_map-node-impl-Node-K-V-split-returns-clause-shape _ it =
     let low = it.borrow-pop_last.new in
     let high = it.split_off-entries.result in
     let made = opened _ f.entries f.children f.is in
-    let pops : it.borrow-split_off.new ≡ low ++ [ it.unwrap_unchecked-middle.result ] = choose_grind in
+    let pops : it.borrow-split_off.new ≡ low ++ [ it.unwrap_unchecked-middle.result ] = grind in
     let kept : it.start.result ≡ length low + 1 = grind (ap length pops, lengths) in
     let counts : length low + 1 + length high ≡ length f.entries = grind kept in
-    let lower : it.args.self.new ≡ node low (take (length low + 1) f.children) = choose_grind kept in
-    let upper : it.tail-children.result ≡ drop (length low + 1) f.children = choose_grind kept in
+    let lower : it.args.self.new ≡ node low (take (length low + 1) f.children) = grind kept in
+    let upper : it.tail-children.result ≡ drop (length low + 1) f.children = grind kept in
     let first = opened _ low _ lower in
     let rest = opened (node high it.tail-children.result) high _ refl in
     ((grind made.0, it.requires), grind (kept, first.0), grind (made.0, counts, rest.0, first.0),
@@ -169,7 +169,7 @@ collections-btree_map-node-impl-Node-K-V-split_child-returns-clause-splits _ it 
     let now = opened _ _ _ it.end-self in
     let at = it.at_mut.ensures.value in
     let children : it.borrow-insert.new ≡ take index f.children ++ child.new ∷ upper ∷ drop (suc index) f.children =
-      choose_grind (set_then_insert f.children index child.old child.new upper at) in
+      grind (set_then_insert f.children index child.old child.new upper at) in
     (grind (made.0, now.0, (parts it.args.self.old).0, lengths), shape_of child.old, shape_of child.new, shape_of upper,
       child_of _ f.entries f.children index child.old f.is at, rw it.in-Some.is at it.split-middle.ensures.shape,
       rw (now.1, made.1, children, map-append, map-take, map-drop) refl)
@@ -198,16 +198,16 @@ pub collections-btree_map-node-impl-Node-K-V-2-merge_children-remove-upper-allow
 collections-btree_map-node-impl-Node-K-V-2-merge_children-remove-upper-allowed _ it cause =
     let f = it.fields_of-self in
     let made = opened _ f.entries f.children f.is in
-    choose_grind (made, it.requires.0.0.0, (parts it.args.self.old).0)
+    grind (made, it.requires.0.0.0, (parts it.args.self.old).0)
 
 pub collections-btree_map-node-impl-Node-K-V-2-merge_children-merge-requires :
     needs.collections-btree_map-node-impl-Node-K-V-2-merge_children-merge-requires-goal
 collections-btree_map-node-impl-Node-K-V-2-merge_children-merge-requires _ it =
     let f = it.fields_of-self in
     let index = it.args.index in
-    let upper : HasAt f.children (suc index) it.remove-upper.result = choose_grind in
+    let upper : HasAt f.children (suc index) it.remove-upper.result = grind in
     let lower : HasAt f.children index it.at_mut.result.old =
-      still_there f.children index _ (lt_of_not-le (not_past f.children _ _ upper)) choose_grind in
+      still_there f.children index _ (lt_of_not-le (not_past f.children _ _ upper)) grind in
     it.requires.0.1 _ _ (child_of _ f.entries f.children index _ f.is lower)
       (child_of _ f.entries f.children (suc index) _ f.is upper)
 
@@ -224,13 +224,13 @@ collections-btree_map-node-impl-Node-K-V-2-merge_children-returns-clause-shape _
     let f = it.fields_of-self in
     let made = opened _ f.entries f.children f.is in
     let index = it.args.index in
-    let upper : HasAt f.children (suc index) it.remove-upper.result = choose_grind in
+    let upper : HasAt f.children (suc index) it.remove-upper.result = grind in
     let lower : HasAt f.children index it.at_mut.result.old =
-      still_there f.children index _ (lt_of_not-le (not_past f.children _ _ upper)) choose_grind in
+      still_there f.children index _ (lt_of_not-le (not_past f.children _ _ upper)) grind in
     let whole = it.at_mut.result.new in
     let now = opened _ _ _ it.end-self in
     let children : it.borrow-at_mut.new ≡ take index f.children ++ whole ∷ drop (suc (suc index)) f.children =
-      choose_grind (set_after_remove f.children index it.at_mut.result.old whole lower) in
+      grind (set_after_remove f.children index it.at_mut.result.old whole lower) in
     (grind (made.0, now.0), _, _, shape_of whole, child_of _ f.entries f.children index _ f.is lower,
       child_of _ f.entries f.children (suc index) _ f.is upper, it.merge.ensures.shape,
       rw (now.1, made.1, children, map-append, map-take, map-drop) refl)
@@ -303,7 +303,7 @@ collections-btree_map-node-impl-Node-K-V-2-mend-returns-clause-shape _ it =
             elim [ zero ↦ λ leaf. absurd (grind only (leaf.0, sparse.1)) | suc height ↦ refills.2 height ] in
           (refills.0, refills.1, go, λ bare. absurd (grind only (bare, not_past (below old) _ sparse.0 sparse.1)))
       | inr way ↦
-          let same : it.args.self.new ≡ it.args.self.old = choose_grind in
+          let same : it.args.self.new ≡ it.args.self.old = grind in
           rw same (omega, omega,
             needs_no_refill it.args.index old (it.is_sparse.ensures.full way.if-is_sparse.is), λ _. refl)
     ]
@@ -459,11 +459,11 @@ collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-clause-settled _ it 
     elim it.if-index-gt0.branch [
       | inl way ↦
           let some : 0 < own (shape_of it.args.self.old) = grind count in
-          let new : it.args.self.new ≡ way.borrow-mend.new = choose_grind in
+          let new : it.args.self.new ≡ way.borrow-mend.new = grind in
           rw new (
             loses_settles some (loses step it.pop_last-entry.ensures.balanced (λ _. some) way.mend.ensures.shape))
       | inr way ↦
-          let new : it.args.self.new ≡ node f.entries it.borrow-at_mut.new = choose_grind in
+          let new : it.args.self.new ≡ node f.entries it.borrow-at_mut.new = grind in
           rw new (omega only step.count, only_child step (grind count) it.pop_last-entry.ensures.settled)
     ]
 
@@ -478,7 +478,7 @@ collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-clause-balanced _ it
     let made = opened _ f.entries f.children f.is in
     elim it.if-index-gt0.branch [
       | inl way ↦
-          let new : it.args.self.new ≡ way.borrow-mend.new = choose_grind in
+          let new : it.args.self.new ≡ way.borrow-mend.new = grind in
           rw new (loses step it.pop_last-entry.ensures.balanced forked way.mend.ensures.shape)
       | inr way ↦ absurd (grind (made, forked (grind made.2)))
     ]

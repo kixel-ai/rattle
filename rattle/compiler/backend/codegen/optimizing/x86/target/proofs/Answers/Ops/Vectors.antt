@@ -84,11 +84,11 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
                         way_2.write_xmm.ensures.value.writes)))),
               refl))
       | inr way_3 ↦ elim way_3.not-then-same_float.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr way_4 ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr way_4 ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-Fma.branch [
     | inl way_2 ↦
@@ -125,7 +125,7 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
               All-there known.args.p.new.writes known.args.p.new.nwrites (
                 omega (ap length wrote, known.requires.1, known.requires.2, d.0.reads, d.0.writes,
                   x.0.reads, x.0.writes, s.0.reads, s.0.writes, w.reads, w.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-MixLanes.branch [
     | inl way_2 ↦
@@ -162,7 +162,7 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
               All-there known.args.p.new.writes known.args.p.new.nwrites (
                 omega (ap length wrote, known.requires.1, known.requires.2, d.0.reads, d.0.writes,
                   x.0.reads, x.0.writes, s.0.reads, s.0.writes, w.reads, w.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-Ucomis.branch [
     | inl way_2 ↦
@@ -200,7 +200,7 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
                   way_2.read_xmm-in-Ucomis.ensures.value.0.writes,
                   way_2.read_xm-in-Ucomis.ensures.value.0.reads,
                   way_2.read_xm-in-Ucomis.ensures.value.0.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inl way)))) ↦ elim way.after-match-after-in-IntToFloat.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
@@ -275,9 +275,9 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
                         way_2.write_xmm-in-IntToFloat.ensures.value.reads,
                         way_2.write_xmm-in-IntToFloat.ensures.value.writes)))),
               refl))
-      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ choose_grind_qf | inr way_4 ↦ choose_grind_qf ]
+      | inr way_3 ↦ elim way_3.not-then-eq.branch [ inl way_4 ↦ grind_qf | inr way_4 ↦ grind_qf ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inl way))))) ↦ elim way.after-match-after-in-FloatToInt.branch [
     | inl way_2 ↦ elim way_2.after-if-eq-in-FloatToInt.branch [
@@ -343,11 +343,11 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
                         way_2.write.ensures.value.reads, way_2.write.ensures.value.writes)))),
               refl))
       | inr way_3 ↦ elim way_3.not-then-eq-in-FloatToInt.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr way_4 ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr way_4 ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       elim way.after-match-after-in-FloatToFloat.branch [
@@ -402,9 +402,9 @@ ops-vectors-floats-returns known = elim known.match-before.branch [
                       way_2.read_xm-in-FloatToFloat.ensures.value.0.writes,
                       way_2.write_xmm-in-FloatToFloat.ensures.value.reads,
                       way_2.write_xmm-in-FloatToFloat.ensures.value.writes))))
-        | inr way_2 ↦ choose_grind_qf
+        | inr way_2 ↦ grind_qf
       ]
-  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ choose_grind_qf
+  | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf
 ]
 
 pub ops-vectors-lanes-returns : goal.ops-vectors-lanes-returns-goal
@@ -447,7 +447,7 @@ ops-vectors-lanes-returns known = elim known.match-before.branch [
                   way_2.read_xmm.ensures.value.0.reads, way_2.read_xmm.ensures.value.0.writes,
                   way_2.read_xm.ensures.value.0.reads, way_2.read_xm.ensures.value.0.writes,
                   way_2.write_xmm.ensures.value.reads, way_2.write_xmm.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inl way) ↦ elim way.after-match-after-in-ShiftLanes.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
@@ -515,12 +515,12 @@ ops-vectors-lanes-returns known = elim known.match-before.branch [
                         way_2.write_xmm-in-ShiftLanes.ensures.value.writes)))),
               refl))
       | inr way_3 ↦ elim way_3.not-then-eq.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr (inl way_4) ↦ choose_grind_qf
-        | inr (inr way_4) ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr (inl way_4) ↦ grind_qf
+        | inr (inr way_4) ↦ grind_qf
       ]
     ]
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inl way)) ↦ elim way.after-match-after-in-Pshufd.branch [
     | inl way_2 ↦
@@ -554,7 +554,7 @@ ops-vectors-lanes-returns known = elim known.match-before.branch [
                   way_2.read_xmm-in-Pshufd.ensures.value.0.writes,
                   way_2.write_xmm-in-Pshufd.ensures.value.reads,
                   way_2.write_xmm-in-Pshufd.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
   | inr (inr (inr (inl way))) ↦ elim way.after-match-after-in-Signs.branch [
     | inl way_2 ↦
@@ -587,7 +587,7 @@ ops-vectors-lanes-returns known = elim known.match-before.branch [
                   way_2.read_xmm-in-Signs.ensures.value.0.reads,
                   way_2.read_xmm-in-Signs.ensures.value.0.writes, way_2.write.ensures.value.reads,
                   way_2.write.ensures.value.writes))))
-    | inr way_2 ↦ choose_grind_qf
+    | inr way_2 ↦ grind_qf
   ]
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]

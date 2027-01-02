@@ -71,7 +71,7 @@ mod _ (id : ThreadId) where
 
   atomic_keeps : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → IfDone (perform_atomic x86_64 id o pointer size age world) (KeepsRest world)
-  atomic_keeps o pointer size age world = choose_grind_qf
+  atomic_keeps o pointer size age world = grind_qf
 
   keeps_then :
       {A B : Type 0} (world : World) (first : Result (A × World))
@@ -88,7 +88,7 @@ mod _ (id : ThreadId) where
       → IfDone (perform x86_64 id request choice world) λ result.
         (result.1.trace ≡ trace_after request result.0 world.trace)
         × SleepersAfter id request world.sleepers result.1.sleepers
-  perform_keeps (plain _) _ _ _ = choose_grind_qf
+  perform_keeps (plain _) _ _ _ = grind_qf
   perform_keeps (atomic acquire_release o pointer size) _ age world =
       keeps_then world _ (λ result. done (atomic_answer o result.0, result.1))
         (atomic_keeps o pointer size age world) λ _ kept. kept
@@ -104,20 +104,20 @@ mod _ (id : ThreadId) where
             (atomic_keeps o pointer size age (before_seq_cst x86_64 id o world)) λ _ kept. kept
   perform_keeps (remap_pages _ _ _) _ none _ = (refl, refl)
   perform_keeps (remap_pages pointer size new_size) _ (some address) world =
-      keeps_then world (perform_plain x86_64 id (load pointer size 1) tt world) _ choose_grind_qf
+      keeps_then world (perform_plain x86_64 id (load pointer size 1) tt world) _ grind_qf
         λ loaded once.
           keeps_then world (perform_plain x86_64 id (unmap_pages pointer size) tt loaded.1) _
-            (choose_grind_qf only once)
+            (grind_qf only once)
             λ freed twice.
               keeps_then world (perform_plain x86_64 id (map_pages new_size) (some address) freed.1)
-                _ (choose_grind_qf only twice)
+                _ (grind_qf only twice)
                 λ mapped thrice. if_done-bind (KeepsRest world) (assumed mapped.0) _ λ moved _.
                   keeps_then world
                     (perform_plain x86_64 id (store moved new_size 1 loaded.0) tt mapped.1) _
-                    (choose_grind_qf only thrice) λ _ kept. kept
-  perform_keeps (find_thread_local _ _ _) _ _ _ = choose_grind_qf
+                    (grind_qf only thrice) λ _ kept. kept
+  perform_keeps (find_thread_local _ _ _) _ _ _ = grind_qf
   perform_keeps fence _ _ _ = (refl, refl)
-  perform_keeps (wait _ _ _) _ _ _ = choose_grind_qf
+  perform_keeps (wait _ _ _) _ _ _ = grind_qf
   perform_keeps (wake _ _) _ _ _ = (refl, tt)
   perform_keeps (await_reply _) never _ _ = absurd never
 

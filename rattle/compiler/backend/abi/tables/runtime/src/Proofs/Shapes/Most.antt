@@ -243,8 +243,8 @@ mod _ {A : Type 0} where
     | inl (empty, missing) ↦
         inr (first, rw missing, inl refl, omega only (ap (largest score) empty))
     | inr (later, found, listed, highest) ↦ elim (dec_lt (score later) (score first)) [
-      | yes lower ↦ inr (first, rw found (choose_grind_qf only lower), inl refl, omega)
-      | no higher ↦ inr (later, rw found (choose_grind_qf only higher), inr listed, omega)
+      | yes lower ↦ inr (first, rw found (grind_qf only lower), inl refl, omega)
+      | no higher ↦ inr (later, rw found (grind_qf only higher), inr listed, omega)
     ]
   ]
 
@@ -277,18 +277,18 @@ mod _ {A : Type 0} where
     | inl (_, missing) ↦ rw missing found
     | inr (later, is_later, listed, _) ↦
         let (i, at) = index_of rest later listed in
-        rw is_later (choose_grind_qf only (found, (each (suc i) later at).1 omega))
+        rw is_later (grind_qf only (found, (each (suc i) later at).1 omega))
   ]
   last_best_at score (first ∷ rest) (suc own) a found each =
       rw
         (last_best_at score rest own a found
           λ i b at. ((each (suc i) b at).0, λ after. (each (suc i) b at).1 (omega only after)))
-        (choose_grind_qf only (each 0 first refl).0)
+        (grind_qf only (each 0 first refl).0)
 
   pub find_at : (test : A → Bool) (list : List A) (own : ℕ)
       → ((i : ℕ) (a : A) → get_elem? list i ≡ some a → i ≤ own → test a ≡ eqb i own)
       → find test list ≡ get_elem? list own
   find_at _ [] _ _ = refl
   find_at test (first ∷ rest) zero each = rw (each 0 first refl omega)
-  find_at test (first ∷ rest) (suc own) each = choose_grind_qf only (each 0 first refl omega,
+  find_at test (first ∷ rest) (suc own) each = grind_qf only (each 0 first refl omega,
       find_at test rest own λ i a at within. grind_qf only (each (suc i) a at (omega only within)))

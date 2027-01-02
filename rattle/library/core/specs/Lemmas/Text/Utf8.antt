@@ -34,7 +34,7 @@ pub spelled_in : {a b d e c : ℕ} → IsScalar c → HasBytes c a b d e → Spe
 spelled_in is_scalar has = (is_scalar, grind only has)
 
 pub spelled_out : {a b d e c : ℕ} → Spells a b d e c → HasBytes c a b d e
-spelled_out it = choose_grind only it.1
+spelled_out it = grind only it.1
 
 pub encode_length : (c : ℕ) → 1 ≤ length (encode c) × length (encode c) ≤ 4
 encode_length c = grind
@@ -80,7 +80,7 @@ to_padded (x ∷ start) (suc n) rest h =
     ap (λ later. x ∷ later) (to_padded start n rest (grind only h))
 
 no_padding : {c : ℕ} → IsScalar c → HasNoPadding (encode c)
-no_padding is_scalar = choose_grind only is_scalar
+no_padding is_scalar = grind only is_scalar
 
 abbrev pub StartsWith : List ℕ → ℕ → Type 0
 StartsWith bytes = Spells (byte_at bytes 0) (byte_at bytes 1) (byte_at bytes 2) (byte_at bytes 3)

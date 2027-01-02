@@ -35,7 +35,7 @@ assumed-supertraits-add_supertraits_toward-loop-index-preserved known =
     let index-steps : known.loop-index.index-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    loops.counted_step index-loop index-steps (choose_grind usual)
+    loops.counted_step index-loop index-steps (grind usual)
 
 pub assumed-supertraits-has_supertrait-loop-parent-preserved :
     goal.assumed-supertraits-has_supertrait-loop-parent-preserved-goal
@@ -64,7 +64,7 @@ assumed-supertraits-with_each_start-loop-current-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_grind_qf;
+  holds = grind_qf;
 }
 
 pub assumed-supertraits-with_each_start-head-requires :
@@ -90,7 +90,7 @@ assumed-supertraits-with_each_start-add_supertraits-requires-clause-traits known
     let current-test = loops.counted_inside current-loop current-same current-steps in
     let current-item =
       loops.counted_item current-loop current-same current-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub assumed-supertraits-with_each_start-add_supertraits-requires-clause-has :
     goal.assumed-supertraits-with_each_start-add_supertraits-requires-clause-has-goal
@@ -112,7 +112,7 @@ assumed-supertraits-with_each_start-loop-current-preserved known =
     let current-steps : known.loop-current.current-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step current-loop current-steps (choose_grind (usual, elements))
+    loops.counted_step current-loop current-steps (grind (usual, elements))
 
 pub assumed-supertraits-with_parts-loop-current-init :
     goal.assumed-supertraits-with_parts-loop-current-init-goal
@@ -120,7 +120,7 @@ assumed-supertraits-with_parts-loop-current-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
-  holds = choose_grind_qf;
+  holds = grind_qf;
 }
 
 pub assumed-supertraits-with_parts-loop-current-preserved :
@@ -130,7 +130,7 @@ assumed-supertraits-with_parts-loop-current-preserved known =
     let current-steps : known.loop-current.current-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step current-loop current-steps choose_grind_qf
+    loops.counted_step current-loop current-steps grind_qf
 
 pub assumed-supertraits-with_parts-known_trait-requires :
     goal.assumed-supertraits-with_parts-known_trait-requires-goal
@@ -142,7 +142,7 @@ assumed-supertraits-with_parts-known_trait-requires known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let current-item =
       loops.counted_item current-loop current-same current-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub assumed-supertraits-with_parts-part-requires-clause-own :
     goal.assumed-supertraits-with_parts-part-requires-clause-own-goal
@@ -166,7 +166,7 @@ assumed-supertraits-with_parts-part-requires-clause-is_trait known =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let current-item =
       loops.counted_item current-loop current-same current-steps known.in-Some.field-0.now in
-    choose_grind usual
+    grind usual
 
 pub assumed-supertraits-impl-Solver-supertraits-loop-index-preserved :
     goal.assumed-supertraits-impl-Solver-supertraits-loop-index-preserved-goal
@@ -175,4 +175,4 @@ assumed-supertraits-impl-Solver-supertraits-loop-index-preserved known =
     let index-steps : known.loop-index.index-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step index-loop index-steps (choose_grind (usual, common_steps))
+    loops.counted_step index-loop index-steps (grind (usual, common_steps))

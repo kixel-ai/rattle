@@ -64,7 +64,7 @@ from std.Path use ap, refl, subst, subst₂, ◌∙◌
 
 pub passes-control-control-write-requires : goal.passes-control-control-write-requires-goal
 passes-control-control-write-requires known = record {
-  inside = choose_search rules;
+  inside = search rules;
   ways = record {
     live = [];
     closed = record { each = λ _ never. absurd never };
@@ -127,7 +127,7 @@ pub passes-control-impl-Control-b-before_rest-returns-in-Some :
 passes-control-impl-Control-b-before_rest-returns-in-Some known = bridge.but known.args.out.new (
     simp (known.end-out, known.end-self)
       ((record {
-        inside = choose_search rules;
+        inside = search rules;
         ways = hence_here known.requires.ways λ _.
             enters_directly known.args.self.old known.requires.ways.live known.in-Some.field-0 (
               rw known.clone.ensures.value at
@@ -161,7 +161,7 @@ passes-control-impl-Control-b-before_rest-returns-in-Some-2 known =
     let grows = grows_twice arms.adds.grows known.add_test-copied.ensures.adds.adds.grows in
     rw (ended_at known.args.out known.end-out, ended_at known.args.self known.end-self)
       ((record {
-        inside = choose_search rules;
+        inside = search rules;
         ids = arms.have_ids;
         ways = later known.requires.ways grows refl (
             encloses_test known.borrow-thread.new
@@ -210,7 +210,7 @@ passes-control-impl-Control-b-before_rest-returns known =
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-self)
         ((record {
-          inside = choose_search rules;
+          inside = search rules;
           ways = later known.requires.ways adds.grows refl λ more can.
               enters_join more
                 (rw known.clone.ensures.value at
@@ -247,7 +247,7 @@ passes-control-impl-Control-b-block-returns-then-is_pinned known =
     bridge.but known.args.self.new (
       simp known.end-self
         ((record {
-          inside = choose_search rules;
+          inside = search rules;
           ways = later known.requires.ways added.adds.adds.grows refl λ more (_, follows).
               keeps_pinned more known.args.around known.args.inner known.args.own end
                 known.if-is_pinned.is (plain_added added.adds _ added.route refl) follows;
@@ -300,7 +300,7 @@ passes-control-impl-Control-b-block-returns known =
     bridge.but known.args.self.new (
       simp known.end-self
         ((record {
-          inside = choose_search rules;
+          inside = search rules;
           ways =
               later ways
                 ((simp known.end-self at (
@@ -576,8 +576,8 @@ pub passes-control-impl-Control-b-compound-returns :
     goal.passes-control-impl-Control-b-compound-returns-goal
 unfolding Obeys
 passes-control-impl-Control-b-compound-returns known = elim known.match-statement.branch [
-  | inl way ↦ choose_grind_qf
-  | inr (inl way) ↦ choose_grind_qf
+  | inl way ↦ grind_qf
+  | inr (inl way) ↦ grind_qf
   | inr (inr (inl way)) ↦
       let inner = way.new-in-WithStorage.ensures in
       bridge.but known.args.self.new (
@@ -604,8 +604,8 @@ passes-control-impl-Control-b-compound-returns known = elim known.match-statemen
                             after.scoped count (it.scoped count before given).0 tt;
                       }))),
             refl))
-  | inr (inr (inr (inl way))) ↦ choose_grind_qf
-  | inr (inr (inr (inr way))) ↦ choose_grind_qf
+  | inr (inr (inr (inl way))) ↦ grind_qf
+  | inr (inr (inr (inr way))) ↦ grind_qf
 ]
 
 pub passes-control-impl-Control-b-go_to-returns-then-id-fall :
@@ -666,7 +666,7 @@ passes-control-impl-Control-b-keep_block-returns known =
       for_body (record known.args.around { scope = known.add_scope-scope.result })
         (body_of known.args.inner.body) 0 in
     (record {
-      inside = choose_search rules;
+      inside = search rules;
       ways =
           in_kept_block known.args.around known.args.inner known.requires.ways
             known.add_scope-scope.ensures.adds known.add_scope-scope.ensures.stored
@@ -693,7 +693,7 @@ passes-control-impl-Control-b-move_rest-returns-then-can_jump_to known =
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-self)
         ((record {
-          inside = choose_search rules;
+          inside = search rules;
           ways =
               moves_directly known.requires.rest known.requires.ways _ added.adds refl added.stored
                 _
@@ -718,7 +718,7 @@ passes-control-impl-Control-b-move_rest-returns known =
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-self)
         ((record {
-          inside = choose_search rules;
+          inside = search rules;
           ways = λ _.
               moves_into_block known.requires.rest known.requires.ways
                 (record known.args.self.old { points = known.borrow-add_code.new }) added.adds refl

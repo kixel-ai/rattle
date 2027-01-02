@@ -601,9 +601,9 @@ flags-clobbers-loop-k-preserved known =
                       ⊎_elim (i.1 r)
                         (λ u. elim (known).after-match-locs.branch [
                           | inl v11 ↦
-                              let is = one_gpr v11.in-Gpr.reg r.n let said = u in choose_grind_qf in
+                              let is = one_gpr v11.in-Gpr.reg r.n let said = u in grind_qf in
                               rw (← is) (v11.names.ensures.value (rw v11.if-names.is tt))
-                          | inr v11 ↦ absurd (no_gpr {1} x r.n choose_grind_qf u)
+                          | inr v11 ↦ absurd (no_gpr {1} x r.n grind_qf u)
                         ])
                         (split r t)),
                 refl));
@@ -645,7 +645,7 @@ pub flags-drop_redundant_compares-loop-b-preserved :
     goal.flags-drop_redundant_compares-loop-b-preserved-goal
 flags-drop_redundant_compares-loop-b-preserved known =
     loops.ranged_at (known.loop-b.b + 1) (grind usual)
-      (record { starts = omega; stays = grind_qf; holds = choose_search bounds })
+      (record { starts = omega; stays = grind_qf; holds = search bounds })
 
 pub flags-drop_redundant_compares-loop-i-init : goal.flags-drop_redundant_compares-loop-i-init-goal
 flags-drop_redundant_compares-loop-i-init known =
@@ -761,7 +761,7 @@ pub flags-impl-FlagState-is_tested-returns-then-eq :
 flags-impl-FlagState-is_tested-returns-then-eq known = λ h.
     same_test known.args.self known.args.w _ known.args.reg _ _ _ (reads_of known.args.reads)
       known.in-Tested.is known.if-n-n.is (let same : _ ≡ _ = grind_qf in same)
-      λ e. let said = h in choose_grind_qf
+      λ e. let said = h in grind_qf
 
 pub flags-impl-FlagState-is_tested-returns : goal.flags-impl-FlagState-is_tested-returns-goal
 flags-impl-FlagState-is_tested-returns known = elim known.after-if-written.branch [
@@ -814,18 +814,18 @@ one_Reg knowledge w a r x y e h =
 
 pub flags-impl-FlagState-names-returns : goal.flags-impl-FlagState-names-returns-goal
 flags-impl-FlagState-names-returns known = elim known.match-self.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦ elim way.match-b.branch [
     | inl way_2 ↦ elim way_2.after-if-n-n.branch [
       | inl way_3 ↦ elim way_3.after-if-n-n-in-Reg.branch [
-        | inl way_4 ↦ choose_grind_qf
-        | inr way_4 ↦ choose_grind_qf
+        | inl way_4 ↦ grind_qf
+        | inr way_4 ↦ grind_qf
       ]
       | inr way_3 ↦ bridge.but (way.value-is 0) (
           simp (way.value-is, way_2.value-is, way_3.value-is)
             (λ h.
                 two_regs _ _ _ _ _ _ way.in-Compared.is way_2.in-Reg.is way_3.if-n-n.is
-                  let said = h in choose_grind_qf,
+                  let said = h in grind_qf,
               refl))
     ]
     | inr way_2 ↦

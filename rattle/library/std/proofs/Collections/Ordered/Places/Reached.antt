@@ -24,7 +24,7 @@ collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-settled g _ ends m
 pub collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-smaller :
     needs.collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-smaller-goal
 collections-btree_map-editing-impl-Node-K-V-hold_at-loop-rest-smaller _ it =
-    grind (is_smaller it.fields_of-node.children it.loop-rest.digit it.at_mut-node.result.old choose_grind)
+    grind (is_smaller it.fields_of-node.children it.loop-rest.digit it.at_mut-node.result.old grind)
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-assert!abort-else-digit-len-allowed :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-assert!abort-else-digit-len-allowed-goal
@@ -49,7 +49,7 @@ pub collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-allowe
 collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-allowed _ it bounds cause =
     let f = it.fields_of-self in
     let child = it.checked_index_mut.result in
-    let at : HasAt f.children it.split-digit.result.0 child.old = choose_grind in
+    let at : HasAt f.children it.split-digit.result.0 child.old = grind in
     elim cause [
       | inl none ↦ inl λ levels index names.
           let here : Names levels (shape_of it.args.self.old) it.split-digit.result.0 it.split-digit.result.1.field-0 index =
@@ -63,7 +63,7 @@ collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-allowed _ 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-smaller :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-smaller-goal
 collections-btree_map-editing-impl-Node-K-V-remove_at-remove_at-entry-smaller _ it _ =
-    grind (is_smaller it.fields_of-self.children it.split-digit.result.0 it.checked_index_mut.result.old choose_grind)
+    grind (is_smaller it.fields_of-self.children it.split-digit.result.0 it.checked_index_mut.result.old grind)
 
 pub collections-btree_map-editing-impl-Node-K-V-remove_at-assert!abort-else-digit-allowed :
     needs.collections-btree_map-editing-impl-Node-K-V-remove_at-assert!abort-else-digit-allowed-goal

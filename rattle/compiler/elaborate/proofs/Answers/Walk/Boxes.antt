@@ -38,7 +38,7 @@ walk-boxes-impl-Walk-a-box_place-loop-step-preserved known =
     let steps : known.loop-step.step-iterator ≡ later ++ [ step ] =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let (keeps, _, each) = known.loop-step.invariant in
-    (choose_grind_qf only (keeps, known.follow_plain_step-place.ensures.keeps), grind_qf,
+    (grind_qf only (keeps, known.follow_plain_step-place.ensures.keeps), grind_qf,
       (All_split (HasExpr known.args.self.old) later [ step ] (rw steps at each)).0)
 
 pub walk-boxes-impl-Walk-a-content_of-follow_step-place-requires-clause-known :
@@ -61,17 +61,17 @@ walk-boxes-impl-Walk-a-content_of-loop-step-preserved known =
     let steps : known.loop-step.step-iterator ≡ later ++ [ step ] =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let (keeps, _, each) = known.loop-step.invariant in
-    (choose_grind_qf only (keeps, known.follow_step-place.ensures.keeps), grind_qf,
+    (grind_qf only (keeps, known.follow_step-place.ensures.keeps), grind_qf,
       (All_split (HasExpr known.args.self.old) later [ step ] (rw steps at each)).0)
 
 pub walk-boxes-impl-Walk-a-plain_steps_to-loop-self-preserved :
     walk-boxes-impl-Walk-a-plain_steps_to-loop-self-preserved-goal
 walk-boxes-impl-Walk-a-plain_steps_to-loop-self-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
 pub walk-boxes-impl-Walk-a-steps_to-loop-self-preserved :
     walk-boxes-impl-Walk-a-steps_to-loop-self-preserved-goal
 walk-boxes-impl-Walk-a-steps_to-loop-self-preserved known =
     first_of
-      (choose_grind_qf, choose_grind usual, choose_search bounds, choose_grind (usual, common_steps), choose_grind (usual, elements))
+      (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))

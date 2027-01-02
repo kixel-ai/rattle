@@ -29,8 +29,8 @@ calls-routine-loop-index-init known = record {
       simp known.len.ensures.value
         (record {
           meaning = (λ _. pushed_nothing known.args.l.old, (refl, refl));
-          flows = choose_search rules;
-          exists = choose_grind_qf;
+          flows = search rules;
+          exists = grind_qf;
         },
           refl));
 }
@@ -90,20 +90,20 @@ calls-routine-loop-index-preserved known =
                     (pushed_op (index-holds.meaning.0 few) _ _ known.push.ensures.keeps
                       known.push.ensures.pushes)),
               index-holds.meaning.1);
-        flows = choose_search rules;
-        exists = choose_grind usual;
+        flows = search rules;
+        exists = grind usual;
       };
     })
 
 pub calls-routine-name-index-requires : goal.calls-routine-name-index-requires-goal
-calls-routine-name-index-requires known = choose_grind_qf
+calls-routine-name-index-requires known = grind_qf
 
 pub calls-routine-push-2-requires : goal.calls-routine-push-2-requires-goal
-calls-routine-push-2-requires known = choose_grind_qf only (known.requires, known.len.ensures.value,
+calls-routine-push-2-requires known = grind_qf only (known.requires, known.len.ensures.value,
     known.loop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value)
 
 pub calls-routine-push-3-requires : goal.calls-routine-push-3-requires-goal
-calls-routine-push-3-requires known = choose_grind_qf only (known.requires, known.len.ensures.value,
+calls-routine-push-3-requires known = grind_qf only (known.requires, known.len.ensures.value,
     known.loop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value,
     known.push-2.ensures.exists, known.op-2.ensures.value)
 
@@ -144,4 +144,4 @@ pub calls-routine-returns-clause-last : goal.calls-routine-returns-clause-last-g
 calls-routine-returns-clause-last known = grind (usual, common_steps)
 
 pub calls-routine-returns-clause-exists : goal.calls-routine-returns-clause-exists-goal
-calls-routine-returns-clause-exists known = rw known.end-l (choose_search rules)
+calls-routine-returns-clause-exists known = rw known.end-l (search rules)

@@ -114,7 +114,7 @@ same_range (_ ∷ _) _ _ _ low high = cc only (low, high)
 agree_out : (is_allowed : Bool) (next a a' b b' c c' : ℕ)
     → agree is_allowed next a a' b b' c c' ≡ true
     → IsState next × (is_allowed ≡ not (eqb next 0)) × ((next ≡ 0) ⊎ ((a ≡ a') × (b ≡ b') × (c ≡ c')))
-agree_out _ _ _ _ _ _ _ _ h = choose_grind_qf only h
+agree_out _ _ _ _ _ _ _ _ h = grind_qf only h
 
 stepped : (state byte next : ℕ)
     → is_step state byte next ≡ true

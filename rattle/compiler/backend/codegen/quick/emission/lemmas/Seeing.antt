@@ -57,7 +57,7 @@ among_or_not _ [] = inr refl
 among_or_not number (first ∷ rest) = elim (among_or_not number rest) [
   | inl later ↦ inl (inr later)
   | inr other ↦
-      let cases : (number ≡ first) ⊎ (eqb number first ≡ false) = choose_grind_qf in
+      let cases : (number ≡ first) ⊎ (eqb number first ≡ false) = grind_qf in
       elim cases [ inl same ↦ inl (inl same) | inr differs ↦ inr (rw (differs, other) refl) ]
 ]
 
@@ -66,7 +66,7 @@ pub pending_has_slot : (outgoing : List (ℕ × Word)) (key : ℕ)
     → (pending outgoing key ≡ unknown) ⊎ (key - 32 < Meaning.stack_words outgoing)
 pending_has_slot [] _ _ = inl refl
 pending_has_slot (first ∷ rest) key is_slot =
-    let cases : (first.0 ≡ key) ⊎ (eqb first.0 key ≡ false) = choose_grind_qf in
+    let cases : (first.0 ≡ key) ⊎ (eqb first.0 key ≡ false) = grind_qf in
     elim cases [
       | inl same ↦ inr (omega only (same, is_slot))
       | inr other ↦ elim (pending_has_slot rest key is_slot) [
@@ -137,7 +137,7 @@ mod _ (it : Call) where
         → Stack.is_spill (frame it) address ≡ true
     own_is_spill address spill =
         is_spill_at address (grind_qf only (spill, opened.has_rsp))
-          (grind_qf only (spill, opened.has_rsp, top_is)) (choose_grind_qf only (spill, opened.has_rsp))
+          (grind_qf only (spill, opened.has_rsp, top_is)) (grind_qf only (spill, opened.has_rsp))
 
     pub top_is_low : top (frame it) + 4096 ≤ 2 ^ 47
     top_is_low =

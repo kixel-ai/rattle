@@ -95,13 +95,13 @@ mod _ {A B : Type 0} (kind : Kind A B) (below : List StoredCrate) where
           let inner_is : place.1 ≡ inner = grind_qf only is_here in
           let same =
             same_at kind below (outer, inner) one.now it here (rw (← outer_is, ← inner_is) at) in
-          (one, choose_grind_qf only (same, has_id, updates.0 (kind.id_of it)), same)
+          (one, grind_qf only (same, has_id, updates.0 (kind.id_of it)), same)
       | inr is_earlier ↦
           let (other, found, is) =
             index.each place it at
               (before.0, λ same. grind_qf only (is_earlier, same, before.1 same)) in
           let updated = updates.0 (kind.id_of it) in
-          (other, choose_grind_qf only (updated, found, is_new), is)
+          (other, grind_qf only (updated, found, is_new), is)
     ];
   }
 

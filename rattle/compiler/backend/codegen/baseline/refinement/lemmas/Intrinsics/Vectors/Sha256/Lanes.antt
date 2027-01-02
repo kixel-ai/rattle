@@ -73,7 +73,7 @@ mod _ {start count : ℕ} {words bytes : ℕ → ℕ} (has : HasLanes start coun
             ∙ sym (ap (λ it. cond it new (words i)) same))
           λ differ.
             load_unchanged 4 (start + 4 * i) (stored_writes 4 (start + 4 * index) word bytes)
-              (choose_grind_qf only differ)
+              (grind_qf only differ)
             ∙ has.each i (grind_qf only (differ, is_few, is_inside))
             ∙ sym (ap (λ it. cond it new (words i)) differ);
   }

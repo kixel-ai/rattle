@@ -51,13 +51,13 @@ tests_float Form.Float = refl
 tests_float _ = refl
 
 pub data-parts-part-address-start-requires : goal.data-parts-part-address-start-requires-goal
-data-parts-part-address-start-requires known = choose_grind_qf
+data-parts-part-address-start-requires known = grind_qf
 
 pub data-parts-part-advance-from-requires : goal.data-parts-part-advance-from-requires-goal
-data-parts-part-advance-from-requires known = choose_search rules
+data-parts-part-advance-from-requires known = search rules
 
 pub data-parts-part-load-requires : goal.data-parts-part-load-requires-goal
-data-parts-part-load-requires known = choose_search rules
+data-parts-part-load-requires known = search rules
 
 pub data-parts-part-returns-then-at-ne4294967295-clause-meaning :
     goal.data-parts-part-returns-then-at-ne4294967295-clause-meaning-goal
@@ -93,17 +93,17 @@ data-parts-part-returns-then-at-ne4294967295-clause-meaning known = record {
 
 pub data-parts-part-returns-then-at-ne4294967295-clause-exists :
     goal.data-parts-part-returns-then-at-ne4294967295-clause-exists-goal
-data-parts-part-returns-then-at-ne4294967295-clause-exists known = choose_search rules
+data-parts-part-returns-then-at-ne4294967295-clause-exists known = search rules
 
 pub data-parts-part-returns-then-not-is_in_words-clause-exists :
     goal.data-parts-part-returns-then-not-is_in_words-clause-exists-goal
-data-parts-part-returns-then-not-is_in_words-clause-exists known = choose_grind_qf
+data-parts-part-returns-then-not-is_in_words-clause-exists known = grind_qf
 
 pub data-parts-part-bytes_of-word-requires : goal.data-parts-part-bytes_of-word-requires-goal
-data-parts-part-bytes_of-word-requires known = choose_grind_qf
+data-parts-part-bytes_of-word-requires known = grind_qf
 
 pub data-parts-part-to_float-requires : goal.data-parts-part-to_float-requires-goal
-data-parts-part-to_float-requires known = choose_grind_qf
+data-parts-part-to_float-requires known = grind_qf
 
 pub data-parts-part-returns-then-is_scalar-clause-meaning :
     goal.data-parts-part-returns-then-is_scalar-clause-meaning-goal
@@ -163,10 +163,10 @@ pub data-parts-part-returns-then-is_scalar-clause-exists :
     goal.data-parts-part-returns-then-is_scalar-clause-exists-goal
 data-parts-part-returns-then-is_scalar-clause-exists known =
     elim known.if-eq-then-is_scalar.branch [
-      | inl way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
-      | inr way ↦ first_of (choose_grind_qf, choose_grind usual, choose_search rules, choose_grind (usual, common_steps),
-          choose_grind (usual, elements))
+      | inl way ↦ first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
+      | inr way ↦ first_of (grind_qf, grind usual, search rules, grind (usual, common_steps),
+          grind (usual, elements))
     ]
 
 pub data-parts-part-returns-then-offset-eq0-clause-meaning :
@@ -186,14 +186,14 @@ data-parts-part-returns-then-offset-eq0-clause-meaning known =
                   there inside _
                   (is_small known.args.ty known.args.whole.ty other (form, nests),
                     known.if-offset-eq0.is)
-                  (choose_grind_qf only known.saturating_add.ensures)
+                  (grind_qf only known.saturating_add.ensures)
                   (grind_qf only known.saturating_add.ensures));
         }),
           refl))
 
 pub data-parts-part-returns-then-offset-eq0-clause-exists :
     goal.data-parts-part-returns-then-offset-eq0-clause-exists-goal
-data-parts-part-returns-then-offset-eq0-clause-exists known = choose_grind_qf
+data-parts-part-returns-then-offset-eq0-clause-exists known = grind_qf
 
 pub data-parts-part-loop-index-init : goal.data-parts-part-loop-index-init-goal
 data-parts-part-loop-index-init known = record {
@@ -206,8 +206,8 @@ data-parts-part-loop-index-init known = record {
             was_supported = λ is_so. is_so;
             claim = λ _ _ _ _. gathers_none _ _ _ _ _;
           };
-          flows = choose_search rules;
-          exists = choose_grind_qf only known.requires.0;
+          flows = search rules;
+          exists = grind_qf only known.requires.0;
         },
           refl));
 }
@@ -270,7 +270,7 @@ data-parts-part-loop-index-preserved known =
                           fit so_far
                           (finds_word l known.args.whole known.args.offset known.args.ty form there
                             inside index known.min.result _ (was.extends, keeps)
-                            (choose_grind_qf only width)
+                            (grind_qf only width)
                             (rw step at (
                               takes.claim is_so (still_fit was fit)
                                 (still_there was.extends fit.1 known.args.whole there, form)
@@ -278,9 +278,9 @@ data-parts-part-loop-index-preserved known =
                           (known.push.ensures.items,
                             omega only (known.push.ensures.index, known.push.range));
                   };
-              flows = choose_search rules;
+              flows = search rules;
               exists =
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result index-holds)).0
                         ).exists,

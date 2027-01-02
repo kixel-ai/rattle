@@ -59,10 +59,10 @@ from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub calls-abort-name-routine-requires : goal.calls-abort-name-routine-requires-goal
-calls-abort-name-routine-requires known = choose_grind_qf
+calls-abort-name-routine-requires known = grind_qf
 
 pub calls-abort-stop-requires : goal.calls-abort-stop-requires-goal
-calls-abort-stop-requires known = choose_grind_qf only (known.requires, known.trap_for.ensures.value,
+calls-abort-stop-requires known = grind_qf only (known.requires, known.trap_for.ensures.value,
     known.name-routine.ensures.exists, known.marker.ensures.value)
 
 pub calls-abort-returns-clause-meaning : goal.calls-abort-returns-clause-meaning-goal
@@ -77,27 +77,27 @@ calls-abort-returns-clause-meaning known = bridge.but known.args.l.new (
         refl))
 
 pub calls-abort-returns-clause-keeps : goal.calls-abort-returns-clause-keeps-goal
-calls-abort-returns-clause-keeps known = choose_grind (usual, common_steps)
+calls-abort-returns-clause-keeps known = grind (usual, common_steps)
 
 pub calls-abort-returns-clause-exists : goal.calls-abort-returns-clause-exists-goal
 calls-abort-returns-clause-exists known = rw known.end-l (
-    choose_grind_qf only (known.requires, known.trap_for.ensures.value, known.name-routine.ensures.exists,
+    grind_qf only (known.requires, known.trap_for.ensures.value, known.name-routine.ensures.exists,
       known.marker.ensures.value, known.stop.ensures.exists))
 
 pub calls-call-pass_all-scope-requires : goal.calls-call-pass_all-scope-requires-goal
-calls-call-pass_all-scope-requires known = choose_grind_qf
+calls-call-pass_all-scope-requires known = grind_qf
 
 pub calls-call-result_place-place-requires-clause-exist :
     goal.calls-call-result_place-place-requires-clause-exist-goal
-calls-call-result_place-place-requires-clause-exist known = choose_grind_qf
+calls-call-result_place-place-requires-clause-exist known = grind_qf
 
 pub calls-call-send-answer-requires : goal.calls-call-send-answer-requires-goal
 calls-call-send-answer-requires known =
-    choose_grind_qf only
+    grind_qf only
       (known.requires, known.pass_all-scope.ensures.exists, known.result_place-place.ensures.exists)
 
 pub calls-call-receive_result-requires : goal.calls-call-receive_result-requires-goal
-calls-call-receive_result-requires known = choose_grind_qf only (known.requires,
+calls-call-receive_result-requires known = grind_qf only (known.requires,
     known.pass_all-scope.ensures.exists, known.result_place-place.ensures.exists,
     known.send-answer.ensures.exists)
 
@@ -122,12 +122,12 @@ calls-call-returns-clause-flows known = λ flow was. known.receive_result.ensure
       (known.result_place-place.ensures.flows flow (known.pass_all-scope.ensures.flows flow was)))
 
 pub calls-call-returns-clause-exists : goal.calls-call-returns-clause-exists-goal
-calls-call-returns-clause-exists known = choose_grind_qf only (known.requires,
+calls-call-returns-clause-exists known = grind_qf only (known.requires,
     known.pass_all-scope.ensures.exists, known.result_place-place.ensures.exists,
     known.send-answer.ensures.exists, known.receive_result.ensures.exists)
 
 pub calls-first_word-word-requires : goal.calls-first_word-word-requires-goal
-calls-first_word-word-requires known = choose_grind_qf only (known.requires, known.eq.ensures.value,
+calls-first_word-word-requires known = grind_qf only (known.requires, known.eq.ensures.value,
     known.if-not-eq.is, known.eq-then-not-eq.ensures.value, known.if-eq.is)
 
 pub calls-first_word-returns-then-not-eq-clause-meaning :
@@ -166,10 +166,10 @@ calls-first_word-returns-then-not-eq-clause-meaning known = elim known.if-eq.bra
 pub calls-first_word-returns-then-not-eq-clause-exists :
     goal.calls-first_word-returns-then-not-eq-clause-exists-goal
 calls-first_word-returns-then-not-eq-clause-exists known = elim known.if-eq.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦
       rw (known.end-scope, known.end-l, way.value-is)
-        (choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
+        (grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
           known.eq-then-not-eq.ensures.value, way.if-eq.is))
 ]
 
@@ -196,20 +196,20 @@ pub calls-first_word-returns-then-at-ne4294967295-clause-exists :
     goal.calls-first_word-returns-then-at-ne4294967295-clause-exists-goal
 calls-first_word-returns-then-at-ne4294967295-clause-exists known =
     rw (known.end-scope, known.end-l)
-      (choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
+      (grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
         known.eq-else-not-eq.ensures.value, known.if-eq-else-not-eq.is,
         known.if-at-ne4294967295.is))
 
 pub calls-first_word-temporary-start-requires : goal.calls-first_word-temporary-start-requires-goal
 calls-first_word-temporary-start-requires known =
-    choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
+    grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
       known.eq-else-not-eq.ensures.value)
 
 pub calls-first_word-address-to-requires : goal.calls-first_word-address-to-requires-goal
-calls-first_word-address-to-requires known = choose_grind_qf
+calls-first_word-address-to-requires known = grind_qf
 
 pub calls-first_word-store-requires : goal.calls-first_word-store-requires-goal
-calls-first_word-store-requires known = choose_search bounds
+calls-first_word-store-requires known = search bounds
 
 pub calls-first_word-returns-clause-meaning : goal.calls-first_word-returns-clause-meaning-goal
 calls-first_word-returns-clause-meaning known =
@@ -242,10 +242,10 @@ calls-first_word-returns-clause-meaning known =
     }
 
 pub calls-first_word-returns-clause-exists : goal.calls-first_word-returns-clause-exists-goal
-calls-first_word-returns-clause-exists known = choose_search bounds
+calls-first_word-returns-clause-exists known = search bounds
 
 pub calls-renewing-on_side-to_word-requires : goal.calls-renewing-on_side-to_word-requires-goal
-calls-renewing-on_side-to_word-requires known = choose_grind_qf
+calls-renewing-on_side-to_word-requires known = grind_qf
 
 pub calls-receive-returns-then-eq-clause-receives :
     goal.calls-receive-returns-then-eq-clause-receives-goal
@@ -262,14 +262,14 @@ calls-receive-returns-then-eq-clause-receives known = bridge.but known.args.l.ne
 pub calls-receive-returns-then-eq-clause-exists :
     goal.calls-receive-returns-then-eq-clause-exists-goal
 calls-receive-returns-then-eq-clause-exists known =
-    bridge.but known.args.l.new (simp known.end-l (choose_grind_qf, refl))
+    bridge.but known.args.l.new (simp known.end-l (grind_qf, refl))
 
 pub calls-receive-address-from-requires : goal.calls-receive-address-from-requires-goal
-calls-receive-address-from-requires known = choose_grind_qf only (known.requires, known.eq.ensures.value,
+calls-receive-address-from-requires known = grind_qf only (known.requires, known.eq.ensures.value,
     known.if-eq.is, known.eq-then-eq.ensures.value, known.if-eq-then-eq.is)
 
 pub calls-receive-load-requires : goal.calls-receive-load-requires-goal
-calls-receive-load-requires known = choose_search rules
+calls-receive-load-requires known = search rules
 
 pub calls-receive-returns-then-eq-2-clause-receives :
     goal.calls-receive-returns-then-eq-2-clause-receives-goal
@@ -286,7 +286,7 @@ calls-receive-returns-then-eq-2-clause-exists known = known.load.ensures.exists
 
 pub calls-receive-from_word-requires-clause-exist :
     goal.calls-receive-from_word-requires-clause-exist-goal
-calls-receive-from_word-requires-clause-exist known = choose_grind_qf only (known.requires,
+calls-receive-from_word-requires-clause-exist known = grind_qf only (known.requires,
     known.eq.ensures.value, known.if-eq.is, known.is_scalar.ensures.value, known.if-is_scalar.is)
 
 pub calls-receive-returns-then-is_scalar-clause-receives :
@@ -315,8 +315,8 @@ calls-list_words-loop-index-init known = record {
       simp known.len-first.ensures.value
         (record {
           meaning = λ _. lists_none known.args.l.old known.args.ty known.args.way known.args.word;
-          flows = choose_search rules;
-          exists = choose_grind_qf;
+          flows = search rules;
+          exists = grind_qf;
         },
           refl));
 }
@@ -341,14 +341,14 @@ calls-list_words-loop-index-preserved known =
                           (bridge.beside known.len-first.result index-holds)).0
                         ).meaning
                       other);
-              flows = choose_search rules;
+              flows = search rules;
               exists =
                   let (_, can_go, has_come, other) = known.requires in
                   let come =
                     word_has_come known.args.l.old known.args.ty known.args.way known.args.word
                       known.loop-index.index (other, can_go, has_come)
                       (grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value)) in
-                  choose_grind_qf only
+                  grind_qf only
                     (((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result index-holds)).0
                         ).exists,
@@ -399,8 +399,8 @@ calls-receive_each-loop-index-init known = record {
       simp known.len.ensures.value
         (record {
           meaning = (received_none known.args.l.old known.args.first, refl);
-          flows = choose_search rules;
-          exists = (choose_grind_qf only known.requires.0, known.requires.1,
+          flows = search rules;
+          exists = (grind_qf only known.requires.0, known.requires.1,
               none_have_come known.args.l.old,
               omega only (words_below-zero known.args.l.old.arguments));
         },
@@ -483,7 +483,7 @@ calls-receive_each-loop-index-preserved known =
                         ∙ ((simp known.len.ensures.value at
                             (bridge.beside known.len.result index-holds)).0
                           ).meaning.1);
-              flows = choose_search rules;
+              flows = search rules;
               exists =
                   let (fills, expected, come, first) =
                     ((simp known.len.ensures.value at
@@ -507,7 +507,7 @@ calls-receive_each-loop-index-preserved known =
                     (known.receive-value.result, known.item-parameter.result.1) in
                   rw (known.put.ensures.items, known.after-first.ensures.value,
                       known.word_count.ensures.value)
-                    (choose_grind_qf only (fills, stays.0),
+                    (grind_qf only (fills, stays.0),
                       still_expected all known.loop-index.l new index it stays.0 stays.1 expected
                         (has.1, rw same goes),
                       one_more_has_come all known.loop-index.l new index it stays.0 stays.1 come
@@ -561,16 +561,16 @@ calls-receive_each-returns-clause-exists known =
 
 pub calls-receive_parameters-take_result_address-requires :
     goal.calls-receive_parameters-take_result_address-requires-goal
-calls-receive_parameters-take_result_address-requires known = choose_grind_qf
+calls-receive_parameters-take_result_address-requires known = grind_qf
 
 pub calls-receive_parameters-take_words-stack-requires :
     goal.calls-receive_parameters-take_words-stack-requires-goal
 calls-receive_parameters-take_words-stack-requires known =
-    choose_grind_qf only (known.requires, known.take_result_address.ensures.exists)
+    grind_qf only (known.requires, known.take_result_address.ensures.exists)
 
 pub calls-receive_parameters-receive_each-requires :
     goal.calls-receive_parameters-receive_each-requires-goal
-calls-receive_parameters-receive_each-requires known = choose_grind_qf only (known.requires,
+calls-receive_parameters-receive_each-requires known = grind_qf only (known.requires,
     known.take_result_address.ensures.exists, known.position-first.ensures.value,
     known.take_words-stack.ensures.exists)
 
@@ -585,21 +585,21 @@ calls-receive_parameters-returns-clause-receives known =
 
 pub calls-receive_parameters-returns-clause-exists :
     goal.calls-receive_parameters-returns-clause-exists-goal
-calls-receive_parameters-returns-clause-exists known = choose_search bounds
+calls-receive_parameters-returns-clause-exists known = search bounds
 
 pub calls-result_place-temporary-requires : goal.calls-result_place-temporary-requires-goal
-calls-result_place-temporary-requires known = choose_grind_qf only (known.requires.exist,
+calls-result_place-temporary-requires known = grind_qf only (known.requires.exist,
     known.requires.sized, known.eq.ensures.value, known.if-not-eq.is,
     known.eq-else-not-eq.ensures.value, known.if-not-eq-else-not-eq.is)
 
 pub calls-result_place-room-requires : goal.calls-result_place-room-requires-goal
-calls-result_place-room-requires known = choose_grind_qf only (known.requires.exist, known.requires.sized,
+calls-result_place-room-requires known = grind_qf only (known.requires.exist, known.requires.sized,
     known.eq.ensures.value, known.if-not-eq.is, known.eq-else-not-eq.ensures.value,
     known.if-not-eq-else-not-eq.is, known.if-room-eq0.is)
 
 pub calls-result_place-returns-clause-finds : goal.calls-result_place-returns-clause-finds-goal
 calls-result_place-returns-clause-finds known = elim known.if-not-eq.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr way ↦ elim way.if-not-eq-else-not-eq.branch [
     | inl way_2 ↦
         let made = way_2.temporary.ensures.meaning in
@@ -640,7 +640,7 @@ calls-result_place-returns-clause-finds known = elim known.if-not-eq.branch [
                     });
             },
               refl))
-      | inr way_3 ↦ choose_grind_qf
+      | inr way_3 ↦ grind_qf
     ]
   ]
 ]
@@ -648,7 +648,7 @@ calls-result_place-returns-clause-finds known = elim known.if-not-eq.branch [
 pub calls-result_place-returns-clause-exists : goal.calls-result_place-returns-clause-exists-goal
 calls-result_place-returns-clause-exists known = elim known.if-not-eq.branch [
   | inl way ↦
-      bridge.but known.args.l.new (simp (way.end-l, way.scope-is, way.value-is) (choose_grind_qf, refl))
+      bridge.but known.args.l.new (simp (way.end-l, way.scope-is, way.value-is) (grind_qf, refl))
   | inr way ↦ elim way.if-not-eq-else-not-eq.branch [
     | inl way_2 ↦ bridge.but (way.scope-is 0) (
         simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is)
@@ -660,26 +660,26 @@ calls-result_place-returns-clause-exists known = elim known.if-not-eq.branch [
       | inr way_3 ↦ bridge.but known.args.l.new (
           simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is, way_3.value-is,
               way_3.end-l)
-            (choose_grind_qf, refl))
+            (grind_qf, refl))
     ]
   ]
 ]
 
 pub calls-return_value-stop-requires : goal.calls-return_value-stop-requires-goal
-calls-return_value-stop-requires known = choose_grind (usual, known.requires, known.marker.ensures.value)
+calls-return_value-stop-requires known = grind (usual, known.requires, known.marker.ensures.value)
 
 pub calls-return_value-returns-then-not-is_supported-clause-exists :
     goal.calls-return_value-returns-then-not-is_supported-clause-exists-goal
 calls-return_value-returns-then-not-is_supported-clause-exists known = rw known.end-l (
-    choose_grind_qf only (known.requires, known.eq.ensures.value, known.marker.ensures.value,
+    grind_qf only (known.requires, known.eq.ensures.value, known.marker.ensures.value,
       known.stop.ensures.exists))
 
 pub calls-return_value-send_result-requires : goal.calls-return_value-send_result-requires-goal
-calls-return_value-send_result-requires known = choose_grind_qf
+calls-return_value-send_result-requires known = grind_qf
 
 pub calls-return_value-stop-2-requires : goal.calls-return_value-stop-2-requires-goal
 calls-return_value-stop-2-requires known =
-    choose_grind_qf only (known.requires, known.send_result.ensures.exists, known.marker-2.ensures.value)
+    grind_qf only (known.requires, known.send_result.ensures.exists, known.marker-2.ensures.value)
 
 pub calls-return_value-returns-clause-meaning : goal.calls-return_value-returns-clause-meaning-goal
 calls-return_value-returns-clause-meaning known = bridge.but known.args.l.new (
@@ -696,12 +696,12 @@ calls-return_value-returns-clause-meaning known = bridge.but known.args.l.new (
 
 pub calls-return_value-returns-clause-exists : goal.calls-return_value-returns-clause-exists-goal
 calls-return_value-returns-clause-exists known = rw known.end-l (
-    choose_grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
+    grind_qf only (known.requires, known.eq.ensures.value, known.if-not-eq.is,
       known.if-not-is_supported.is, known.send_result.ensures.exists, known.marker-2.ensures.value,
       known.stop-2.ensures.exists))
 
 pub calls-temporary-object-start-requires : goal.calls-temporary-object-start-requires-goal
-calls-temporary-object-start-requires known = choose_grind_qf
+calls-temporary-object-start-requires known = grind_qf
 
 pub calls-temporary-returns-clause-meaning : goal.calls-temporary-returns-clause-meaning-goal
 calls-temporary-returns-clause-meaning known = bridge.but known.args.scope.new (
@@ -728,4 +728,4 @@ calls-temporary-returns-clause-meaning known = bridge.but known.args.scope.new (
         refl))
 
 pub calls-temporary-returns-clause-exists : goal.calls-temporary-returns-clause-exists-goal
-calls-temporary-returns-clause-exists known = choose_grind_qf
+calls-temporary-returns-clause-exists known = grind_qf

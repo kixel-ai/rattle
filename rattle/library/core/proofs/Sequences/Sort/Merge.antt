@@ -91,7 +91,7 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-init _ known =
     let (left, right, is_old, early, late) =
       run_split (run_of known.requires.lower.full) middle omega in
     let size : length left ≡ middle = omega only (run_length early) in
-    (choose_grind,
+    (grind,
       record {
         done = [];
         waiting = right;
@@ -101,7 +101,7 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-init _ known =
             run_at (run_kept late λ i inside. moves.source i λ _. omega only inside) omega;
         holds_aside =
             run_moved early _ 0 middle omega
-              λ i j inside apart. choose_grind only (inside, apart, moves.gains i);
+              λ i j inside apart. grind only (inside, apart, moves.gains i);
       },
       λ cmp start. (start,
         λ sorted. (ending_as (stays old) _ is_old,
@@ -124,8 +124,8 @@ pub slice-sort-merge-merge-closure-1-FnOnce-call_once-is_less-is_right-requires 
 slice-sort-merge-merge-closure-1-FnOnce-call_once-is_less-is_right-requires g known =
     let serving = g.O-Order.serving in
     let (facts, layout, since) = known.loop-left.invariant in
-    let (_, is_left, _) = run_first layout.holds_aside known.get-2.result.now choose_grind grind in
-    let (_, is_right, _) = run_first layout.holds_waiting known.get.result.now choose_grind grind in
+    let (_, is_left, _) = run_first layout.holds_aside known.get-2.result.now grind grind in
+    let (_, is_right, _) = run_first layout.holds_waiting known.get.result.now grind grind in
     let (moves, _, _) = (since always_less (inr λ _ _. refl)).1 (always_rises _, always_rises _) in
     let all = still serving facts.3 (moved serving moves known.requires.lower.serves) in
     let rest = second_part serving layout.done _ all in
@@ -142,8 +142,8 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-preserved g known =
     let middle = known.args.self.middle in
     let x = known.get-2.result.now in
     let y = known.get.result.now in
-    let (left, is_left, holds_left) = run_first layout.holds_aside x choose_grind grind in
-    let (right, is_right, holds_right) = run_first layout.holds_waiting y choose_grind grind in
+    let (left, is_left, holds_left) = run_first layout.holds_aside x grind grind in
+    let (right, is_right, holds_right) = run_first layout.holds_waiting y grind grind in
     let gap : it.merged < it.right × it.right < length it.slots = grind in
     let asked : Since g.O-Order.goes_by known.args.self.order.old known.borrow-is_less.new (λ cmp.
       IsMerging old middle layout.done (x ∷ left) (y ∷ right) cmp
@@ -157,13 +157,13 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-preserved g known =
               merging),
           answer)) in
     by_bool known.is_less-is_right.result
-      (λ e. (choose_grind auto,
+      (λ e. (grind auto,
         record {
           done = layout.done ++ [ y ];
           waiting = right;
           aside = x ∷ left;
           holds_done =
-              run_push (run_beside layout.holds_done λ _. omega only gap) y choose_grind
+              run_push (run_beside layout.holds_done λ _. omega only gap) y grind
                 (grind (gap, lengths));
           holds_waiting =
               run_at
@@ -173,7 +173,7 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-preserved g known =
           holds_aside =
               run_at
                 (one_more it.left _ x left
-                  (choose_grind (at_set_same it.spare it.left known.borrow-either-2.new))
+                  (grind (at_set_same it.spare it.left known.borrow-either-2.new))
                   (run_beside holds_left λ low. omega only low))
                 (grind auto);
         },
@@ -182,19 +182,19 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-loop-left-preserved g known =
           (still,
             took_right (preorder cmp start) old middle layout.done x y left right merging
               (subst (Answers cmp y x) e answer))))
-      λ e. (choose_grind auto,
+      λ e. (grind auto,
         record {
           done = layout.done ++ [ x ];
           waiting = y ∷ right;
           aside = left;
           holds_done =
-              run_push (run_beside layout.holds_done λ _. omega only gap) x choose_grind
+              run_push (run_beside layout.holds_done λ _. omega only gap) x grind
                 (grind (gap, lengths));
           holds_waiting =
               run_at
                 (run_beside
                   (one_more it.right _ y right
-                    (choose_grind (at_set_same it.slots it.right known.borrow-either.new))
+                    (grind (at_set_same it.slots it.right known.borrow-either.new))
                     (run_beside holds_right λ low. omega only low))
                   λ low. omega only (low, gap))
                 (grind auto);
@@ -220,14 +220,14 @@ slice-sort-merge-merge-closure-1-FnOnce-call_once-returns g known =
         (run_kept layout.holds_done λ i inside. moves.target i λ low. omega only (low, inside))
         (run_join
           (run_moved layout.holds_aside last it.merged it.right (omega only facts)
-            λ i j inside apart. choose_grind only (facts, inside, apart, moves.gains i))
+            λ i j inside apart. grind only (facts, inside, apart, moves.gains i))
           (run_kept layout.holds_waiting
             λ i inside. moves.target i λ _. omega only (facts, inside))) in
     let is_new : slots.new ≡ filled new = known.end-slots ∙ run_whole holds omega in
     record {
       lower = record {
         full = is_filled new is_new;
-        stays = choose_grind facts;
+        stays = grind facts;
         merges = λ cmp start.
             let (follows, merging) = since cmp start in
             (following cmp g.O-Order.goes_by known.end-order follows,
@@ -254,8 +254,8 @@ slice-sort-merge-move_run-returns-clause-gains _ known i low high =
     let source = known.args.source.old in
     let (_, gains) =
       lent_part known.args.target.old known.args.target.new known.borrow-move_from-2.new
-        known.args.to known.args.count (choose_grind lengths) in
-    choose_grind (gains i low high,
+        known.args.to known.args.count (grind lengths) in
+    grind (gains i low high,
       at_take (drop known.args.from source) known.args.count (i - known.args.to),
       at_dropped source known.args.from (i - known.args.to) (i - known.args.to + known.args.from))
 
@@ -263,10 +263,10 @@ pub slice-sort-merge-move_run-returns-clause-source :
     needs.slice-sort-merge-move_run-returns-clause-source-goal
 slice-sort-merge-move_run-returns-clause-source _ known =
     (lent_part known.args.source.old known.args.source.new known.borrow-move_from.new
-      known.args.from known.args.count (choose_grind lengths)).0
+      known.args.from known.args.count (grind lengths)).0
 
 pub slice-sort-merge-move_run-returns-clause-target :
     needs.slice-sort-merge-move_run-returns-clause-target-goal
 slice-sort-merge-move_run-returns-clause-target _ known =
     (lent_part known.args.target.old known.args.target.new known.borrow-move_from-2.new
-      known.args.to known.args.count (choose_grind lengths)).0
+      known.args.to known.args.count (grind lengths)).0

@@ -22,21 +22,21 @@ worth size bit few =
 
 pub lanes-shifts-if_set-at_once-mask-requires-clause-exist :
     goal.lanes-shifts-if_set-at_once-mask-requires-clause-exist-goal
-lanes-shifts-if_set-at_once-mask-requires-clause-exist known = choose_grind_qf
+lanes-shifts-if_set-at_once-mask-requires-clause-exist known = grind_qf
 
 pub lanes-shifts-if_set-by_constant-moved-requires-clause-exist :
     goal.lanes-shifts-if_set-by_constant-moved-requires-clause-exist-goal
-lanes-shifts-if_set-by_constant-moved-requires-clause-exist known = choose_grind_qf
+lanes-shifts-if_set-by_constant-moved-requires-clause-exist known = grind_qf
 
 pub lanes-shifts-if_set-by_constant-moved-requires-clause-known :
     goal.lanes-shifts-if_set-by_constant-moved-requires-clause-known-goal
 lanes-shifts-if_set-by_constant-moved-requires-clause-known known =
     let (shift, few, early) = known.requires.known in
     let (same, small) = worth known.args.width known.args.bit (few, early) in
-    (choose_grind_qf only (shift, few), rw same small)
+    (grind_qf only (shift, few), rw same small)
 
 pub lanes-shifts-if_set-select-requires : goal.lanes-shifts-if_set-select-requires-goal
-lanes-shifts-if_set-select-requires known = choose_grind_qf only (known.requires.exist,
+lanes-shifts-if_set-select-requires known = grind_qf only (known.requires.exist,
     known.at_once-mask.ensures.exists, known.by_constant-moved.ensures.exists)
 
 pub lanes-shifts-if_set-returns-clause-meaning :
@@ -50,5 +50,5 @@ lanes-shifts-if_set-returns-clause-meaning known =
       known.select.ensures.meaning
 
 pub lanes-shifts-if_set-returns-clause-exists : goal.lanes-shifts-if_set-returns-clause-exists-goal
-lanes-shifts-if_set-returns-clause-exists known = choose_grind_qf only (known.at_once-mask.ensures.exists,
+lanes-shifts-if_set-returns-clause-exists known = grind_qf only (known.at_once-mask.ensures.exists,
     known.by_constant-moved.ensures.exists, known.select.ensures.exists)

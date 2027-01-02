@@ -478,7 +478,7 @@ Three-written ThreeOp.Sarx s d p b =
 
 pub reads-writes_flags-returns : goal.reads-writes_flags-returns-goal
 reads-writes_flags-returns known = elim known.match-op.branch [
-  | inl way ↦ choose_grind_qf
+  | inl way ↦ grind_qf
   | inr (inl way) ↦
       let same_0 = (way).value-is in
       let same : way.eq.result ≡ eqb (tag_of (three_type {1}) way.in-Three.op) 0 =
@@ -490,7 +490,7 @@ reads-writes_flags-returns known = elim known.match-op.branch [
                 way.in-Three.by),
             refl))
   | inr (inr (inl way)) ↦ elim way.after-if-not-eq.branch [
-    | inl way_2 ↦ choose_grind_qf
+    | inl way_2 ↦ grind_qf
     | inr way_2 ↦ elim way_2.not-then-not-eq.branch [
       | inl way_3 ↦
           let same : way.in-Unary.op ≡ UnaryOp.Not =
@@ -509,10 +509,10 @@ reads-writes_flags-returns known = elim known.match-op.branch [
         ((λ h. stays {1} known.args.op (
               away [ 0, 1, 2, 3, 7, 4, 5, 6, 44, 40, 41, 18, 19, 20, 26, 27, 21, 22, 24, 25, 23, 28,
                   29, 31, 32, 33, 34, 35, 36, 37, 45, 46, 47 ]
-                (tag_of (the_type {1}) known.args.op) tt (choose_grind_qf only way.in-Mov.is)),
+                (tag_of (the_type {1}) known.args.op) tt (grind_qf only way.in-Mov.is)),
             passing {1} known.args.op (
               away [ 0, 1, 2, 3, 7, 4, 5, 6, 44, 40, 41, 18, 19, 20, 26, 27, 21, 22, 24, 25, 23, 28,
                   29, 31, 32, 33, 34, 35, 36, 37, 45, 46, 47 ]
-                (tag_of (the_type {1}) known.args.op) tt (choose_grind_qf only way.in-Mov.is))),
+                (tag_of (the_type {1}) known.args.op) tt (grind_qf only way.in-Mov.is))),
           refl))
 ]

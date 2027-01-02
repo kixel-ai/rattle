@@ -42,7 +42,7 @@ mod _ {A : Type 0} where
       → get_elem? slots i ≡ some x
       → content slots i ≡ x
   content_at [] _ found = absurd (grind only found)
-  content_at (_ ∷ _) zero found = choose_grind only found
+  content_at (_ ∷ _) zero found = grind only found
   content_at (_ ∷ rest) (suc i) found = content_at rest i found
 
   pub at_content : (slots : List (Option A)) (i : ℕ)
@@ -71,7 +71,7 @@ mod _ {A : Type 0} where
   pub content_after : (slots : List (Option A)) (slot : ℕ) (after : Option A)
       → slot < length slots
       → (i : ℕ) → content (set slots slot after) i ≡ cond (eqb i slot) after (content slots i)
-  content_after _ _ _ inside _ = choose_grind only (inside, get_or-set_same, get_or-set-ne)
+  content_after _ _ _ inside _ = grind only (inside, get_or-set_same, get_or-set-ne)
 
   an_empty_slot : (slots : List (Option A))
       → length (filled slots) < length slots
@@ -107,7 +107,7 @@ mod _ {A : Type 0} where
 
   pub all_vacant : (count i : ℕ) → content (vacant {A = A} count) i ≡ none
   unfolding replicate
-  all_vacant zero _ = choose_grind
+  all_vacant zero _ = grind
   all_vacant (suc _) zero = refl
   all_vacant (suc count) (suc i) = all_vacant count i
 
@@ -116,7 +116,7 @@ mod _ {A : Type 0} where
 
   pub more_content :
       (slots : List (Option A)) (more i : ℕ) → content (slots ++ vacant more) i ≡ content slots i
-  more_content [] more i = choose_grind only (all_vacant more i)
+  more_content [] more i = grind only (all_vacant more i)
   more_content (_ ∷ _) _ zero = refl
   more_content (_ ∷ rest) more (suc i) = more_content rest more i
 

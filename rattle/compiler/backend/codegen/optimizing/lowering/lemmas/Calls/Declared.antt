@@ -48,7 +48,7 @@ pair_by_size :
     (size : ℕ) → is_pair_size size ≡ true → in_so_many ((size + 7) / 8) ≡ passing_by_size size
 pair_by_size size is_pair =
     let cases : (size ≡ 0) ⊎ ((0 < size) × (size ≤ 8)) ⊎ ((8 < size) × (size ≤ 16)) =
-      choose_grind_qf only is_pair in
+      grind_qf only is_pair in
     elim cases [
       | inl none ↦ rw none refl
       | inr (inl one) ↦

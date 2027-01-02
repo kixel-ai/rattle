@@ -41,7 +41,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
   tallied turn source function start _ _ _ (turns rest f n x _ g next runs step turned) counts =
       let (xs, yields, sum) = tallied turn source function start rest f n runs counts in
       (xs ++ [ x ], yields_one_more steps source xs yields step,
-        choose_grind only (sum, counts f n x next g turned, length-append xs [ x ]))
+        grind only (sum, counts f n x next g turned, length-append xs [ x ]))
 
   -- The value counts the turns, as that of `count` does.
   pub counted : ⦃this_target : ThisTarget⦄ {F : Type 0} (turn : Turn {ℓ} F ℕ A) (source : S) (function : F)
@@ -60,17 +60,17 @@ mod _ {ℓ} {A B : Type 0} (view : A → B) where
   pub from_first : (before : List B) (xs : List A)
       → Drains (Lifted {ℓ} (YieldsFirstBy view)) before xs
       → (before ≡ map view xs) × (length xs ≡ length before)
-  from_first before xs drains = let same = drains_first_by view before xs drains in choose_grind only (lengths, same)
+  from_first before xs drains = let same = drains_first_by view before xs drains in grind only (lengths, same)
 
   pub from_last : (before : List B) (xs : List A)
       → Drains (Lifted {ℓ} (YieldsLastBy view)) before xs
       → (before ≡ reverse (map view xs)) × (length xs ≡ length before)
-  from_last before xs drains = let same = drains_last_by view before xs drains in choose_grind only (lengths, same)
+  from_last before xs drains = let same = drains_last_by view before xs drains in grind only (lengths, same)
 
   pub so_far : (before : List B) (xs : List A) (after : List B)
       → Yields (Lifted {ℓ} (YieldsFirstBy view)) before xs after
       → (before ≡ map view xs ++ after) × (length xs + length after ≡ length before)
-  so_far _ [] _ same = choose_grind only same.lower
+  so_far _ [] _ same = grind only same.lower
   so_far _ (x ∷ xs) after (next, step, others) =
       let (parts, sum) = so_far next xs after others in
       (step.lower ∙ ap (λ it. view x ∷ it) parts, omega only (ap length step.lower, sum))

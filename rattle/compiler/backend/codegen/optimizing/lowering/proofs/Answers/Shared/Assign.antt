@@ -27,9 +27,9 @@ shared-assign-assign-returns known = elim known.match-rvalue.branch [
         (λ generic _.
             rw way.in-Operand.is (copies known.args.local _ way.copy.ensures.value generic),
           refl))
-  | inr (inl way) ↦ choose_grind usual
-  | inr (inr (inl way)) ↦ choose_grind usual
-  | inr (inr (inr (inl way))) ↦ choose_grind usual
+  | inr (inl way) ↦ grind usual
+  | inr (inr (inl way)) ↦ grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
   | inr (inr (inr (inr (inl way)))) ↦ bridge.but (way.rvalue-is 0) (
       simp (way.rvalue-is, way.rvalue-is_full-is)
         (λ generic closed.
@@ -45,7 +45,7 @@ shared-assign-assign-returns known = elim known.match-rvalue.branch [
                 (assigns known.args.local rvalue
                   (way.lower.ensures.value (rw way.in-Intrinsic.is at closed)) generic)),
           refl))
-  | inr (inr (inr (inr (inr way)))) ↦ choose_grind usual
+  | inr (inr (inr (inr (inr way)))) ↦ grind usual
 ]
 
 pub shared-assign-copy-returns-in-Some : goal.shared-assign-copy-returns-in-Some-goal

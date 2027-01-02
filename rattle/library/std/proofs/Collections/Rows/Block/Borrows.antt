@@ -76,11 +76,11 @@ mod _ {A : Type 0} (read : Model → A) (start : ℕ) (ms : List Model) where
       → drop start (map read (unlisted (listed (take start ms ++ more)))) ≡ map read more
   read_refilled more inside =
       let all = take start ms ++ more in
-      choose_grind only (unlisted_listed all, map-drop read start all, drop_left (take start ms) more,
+      grind only (unlisted_listed all, map-drop read start all, drop_left (take start ms) more,
         length-take_of_le start ms inside)
 
 restarts : {A : Type 0} (all : List A) (start to : ℕ) → Restarts (drop start all) (drop to all) start to
-restarts all start to i inside = choose_grind only (inside, at_dropped all to i, at_dropped all start (to + i - start))
+restarts all start to i inside = grind only (inside, at_dropped all to i, at_dropped all start (to + i - start))
 
 pub restarted : {K V : Type 0} (key : Ends → Model → K) (value : Ends → Model → V) (π : Ends) (m last : Model)
     (start to kept : ℕ)

@@ -16,7 +16,7 @@ from std.Path use refl, sym
 
 pub from_code-impl-Reader-instruction-act-requires-clause-exist :
     goal.from_code-impl-Reader-instruction-act-requires-clause-exist-goal
-from_code-impl-Reader-instruction-act-requires-clause-exist known = choose_grind_qf
+from_code-impl-Reader-instruction-act-requires-clause-exist known = grind_qf
 
 pub from_code-impl-Reader-instruction-act-requires-clause-inside :
     goal.from_code-impl-Reader-instruction-act-requires-clause-inside-goal
@@ -25,7 +25,7 @@ from_code-impl-Reader-instruction-act-requires-clause-inside known =
 
 pub from_code-impl-Reader-instruction-value-requires-clause-exist :
     goal.from_code-impl-Reader-instruction-value-requires-clause-exist-goal
-from_code-impl-Reader-instruction-value-requires-clause-exist known = choose_grind_qf
+from_code-impl-Reader-instruction-value-requires-clause-exist known = grind_qf
 
 pub from_code-impl-Reader-instruction-value-requires-clause-inside :
     goal.from_code-impl-Reader-instruction-value-requires-clause-inside-goal
@@ -52,10 +52,7 @@ from_code-impl-Reader-instruction-returns-clause-meaning known =
 pub from_code-impl-Reader-instruction-returns-clause-exists :
     goal.from_code-impl-Reader-instruction-returns-clause-exists-goal
 from_code-impl-Reader-instruction-returns-clause-exists known =
-    elim known.if-gives_no_value.branch [
-      | inl way ↦ choose_search bounds
-      | inr way ↦ choose_search bounds
-    ]
+    elim known.if-gives_no_value.branch [ inl way ↦ search bounds | inr way ↦ search bounds ]
 
 pub from_code-impl-Reader-instruction-returns-clause-same :
     goal.from_code-impl-Reader-instruction-returns-clause-same-goal
@@ -72,6 +69,5 @@ from_code-impl-Reader-instruction-returns-clause-same known = elim known.if-give
                 (is_orderly old known.args.s.old fit.0.0) (is_listed old known.args.s.old _ _ row)),
           refl))
   | inr way ↦
-      bridge.but (way.value-is 0)
-        (simp way.value-is (choose_grind_qf only way.value.ensures.same, refl))
+      bridge.but (way.value-is 0) (simp way.value-is (grind_qf only way.value.ensures.same, refl))
 ]

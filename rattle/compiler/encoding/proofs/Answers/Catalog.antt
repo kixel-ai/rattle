@@ -197,7 +197,7 @@ catalog-impl-Catalog-a-new-files-preserved known =
     rw (known.wide_words.address_space, next, known.push.ensures.value, known.push-2.ensures.value)
       (grind only (elements, files), grind only (elements, pages),
         λ at file is.
-          let cases : (at < number) ⊎ (at ≡ number) = choose_grind only (elements, files, is) in
+          let cases : (at < number) ⊎ (at ≡ number) = grind only (elements, files, is) in
           elim cases [
             | inl before ↦
                 let had = earlier at file (grind only (elements, files, is, before)) in
@@ -239,7 +239,7 @@ catalog-impl-Catalog-a-new-others-preserved known =
             ]
             | inr skipped ↦ elim cases [
               | inl before ↦ rw skipped.others-is (earlier at file before is)
-              | inr here ↦ choose_grind usual
+              | inr here ↦ grind usual
             ]
           ],
         elim known.after-if-number-longest.branch [
@@ -265,7 +265,7 @@ catalog-impl-Catalog-a-room-returns-clause-mirrors known = λ contents.
 
 pub catalog-impl-Catalog-a-room-returns-clause-room :
     goal.catalog-impl-Catalog-a-room-returns-clause-room-goal
-catalog-impl-Catalog-a-room-returns-clause-room known = choose_grind (usual, elements)
+catalog-impl-Catalog-a-room-returns-clause-room known = grind (usual, elements)
 
 pub catalog-impl-Catalog-a-add-returns-clause-mirrors :
     goal.catalog-impl-Catalog-a-add-returns-clause-mirrors-goal
@@ -388,7 +388,7 @@ catalog-table-impl-Table-insert-returns-clause-keyed known = λ files leads was 
     elim known.if-eq.branch [
       | inl way ↦
           let cases : (at < length old.firsts) ⊎ (at ≡ length old.firsts) =
-            choose_grind (usual, elements) in
+            grind (usual, elements) in
           elim cases [
             | inl before ↦ was at key link (grind (usual, elements)) (grind (usual, elements))
             | inr here ↦

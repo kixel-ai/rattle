@@ -71,7 +71,7 @@ mod _ (machine : Host) (abi : Abi) (host : Executable (x86 machine abi)) where
             → lets_write rights address ≡ true
             → host.is_loaded_writable address || stable address ≡ true =
           λ address may. grind_qf only (alone.can_write address may, shrinks address) in
-        choose_assumption (reading, writing, alone)
+        assumption (reading, writing, alone)
 
     pub still_needs : {kind : AccessKind} {address : ℕ} {task : Task (x86 machine abi)}
         → Needs machine abi host stable kind address task

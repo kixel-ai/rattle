@@ -67,7 +67,7 @@ may_go_in : (b : Builder) (is_float : Bool) (taken : Taken) (value : ℕ)
       → MayFollow b (record slot { a = value })
 may_go_in b is_float taken value fine few side =
     let any = (any_side b fine false).is_there in
-    may_follow b _ (side.is_there, choose_grind_qf only any, choose_grind_qf only any)
+    may_follow b _ (side.is_there, grind_qf only any, grind_qf only any)
       (grind_qf only few, grind_qf only side.side, grind_qf only) (grind_qf only)
 
 abbrev pub is_float_way : Passing → Bool
@@ -348,7 +348,7 @@ stages old first sided _ last before middle after outer inner _ own slot value w
       is_ready old first sided outer inner own slot value word _ (taken_of before) argument next.op
         found changes in
     rw (same, same_slots, (renews (still_fit ready.runs.writes fit)).1 λ never. cc only never)
-      (one_word old sided last before middle after outer inner own slot word fit _ (choose_grind_qf only)
+      (one_word old sided last before middle after outer inner own slot word fit _ (grind_qf only)
         next (few, rw same_slots at still_few) ready supported)
 
 pub stages_nothing : (l : Lowerer) (slots : Slots) (scope : ℕ) (own : Datum)
@@ -490,7 +490,7 @@ stages_more old l new by_descriptor index before after outer inner own way (fit,
         is_inner = elim stages.nests [
           | inl (same, _) ↦ elim all.is_inner [
             | inl (is, has_scope) ↦ inl (same ∙ is ∙ sym extends.numbers.0,
-                choose_grind_qf only (has_scope, extends.numbers.0, extends.objects))
+                grind_qf only (has_scope, extends.numbers.0, extends.objects))
             | inr inside ↦ inr (rw (same, extends.numbers.0) (inside_first objects inside))
           ]
           | inr (_, _, _, last) ↦ elim all.is_inner [

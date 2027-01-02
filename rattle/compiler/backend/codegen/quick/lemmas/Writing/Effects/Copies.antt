@@ -263,7 +263,7 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
         (reaches_then (one_points place core are_low fits has_a.can_read) λ one (spent, names).
           let spares =
             spares_less scratch (spares_less [ 0 ] spent (spent_is_scratch to 0))
-              λ _ is. choose_grind_qf only is in
+              λ _ is. grind_qf only is in
           reaches_less
             (two_points place one are_low spares.0.fits
               (still_readable spares.0 grind_qf from has_b.can_read))
@@ -272,7 +272,7 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
               let which = (displaced_base to 0 0 are_words.0 omega).1 in
               let kept =
                 word_kept spares from (suited_is_apart program op.b from given.has_second) in
-              (spares_then spares spared λ _ is. choose_grind_qf only is,
+              (spares_then spares spared λ _ is. grind_qf only is,
                 address_kept spared.0 _ (roomy_is_memory _ roomy) (grind_qf only which)
                     (inl roomy.form.1)
                   ∙ omega only (names, has_number has_a 8 target omega is_target),
@@ -281,7 +281,7 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
           reaches_less
             (copies_all place two are_low spares.0.fits
               (rw (at_target, at_source, spares.0.rights) (may_write, may_read, apart)))
-            λ new (keeps, bytes). (keeps_then spares.0 keeps λ _ is. choose_grind_qf only is,
+            λ new (keeps, bytes). (keeps_then spares.0 keeps λ _ is. grind_qf only is,
               λ byte.
                 bytes byte
                 ∙ rw (at_target, at_source, spares.1)

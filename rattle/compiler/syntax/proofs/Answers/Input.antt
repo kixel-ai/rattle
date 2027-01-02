@@ -150,7 +150,7 @@ input-impl-Input-add_entries-loop-position-preserved known =
     } in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value)
-        (choose_grind_qf (
+        (grind_qf (
             added_one known.args.entries.old known.args.before.now (input_of known.args.self)
               known.args.self.text.now known.loop-position.position known.loop-position.entries
               entry front.end known.loop-position.invariant.0
@@ -193,7 +193,7 @@ input-impl-Input-closed_len-loop-position-preserved known =
     let at = known.loop-position in
     let front = known.front-front.result in
     let all = known.args.self.text.now in
-    choose_grind_qf (drop-take at.position front.end all, length-between all at.position front.end,
+    grind_qf (drop-take at.position front.end all, length-between all at.position front.end,
       close_pieces-prepend known.args.only_braces at.depth (at.position - known.args.start)
         (seen front.token) (text_between all at.position front.end)
         (drop_bytes front.end (input_of known.args.self)))
@@ -294,7 +294,7 @@ pub input-impl-Input-next_from-loop-position-preserved :
     goal.input-impl-Input-next_from-loop-position-preserved-goal
 input-impl-Input-next_from-loop-position-preserved known = bridge.but known.len-len.result (
     simp known.len-len.ensures.value
-      (choose_grind (sealed_edge known.args.self.now.text.now known.front-front.result.end), refl))
+      (grind (sealed_edge known.args.self.now.text.now known.front-front.result.end), refl))
 
 pub input-impl-Input-next_from-returns-clause-follows :
     goal.input-impl-Input-next_from-returns-clause-follows-goal

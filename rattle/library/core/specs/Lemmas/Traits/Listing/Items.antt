@@ -92,7 +92,7 @@ mod _ {ℓ} {S A B F : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {sourc
           lists_keep lists (λ later g _. (g ≡ function) × (kept test later ≡ kept test all)) has (same, refl)
             (λ _ _ _ _ _ _ held turned.
               let (still, failed) = answered misses fails held.0 turned in
-              (still, choose_grind only (held.1, failed)))
+              (still, grind only (held.1, failed)))
             runs in
       record {
         Has = λ at left. (at.function ≡ function) × (all : List B) × lists.Has at.source all × (left ≡ kept test all);
@@ -105,12 +105,12 @@ mod _ {ℓ} {S A B F : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {sourc
                   let (others, has_others, parts) = lists.gives rest later y after.source has_later step in
                   let (keeps, passed) = passes y after (subst (λ g. Hits g y after) still called) in
                   (kept test others, (keeps, others, has_others, refl),
-                    choose_grind only (is_kept, skipped, parts, passed, is_y))
+                    grind only (is_kept, skipped, parts, passed, is_y))
             ];
         ends = λ before _ after (same, all, has, is_kept) (rest, f, _, runs, how).
             let (later, has_later, (_, skipped)) = passed_over before all same has rest f runs in
             elim how [
-              | inl ended ↦ choose_grind only (is_kept, skipped, lists.ends rest later after.source has_later ended.0)
+              | inl ended ↦ grind only (is_kept, skipped, lists.ends rest later after.source has_later ended.0)
               | inr found ↦ absurd (grind only found.2.0)
             ];
       }
@@ -129,12 +129,12 @@ mod _ {ℓ} {S A B F : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {sourc
     gives = λ before _ x after (same, _, all, has, is_taken) (_, step, called, going).
         let (others, has_others, parts) = lists.gives before.source all x after.source has step in
         let (keeps, passed) = passes before x after same called in
-        (while_passing test others, (keeps, going, others, has_others, refl), choose_grind only (is_taken, parts, passed));
+        (while_passing test others, (keeps, going, others, has_others, refl), grind only (is_taken, parts, passed));
     ends = λ before _ after (same, going, all, has, is_taken). elim [
       | inl done ↦ absurd (grind only (going, done.0))
-      | inr (_, inl ended) ↦ choose_grind only (is_taken, lists.ends before.source all after.source has ended.0)
+      | inr (_, inl ended) ↦ grind only (is_taken, lists.ends before.source all after.source has ended.0)
       | inr (_, inr (x, step, called, _)) ↦
-          choose_grind only (is_taken, (lists.gives before.source all x after.source has step).2,
+          grind only (is_taken, (lists.gives before.source all x after.source has step).2,
             (fails before x after same called).1)
     ];
   }
@@ -237,9 +237,9 @@ mod _ {ℓ} {L R A B C D : Type 0} {left : Steps {ℓ} L A} {right : Steps {ℓ}
         (pair_up (λ x y. (x, y)) more_cs more_ds, (more_cs, more_ds, still_left, still_right, refl),
           is_paired ∙ λ i. pair_up (λ x y. (x, y)) (left_parts i) (right_parts i));
     ends = λ before _ after (cs, ds, has_left, has_right, is_paired). elim [
-      | inl ended ↦ choose_grind only (is_paired, one.ends before.left cs after.left has_left ended.0)
+      | inl ended ↦ grind only (is_paired, one.ends before.left cs after.left has_left ended.0)
       | inr (x, step, ended) ↦
-          choose_grind only (is_paired, (one.gives before.left cs x after.left has_left step).2,
+          grind only (is_paired, (one.gives before.left cs x after.left has_left step).2,
             other.ends before.right ds after.right has_right ended)
     ];
   }

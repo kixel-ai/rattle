@@ -210,11 +210,11 @@ mod _ {inherited : Descriptors} {held : Option FdTable × Option ℕ} {trace : L
           } in
           let later = began.undoes _ _ rest follows.continues in
           let is_same : (follows.call slot).request ≡ request =
-            choose_grind_qf only (follows.is_asked slot, waits slot) in
+            grind_qf only (follows.is_asked slot, waits slot) in
           record {
             call = follows.call;
             is_asked = λ thread.
-                choose_grind_qf only (follows.is_asked thread, waits thread, is_idle, same_wait thread);
+                grind_qf only (follows.is_asked thread, waits thread, is_idle, same_wait thread);
             continues = record {
               due = later.due;
               picks = later.picks;

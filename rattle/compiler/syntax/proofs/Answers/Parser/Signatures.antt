@@ -17,19 +17,19 @@ from Rattle.syntax.types use CloseParen
 
 pub parser-signatures-clause-returns : goal.parser-signatures-clause-returns-goal
 unfolding clause
-parser-signatures-clause-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-clause-returns known = (grind_qf, grind)
 
 pub parser-signatures-clause_list-returns : goal.parser-signatures-clause_list-returns-goal
 unfolding clause_list
-parser-signatures-clause_list-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-clause_list-returns known = (grind_qf, grind)
 
 pub parser-signatures-clauses-returns-then-not-at_clause :
     goal.parser-signatures-clauses-returns-then-not-at_clause-goal
 parser-signatures-clauses-returns-then-not-at_clause known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step (non at_clause) clause known.args.parser.old known.loop-parser.for-counter
           known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-clauses-loop-parser-preserved :
     goal.parser-signatures-clauses-loop-parser-preserved-goal
@@ -38,34 +38,34 @@ parser-signatures-clauses-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (choose_grind_qf (
+          (grind_qf (
               repeat_step (non at_clause) clause known.args.parser.old known.loop-parser.for-counter
                 known.loop-parser.parser),
-            choose_grind);
+            grind);
     })
 
 pub parser-signatures-clauses-returns : goal.parser-signatures-clauses-returns-goal
 parser-signatures-clauses-returns known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step (non at_clause) clause known.args.parser.old known.loop-parser.for-counter
           known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-generic-returns : goal.parser-signatures-generic-returns-goal
 unfolding generic
-parser-signatures-generic-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-generic-returns known = (grind_qf, grind)
 
 pub parser-signatures-generic_list-returns : goal.parser-signatures-generic_list-returns-goal
 unfolding generic_list
-parser-signatures-generic_list-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-generic_list-returns known = (grind_qf, grind)
 
 pub parser-signatures-generics-returns-then-at_angle_end :
     goal.parser-signatures-generics-returns-then-at_angle_end-goal
 parser-signatures-generics-returns-then-at_angle_end known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step at_angle_end (generic >> angle_comma) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-generics-loop-parser-preserved :
     goal.parser-signatures-generics-loop-parser-preserved-goal
@@ -74,48 +74,48 @@ parser-signatures-generics-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (choose_grind_qf (
+          (grind_qf (
               repeat_step at_angle_end (generic >> angle_comma) known.args.parser.old
                 known.loop-parser.for-counter known.loop-parser.parser),
-            choose_grind);
+            grind);
     })
 
 pub parser-signatures-generics-returns : goal.parser-signatures-generics-returns-goal
 parser-signatures-generics-returns known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step at_angle_end (generic >> angle_comma) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-optional_bounds-returns : goal.parser-signatures-optional_bounds-returns-goal
 unfolding optional_bounds
-parser-signatures-optional_bounds-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-optional_bounds-returns known = (grind_qf, grind)
 
 pub parser-signatures-parameter-returns-then-not-eat :
     goal.parser-signatures-parameter-returns-then-not-eat-goal
 unfolding parameter
-parser-signatures-parameter-returns-then-not-eat known = (choose_grind_qf, choose_grind)
+parser-signatures-parameter-returns-then-not-eat known = (grind_qf, grind)
 
 pub parser-signatures-parameter-returns-then-not-at_receiver :
     goal.parser-signatures-parameter-returns-then-not-at_receiver-goal
 unfolding annotation parameter
-parser-signatures-parameter-returns-then-not-at_receiver known = (choose_grind_qf, choose_grind)
+parser-signatures-parameter-returns-then-not-at_receiver known = (grind_qf, grind)
 
 pub parser-signatures-parameter-returns : goal.parser-signatures-parameter-returns-goal
 unfolding parameter
-parser-signatures-parameter-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-parameter-returns known = (grind_qf, grind)
 
 pub parser-signatures-parameter_list-returns : goal.parser-signatures-parameter_list-returns-goal
 unfolding parameter_list
-parser-signatures-parameter_list-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-parameter_list-returns known = (grind_qf, grind)
 
 pub parser-signatures-parameters-returns-then-at_list_end :
     goal.parser-signatures-parameters-returns-then-at_list_end-goal
 parser-signatures-parameters-returns-then-at_list_end known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step (at_list_end CloseParen) (hints >> parameter >> comma CloseParen)
           known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-parameters-loop-parser-preserved :
     goal.parser-signatures-parameters-loop-parser-preserved-goal
@@ -124,44 +124,44 @@ parser-signatures-parameters-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (choose_grind_qf (
+          (grind_qf (
               repeat_step (at_list_end CloseParen) (hints >> parameter >> comma CloseParen)
                 known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-            choose_grind);
+            grind);
     })
 
 pub parser-signatures-parameters-returns : goal.parser-signatures-parameters-returns-goal
 parser-signatures-parameters-returns known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step (at_list_end CloseParen) (hints >> parameter >> comma CloseParen)
           known.args.parser.old known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-plain_parameter-returns : goal.parser-signatures-plain_parameter-returns-goal
 unfolding plain_parameter
-parser-signatures-plain_parameter-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-plain_parameter-returns known = (grind_qf, grind)
 
 pub parser-signatures-predicate-returns-then-at_logic :
     goal.parser-signatures-predicate-returns-then-at_logic-goal
 unfolding predicate
-parser-signatures-predicate-returns-then-at_logic known = (choose_grind_qf, choose_grind)
+parser-signatures-predicate-returns-then-at_logic known = (grind_qf, grind)
 
 pub parser-signatures-predicate-returns-then-at_level_bound :
     goal.parser-signatures-predicate-returns-then-at_level_bound-goal
 unfolding predicate
-parser-signatures-predicate-returns-then-at_level_bound known = (choose_grind_qf, choose_grind)
+parser-signatures-predicate-returns-then-at_level_bound known = (grind_qf, grind)
 
 pub parser-signatures-predicate-returns : goal.parser-signatures-predicate-returns-goal
 unfolding predicate
-parser-signatures-predicate-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-predicate-returns known = (grind_qf, grind)
 
 pub parser-signatures-predicates-returns-then-at_where_end :
     goal.parser-signatures-predicates-returns-then-at_where_end-goal
 parser-signatures-predicates-returns-then-at_where_end known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step at_where_end (predicate >> where_comma) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-predicates-loop-parser-preserved :
     goal.parser-signatures-predicates-loop-parser-preserved-goal
@@ -170,23 +170,23 @@ parser-signatures-predicates-loop-parser-preserved known =
       starts = omega;
       stays = grind_qf;
       holds =
-          (choose_grind_qf (
+          (grind_qf (
               repeat_step at_where_end (predicate >> where_comma) known.args.parser.old
                 known.loop-parser.for-counter known.loop-parser.parser),
-            choose_grind);
+            grind);
     })
 
 pub parser-signatures-predicates-returns : goal.parser-signatures-predicates-returns-goal
 parser-signatures-predicates-returns known =
-    (choose_grind_qf (
+    (grind_qf (
         repeat_step at_where_end (predicate >> where_comma) known.args.parser.old
           known.loop-parser.for-counter known.loop-parser.parser),
-      choose_grind)
+      grind)
 
 pub parser-signatures-where_clause-returns : goal.parser-signatures-where_clause-returns-goal
 unfolding where_clause
-parser-signatures-where_clause-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-where_clause-returns known = (grind_qf, grind)
 
 pub parser-signatures-where_comma-returns : goal.parser-signatures-where_comma-returns-goal
 unfolding where_comma
-parser-signatures-where_comma-returns known = (choose_grind_qf, choose_grind)
+parser-signatures-where_comma-returns known = (grind_qf, grind)

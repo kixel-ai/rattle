@@ -73,7 +73,7 @@ frame-impl-Frame-add_all-loop-item-preserved known =
 
 pub frame-impl-Frame-add_all-returns-clause-listed :
     goal.frame-impl-Frame-add_all-returns-clause-listed-goal
-frame-impl-Frame-add_all-returns-clause-listed known = choose_grind (usual, common_steps)
+frame-impl-Frame-add_all-returns-clause-listed known = grind (usual, common_steps)
 
 pub frame-impl-Frame-align-returns-clause-frame :
     goal.frame-impl-Frame-align-returns-clause-frame-goal
@@ -106,7 +106,7 @@ frame-impl-Frame-align-returns-clause-frame known = elim known.if-len-eq0.branch
           },
               refl),
             refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub frame-impl-Frame-align-returns-clause-aligned :
@@ -148,7 +148,7 @@ frame-impl-Frame-fit-returns-clause-frame known =
     bridge.but known.args.self.new (
       simp known.end-self
         (rw (← start) record {
-          padding = let said = frame.padding in choose_grind_qf;
+          padding = let said = frame.padding in grind_qf;
           is_short = let said = frame.is_short in grind_qf;
           is_aligned = let said = frame.is_aligned in grind_qf;
           plain = let said = frame.plain in grind_qf;

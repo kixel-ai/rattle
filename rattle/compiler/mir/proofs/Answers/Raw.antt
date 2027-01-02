@@ -24,7 +24,7 @@ raw-impl-RawBuf-move_part-returns-then-len-eq0-clause-writes known =
     let given-fact =
       Writes-same known.args.part.old (Writes-raw-empty known.write_byte.ensures.value)
         (sym (is_empty_raw known.args.part.old grind grind)) in
-    choose_grind_qf
+    grind_qf
 
 pub raw-impl-RawBuf-move_part-returns-then-len-eq0-clause-spells :
     goal.raw-impl-RawBuf-move_part-returns-then-len-eq0-clause-spells-goal
@@ -115,7 +115,7 @@ raw-impl-RawList-a-take-returns-then-first-eq0-clause-reads known = grind_qf
 pub raw-impl-RawList-a-take-returns-then-first-eq0-clause-shrinks :
     goal.raw-impl-RawList-a-take-returns-then-first-eq0-clause-shrinks-goal
 raw-impl-RawList-a-take-returns-then-first-eq0-clause-shrinks known =
-    choose_grind_qf (u32_takes_a_byte known.args.input.old)
+    grind_qf (u32_takes_a_byte known.args.input.old)
 
 pub raw-impl-RawList-a-take-returns-in_err-take_counted-clause-fits :
     goal.raw-impl-RawList-a-take-returns-in_err-take_counted-clause-fits-goal
@@ -135,8 +135,7 @@ raw-impl-RawList-a-take-returns-clause-reads known = grind_qf
 pub raw-impl-RawList-a-take-returns-clause-shrinks :
     goal.raw-impl-RawList-a-take-returns-clause-shrinks-goal
 raw-impl-RawList-a-take-returns-clause-shrinks known =
-    choose_grind_qf
-      (u32_takes_a_byte known.args.input.old, counted_is_inside known.borrow-take_u32.new)
+    grind_qf (u32_takes_a_byte known.args.input.old, counted_is_inside known.borrow-take_u32.new)
 
 pub raw-impl-RawList-a-write-returns-then-len-eq0 :
     goal.raw-impl-RawList-a-write-returns-then-len-eq0-goal

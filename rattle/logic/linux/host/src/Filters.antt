@@ -92,8 +92,8 @@ is_attachable it is =
 is_answer : (call : Exchange) (result : ℤ)
     → filter_call.allows [] (record call { result = result }) ≡ true
     → IsAnswer (takes_filter 1 51) call result
-is_answer _ (pos _) allowed = choose_grind_qf only allowed
-is_answer _ (negsuc _) allowed = choose_grind_qf only allowed
+is_answer _ (pos _) allowed = grind_qf only allowed
+is_answer _ (negsuc _) allowed = grind_qf only allowed
 
 pub has_filter : {table : String → Option SystemCall} {name : String}
     → table name ≡ some filter_call

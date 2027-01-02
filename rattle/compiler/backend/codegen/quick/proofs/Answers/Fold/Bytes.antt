@@ -150,7 +150,7 @@ fold-bytes-extend-returns-clause-meaning known = elim known.if-width-eq8.branch 
                 known.args.is_signed (inl way.if-width-eq8.is)),
             has),
           refl))
-  | inr way ↦ choose_grind_qf
+  | inr way ↦ grind_qf
 ]
 
 pub fold-bytes-extend-returns-clause-fine : goal.fold-bytes-extend-returns-clause-fine-goal
@@ -158,7 +158,7 @@ fold-bytes-extend-returns-clause-fine known = elim known.if-width-eq8.branch [
   | inl way ↦ bridge.but known.args.b.new (
       simp (way.end-b, way.value-is)
         (λ fine (side, _, _). makes_nothing known.args.b.old fine side, refl))
-  | inr way ↦ choose_grind usual
+  | inr way ↦ grind usual
 ]
 
 pub fold-bytes-extract-returns-clause-meaning : goal.fold-bytes-extract-returns-clause-meaning-goal
@@ -289,7 +289,7 @@ fold-bytes-further_in-returns-clause-meaning known = elim known.after-if-end-par
                             (bridge.beside known.end.result way_2.if-end-part_end.is)).0));
               }),
             refl))
-    | inr way_2 ↦ elim way_2.not-then-x-start.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-x-start.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
 ]
 
@@ -310,7 +310,7 @@ fold-bytes-further_in-returns-clause-fine known = elim known.after-if-end-part_s
                             grind_qf only known.eq-else-moves_parts_down.ensures.value in
                           said))) in
               let words = inserted_words known.args.b.now fine known.args.word side.is_there kind in
-              (rw same let said = words.1 in choose_grind_qf, (part.0, omega only part)),
+              (rw same let said = words.1 in grind_qf, (part.0, omega only part)),
             refl))
     | inr way_2 ↦ bridge.but known.end.result (
         simp (known.end.is, known.part_end.is, way.value-is)
@@ -326,7 +326,7 @@ fold-bytes-further_in-returns-clause-fine known = elim known.after-if-end-part_s
                             grind_qf only known.eq-else-moves_parts_down.ensures.value in
                           said))) in
               let words = inserted_words known.args.b.now fine known.args.word side.is_there kind in
-              (rw same let said = words.1 in choose_grind_qf, (part.0, omega only part)),
+              (rw same let said = words.1 in grind_qf, (part.0, omega only part)),
             refl))
   ]
   | inr way ↦ elim way.after-if-x-start.branch [
@@ -346,7 +346,7 @@ fold-bytes-further_in-returns-clause-fine known = elim known.after-if-end-part_s
               let words = inserted_words known.args.b.now fine known.args.word side.is_there kind in
               (rw same words.1, (part.0, omega only part)),
             refl))
-    | inr way_2 ↦ elim way_2.not-then-x-start.branch [ inl way_3 ↦ choose_grind_qf | inr way_3 ↦ choose_grind_qf ]
+    | inr way_2 ↦ elim way_2.not-then-x-start.branch [ inl way_3 ↦ grind_qf | inr way_3 ↦ grind_qf ]
   ]
 ]
 
@@ -501,7 +501,7 @@ fold-bytes-is_equality-returns known = λ is_it few.
     let each =
       of_all_below 16 (λ n. not (eqb (bit_and n 14) 4) || eqb n 4 || eqb n 5) refl
         known.args.condition few in
-    choose_grind_qf only (each, is_it)
+    grind_qf only (each, is_it)
 
 pub fold-bytes-low_bytes-returns-clause-meaning :
     goal.fold-bytes-low_bytes-returns-clause-meaning-goal
@@ -547,7 +547,7 @@ fold-bytes-low_bytes-returns-clause-fine known = elim known.after-if-eq.branch [
         grind_qf only (known.eq.ensures.value, way.if-eq.is) in
       rw (way.value-is, same)
         (under_extend known.args.b.now fine known.args.value is_float side (rw same at tested))
-  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ choose_grind_qf | inr way_2 ↦ choose_grind_qf ]
+  | inr way ↦ elim way.not-then-eq.branch [ inl way_2 ↦ grind_qf | inr way_2 ↦ grind_qf ]
 ]
 
 flipped : (byte flag : ℕ)
@@ -691,7 +691,7 @@ fold-bytes-take_out-returns-in-Some-clause-meaning known = elim known.if-part-x.
 pub fold-bytes-take_out-returns-in-Some-clause-fine :
     goal.fold-bytes-take_out-returns-in-Some-clause-fine-goal
 fold-bytes-take_out-returns-in-Some-clause-fine known =
-    λ fine (side, _). let said = makes_nothing known.args.b.old fine side in choose_grind usual
+    λ fine (side, _). let said = makes_nothing known.args.b.old fine side in grind usual
 
 pub fold-bytes-take_out-returns-clause-meaning :
     goal.fold-bytes-take_out-returns-clause-meaning-goal
@@ -713,4 +713,4 @@ fold-bytes-take_out-returns-clause-fine known = λ fine (side, part).
     makes_after shifts (known.widen-2.ensures.fine shifts.are_fine (moved, part.0, omega only part))
 
 pub fold-bytes-extract-returns-clause-fine : goal.fold-bytes-extract-returns-clause-fine-goal
-fold-bytes-extract-returns-clause-fine known = choose_grind usual
+fold-bytes-extract-returns-clause-fine known = grind usual

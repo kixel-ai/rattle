@@ -27,11 +27,11 @@ mod _ {A : Type 0} (old new : List (Option A)) (head len count : ℕ) where
       let free = capacity - len in
       (λ i _ below.
           let k = count + i + free in
-          choose_grind only (facts, below, kept k, turned new head capacity count i,
+          grind only (facts, below, kept k, turned new head capacity count i,
             turned_past new head capacity len k, turned_past old head capacity len k),
         λ i past below.
           let j = count + i - len in
-          choose_grind only (facts, past, below, moved j, turned new head capacity len j,
+          grind only (facts, past, below, moved j, turned new head capacity len j,
             turned_past new head capacity len j, turned new head capacity count i,
             turned_past new head capacity count i, turned_past old head capacity len (j - 0 + free)))
 
@@ -39,28 +39,28 @@ pub collections-vec_deque-editing-turn-returns-clause-rest :
     needs.collections-vec_deque-editing-turn-returns-clause-rest-goal
 collections-vec_deque-editing-turn-returns-clause-rest _ known =
     let it = known.args in
-    choose_grind (went_back it.slots.old it.slots.new it.head it.len it.count grind choose_grind choose_grind).0
+    grind (went_back it.slots.old it.slots.new it.head it.len it.count grind grind grind).0
 
 pub collections-vec_deque-editing-turn-returns-clause-first :
     needs.collections-vec_deque-editing-turn-returns-clause-first-goal
 collections-vec_deque-editing-turn-returns-clause-first _ known =
     let it = known.args in
-    choose_grind (went_back it.slots.old it.slots.new it.head it.len it.count grind choose_grind choose_grind).1
+    grind (went_back it.slots.old it.slots.new it.head it.len it.count grind grind grind).1
 
 pub collections-vec_deque-editing-impl-VecDeque-T-rotate_left-returns-clause-turns :
     needs.collections-vec_deque-editing-impl-VecDeque-T-rotate_left-returns-clause-turns-goal
 collections-vec_deque-editing-impl-VecDeque-T-rotate_left-returns-clause-turns _ known =
-    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. choose_grind on_rings)
+    known.end-self ∙ (determines _ _ _ _ (grind on_rings) λ i below. grind on_rings)
 
 pub collections-vec_deque-ring-halves_mut-returns-clause-before :
     needs.collections-vec_deque-ring-halves_mut-returns-clause-before-goal
 collections-vec_deque-ring-halves_mut-returns-clause-before _ known =
-    sym (determines _ _ _ _ (grind on_positions) λ i below. choose_grind on_positions)
+    sym (determines _ _ _ _ (grind on_positions) λ i below. grind on_positions)
 
 pub collections-vec_deque-ring-halves_mut-returns-clause-after :
     needs.collections-vec_deque-ring-halves_mut-returns-clause-after-goal
 collections-vec_deque-ring-halves_mut-returns-clause-after _ known =
-    determines _ _ _ _ (grind on_positions) λ i below. choose_grind on_positions
+    determines _ _ _ _ (grind on_positions) λ i below. grind on_positions
 
 pub collections-vec_deque-ring-rotate-rotate_left-allowed :
     needs.collections-vec_deque-ring-rotate-rotate_left-allowed-goal
@@ -70,7 +70,7 @@ collections-vec_deque-ring-rotate-rotate_left-allowed _ known over =
 pub collections-vec_deque-ring-rotate-returns-clause-turns :
     needs.collections-vec_deque-ring-rotate-returns-clause-turns-goal
 collections-vec_deque-ring-rotate-returns-clause-turns _ known =
-    choose_grind append-nil
+    grind append-nil
 
 pub collections-vec_deque-ring-straighten-returns-then-front-free-clause-same :
     needs.collections-vec_deque-ring-straighten-returns-then-front-free-clause-same-goal
@@ -78,7 +78,7 @@ collections-vec_deque-ring-straighten-returns-then-front-free-clause-same _ know
     let it = known.args in
     let at = at_element it.slots.old it.head it.len known.requires.fits known.requires.full in
     let count = counts it.slots.old it.head it.len known.requires.fits known.requires.full in
-    determines _ _ _ _ (grind count) λ i below. choose_grind (on_positions, at i)
+    determines _ _ _ _ (grind count) λ i below. grind (on_positions, at i)
 
 pub collections-vec_deque-ring-straighten-returns-then-back-free-clause-same :
     needs.collections-vec_deque-ring-straighten-returns-then-back-free-clause-same-goal
@@ -86,7 +86,7 @@ collections-vec_deque-ring-straighten-returns-then-back-free-clause-same _ known
     let it = known.args in
     let at = at_element it.slots.old it.head it.len known.requires.fits known.requires.full in
     let count = counts it.slots.old it.head it.len known.requires.fits known.requires.full in
-    determines _ _ _ _ (grind count) λ i below. choose_grind (on_positions, at i)
+    determines _ _ _ _ (grind count) λ i below. grind (on_positions, at i)
 
 pub collections-vec_deque-ring-straighten-returns-clause-same :
     needs.collections-vec_deque-ring-straighten-returns-clause-same-goal
@@ -102,5 +102,5 @@ collections-vec_deque-ring-straighten-returns-clause-same _ known =
     let values = elements joined 0 it.len in
     let same : elements it.slots.old it.head it.len ≡ drop back values ++ take back values =
         determines _ _ _ _ (grind (lengths, count)) λ i below.
-          choose_grind (on_positions, count, at (back + i), at (i - (it.len - back))) in
-    choose_grind same
+          grind (on_positions, count, at (back + i), at (i - (it.len - back))) in
+    grind same

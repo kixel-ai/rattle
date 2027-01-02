@@ -124,7 +124,7 @@ collections-btree_map-edges-count_before-returns _ it cmp query seeks all =
       | inr way ↦ inr grind
     ] in
     let found = it.search_by.ensures.place cmp query (record {
-      answers = λ key answer call. seeks.answers key answer (choose_grind only call.lower);
+      answers = λ key answer call. seeks.answers key answer (grind only call.lower);
       total = seeks.total;
       guides = seeks.guides;
     }) all in
@@ -183,7 +183,7 @@ pub collections-btree_map-edges-impl-RawMap-K-V-edge-returns-then-len-eq0-clause
 collections-btree_map-edges-impl-RawMap-K-V-edge-returns-then-len-eq0-clause-counts _ it cmp query seeks valid =
     let own = it.fields_of-node in
     let (ascends, sum) = it.loop-node.invariant.1 cmp query seeks valid in
-    let all : it.loop-node.node.now.all ≡ own.entries = choose_grind (in_leaf own.entries own.children) in
+    let all : it.loop-node.node.now.all ≡ own.entries = grind (in_leaf own.entries own.children) in
     grind only (sum, all, it.count_before-index.ensures.value cmp query seeks (subst (Ascends cmp) all ascends))
 
 pub collections-btree_map-edges-impl-RawMap-K-V-boundary_by-returns :
@@ -239,7 +239,7 @@ mod _ {K V : Type 0} {map : RawMap K V} {leaf : List (K × V)} {digits shift : �
   from_leaf under from to start end final until ends = λ sums.
       let (occurs, count, _) = is_leaf under leaf [] refl refl in
       let past = place map final in
-      choose_grind only (sums, count, at_last under final ends, first_within {part = leaf} occurs from to start past end,
+      grind only (sums, count, at_last under final ends, first_within {part = leaf} occurs from to start past end,
         between_none map.entries start end, between_none leaf from to, between_none map.entries past end,
         between_none map.entries past (place map until))
 
@@ -253,7 +253,7 @@ collections-btree_map-edges-impl-RawMap-K-V-span-returns-in-Unbounded-clause-spa
     let end = end_in cmp map.entries (at_key key_of it.args.end) in
     let ends : end ≡ place map edge.result.1.digits + edge.result.2 =
       grind (counts, cuts cmp map.entries key_of it.args.end) in
-    choose_grind (first_place map,
+    grind (first_place map,
       ends_within {part = leaf} (is_leaf edge.ensures.leaf leaf [] refl refl).0 0 edge.result.2 0 end
         (edge.ensures.inside, ends, grind only))
 
@@ -270,7 +270,7 @@ collections-btree_map-edges-impl-RawMap-K-V-span-returns-else-cut_of-clause-span
         rising map it.last-2.result.field-0 it.last-2.result.field-0,
           at_last edge.ensures.leaf _ it.last-2.ensures.value,
         (is_leaf edge.ensures.leaf edge.result.0.now [] refl refl).1))
-    ∙ choose_grind only it.in_default
+    ∙ grind only it.in_default
 
 pub collections-btree_map-edges-impl-RawMap-K-V-span-returns-then-count-len-clause-spans :
     needs.collections-btree_map-edges-impl-RawMap-K-V-span-returns-then-count-len-clause-spans-goal
@@ -286,7 +286,7 @@ collections-btree_map-edges-impl-RawMap-K-V-span-returns-then-count-len-clause-s
       it.last-2.ensures.value
       (grind (counts, cuts cmp map.entries key_of it.args.start, cuts cmp map.entries key_of it.args.end,
         end_fits cmp map.entries (at_key key_of it.args.end), to, valid.counts, first_place map))
-    ∙ choose_grind only it.in_default
+    ∙ grind only it.in_default
 
 pub collections-btree_map-edges-impl-RawMap-K-V-span-returns-clause-spans :
     needs.collections-btree_map-edges-impl-RawMap-K-V-span-returns-clause-spans-goal
@@ -303,17 +303,17 @@ collections-btree_map-edges-impl-RawMap-K-V-span-returns-clause-spans _ it cmp k
       (grind (counts, cuts cmp map.entries key_of it.args.start, cuts cmp map.entries key_of it.args.end,
         end_fits cmp map.entries (at_key key_of it.args.end), to,
           (it.boundary_by-end.ensures.value cmp _ (orders end.0) valid).1))
-    ∙ choose_grind only it.in_default
+    ∙ grind only it.in_default
 
 pub collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns-in-Unbounded :
     needs.collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns-in-Unbounded-goal
 collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns-in-Unbounded _ it _ _ _ _ =
-    choose_grind (takes_all it.args.self.now.entries (length it.args.self.now.entries))
+    grind (takes_all it.args.self.now.entries (length it.args.self.now.entries))
 
 pub collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns :
     needs.collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns-goal
 collections-btree_map-edges-impl-RawMap-K-V-entries_in-returns _ it cmp key_of orders valid =
-    choose_grind (it.span-span.ensures.spans cmp key_of orders valid, append-nil)
+    grind (it.span-span.ensures.spans cmp key_of orders valid, append-nil)
 
 -- ---- By `Ord`
 
@@ -348,7 +348,7 @@ collections-btree_map-key_range-impl-RawMap-K-V-range-returns g it valid =
           is_nil it.range_by.result (grind only (found, empty, lengths))
           ∙ sym (is_nil (in_range g.K-Ord.cmp all (g.R-KeyRange.start range) (g.R-KeyRange.end range))
               (grind only (empty, lengths)))
-      | inr way ↦ choose_grind (found, as_read it.fields_of-ends.start, as_read it.fields_of-ends.end)
+      | inr way ↦ grind (found, as_read it.fields_of-ends.start, as_read it.fields_of-ends.end)
     ]
 
 -- ---- The leaves at a map's two ends
@@ -394,7 +394,7 @@ collections-btree_map-edges-impl-RawMap-K-V-end_run-returns-then-is_first _ it =
     let under = it.loop-node.invariant.0 in
     let (occurs, count, _) = is_leaf under own.entries own.children own.is grind in
     let after = it.loop-node.after.field-0 in
-    choose_grind (count, first_place map, at_last under after grind,
+    grind (count, first_place map, at_last under after grind,
       between_in {part = own.entries} occurs 0 (length own.entries) (place map 0) (place map after))
 
 pub collections-btree_map-edges-impl-RawMap-K-V-end_run-returns :
@@ -405,5 +405,5 @@ collections-btree_map-edges-impl-RawMap-K-V-end_run-returns _ it =
     let path = it.loop-node.path in
     let under = it.loop-node.invariant.0 in
     let (occurs, count, _) = is_leaf under own.entries own.children own.is grind in
-    choose_grind (count, last_place map, under.fits, two-pow-pos path.shift,
+    grind (count, last_place map, under.fits, two-pow-pos path.shift,
       between_in {part = own.entries} occurs 0 (length own.entries) (place map path.digits) (place map last))

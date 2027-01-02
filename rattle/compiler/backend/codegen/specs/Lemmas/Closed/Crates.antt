@@ -133,10 +133,10 @@ is_listed id x (first ∷ rest) found = by_id (eqb first.0 id) refl (is_listed i
         → eqb first.0 id ≡ same
         → (with_id rest id ≡ some x → IsIn (id, x) rest)
         → IsIn (id, x) (first ∷ rest)
-    by_id false differs later = inr (later (choose_grind_qf only (found, differs)))
+    by_id false differs later = inr (later (grind_qf only (found, differs)))
     by_id true same _ =
         let ids : id ≡ first.0 = grind_qf only same in
-        let items : x ≡ first.1 = choose_grind_qf only (found, same) in inl λ i. (ids i, items i)
+        let items : x ≡ first.1 = grind_qf only (found, same) in inl λ i. (ids i, items i)
 
 all_with_each :
     {X Y : Type 0} (P : ItemHeader → Type 0) (header : ℕ → X → Y → ItemHeader) (if_missing : Y)
@@ -218,8 +218,8 @@ agreeing : (P : ItemHeader → Type 0) (index : Index ItemHeader)
     → (used : List ItemHeader) → map (λ one. find index (header_key one)) used ≡ map some used
     → All P used
 agreeing _ _ _ [] _ = tt
-agreeing P index sees (one ∷ rest) agree = ((sees (header_key one) one (choose_grind_qf only agree)).1,
-    agreeing P index sees rest (choose_grind_qf only agree))
+agreeing P index sees (one ∷ rest) agree = ((sees (header_key one) one (grind_qf only agree)).1,
+    agreeing P index sees rest (grind_qf only agree))
 
 with_exports : (code : CrateCode) (headers : List ItemHeader)
     → All (HasItem code) headers

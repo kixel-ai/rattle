@@ -28,6 +28,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#242`): ✅ narrow `#242` to an
   - **Admit in `rattle/logic/linux/`:** Add `prctl_get_auxv`, `prctl_task_perf_events_enable`, `prctl_task_perf_events_disable`, `prctl_cap_ambient_clear_all`, and `prctl_set_securebits` to [`rattle/logic/linux/calls/src/Calls.antt`](/rattle/logic/linux/calls/src/Calls.antt), and update `may_pass Sysno.prctl` in [`rattle/logic/linux/calls/src/SystemCalls.antt:130`](/rattle/logic/linux/calls/src/SystemCalls.antt#L130) and the matching tests in [`rattle/logic/linux/signatures/src/Signatures.antt:49-50,145-150`](/rattle/logic/linux/signatures/src/Signatures.antt#L49-L150) so:
     - `PR_CAP_AMBIENT` accepts **only** `PR_CAP_AMBIENT_CLEAR_ALL` (`arg1 == 4`) with `arg2 == 0 && arg3 == 0 && arg4 == 0` (preventing raising ambient capabilities).
     - `PR_GET_AUXV` enforces its `outPartialSized 2` buffer-length parameter contract cleanly in `Row.antt` and [`rattle/library/std/generate-linux.sh`](/rattle/library/std/generate-linux.sh) (verifying byte vs item sizing).
+  - **Also admit `prctl_set_thp_disable`** (`PR_SET_THP_DISABLE` = `41`, folded in from [`#272`](https://github.com/kixel-ai/rattle/issues/272) 2027-01-02): a sixth row, plain like the first four, already modeled at [`Rows.antt:914`](/x86-model/x86-user/antt/X86User/Linux/External/Rows.antt#L914), so it needs no `x86-model` edit. Add `41` to `plain_option`, have `may_pass` require 0 or 1 and then three zeros, and wrap it as `std::os::linux::set_thp_disabled(bool)`. AnTT turns huge pages off at startup to keep its memory use down ([`antt-process-sys`](/antt/crates/antt-process-sys/src/lib.rs#L74-L83)). Children inherit the setting, so document that.
   - **Update backend refinement proofs (`Passing.antt`):** Extend `guard_of Sysno.prctl` ([`rattle/compiler/backend/refinement/linux/lemmas/Follows/Transfers/Passing.antt:101`](/rattle/compiler/backend/refinement/linux/lemmas/Follows/Transfers/Passing.antt#L101)) and `plain_option` ([`Passing.antt:366-380`](/rattle/compiler/backend/refinement/linux/lemmas/Follows/Transfers/Passing.antt#L366-L380)) to include `[ 28, 31, 32, 47 ]`, and add the `PR_GET_AUXV` (`0x41555856`) branch in `Passing.antt` proving refinement against the aligned `getAuxv` model so `one_suffices` in `Transfers/Rows.antt` discharges all five rows.
   - Regenerate `SysCalls.antt`, `runtime/src/calls.rt`, `linux.rt`, and `Wrappers.antt` via [`rattle/logic/linux/generate.sh`](/rattle/logic/linux/generate.sh) and [`rattle/library/std/generate-linux.sh`](/rattle/library/std/generate-linux.sh).
 
@@ -51,6 +52,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#242`): ✅ narrow `#242` to an
 
 ## Related
 
+- [Add a process liveness check and Darwin memory figures to std](/quest/m4/process-liveness-and-darwin-memory.md) - owns the rest of `#272`
 - [Extend std::process::Command with current_dir, portable handles, process-group teardown, RLIMIT_CORE=0, wait_timeout, and rusage](/quest/m4/std-process-command-extensions.md) - delivers the process-group supervision (`setpgid`/`kill_group`) portion of `#242`
 
 ## Hosts

@@ -96,8 +96,9 @@ fn laws(signature: &str, body: &str, contents: &str) -> bool {
 }
 
 /// Finding 5: `grind`, `grind_qf`, `search`, and `assumption` must refuse an undetermined goal
-/// with `RewriteUndetermined` (preserving `open`), NOT `TacticRefused` ("the goal may carry data"),
-/// and must resume when a later argument solves the blocking metavariable to a statement.
+/// with `CannotInfer` ("the goal is not yet determined", preserving `open`), NOT `TacticRefused`
+/// ("the goal may carry data"), and must resume when a later argument solves the blocking
+/// metavariable to a statement.
 #[test]
 fn undetermined_goals_are_not_refused_as_data() {
     use antt_elab::elab::error::ElabErrorKind;
@@ -122,8 +123,13 @@ fn undetermined_goals_are_not_refused_as_data() {
                 let err = d.errors.first().expect("an error");
                 assert_eq!(
                     err.kind,
-                    ElabErrorKind::RewriteUndetermined,
+                    ElabErrorKind::CannotInfer,
                     "{call}/{decl_name}: {:?}",
+                    err.words()
+                );
+                assert!(
+                    err.words().contains("the goal is not yet determined"),
+                    "{call}/{decl_name}: {}",
                     err.words()
                 );
                 assert!(

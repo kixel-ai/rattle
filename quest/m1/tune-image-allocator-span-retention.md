@@ -28,7 +28,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ create a standalone `[S]
 - [`kixel-ai/rattle#213`](https://github.com/kixel-ai/rattle/issues/213) - profile-guided CPU & kernel sinks audit identifying `hyperv_flush_tlb_multi`, 4 KiB page-fault churn, and `image::allocator` overhead
 - [Reduce per-task MADV_DONTNEED and MADV_POPULATE_WRITE churn in antt-values and antt-judge](/quest/m2/reduce-antt-machine-madvise-churn.md) - follow-up `m2` quest gated on re-profiling remaining `madvise` churn after this quest lands
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - establishes the 27.2 GiB workstation cgroup RSS bounds that span retention must respect
-- [Close Bazel overflow checks, lemmas_test bypasses, allocator/tool gates, and stack-depth bounds](/quest/m1/close-bazel-overflow-lemmas-and-tool-gates.md) - wires `//bootstrap/image:allocator_test` into `quest.toml`
+- [Fix Bazel NixOS portability, overflow-checks, thread scheduling, lemmas_test, and tool gates](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - wires `//bootstrap/image:allocator_test` into `quest.toml`
 
 ## Hosts
 

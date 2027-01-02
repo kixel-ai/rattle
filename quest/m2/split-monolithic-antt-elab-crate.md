@@ -27,7 +27,7 @@ Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit; refined afte
 
 ## Related
 
-- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - open PR `#45` edits `antt-elab`; land or coordinate cleanly before splitting
+- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](https://github.com/kixel-ai/rattle/pull/45) - merged PR `#45` reworked `antt-elab`'s cache; split what it left
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - open PR `#48` edits `antt-elab`; land or coordinate cleanly before splitting
 - [Fix four release-build failures in antt-elab library tests](/quest/m2/antt-elab-release-tests.md) - open PR `#82` touches `antt-elab/src/tests/`
 

@@ -17,7 +17,8 @@ fn steps_of_the_block(checked: &antt_elab::session::Checked, members: &[&str]) -
 }
 
 /// Three sorts of `n` constructors each and a block of three functions over them. `siblings`: each clause calls all three members;
-/// else each calls its own member three times.
+/// else each calls its own member three times, but for the clauses of the first constructor, whose calls keep the three members one recursive
+/// component: a block is cut by its calls, and three functions alone would be compiled in another way.
 fn three_sorts(n: usize, siblings: bool) -> String {
     use std::fmt::Write;
     let sorts = [("A", "a"), ("B", "b"), ("C", "c")];
@@ -27,7 +28,7 @@ fn three_sorts(n: usize, siblings: bool) -> String {
     for (s, c) in sorts {
         write!(t, "  data {s} : Type 0 where\n    {c}0 : ℕ → {s}\n").unwrap();
         for k in 1..n {
-            match siblings {
+            match siblings || k == 1 {
                 true => writeln!(t, "    {c}{k} : A → B → C → ℕ → {s}").unwrap(),
                 false => writeln!(t, "    {c}{k} : {s} → {s} → {s} → ℕ → {s}").unwrap(),
             }
@@ -37,7 +38,7 @@ fn three_sorts(n: usize, siblings: bool) -> String {
     for (s, c) in sorts {
         write!(t, "  size{s} : {s} → ℕ\n  size{s} ({c}0 x0) = suc x0\n").unwrap();
         for k in 1..n {
-            let (f, g, h) = match siblings {
+            let (f, g, h) = match siblings || k == 1 {
                 true => ("A", "B", "C"),
                 false => (s, s, s),
             };

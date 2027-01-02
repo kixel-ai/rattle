@@ -104,7 +104,7 @@
 //! antt tokens FILE           as JSON, what `antt info` shows at each token that the editor colors (docs/tooling.md)
 //! antt report FILE.antt      the check of a surface file as one JSON document (docs/elaborator s7 §7.1)
 //! antt report DIR            what `antt check DIR` checks, in the same way and with the same exit status, as one JSON document (docs/tooling.md);
-//!                            it takes -j as `antt check DIR` does; with --declared it also lists the names that each module under DIR declares
+//!                            it takes -j and --goals as `antt check DIR` does; with --declared it also lists the names that each module under DIR declares
 //! antt interface DIR FILE
 //!                            check the modules at DIR, and write what they show into FILE (docs/tooling.md)
 //! antt print --json FILE.oantt…|FILE.iantt…|DIR…
@@ -143,7 +143,7 @@ fn usage_text(registry: NativeRegistry) -> String {
     let mut s = String::from(
         "usage: antt check [--timings] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE|DIR | antt print [--standalone] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE [NAME] | antt print FILE.oantt | antt print --json [-j N] FILE.oantt…|FILE.iantt…|DIR… | antt print FILE.decls.oantt\n       \
          antt nf [--shared] [--whole] [--proofs] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME | antt type [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME\n       \
-         antt fmt [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
+         antt fmt [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--goals] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
          antt interface [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-axioms NAME,…] [--allow-native-ext EXT,…] DIR FILE\n       \
          antt help [COMMAND] | antt COMMAND --help | antt --version\n\
          Except for lsp, a command's flags may stand anywhere among its arguments, each at most once.\n\
@@ -152,8 +152,7 @@ fn usage_text(registry: NativeRegistry) -> String {
          recorded there, neither elaborated nor checked by the kernel in this run, and so is any unchanged declaration group installed from the cache's records (the\n\
          checked file's own, or a re-elaborated module's). So the INTEGRITY of the cache directory (artifacts and record packs: nobody but antt wrote them) is part of what the verdict rests on; the summary line and `antt report`'s \"trust\" say what was taken so.\n\
          --no-cache: antt uses no cache directory: it reads and writes nothing there, and elaborates and checks everything in this run.\n\
-         the cache directory: $ANTT_CACHE_DIR if it is an absolute path, else $XDG_CACHE_HOME/antt, else ~/.cache/antt. Any number of antt processes may use one directory at the same time: every file that holds results is written\n\
-         whole under a temporary name and then renamed into place, and carries checksums, against which whatever a process uses of the file is checked first, so a process never uses a half-written or damaged file (it redoes the work that file would have saved). So parallel checks, agents working side by side, and several containers that mount the one directory can all use it, and nothing needs setting to allow it. They save each other work only if they run the same antt executable or copies of it (antt goes by the build id the linker wrote into the file). Different executables sharing a directory get right results but save nothing: each ignores what the other wrote and replaces it with its own, so each redoes its work after the other has run; give each its own directory with $ANTT_CACHE_DIR. Do not copy the directory to give each process of one executable its own: a copy gains nothing and takes that much more disk. A file in the directory is named after its\n\
+         the cache directory: $ANTT_CACHE_DIR if it is an absolute path, else $XDG_CACHE_HOME/antt, else ~/.cache/antt. Give concurrent checks separate cache directories. A check locks its output directory exclusively and lower directories for reading. It refuses the session if a lock is unavailable or old step artifacts cannot be moved aside. Each file is written under a temporary name and renamed into place. Only runs of the same executable (or copies with the same build id) can reuse cached files. A file in the directory is named after its\n\
          module, <library>.<module>.oantt (a module whose name has over 128 bytes: long/<sha256 of its name>.oantt), wherever the module's source lies, so a copy of a project at another path finds what was cached for the first. The directory holds one file a module (and a second, in the folder without-holes, if runs with and without --allow-holes make different files): two trees whose texts of a module differ each redo that module, and what rests on it, after the other has run; give each its own directory. Whoever can write to the directory is taken at their word about what each\n\
          source file elaborates to (the kernel items antt builds from its text) and about whether that is well typed (with --no-cache nothing is taken from the directory). So share a directory only among users (or agents) whose results you would accept without checking them yourself.\n\
          verdicts: `antt report`'s \"verdict\" is accepted | accepted:with-axioms | accepted:with-holes | rejected:user | rejected:elaborator-bug | out-of-memory | out-of-stack | memory-limit | step-limit | body-not-handed | no-module. accepted:with-axioms means that nothing is refused or has a hole, and that what was checked declares an axiom (`axiom f : T`, a name with a type and no definition, which nothing proves) or rests on one: `antt check` ends with a line for each such axiom, and the report lists them under \"axioms\". Each must be named in the project file's list \"axioms\" or by --allow-axioms, or the verdict is rejected:user. An imported module's axiom that nothing checked rests on does not count; the report has it under \"axioms_reached\". In a check of a whole project, the axioms of a dependency outside the project's folder count only where the project's own libraries rest on them. rejected:elaborator-bug means that, apart from refusals at a limit (below), the only errors were internal errors in antt (error kind Internal) and no other declaration has an error, hole or undetermined implicit of its own: that is a bug in antt, not a mistake in the file, so nothing in the file needs correcting because of it (an edit may still work around the bug until it is fixed); report it to REPORT_BUGS_TO. `antt check` prints a line saying the same. out-of-memory, out-of-stack, memory-limit and step-limit mean that nothing was found wrong, and that some declaration could not be checked within a limit, or needs a module that has no checked file because its check nearly met one: this run's memory (the term arena's or the machine's), the checking thread's stack, what one task may hold (--memory-limit), the steps that one task may take (--step-limit); where several were met, the first of these. They say nothing about the text but that checking it takes more. body-not-handed means that nothing was found wrong, and that a declaration has to unfold a definition whose body an interface file leaves out (--interfaces, --recheck-links). To check that declaration, give antt the library's sources in place of that file. no-module means that the file is no module of a library, so nothing of it was checked; of a project, that a library (exit status 2) or a file (1) was not checked and nothing else is refused. exit status: 0 accepted (also with axioms; with holes, under --allow-holes); 1 refused: rejected:user; 2 called incorrectly: usage, a file that cannot be read, no-module; 3 could not tell: the four limits' verdicts, body-not-handed and rejected:elaborator-bug. About no-module: antt checks a file only under an antt-project.json, in its folder or above, that reaches a library whose src holds it. For a scratch file, put one beside it that holds {\"name\": \"scratch\", \"src\": \".\"}\n\
@@ -162,7 +161,7 @@ fn usage_text(registry: NativeRegistry) -> String {
          a step is a term node evaluated, a definition unfolded, a rule applied, a comparison taken up, a value node read back, or a node or binder that the elaborator takes up or its substitution visits,\n\
          and a task that goes past either limit is refused with [ResourceLimit] (but a declaration whose fault antt had found, and was putting into words when the limit came, is refused with that fault's kind). Each step of the limit also allows 32 parts of very large terms (arguments on one head, dimensions or faces of one extension type, definitions of one chain in which each unfolds to the next, fields or parameters of one record or data type, levels of one reference, entries of one context beneath which something is left to be filled in) to be copied or read again, work that steps do not count; a task past that is refused the same way, and --step-limit raises both. In an item's check, values past the first 512 MiB count as steps too. SIZE is a whole number with its unit, MiB or GiB: 16GiB, 512MiB. N threads (-j N) can hold N tasks' values at once. The cache stays on under both:\n\
          a cached module states the two limits it was checked under, and the room of the term arena (--arena-nodes), and a run uses it when it has that step limit and at least that memory and room (that very memory, if the module's check met it): so the first run under another step limit checks again all that it imports. When one of the two limits is not the default, `antt check` says so on its summary line and `antt report` under \"trust\"; a rejected core file, a file that does not parse or is no module of its library, `nf`, `type` and `print` do not\n\
-         --process-memory SIZE (every command takes it): the most memory that the process may hold, all told (default: nine tenths of the machine's memory, or of the container's). antt looks at least once a second, and every 10 ms near SIZE. Past SIZE it says so in one line and ends at once with exit status 3: no verdict, no report, nothing more saved. SIZE limits the whole run, not any one declaration, so the cache does not record it: a run over the cache holds less, and can pass where --no-cache is stopped. On Linux only\n\
+         --process-memory SIZE (every command takes it): the most memory that the process may hold, all told (default: nine tenths of the machine's memory, or of the container's). antt looks at least once a second, and every 10 ms near SIZE. Past SIZE it says so in one line and ends at once with exit status 3: no verdict, no report, nothing more saved. SIZE limits the whole run, not any one declaration, so the cache does not record it: a run over the cache holds less, and can pass where --no-cache is stopped. On Linux and macOS only. Linux counts all resident memory. macOS counts the footprint, which leaves out unchanged pages of files, and includes what was compressed or swapped out\n\
          -j N: up to N threads at work (default: the CPUs available, at most 8). They share the kernel's check of a core file's items (.core.antt); `antt check DIR` also reads cached files ahead on as many. What is said here of `antt check DIR` holds of `antt report DIR`.\n\
          From -j 2 on `antt check DIR` also elaborates up to N modules of the project side by side, on threads; `antt check FILE`, nf, type and print do the same with the modules that FILE's imports reach. Each thread has --memory-limit to itself for a task, and up to as much again for each tactic's call that runs inside it. When some of the N are idle, they check the bodies of a long file's abstract definitions.\n\
          Verdicts and printed lines do not depend on N, except times, `antt report DIR`'s \"arena\", --timings' last line, the counts of what was opened of the cache, and a run in which the term arena fills (it takes an arena far below the default): that can end with another exit status than at -j 1, at another module and with other lines, and -j N can be refused where -j 1 passes (docs/parallelism.md, \"The exceptions\"). (docs/parallelism.md, \"Known edges\", lists three rarer differences, each met only at a memory or stack limit or where a folder of the cache cannot be written.)\n\
@@ -334,7 +333,7 @@ const FLAGS: [(&str, &str); 25] = [
     ),
     (
         "--process-memory",
-        "the most memory that the whole run may hold; past it antt says so in one line and ends with exit status 3 (Linux only)",
+        "the most memory that the whole run may hold; past it antt says so in one line and ends with exit status 3 (Linux and macOS only)",
     ),
 ];
 
@@ -1865,7 +1864,7 @@ fn run_project(
     }
 }
 
-/// Only the goals of the file that was given are shown; `check --goals` says otherwise.
+/// Only the given file shows goals by default. Both `check` and `report` take `--goals` for projects.
 fn options_under(limits: antt_terms::store::Limits) -> CheckOptions {
     CheckOptions {
         shows_goals: |_, _| false,
@@ -1954,17 +1953,7 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     say_the_interfaces(&session.table);
     let met = session.table.interfaces().expect("it wrote one");
     let record = antt_elab::interface::record(&root, &bytes, met);
-    // (A check that has the old file open goes on reading that. And a link in either place is replaced, not written through.)
-    let put = |at: &str, bytes: &[u8]| {
-        let new = format!("{at}.{}.new", std::process::id());
-        // (a run that was killed may have left it)
-        let _ = std::fs::remove_file(&new);
-        let mut file = std::fs::File::create_new(&new)?;
-        (std::io::Write::write_all(&mut file, bytes))
-            .and_then(|()| std::fs::rename(&new, at))
-            .inspect_err(|_| _ = std::fs::remove_file(&new))
-    };
-    match put(&format!("{to}.record"), &record).and_then(|()| put(to, &bytes)) {
+    match antt_elab::interface::publish(std::path::Path::new(to), &bytes, &record) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             say(format_args!("antt: {to}: {e}"));
@@ -3608,7 +3597,7 @@ fn front_ends<'a>(
 /// (`antt_elab::session::trust_over`); which modules' elaboration was taken from the cache; and
 /// the step and memory limits, when they are not the defaults.
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
-    use antt_elab::report::{goal_json, span_json};
+    use antt_elab::report::span_json;
     use serde_json::json;
     let src = match std::fs::read_to_string(file) {
         Ok(s) => s,
@@ -3738,7 +3727,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
                     "elab_micros": d.counters.elab_micros,
                     "kernel_micros": d.counters.kernel_micros,
                 },
-                "goals": d.goals.iter().map(|g| goal_json(g, &span)).collect::<Vec<_>>(),
+                "goals": goals_json(&d.goals, &span),
                 "obligations": obligations_json(&d.obligations, &span),
                 "errors": errors_json(&d.errors, &span),
                 "notes": notes_json(&d.noted, &span, Kinds::Named),
@@ -3863,7 +3852,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
         // the modules its imports made the session read (dependencies first): name, file, whether
         // each was wholly admitted, and what `antt check`'s text prints of it (`module_json`)
         "modules": (checked.modules.iter().zip(antt_elab::session::verdicts_among(&checked.modules)))
-            .map(|(m, verdict)| module_json(m, verdict, &holes, Kinds::Named))
+            .map(|(m, verdict)| module_json(m, verdict, &holes, Kinds::Named, false))
             .collect::<Vec<_>>(),
     });
     // (`clean` is false where either says something)
@@ -4014,6 +4003,17 @@ fn then_the_flags(j: &mut serde_json::Value, e: &antt_elab::elab::error::ElabErr
     }
 }
 
+/// A file and a project use the same goal records, including the context and boundary.
+fn goals_json(
+    goals: &[antt_elab::report::Goal],
+    span: &dyn Fn(antt_elab::span::Span) -> serde_json::Value,
+) -> Vec<serde_json::Value> {
+    goals
+        .iter()
+        .map(|g| antt_elab::report::goal_json(g, span))
+        .collect()
+}
+
 /// A declaration's errors as the report's JSON (s7 §7.2), spans located by `span`. The file's own
 /// declarations and an imported module's ([`module_json`]) are both built here, so that what the
 /// report says of one cannot drift from what it says of the other.
@@ -4135,17 +4135,19 @@ fn stopped_json(
     j
 }
 
-/// One entry of the report's `"modules"` list: a module the file's imports made the session read.
+/// One entry of the report's `"modules"` list, for a project or a file's imports.
 /// Its keys `"stopped"` and `"declaration_reports"` carry what `antt check`'s text prints of such a module's
 /// declarations ([`print_surface`]): the error that stopped it, and each declaration's errors,
-/// notes and undetermined implicits, located in ITS file. A hole's printed context is left to
-/// that module's own report: here a declaration's holes are a number. `verdict`: the module's, among the session's modules (`antt_elab::session::verdicts_among`). The entry
+/// notes and undetermined implicits, located in ITS file. Goals are counted in every report and
+/// shown for the requested modules under `report --goals DIR`.
+/// `verdict`: the module's, among the session's modules (`antt_elab::session::verdicts_among`). The entry
 /// says `accepted:with-holes` at best if a declaration rests on a hole or a refused body.
 fn module_json(
     m: &antt_elab::session::ModuleReport,
     verdict: antt_elab::session::Verdict,
     holes: &dyn Fn(antt_elab::session::HoleCounts) -> serde_json::Value,
     kinds: Kinds,
+    show_goals: bool,
 ) -> serde_json::Value {
     use antt_elab::session::{Status, Verdict};
     let verdict = match m.decls.iter().any(|d| !d.depends_on_holes.is_empty()) {
@@ -4161,14 +4163,20 @@ fn module_json(
     // is of a module loaded from its checked artifact: `reports_of`)
     let reports = reports_of(m);
     let declaration_reports: Vec<serde_json::Value> = (reports.iter())
-        .filter(|d| {
-            d.status != Status::Admitted
-                || !d.errors.is_empty()
-                || !d.noted_without_goals().is_empty()
-                || !d.obligations.is_empty()
-        })
-        .map(|d| {
-            serde_json::json!({
+        .filter_map(|d| {
+            let notes = if show_goals {
+                &d.noted
+            } else {
+                &d.noted_without_goals()
+            };
+            if d.status == Status::Admitted
+                && d.errors.is_empty()
+                && notes.is_empty()
+                && d.obligations.is_empty()
+            {
+                return None;
+            }
+            let mut row = serde_json::json!({
                 "name": d.name,
                 "kind": d.kind.name(),
                 "span": span(d.span),
@@ -4178,14 +4186,15 @@ fn module_json(
                 "assumed": d.assumed,
                 "clauses_unconfirmed": d.clauses_unconfirmed(),
                 "errors": errors_json(&d.errors, &span),
-                // (without those that explain nothing but the goals, which are only counted here)
-                "notes": notes_json(&d.noted_without_goals(), &span, kinds),
+                "notes": notes_json(notes, &span, kinds),
                 "obligations": obligations_json(&d.obligations, &span),
-                // a number, where the file's own declarations have the list `"goals"`: its length
-                // in that module's own report (a rejected declaration's leftover holes included,
-                // which the module's `"holes"` does not count)
+                // Includes a rejected declaration's leftover holes, which the module's "holes" omits.
                 "goal_count": d.goals.len(),
-            })
+            });
+            if show_goals {
+                row["goals"] = goals_json(&d.goals, &span).into();
+            }
+            Some(row)
         })
         .collect();
     let mut doc = serde_json::json!({
@@ -4318,6 +4327,7 @@ fn report_project(
     use serde_json::{Value, json};
     // (the limits are those that the run was given: a run that finds no module opens no session that has them)
     let (flagged, limits, allow_holes) = (opts.natives, opts.limits, opts.allow_holes);
+    let shown = opts.shows_goals;
     let run = match run_project(pf, &only, opts, jobs, &Here::now()) {
         Ok(run) => kept_till_exit(run),
         Err(code) => return code,
@@ -4377,7 +4387,7 @@ fn report_project(
         (session.modules.iter()).zip(antt_elab::session::verdicts_among(&session.modules)),
     );
     let modules = texts_side_by_side(&to_say, jobs.0, |&(m, verdict)| {
-        let mut j = module_json(m, verdict, &holes, Kinds::All);
+        let mut j = module_json(m, verdict, &holes, Kinds::All, shown(&m.name, m.asked_for));
         // the numbers of the module's own line. (Of a module that was taken from the cache there are reports only of what is not simply admitted:
         // how many it admitted is its file's word)
         let c = Counts::of(&reports_of(m));
@@ -5181,10 +5191,61 @@ fn fillings_text(a: &antt_elab::fillings::Answer, file: &str, src: &str) -> Stri
     out
 }
 
+/// The first of `<dir>/lsp/0`, `<dir>/lsp/1`, … that no running server has, and what keeps it this server's: a lock that ends with
+/// the process. So servers never wait for each other, and one that starts later finds what an earlier one cached.
+fn lsp_cache(dir: &std::path::Path) -> std::io::Result<(std::path::PathBuf, std::fs::File)> {
+    let all = dir.join("lsp");
+    std::fs::create_dir_all(&all)?;
+    for number in 0u32.. {
+        let slot = (std::fs::File::options()
+            .write(true)
+            .create(true)
+            .truncate(false))
+        .open(all.join(format!("{number}.lock")))?;
+        match slot.try_lock() {
+            Ok(()) => return Ok((all.join(number.to_string()), slot)),
+            Err(std::fs::TryLockError::WouldBlock) => {}
+            Err(std::fs::TryLockError::Error(e)) => return Err(e),
+        }
+    }
+    unreachable!("fewer servers run than there are numbers")
+}
+
+#[cfg(test)]
+mod lsp_cache_tests {
+    #[test]
+    fn each_running_server_has_a_folder_of_its_own() {
+        let dir = std::env::temp_dir().join(format!("antt-lsp-slots-{}", std::process::id()));
+        let take = || super::lsp_cache(&dir).expect("a slot");
+        let (first, held) = take();
+        let (second, _also) = take();
+        assert_ne!(first, second);
+        drop(held);
+        assert_eq!(take().0, first);
+        std::fs::remove_dir_all(&dir).expect("removed");
+    }
+}
+
 /// `antt lsp`: the language server over stdio until the editor says `exit` (docs/tooling.md).
 /// Runs on the kernel's large stack like every other command, since analyzing a document
 /// checks it.
 fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
+    // The server analyzes edits in the background while a command in the
+    // same project, or another window's server, can be checking too.
+    let (cache, _slot) = match cache_opt(false, None).map(|mut cache| {
+        let (dir, slot) = lsp_cache(&cache.dir)?;
+        cache.dir = dir;
+        Ok::<_, std::io::Error>((cache, slot))
+    }) {
+        Some(Ok((cache, slot))) => (Some(cache), Some(slot)),
+        Some(Err(e)) => {
+            say(format_args!(
+                "antt lsp: no cache directory for this server, so it runs without the cache: {e}"
+            ));
+            (None, None)
+        }
+        None => (None, None),
+    };
     on_kernel_stack(move |stack| {
         // the server's threads for checking documents, made once for the editor session; this
         // thread's stack budget, so a document too deep for it is a diagnostic, not a dead server
@@ -5192,7 +5253,7 @@ fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
         // (no extension of its own, and the registry: each document's project file says which are enabled for it)
         let surface = antt_elab::ide::Surface::on_stack(stack)
             .past_holes()
-            .with_cache(cache_opt(false, None))
+            .with_cache(cache)
             .holding(antt_elab::session::Held::new(true).into())
             .with_natives(NativeSet::none_of(registry))
             .with_kernel(kernel);
@@ -5841,7 +5902,7 @@ fn take_flags(
         proofs: is(&["nf"]) && take_flag(args, "--proofs"),
         standalone: is(&["print"]) && take_flag(args, "--standalone"),
         declared: is(&["report"]) && take_flag(args, "--declared"),
-        goals: is(&["check"]) && take_flag(args, "--goals"),
+        goals: is(&["check", "report"]) && take_flag(args, "--goals"),
         no_advice: is(&["check", "report"]) && take_flag(args, "--no-advice"),
     })
 }
@@ -5955,7 +6016,10 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             env!("CARGO_PKG_VERSION"),
             antt_elab::artifact::kernel_build(),
         );
-        out.line(format_args!("antt {version} (build {build})"));
+        out.line(format_args!(
+            "antt {version} (build {build}) sources {}",
+            env!("ANTT_TREE_HASH")
+        ));
         return out.ends(ExitCode::SUCCESS);
     }
     if args.first().is_some_and(|c| c == "fmt") {
@@ -6066,6 +6130,11 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
     };
     // (a session is told of an arena only if one was asked for: the cache goes by that)
     let asked = arena_nodes.map(|_| arena);
+    // Ask for full goals before checking: a cached module may have only counts.
+    let shows_goals: fn(&str, bool) -> bool = match goals {
+        true => |_, asked_for| asked_for,
+        false => |_, _| false,
+    };
     if cmd == "report" {
         // (`--step-limit`, `--memory-limit` and `--allow-native-ext` leave the cache on: an artifact
         // states the limits it was made under and the extensions whose module its source imports, and
@@ -6086,6 +6155,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                                 &pf,
                                 only,
                                 CheckOptions {
+                                    shows_goals,
                                     allow_holes,
                                     interfaces,
                                     natives,
@@ -6187,10 +6257,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                     &pf,
                     only,
                     CheckOptions {
-                        shows_goals: match goals {
-                            true => |_, asked_for| asked_for,
-                            false => |_, _| false,
-                        },
+                        shows_goals,
                         allow_holes,
                         interfaces,
                         natives,

@@ -4,8 +4,10 @@
 # The cases of variants.sh that break the library's own bodies.
 
 # What each error is about: a function with open goals, or an answer in proofs/.
+# A function whose answers failed also gets an error of its own, which only repeats theirs.
+repeated='` has goals whose answers in proofs/ failed to check'
 refused() {
-    grep -oP '^error: `\K[^`]+(?=` has goals)' "$work/errors" || true
+    grep -oP '^error: `\K[^`]+(?=` has goals that)' "$work/errors" || true
     grep -oP '^ *--> \K[^:]+\.antt:\d+' "$work/errors" | while IFS=: read file line; do
         head -n $line "$file" | grep -oP '^ {0,2}pub \K\S+' | tail -n 1
     done
@@ -19,7 +21,7 @@ refuses() {
     fi
 
     diff <(refused | sort -u) <(printf '%s\n' "${@:2}" | sort)
-    [[ $(grep -c '^error' "$work/errors") == $(refused | wc -l) ]] || { cat "$work/errors"; return 1; }
+    [[ $(grep '^error' "$work/errors" | grep -vcF "$repeated") == $(refused | wc -l) ]] || { cat "$work/errors"; return 1; }
     printf "$1 fails:  %s\n" "${@:2}"
     restore
 }
@@ -408,8 +410,9 @@ check_collections() {
 check_refusals() {
     local folder=std/src/collections
 
-    edit $folder/btree_map/fallible.rt 'self.children.pop();' ''
-    edit $folder/btree_map/fallible.rt 'return Err((key, value, Some(gap)));' 'return Ok(None);'
+    edit $folder/btree_map/fallible.rt $'return false;\n        };\n        insert_for_last' \
+        $'self.children.as_mut_slice().reverse();\n            return false;\n        };\n        insert_for_last'
+    edit $folder/btree_map/fallible.rt 'return Err((key, value, Some(gap)));' 'return Ok(Some(value));'
     edit $folder/btree_map/room.rt $'!has_room {\n        return false;' $'!has_room {\n        out_of_memory();'
     edit $folder/btree_map/row.rt 'block.free(0, capacity as usize);' 'block.free(0, capacity as usize); self.len = kept as u16;'
     edit $folder/btree_set.rt 'return Ok(old.is_none())' 'return Ok(old.is_some())'
@@ -473,9 +476,9 @@ check_system() {
 check_streams() {
     local io=std/src/io
 
-    edit $io/read.rt '*self = bytes.split_at(count).1;' ''
-    edit $io/read.rt 'rest = rest.split_at_mut(count).1' '{}'
-    edit $io/read.rt $'unwrap()),\n            Err(error) => error.unless_interrupted()?,' $'unwrap()),\n            Err(_) => {}'
+    edit $io/reading.rt '*self = bytes.split_at(count).1;' ''
+    edit $io/reading.rt 'rest = rest.split_at_mut(count).1' '{}'
+    edit $io/reading.rt $'unwrap()),\n            Err(error) => error.unless_interrupted()?,' $'unwrap()),\n            Err(_) => {}'
     edit $io/output.rt '*rest = bytes.split_at(count).1' '*rest = bytes.split_at(bytes.len()).1'
     edit $io/output.rt 'if written < bytes.len()' 'if written > bytes.len()'
     edit $io/buf_read.rt 'bytes.split_at(index + 1).0' 'bytes.split_at(index).0'
@@ -496,14 +499,14 @@ check_streams() {
     edit std/src/fmt.rt 'f.write_str("\\t")' 'f.write_str("\\n")'
     edit std/src/net/socket.rt 'Instant::try_now()?;' 'Instant::now();'
     refuses std \
-        io-read-{impl-Read-for-u8-read,fill_by_reading-loop-rest-preserved,append_rest-loop-reader-preserved} \
+        io-reading-{impl-Read-for-u8-read,fill_by_reading-loop-rest-preserved,append_rest-loop-reader-preserved} \
         io-output-{write_from-loop-rest-preserved,if_whole} \
         io-buf_read-through-{overflow_add-result,returns-clause-is} \
         io-buf_reader-impl-Seek-for-BufReader-R-seek \
         io-buf_writer-impl-BufWriter-W-write_pending-returns \
         io-cursor-impl-Cursor-T-2-go_from io-adapters-impl-Read-for-Chain-A-B-read \
         io-util-copy-loop-reader-{preserved,2-init,2-preserved} \
-        io-output-impl-fmt-Write-for-AsText-W-write_str io-read-fill_by_reading \
+        io-output-impl-fmt-Write-for-AsText-W-write_str \
         io-to_end-read_to_end{,-io-returns-in_0,-io-returns-in_default} \
         fmt-formatter-impl-Formatter-{a-W-debug_radix,W-pad_number-returns} fmt-{quoted-is_plain,escape-returns} \
         fmt-builders-impl-Entries-a-b-start-returns-clause-adds fmt-derived-separate-returns \

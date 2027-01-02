@@ -1,21 +1,35 @@
 # Working with this repository
 
-Rattle is a Rust-like language whose contracts and proofs are written in AnTT, a proof assistant. Neither is Rust, Lean or Agda, so read the matching skill before you write any.
+Read [VISION.md](VISION.md) when weighing direction, architecture, or deletions.
+
+Rattle is a Rust-like language whose contracts and proofs are written in AnTT. Neither is Rust, Lean, or Agda — read the matching skill before writing either:
 
 | To write | Read |
 |---|---|
 | Rattle code, contracts or proofs (`.rt` files, `specs/`, `proofs/`) | [skills/rattle/SKILL.md](skills/rattle/SKILL.md), then the one below |
 | AnTT definitions or proofs (`.antt` files) | [skills/antt/SKILL.md](skills/antt/SKILL.md) |
 
-The compiler has to be [built from source](rattle/README.md#building-from-source) first, which takes hours. Check for `rattle/build/rattle` before you start that.
+## Platforms (proving vs. x86-64 backend)
 
-## Fork charter & landing gates
+Rattle is **not** x86-64-only for users: [`kixel-ai/snek`](https://github.com/kixel-ai/snek) runs Rattle proving natively on x86-64 Linux, ARM64 Linux, and ARM64 macOS and compiles portable 64-bit MIR via `mir2llvm` (+ `mir2llvm-tv`) to 64-bit Linux, Apple, Android, and Windows libraries/hosted binaries, to `wasm32` (not covered by the 64-bit verdict; 32-bit arithmetic relies on runtime checks), or via `mir2rs` to Rust crates. In this repo, the built-in verified machine-code backend (`x86-model`), `asm fn`, 5-stage Bazel bootstrap, `std`'s Linux syscall layer, and the whole-program verdict/MIR attestation (`x86_64-linux`/`sysv`) remain tied to the 64-bit Linux model (multi-OS `#![targets(...)]` is tracked in `#241`, Windows hosted runtime in `#236`).
 
-`kixel-ai/rattle` is an actively owned fork of frozen `anthropics/rattle` (`3237c1496`), backing [`kixel-ai/rattle2`](https://github.com/kixel-ai/rattle2) (`snek`). We improve the compiler, AnTT, and standard library freely whenever it pays off, under these guardrails:
+## Fast loop & bootstrapping
 
-- **No unproved compiler, library, or logic edits:** Changes to `rattle/compiler/`, `rattle/library/`, or `rattle/logic/` must re-prove every affected downstream crate in `//compiler:proved` and `//compiler:verdicts` (compiler crates depend on `//library/std`), and changes to `rattle/library/` or `rattle/logic/` must also prove all affected standard library crates with zero new axioms or unproved modules. Rebuild `rattle/build/rattle` (e.g. `./bootstrap.sh build/rattle`) whenever AnTT, the compiler, or `rattle/logic/` changes so Bazel proofs do not run with a stale binary.
-- **No silent bootstrap breakage:** Any change that prevents a pre-PR `rattle` binary from compiling the new tree (such as adding compiler intrinsics used by `library/core`) must document and verify the exact bootstrap migration sequence in [rattle/bootstrap/README.md](rattle/bootstrap/README.md) and confirm byte-identical stages 4 and 5 on `x86_64-linux`.
-- **AnTT invariants:** Keep `overflow-checks = true` in all AnTT builds, preserve `build-static.sh` / `check-static.sh` portability across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`, and never trade away kernel or cache soundness for speed.
-- **Off-x86-64 builds:** Non-x86-64 host executables (`aarch64-linux`, `aarch64-darwin`) are compiled via `rattle2`'s `mir2llvm` + `rattle/bootstrap/build-static.sh`; do not add a verified non-x86-64 ISA backend inside `rattle/compiler/backend`.
+- **Avoid unseeded `./bootstrap.sh` from scratch (4–6 h) unless testing stage-1/reference bootstrap or no cache entry or seed exists.** In a fresh worktree where `rattle/build/rattle` is absent, set `RATTLE_COMPILER_CACHE` and run `./bootstrap.sh --from-cache` (or let `scripts/rattle-proofs.sh` reuse a verified entry; `--from-cache` never verifies a seed migration or stage 4/5 equivalence). To run a full 5-stage `stage4 == stage5` bootstrap, seed from an existing verified binary: `cd rattle && ./bootstrap.sh /abs/path/to/seed-rattle` (~45 min).
+- **Iterate fast before full gates:** use `quest test --tier pr` (reuses `main`'s cached `build/rattle` for `library/`-only changes with zero compiler rebuild, builds 1-stage `build/rattle-dev` incrementally for `compiler/`/`logic/`/`antt/` changes, and proves affected Bazel targets), `bazel run //PKG:NAME.dev -- --only PREFIX` for proof loops, `rattle build --unproved` for quick experiments, and targeted `cargo test` / `antt/devloop.sh <crate>` for AnTT edits.
+- **Keep `build/rattle-dev` or `build/rattle` fresh** — `scripts/rattle-proofs.sh` enforces fail-closed AnTT, compiler, and stated-logic stamps automatically, whereas direct `bazel run` / `bazel test` commands do not verify stamps and default to `//:bootstrapped` (`build/rattle`) and `@antt_src//:antt`. After editing compiler, logic, or AnTT sources, match the `compiler=` mode reported by `quest test --tier pr`: pass `--//bazel:rattle=//:development` only after a `development` (`./bootstrap.sh --dev`) build, use the default `//:bootstrapped` when `build/rattle` was provisioned via cache hit or 5-stage bootstrap, and pass `--//bazel:antt=//:built_antt` when `build/cargo/release/antt` is already present to avoid recompiling `@antt_src` and invalidating `AnttCheck` actions.
+
+## Landing gates (fail closed)
+
+Verification is tiered across PRs, the batched `quest-land` merge queue (`just ci` / `quest test --tier gate`), and nightly `main` runs (`quest test --tier nightly`):
+
+- **Zero unproved edits or new axioms:**
+  - **PR tier (`quest test --tier pr`):** Proves affected `//library/*`, `//compiler/...`, `//tools/...`, and `//tests/...` targets (plus `//library/core` whenever prover/logic/AnTT/Bazel changes) using `main`'s cached `build/rattle` (for library-only diffs) or 1-stage `build/rattle-dev` (for compiler/logic/AnTT diffs).
+  - **Merge-queue batch gate (`quest test --tier gate` / `just ci`):** Runs once per batched `quest-land` candidate (up to 8 PRs) and proves every `//library/*` crate, `//compiler:proved`, `//compiler:verdicts`, and the CLI/format/stack-depth tests with zero new axioms or `unproved` modules, using cached `build/rattle` (library-only batches), 1-stage `build/rattle-dev` (compiler/logic/AnTT batches), or 5-stage `stage4 == stage5` bootstrap (bootstrap/intrinsic batches).
+  - **Nightly (`quest test --tier nightly`):** Runs on `main` (`nightly.yml`) with a full 5-stage byte-identical `stage4 == stage5` O3 PGO bootstrap, publishes the verified `build/rattle` to `RATTLE_COMPILER_CACHE`, and proves the full suite plus `//compiler:runs`.
+- **AnTT changes:** Run `antt/devloop.sh --landing` (or full `antt/devloop.sh` for cache, concurrency, kernel, or limit edits) plus `rattle/bootstrap/check-static.sh` on Linux and macOS. Keep `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true` in every AnTT Cargo profile.
+- **Bootstrap migrations:** Any PR touching `rattle/bootstrap.sh`, `rattle/bootstrap/**`, `rattle/reference/**`, `rattle/compiler/cli/**`, `rattle/compiler/lower/src/built_in.rt`, `rattle/compiler/lower/src/emitter*`, `rattle/library/core/src/intrinsics*`, or `rattle/third_party/*/{bootstrap,reference,compiler/cli}/**` runs a pre-change seeded 5-stage `./bootstrap.sh <seed>` confirming byte-identical stages 4 and 5 on `x86_64-linux` (enforced by `scripts/rattle-proofs.sh`) and must document any migration steps in [rattle/bootstrap/README.md](rattle/bootstrap/README.md).
+- **Off-x86-64 host builds:** Keep `rattle/bootstrap/export-compiler-mir.sh`, `build-static.sh`, and `check-static.sh` green across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` for `kixel-ai/snek`'s `mir2llvm` pipeline.
+- **Prefer mechanical checks and ruthless pruning:** Turn recurring invariants into compiler errors, kernel assertions, or `quest.toml` gates instead of adding prose here; delete dead layers rather than adding compatibility shims.
 
 Quests: before any work, run `quest context` and follow it, or read https://github.com/kixel-ai/quest/blob/main/docs/context.md where `quest` is not installed, unless this session already holds its rules.

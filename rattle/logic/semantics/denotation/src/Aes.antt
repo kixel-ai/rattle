@@ -1,0 +1,196 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- AES, FIPS 197. As in X86.Arith.Crypto.Aes, each group of four bytes is a column,
+-- and a decryption round is a step of the equivalent inverse cipher.
+from Prim.Native.Nat use bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌, ◌<◌, ◌≤◌
+from native.Bits use bit_or-lt-two-pow, bit_xor-lt-two-pow
+from native.List use get_or
+from native.Nat use div-le_self, mul-le-mul_left
+from std.List use List, [], map, ◌∷◌
+
+-- The low eight coefficients of x^8 + x^4 + x^3 + x + 1 are 0x1b.
+abbrev pub xtime : ℕ → ℕ
+xtime x = bit_xor ((2 * x) % 256) (0x1b * (x / 128))
+
+abbrev pub product : (bits x y : ℕ) → ℕ
+product zero _ _ = 0
+product (suc bits) x y = bit_xor (x * (y % 2)) (product bits (xtime x) (y / 2))
+
+abbrev pub mul : ℕ → ℕ → ℕ
+mul = product 8
+
+-- The exponent advances from k to 2k+2. Seven steps give x^254, including 0 for x = 0.
+abbrev pub power : (steps x : ℕ) → ℕ
+power zero _ = 1
+power (suc steps) x = let y = mul (power steps x) x in mul y y
+
+abbrev pub inverse : ℕ → ℕ
+inverse = power 7
+
+abbrev rotate : ℕ → ℕ → ℕ
+rotate x k = bit_or ((x * 2 ^ k) % 256) (x / 2 ^ (8 - k))
+
+abbrev xor4 : ℕ → ℕ → ℕ → ℕ → ℕ
+xor4 a b c d = bit_xor (bit_xor a b) (bit_xor c d)
+
+abbrev pub affine : ℕ → ℕ
+affine y = bit_xor (bit_xor y 0x63) (xor4 (rotate y 1) (rotate y 2) (rotate y 3) (rotate y 4))
+
+abbrev pub inv_affine : ℕ → ℕ
+inv_affine x = let y = bit_xor x 0x63 in bit_xor (rotate y 1) (bit_xor (rotate y 3) (rotate y 6))
+
+abbrev pub sub : ℕ → ℕ
+sub x = affine (inverse x)
+
+abbrev pub inv_sub : ℕ → ℕ
+inv_sub x = inverse (inv_affine x)
+
+abbrev lanes : (ℕ → ℕ) → List ℕ
+lanes f = map f [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
+
+abbrev at : List ℕ → ℕ → ℕ
+at xs i = get_or xs i 0
+
+abbrev pub shift : (step : ℕ) → List ℕ → List ℕ
+shift step xs = lanes λ i. at xs ((i + 4 * (i % 4 * step)) % 16)
+
+abbrev circulant : (a b c d : ℕ) → List ℕ → List ℕ
+circulant a b c d xs = lanes λ i.
+    let row = λ (n : ℕ). at xs (4 * (i / 4) + (i + n) % 4) in
+    xor4 (mul a (row 0)) (mul b (row 1)) (mul c (row 2)) (mul d (row 3))
+
+abbrev pub mix : List ℕ → List ℕ
+mix = circulant 2 3 1 1
+
+abbrev pub imc : List ℕ → List ℕ
+imc = circulant 14 11 13 9
+
+abbrev pub add_key : List ℕ → List ℕ → List ℕ
+add_key xs key = lanes λ i. bit_xor (at xs i) (at key i)
+
+abbrev pub enc_round : List ℕ → List ℕ → List ℕ
+enc_round xs key = add_key (mix (shift 1 (map sub xs))) key
+
+abbrev pub enc_last : List ℕ → List ℕ → List ℕ
+enc_last xs key = add_key (shift 1 (map sub xs)) key
+
+abbrev pub dec_round : List ℕ → List ℕ → List ℕ
+dec_round xs key = add_key (imc (shift 3 (map inv_sub xs))) key
+
+abbrev pub dec_last : List ℕ → List ℕ → List ℕ
+dec_last xs key = add_key (shift 3 (map inv_sub xs)) key
+
+-- SubWord on the second and fourth words, each followed by RotWord with Rcon added.
+abbrev pub keygen_assist : List ℕ → ℕ → List ℕ
+keygen_assist xs rc =
+    let s = λ (i : ℕ). sub (at xs i) in
+    [ s 4, s 5, s 6, s 7, bit_xor (s 5) rc, s 6, s 7, s 4, s 12, s 13, s 14, s 15,
+      bit_xor (s 13) rc, s 14, s 15, s 12 ]
+
+-- Byte ranges shared by the library and instruction proofs.
+abbrev pub Bytes : List ℕ → Type 0
+Bytes xs = (i : ℕ) → at xs i < 256
+
+xor_byte : {x y : ℕ} → x < 256 → y < 256 → bit_xor x y < 256
+xor_byte = bit_xor-lt-two-pow 8 _ _
+
+pub xtime_byte : (x : ℕ) → x < 256 → xtime x < 256
+xtime_byte x small = xor_byte (omega only) (omega only small)
+
+pub product_byte : (bits x y : ℕ) → x < 256 → product bits x y < 256
+product_byte zero _ _ _ = omega only
+product_byte (suc n) x y small =
+    let bit : y % 2 ≤ 1 = omega only in
+    xor_byte (omega only (small, mul-le-mul_left x bit))
+      (product_byte n (xtime x) (y / 2) (xtime_byte x small))
+
+pub power_byte : (steps x : ℕ) → power steps x < 256
+power_byte zero _ = omega only
+power_byte (suc steps) x =
+    let y = mul (power steps x) x in
+    product_byte 8 y y (product_byte 8 (power steps x) x (power_byte steps x))
+
+pub sub_byte : (x : ℕ) → sub x < 256
+sub_byte x =
+    let v = inverse x in
+    let bound = power_byte 7 x in
+    let rotated : (k : ℕ) → rotate v k < 256 =
+      λ k. bit_or-lt-two-pow 8 _ _ (omega only) (omega only (bound, div-le_self v (2 ^ (8 - k)))) in
+    xor_byte (xor_byte bound (omega only))
+      (xor_byte (xor_byte (rotated 1) (rotated 2)) (xor_byte (rotated 3) (rotated 4)))
+
+pub inv_sub_byte : (x : ℕ) → inv_sub x < 256
+inv_sub_byte x = power_byte 7 _
+
+mapping : (f : ℕ → ℕ) → ((x : ℕ) → f x < 256) → (xs : List ℕ) → Bytes (map f xs)
+mapping _ _ [] _ = omega only
+mapping _ bounded (x ∷ _) zero = bounded x
+mapping f bounded (_ ∷ xs) (suc i) = mapping f bounded xs i
+
+by_lane : (f : ℕ → ℕ) → ((i : ℕ) → f i < 256) → Bytes (lanes f)
+by_lane f bounded = mapping f bounded [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
+
+mixed : (a b c d : ℕ) (xs : List ℕ)
+    → a < 256
+    → b < 256
+    → c < 256
+    → d < 256
+    → Bytes (circulant a b c d xs)
+mixed a b c d xs p q r s = by_lane _ λ i.
+    let row = λ (n : ℕ). at xs (4 * (i / 4) + (i + n) % 4) in
+    xor_byte (xor_byte (product_byte 8 a (row 0) p) (product_byte 8 b (row 1) q))
+      (xor_byte (product_byte 8 c (row 2) r) (product_byte 8 d (row 3) s))
+
+pub imc_bytes : (xs : List ℕ) → Bytes (imc xs)
+imc_bytes xs = mixed 14 11 13 9 xs (omega only) (omega only) (omega only) (omega only)
+
+keyed : (xs key : List ℕ) → Bytes xs → Bytes key → Bytes (add_key xs key)
+keyed xs key bound keys = by_lane _ λ i. xor_byte (bound i) (keys i)
+
+pub enc_round_bytes : (xs key : List ℕ) → Bytes key → Bytes (enc_round xs key)
+enc_round_bytes xs key =
+    keyed (mix (shift 1 (map sub xs))) key
+      (mixed 2 3 1 1 (shift 1 (map sub xs)) (omega only) (omega only) (omega only) (omega only))
+
+pub dec_round_bytes : (xs key : List ℕ) → Bytes key → Bytes (dec_round xs key)
+dec_round_bytes xs key =
+    keyed (imc (shift 3 (map inv_sub xs))) key (imc_bytes (shift 3 (map inv_sub xs)))
+
+shifted : (step : ℕ) (xs : List ℕ) → Bytes xs → Bytes (shift step xs)
+shifted step xs bounded = by_lane _ λ i. bounded ((i + 4 * (i % 4 * step)) % 16)
+
+pub enc_last_bytes : (xs key : List ℕ) → Bytes key → Bytes (enc_last xs key)
+enc_last_bytes xs key =
+    keyed (shift 1 (map sub xs)) key (shifted 1 (map sub xs) (mapping sub sub_byte xs))
+
+pub dec_last_bytes : (xs key : List ℕ) → Bytes key → Bytes (dec_last xs key)
+dec_last_bytes xs key =
+    keyed (shift 3 (map inv_sub xs)) key
+      (shifted 3 (map inv_sub xs) (mapping inv_sub inv_sub_byte xs))
+
+record Short (xs : List ℕ) : Type 0 where
+  each : Bytes xs
+
+cons : {x : ℕ} {xs : List ℕ} → x < 256 → Short xs → Short (x ∷ xs)
+cons h t = record { each = elim [ zero ↦ h | suc i ↦ t.each i ] }
+
+empty : Short []
+empty = record { each = λ _. omega only }
+
+pub keygen_assist_bytes : (xs : List ℕ) (rc : ℕ) → rc < 256 → Bytes (keygen_assist xs rc)
+keygen_assist_bytes xs rc small =
+    let s = λ (i : ℕ). sub_byte (at xs i) in
+    (cons (s 4) (
+      cons (s 5) (
+        cons (s 6) (
+          cons (s 7) (
+            cons (xor_byte (s 5) small) (
+              cons (s 6) (
+                cons (s 7) (
+                  cons (s 4) (
+                    cons (s 12) (
+                      cons (s 13) (
+                        cons (s 14) (
+                          cons (s 15) (
+                            cons (xor_byte (s 13) small)
+                              (cons (s 14) (cons (s 15) (cons (s 12) empty)))))))))))))))).each

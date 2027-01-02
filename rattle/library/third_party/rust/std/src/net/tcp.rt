@@ -14,8 +14,8 @@ use crate::os::fd::{
 use crate::string::String;
 use crate::vec::Vec;
 
-/// How many connections may wait to be accepted.
-const BACKLOG: u32 = 128;
+/// The backlog requested by `TcpListener::bind`.
+const DEFAULT_BACKLOG: u32 = 128;
 
 pub struct TcpStream(Socket);
 
@@ -158,6 +158,25 @@ impl TcpStream {
     #[unconfined]
     pub fn set_ttl(&self, ttl: u32) -> io::Result<()> {
         self.0.set_ttl(ttl)
+    }
+
+    /// Whether closing the stream aborts the connection immediately with a TCP `RST`
+    /// (`SO_LINGER` enabled with a zero timeout).
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn zero_linger(&self) -> io::Result<bool> {
+        self.0.zero_linger()
+    }
+
+    /// When enabled, closing the stream discards unread or queued data and sends a TCP `RST`
+    /// (`SO_LINGER` with a zero timeout) instead of a graceful `FIN`. When disabled, `SO_LINGER`
+    /// is turned off so closing performs a normal graceful shutdown.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_zero_linger(&self, is_on: bool) -> io::Result<()> {
+        self.0.set_zero_linger(is_on)
     }
 }
 
@@ -325,14 +344,31 @@ impl Debug for TcpStream {
 pub struct TcpListener(Socket);
 
 impl TcpListener {
-    /// It tries each address in turn. Linux picks the port if it is 0.
+    /// Tries each address in turn with a default listen backlog of 128.
+    /// Linux picks the port if it is 0.
     #[partial]
     #[never_panics]
     #[unconfined]
     pub fn bind<A: ToSocketAddrs>(addresses: A) -> io::Result<TcpListener> {
+        TcpListener::bind_with_backlog(addresses, DEFAULT_BACKLOG)
+    }
+
+    /// Like `bind`, but requests a specific queue length for connections awaiting accept.
+    /// Linux may cap this value at `somaxconn`. Values above the signed 32-bit
+    /// range are rejected before address resolution.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn bind_with_backlog<A: ToSocketAddrs>(
+        addresses: A,
+        backlog: u32,
+    ) -> io::Result<TcpListener> {
+        if backlog > 0x7fff_ffff {
+            return Err(Error::from(io::ErrorKind::InvalidInput));
+        }
         let mut last = unresolved();
         for address in addresses.to_socket_addrs()? {
-            match TcpListener::bind_to(address) {
+            match TcpListener::bind_to(address, backlog) {
                 Ok(listener) => return Ok(listener),
                 Err(error) => last = error,
             }
@@ -343,11 +379,11 @@ impl TcpListener {
     #[partial]
     #[never_panics]
     #[unconfined]
-    fn bind_to(address: SocketAddr) -> io::Result<TcpListener> {
+    fn bind_to(address: SocketAddr, backlog: u32) -> io::Result<TcpListener> {
         let socket = Socket::new(family(address), Kind::Stream)?;
         socket.reuse_address()?;
         socket.bind(encode(address).as_slice())?;
-        socket.listen(BACKLOG)?;
+        socket.listen(backlog)?;
         Ok(TcpListener(socket))
     }
 
@@ -425,6 +461,7 @@ impl Debug for TcpListener {
 }
 
 /// It never ends.
+#[derive(Drop)]
 pub struct Incoming<'a> {
     listener: &'a TcpListener,
 }

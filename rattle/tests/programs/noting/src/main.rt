@@ -45,6 +45,8 @@ unsafe impl Allocator for Noting {
 }
 
 thread_local! {
+    // The allocator itself uses this, so it can't need the allocator.
+    #[uses_only()]
     static LATEST: usize = 0;
 
     #[uses(Global)]

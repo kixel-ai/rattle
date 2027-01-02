@@ -22,12 +22,13 @@ Start with a program's `main`, whose contract is its claim. The build gives an e
 | `cp` | A claim about two files | 0 or 1 | Copying a file onto itself. A use after close. Swapping the files. A zero byte in a path. |
 | `cp/named` | A claim about files that names the program's arguments | 0 to 2 | |
 | `linux/others` | Raw calls with unusual parameters | 42 | `openat2` without `O_NOCTTY`. A message of another size. |
-| `linux/unclaimed` | Raw system calls | 42 | A path with no zero. A call from total code. |
+| `linux/unclaimed` | Raw system calls | 42 | A path with no zero. A call from total code. A filter that is empty, or longer than its bytes. |
 | `linux/exists` | A claim about raw calls | 1 | Closing another descriptor. |
 | `linux/signals` | Reading a signal while another thread runs | 15 | |
 | `linux/sockets` | Raw calls whose buffer's size is in memory, over the loopback | 42 | |
 | `linux/options` | A socket's options, by raw calls | 0 | |
 | `linux/tcp` | A connection's options, counts and abrupt close, and a thread's name, by raw calls | 0 | |
+| `linux/steering` | A filter that picks which of two sockets on a port gets each datagram, over the loopback | 0 | |
 | `reopen` | One thread drops a file while another opens and writes a second | 0 | |
 | `replace` | Renames a file into place only after it has written and closed it | 0 | |
 | `replace/durable` | The same, after a sync, with `OpenOptions` and a clock | 0 | Renaming before the sync. Ignoring its failure. |
@@ -66,6 +67,8 @@ In `tied`, two threads each use a cell of their own, with no atomics.
 `cells` uses a `Cell` with plain writes: through two aliases, inside another cell, moved to a thread, and under a lock.
 
 In `writers`, one `write_all` serves a buffer and a file that owns the log of system calls, both generically and through a `dyn`.
+
+In `erased_writer`, `std::fmt`'s claims hold for a writer that may fail, while its type is known. It also shows what is left of them once a `dyn` hides that type, and its variants are the claims that are refused. It is a prototype for [`stream-display-and-debug-into-writers.md`](/quest/m4/stream-display-and-debug-into-writers.md), which deletes it.
 
 `set` shows a search tree with an invariant, and a client that sees neither that nor its fields.
 

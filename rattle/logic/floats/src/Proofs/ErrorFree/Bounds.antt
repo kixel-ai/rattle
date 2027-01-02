@@ -1,0 +1,32 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Ranges used by the error-free transforms. Five doublings cover all of TwoSum.
+use Prim.Native.Nat as N
+from Prim.Native.Nat use ℕ, ◌^◌
+from RattleFloats.Ieee use Format, binary32, binary64, emax, low, prec
+from RattleFloats.Proofs.Held use full
+from RattleFloats.Tracking use max_exponent
+from RattleFloats.Value use largest, step
+from reals.Rational.Rat use computes, nat, ℚ, ◌*◌, ◌//◌, ◌≤◌
+
+abbrev pub limit : Format → ℕ
+limit fmt = N.◌-◌ (emax fmt) 3
+
+pub headroom : (fmt : Format) → N.◌≤◌ (N.◌+◌ (max_exponent fmt) 5) (limit fmt)
+headroom binary32 = omega
+headroom binary64 = omega
+
+pub within_range : (fmt : Format) → nat (2 ^ limit fmt) ≤ largest fmt
+unfolding computes
+within_range binary32 = tt
+within_range binary64 = tt
+
+-- Below this threshold the product residual can be smaller than a subnormal.
+abbrev pub product_min : Format → ℚ
+product_min fmt = 1 // (2 ^ N.◌-◌ (low fmt) (N.◌*◌ 2 (prec fmt)))
+
+pub edge : (fmt : Format) → full fmt * (full fmt * step fmt 0) ≤ product_min fmt
+unfolding computes
+edge binary32 = tt
+edge binary64 = tt

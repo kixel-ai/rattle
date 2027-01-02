@@ -1,0 +1,64 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A number that only grows. Whoever has seen it knows a lower bound for good.
+
+use super::{Algebra, Element};
+
+pub struct MonoNat;
+
+unsafe impl Algebra for MonoNat {
+    ghost compose = { specs.mono_nat.compose };
+}
+
+impl Element<MonoNat> {
+    #[inline]
+    pub fn counter() -> Self
+        ghost count: { ℕ }
+        ensures { result ≡ specs.mono_nat.now result.name count }
+    {
+        Element::new()
+    }
+
+    #[inline]
+    pub fn advance(&mut self)
+        ghost count: { ℕ }
+        requires now { specs.mono_nat.IsNow self.old }
+        requires grows { specs.mono_nat.count self.old ≤ count }
+        ensures { self.new ≡ specs.mono_nat.now self.old.name count }
+    {
+        *self = self.take().updated();
+    }
+
+    /// The bound is the number's present value.
+    #[inline]
+    pub fn witness(&mut self) -> Self
+        requires { specs.mono_nat.IsNow self.old }
+        ensures same { self.new ≡ self.old }
+        ensures bound { result ≡ specs.mono_nat.at_least self.old.name (specs.mono_nat.count self.old) }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    #[inline]
+    pub fn duplicate(&mut self) -> Self
+        requires { specs.mono_nat.IsBound self.old }
+        ensures same { self.new ≡ self.old }
+        ensures copy { result ≡ self.old }
+    {
+        let (left, right) = self.take().split();
+        *self = left;
+        right
+    }
+
+    #[inline]
+    pub fn bound_le(&mut self, bound: &mut Self)
+        requires { specs.mono_nat.IsNow self.old × specs.mono_nat.IsBound bound.old × (self.old.name ≡ bound.old.name) }
+        ensures at_most { specs.mono_nat.bound bound.old ≤ specs.mono_nat.count self.old }
+        ensures same { (self.new ≡ self.old) × (bound.new ≡ bound.old) }
+    {
+        self.exchange(bound);
+    }
+}

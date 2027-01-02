@@ -82,6 +82,49 @@ proved "$halve"
 told 'fn f(a: u8) -> u8 { a + 1 } #[total] fn g(a: &u8) { while *a > 9 {} }' "its tactic doesn't prove" "proofs/ doesn't answer"
 but_not 'default_tactic'
 
+# ---- A broken hand answer shows the original error and just the goal it answered.
+
+mkdir -p "$work/hand"
+proofs=(--antt "Lib.antt=$work/hand/Lib.antt")
+two='fn f(a: u8) -> u8 { let half = a / 2 + 1; half + 1 }'
+cat > "$work/hand/Lib.antt" << 'END'
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+use Rattle.app.crate.needs as needs
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+pub f-overflow_add-half {𝓁} : needs.f-overflow_add-half-goal {𝓁}
+f-overflow_add-half known = omega
+
+pub f-overflow_add-result {𝓁} : needs.f-overflow_add-result-goal {𝓁}
+f-overflow_add-result known = known.no_such_field
+END
+told "$two" 'no_such_field' 'Lib.antt' 'answers in proofs/ failed to check' \
+  'goal overflow_add-result, line 1' 'args.a' 'pub f-overflow_add-result'
+but_not 'goal overflow_add-half,' 'pub f-overflow_add-half' "its tactic doesn't prove"
+sed -i 's/known.no_such_field/omega/' "$work/hand/Lib.antt"
+proved "$two"
+printf '\nhelper : ℕ\nhelper = missing_value\n' >> "$work/hand/Lib.antt"
+told "$two" 'missing_value'
+but_not 'goal overflow_add-' 'answers in proofs/ failed to check'
+
+# A single declaration can instead answer the whole record.
+cat > "$work/hand/Lib.antt" << 'END'
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+use Rattle.app.crate.needs as needs
+pub f {𝓁} : needs.f-needs {𝓁}
+f = record {
+  overflow_add-half = λ known. omega;
+  overflow_add-result = λ known. known.no_such_field;
+}
+END
+told "$two" 'no_such_field' 'Lib.antt' 'answers in proofs/ failed to check' \
+  'goal overflow_add-half, line 1' 'goal overflow_add-result, line 1' 'args.a'
+but_not "its tactic doesn't prove"
+sed -i 's/known.no_such_field/omega/' "$work/hand/Lib.antt"
+proved "$two"
+
 # ---- A refused function's goals aren't also reported as missing
 
 printf '%s\n' 'from RattleGenerated.Prelude use ThisTarget' 'mod invariants ⦃this_target : ThisTarget⦄ where' \
@@ -98,3 +141,24 @@ told "$down" 'needs a size'
 sed -n '/define it in.*like this:/,/ = /s/^      //p' "$work/errors" | sed 's/= \.\./= n/' > "$work/Invariants.antt"
 proofs+=(--antt "Invariants.antt=$work/Invariants.antt")
 proved "$down"
+
+# A decreasing size still has to fit its entry bound. Conversely a loose bound
+# cannot justify a call with the same live size.
+cat > "$work/Invariants.antt" <<'END'
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+use Rattle.app.crate.given as given
+
+abbrev pub f-size {𝓁} : given.f-size-type {𝓁}
+f-size n = n
+
+abbrev pub f-size-bound {𝓁} : given.f-size-bound-given {𝓁}
+f-size-bound = 10
+END
+proved '#[total] fn f(n: u8) requires { n ≤ 10 } { if n > 0 { f(n - 1) } }'
+proved 'fn f(n: u8) total_if { n ≤ 10 } { if n > 0 { f(n - 1) } }'
+proved '#[unconfined] #[total] fn f(n: u8) requires { n ≤ 10 } always io { ⊤ } { if n > 0 { f(n - 1) } }'
+told '#[total] fn f(n: u8) requires { n ≤ 11 } { if n > 0 { f(n - 1) } }' 'goal size-bounded'
+but_not 'goal f-smaller'
+told '#[total] fn f(n: u8) requires { n ≤ 10 } { if n > 0 { f(n) } }' 'goal f-smaller'
+but_not 'goal size-bounded'

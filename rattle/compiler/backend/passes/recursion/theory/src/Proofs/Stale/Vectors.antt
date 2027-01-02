@@ -8,14 +8,18 @@ from RattleDenotation.Context use Action, Context, concrete, type_layout
 from RattleDenotation.Denotation use choose_nans, or_fault, run_action, run_actions
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use
-    Plan, becomes_bytes, build, for_lanes, in_lane, is_active, lane_of, lane_pointer, loads,
-    plan_for, read_lane, read_lane_as, read_numbers, read_vector, read_words, shuffled, stores
+    Plan, becomes_bytes, build, for_lanes, grouped, in_lane, is_active, lane_of, lane_pointer,
+    loads, plan_for, read_group, read_lane, read_lane_as, read_numbers, read_vector, read_words,
+    shuffled, stores
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
-    IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
-    from_array, gather, get_lane, lane_indices, masked_load, masked_store, reinterpret, scatter,
-    select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle,
-    to_array, to_bitmask, to_bools, top_bits, true_lanes, works_on_lanes
+    IntTy, Mask, Operand, Rvalue, Ty, VectorOp, aes_dec_last, aes_dec_round, aes_enc_last,
+    aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, dot_pairs, each_lane,
+    first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load, masked_store,
+    reinterpret, rounding_shr, saturating_narrow, scatter, select, set_bits, set_lane,
+    sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by,
+    simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    u64, u8, works_on_lanes
 from RattleLanguage.Types use scalar, simd_of
 from RattleLanguage.Value use Value, aggregate, to_values
 from RattleMirOptimizer.Proofs.Copying.Agreement use refines_unless
@@ -181,6 +185,15 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
           (read_words context new destination nans count it)
   words _ it = kept_then _ (numbers RattleLanguage.Syntax.u32 it)
 
+  combined :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → KeptPlan
+          (grouped context old destination nans size first second combine)
+          (grouped context new destination nans size first second combine)
+  combined _ first second _ =
+      built _ _ λ _ _ _.
+        kept_bind (kept_then _ (vector first)) λ _. kept_then _ (kept_then _ (vector second))
+
   kept_plan : (operation : VectorOp)
       → KeptPlan
           (plan_for context old destination nans operation)
@@ -219,6 +232,31 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
   kept_plan (sha256_rounds state more) =
       whole_plan (kept_bind (words 8 state) λ _. kept_then _ (words 4 more))
   kept_plan (sha256_schedule it) = whole_plan (kept_then _ (words 16 it))
+  kept_plan (avg_round a b) = combined 1 a b _
+  kept_plan (saturating_narrow a) = combined 1 a a _
+  kept_plan (rounding_shr a b) = combined 1 a b _
+  kept_plan (dot_pairs a b) = combined 2 a b _
+  kept_plan (sum_abs_diff a b) = combined 8 a b _
+  kept_plan (simd_widening_mul a b) = combined 1 a b _
+  kept_plan (aes_enc_round a b) =
+      whole_plan
+        (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_enc_last a b) =
+      whole_plan
+        (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_dec_round a b) =
+      whole_plan
+        (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_dec_last a b) =
+      whole_plan
+        (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (numbers u8 b)))
+  kept_plan (aes_imc a) = whole_plan (kept_then _ (kept_then _ (numbers u8 a)))
+  kept_plan (aes_keygen_assist a b) =
+      whole_plan (kept_bind (kept_then _ (numbers u8 a)) λ _. kept_then _ (kept_then _ (operand b)))
+  kept_plan (sha512_rounds a b) =
+      whole_plan
+        (kept_bind (kept_then _ (numbers u64 a)) λ _. kept_then _ (kept_then _ (numbers u64 b)))
+  kept_plan (sha512_schedule a) = whole_plan (kept_then _ (kept_then _ (numbers u64 a)))
 
 -- An operation faults if the operand that it turns into bytes has no value.
 needs_its_bytes :

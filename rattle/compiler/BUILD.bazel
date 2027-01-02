@@ -4,6 +4,9 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:proofs.bzl", "rattle_logic")
 
+# Each logic extends the last one. A library can name all earlier
+# libraries, so inserting one before a shared library changes its mounts
+# and invalidates the proof records that link against it.
 rattle_logic(
     name = "front_logic",
     tags = ["manual"],
@@ -25,19 +28,9 @@ rattle_logic(
 
 rattle_logic(
     name = "backend_logic",
+    base = ":front_logic",
     tags = ["manual"],
     libraries = {
-        "//compiler/backend/refinement/behavior": "RattleBehavior",
-        "//compiler/backend/refinement/instances": "RattleInstances",
-        "//compiler/backend/refinement/function": "RattleFunction",
-        "//compiler/backend/refinement/threads": "RattleThreads",
-        "//compiler/backend/abi/layout/usable": "RattleUsable",
-        "//compiler/backend/abi/tables/model": "RattleTables",
-        "//compiler/backend/abi/tables/runtime": "RattleTableRuntime",
-        "//compiler/backend/abi/tables/assembly": "RattleTableAssembly",
-        "//compiler/backend/abi/tables/cache": "RattleTableCache",
-        "//compiler/base/lists": "RattleLists",
-        "//compiler/lemmas": "RattleLemmas",
         "//compiler/backend/refinement/model/source:x86": "X86",
         "//compiler/backend/refinement/model/source:x86-user": "X86User",
         "//compiler/backend/refinement/model/words": "RattleX86Words",
@@ -53,18 +46,9 @@ rattle_logic(
 
 rattle_logic(
     name = "logic",
+    base = ":backend_logic",
     tags = ["manual"],
     libraries = {
-        "//compiler/backend/refinement/behavior": "RattleBehavior",
-        "//compiler/backend/refinement/instances": "RattleInstances",
-        "//compiler/backend/refinement/function": "RattleFunction",
-        "//compiler/backend/refinement/threads": "RattleThreads",
-        "//compiler/backend/abi/layout/usable": "RattleUsable",
-        "//compiler/backend/abi/tables/model": "RattleTables",
-        "//compiler/backend/abi/tables/runtime": "RattleTableRuntime",
-        "//compiler/backend/abi/tables/assembly": "RattleTableAssembly",
-        "//compiler/backend/abi/tables/cache": "RattleTableCache",
-        "//compiler/base/lists": "RattleLists",
         "//compiler/backend/passes/common/theory": "RattleMirOptimizer",
         "//compiler/backend/passes/common/routines": "RattleTameRoutines",
         "//compiler/backend/passes/prune/theory": "RattlePruning",
@@ -73,16 +57,6 @@ rattle_logic(
         "//compiler/backend/passes/atomics/theory": "RattleOneThread",
         "//compiler/backend/passes/recursion/theory": "RattleRecursion",
         "//compiler/backend/passes/quick-specialize/theory": "RattleSpecializer",
-        "//compiler/lemmas": "RattleLemmas",
-        "//compiler/backend/refinement/model/source:x86": "X86",
-        "//compiler/backend/refinement/model/source:x86-user": "X86User",
-        "//compiler/backend/refinement/model/words": "RattleX86Words",
-        "//compiler/backend/refinement/model/arithmetic": "RattleX86Arithmetic",
-        "//compiler/backend/refinement/model/floats": "RattleX86Floats",
-        "//compiler/backend/refinement/model/decoding": "RattleX86Decoding",
-        "//compiler/backend/refinement/model/execution": "RattleX86Execution",
-        "//compiler/backend/refinement/model/instructions": "RattleX86Instructions",
-        "//compiler/backend/refinement/model/process": "RattleX86Process",
     },
     visibility = ["//visibility:public"],
 )
@@ -414,6 +388,7 @@ test_suite(
         "//compiler/proving/prover:prover_test",
         "//compiler/proving/quote:quote_test",
         "//compiler/proving/statements:statements_test",
+        "//compiler/proving/statements/tests/tables:table_tests_test",
         "//compiler/proving/validation:validation_test",
         "//compiler/resolve/tests/loader:crate_loader_test",
         "//compiler/resolve/tests:resolve_tests_test",
@@ -505,6 +480,7 @@ test_suite(
         "//compiler/pool/tests:pool_tests_run",
         "//compiler/proving/derivation/tests:derivation_tests_run",
         "//compiler/proving/drafts/tests:drafts_tests_run",
+        "//compiler/proving/statements/tests/tables:table_tests_run",
         "//compiler/resolve/tests:resolve_tests_run",
         "//compiler/syntax/expand/tests:expansion_tests_run",
         "//compiler/syntax/tests:syntax_tests_run",
@@ -815,6 +791,7 @@ sh_test(
         "//compiler/proving/quote/tests:names_files",
         "//compiler/proving/statements:statements_files",
         "//compiler/proving/statements/tests/check:check_files",
+        "//compiler/proving/statements/tests/tables:table_tests_files",
         "//compiler/proving/validation:validation_files",
         "//compiler/resolve:resolve_files",
         "//compiler/resolve/tests:resolve_tests_files",

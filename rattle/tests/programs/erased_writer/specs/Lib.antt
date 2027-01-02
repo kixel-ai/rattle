@@ -1,0 +1,52 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What a formatter writes to a writer that may fail.
+pub mod Allows
+pub mod Lemmas
+
+from Prim.Native.Nat use ℕ
+from Rattle.std.specs.Fmt use
+    Fits, Formatter, Passes, Text, WritesSome, exactly, is_ok, is_stated, join
+pub use Rattle.std.specs.Fmt as fmt
+pub from Rattle.std.specs.Concurrency.Mutex use only_allocations
+from RattleGenerated.Prelude use Result
+
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option, some
+from std.Path use ◌≡◌
+
+abbrev pub just : List ℕ → Option Text
+just bytes = some (exactly bytes)
+
+-- A fixed text and then another.
+abbrev pub after : List ℕ → Option Text → Option Text
+after front text = join (just front) text
+
+-- If there was no error before it, a step fails only if the writer does, and adds its text if that is stated. Otherwise it
+-- does nothing and passes the error on. From `Ok tt` this is a loop's invariant too.
+pub record Told {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool)
+    (so_far : Result (Unit {0}) Error) (text : Option Text)
+    (before : Formatter W) (result : Result (Unit {0}) Error) (now : Formatter W)
+    : Type 0 where
+  pub passes : is_ok so_far ≡ true → Passes failed before now result
+  pub adds : is_ok so_far ≡ true
+      → is_stated text ≡ true
+      → WritesSome written failed (Fits text) before now result
+  pub stops : is_ok so_far ≡ false → (now ≡ before) × (is_ok result ≡ false)
+
+-- `Pair(left, right)`
+abbrev pub pair_text : (left right : Option Text) → Option Text
+pair_text left right = join (join (after [ 80, 97, 105, 114, 40 ] left) (after [ 44, 32 ] right)) (just [ 41 ])
+
+abbrev pub lead : (is_empty : Bool) → List ℕ
+lead is_empty = cond is_empty [] [ 44, 32 ]
+
+-- What a list still has to write.
+abbrev pub rest_text : (is_empty : Bool) → List (List ℕ) → List ℕ
+rest_text _ [] = [ 93 ]
+rest_text is_empty (item ∷ rest) = lead is_empty ++ item ++ rest_text false rest
+
+abbrev pub list_text : List (List ℕ) → List ℕ
+list_text items = 91 ∷ rest_text true items

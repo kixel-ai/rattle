@@ -212,9 +212,10 @@ as_expr Form.Array kind text children =
 as_expr Form.Repeat kind text children =
     Ast.repeat (ast_in (child children 0) Sort.expr) (ast_in (child children 1) Sort.expr)
 as_expr Form.Closure kind text children =
-    Ast.closure (is_present (child children 0)) (many_in (child children 1) Sort.parameter)
-      (maybe_in (child children 2) Sort.type) (many_in (child children 3) Sort.clause)
-      (ast_in (child children 4) Sort.expr)
+    Ast.closure (read (child children 0) Shape.input) (is_present (child children 1))
+      (is_present (child children 2)) (many_in (child children 3) Sort.parameter)
+      (maybe_in (child children 4) Sort.type) (many_in (child children 5) Sort.clause)
+      (ast_in (child children 6) Sort.expr)
 as_expr Form.Macro kind text children =
     Ast.macro (ast_in (child children 0) Sort.path) (read (child children 1) Shape.input)
 as_expr Form.GhostMacro kind text children =

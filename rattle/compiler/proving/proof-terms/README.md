@@ -9,6 +9,7 @@ This crate turns a function's derivation into its goals, and a proof of the func
 | `NAME-given` | What the author states: each loop's invariant and measure. A `for` needs no measure (`flow/loops/items_left.rt`). |
 | `NAME-LOOP-measure-given` | The measure of a loop under a lock, in a function that needn't end. Giving `NAME-LOOP-measure` is what asks for it. |
 | `NAME-LOOP-bound-given` | A number that a loop's measure starts within, so that it may read a last value. Giving `NAME-LOOP-bound` is what asks for it. |
+| `NAME-size-bound-given` | A number bounding a recursive function's size at entry. Giving `NAME-size-bound` asks for a proof of `NAME-size-bounded` from the preconditions and `total_if` (`callees/recursion.rt`). |
 | `NAME-needs` | What the author proves. Each goal takes a record of what is known on the way to it. |
 | `NAME-LABEL-given` | The clauses of a statement that is proved by hand. Giving them for a labeled block is what asks for that. |
 | `NAME-LABEL-goal` | A statement that is proved by hand, in the separation logic (`resources/hands.rt`). |
@@ -79,6 +80,12 @@ No contract speaks of a value that the compiler computed. So a type `X` with an 
 A type that hides its fields can be in another crate's static if its own crate's `specs/Lib.antt` exports `X-first_value`, the shape of what its `const fn` gives. That crate then proves the value's invariants once, as `X-first-invariants`, and the static's author owes nothing for them. `String` and the collections have one, and `tests/examples/constants/registry` is an example. The exceptions are `HashMap` and `HashSet`, so put those in an `Option` that starts as `None`. If the value holds a third crate's hidden type, its crate needs `const_eval`.
 
 Another crate can borrow a public one, by a law that its own crate proves. Goals there don't know its value. `tests/examples/constants/counting` is an example. `Invariants.antt` can describe only its own crate's statics, and only those that no other crate can borrow.
+
+## A large table
+
+A static or a constant can be an array of up to 250,000 scalars, such as `[u8; 200_000]`. AnTT checks each scalar once for the crate, and each borrow cites that, so a function that uses the table takes no longer to prove. Goals compute the length, and `TABLE[i]` is in its type's range. Above 10,000 scalars the array has no name in `types`, and another crate can't borrow it, so give out a slice from a function, with an `ensures` for its length. `tests/examples/constants/large` is an example.
+
+The limit is how deeply AnTT lets a term nest, since a table's MIR nests a level for each scalar. A repeat like `[0; 1_000_000]` is one scalar, and has no limit here. In a static that holds a cell, each scalar takes AnTT more steps, so a table there can have 65,536.
 
 ## A struct of one integer
 
@@ -156,7 +163,9 @@ The limits that we expect programs to meet most come first. Each line has a case
 - A static that points to itself, or to a part of another.
 - A constant or a static that holds a string from another crate's `const fn`. The same goes for a constant's pointer to a function of an indirect dependency, so depend on that crate directly.
 - A static whose value has another crate's private field, if that holds a private or generic type with an invariant. It can't hold a reference other than a `&str` either. A static with a cell can hold no private type, but may use the type's `first_value`, in which only scalars vary, and which can't hold one hidden type at two generic arguments. Goals don't know such a value, so no invariant around it can depend on it.
-- A string or a table of over 65,536 scalars, or of over 10,000 other elements. A repeat like `[0; 70_000]` is fine.
+- A table of over 250,000 scalars, or of over 10,000 other elements. A repeat like `[0; 300_000]` is fine.
+- A table of over 65,536 scalars in a static that holds a cell. Put it in a static of its own.
+- A string of over 10,000 bytes. Use a `&[u8]` instead.
 - A static whose type has an invariant and holds a recursive type.
 - A static with a cell, if it holds a type that has an `impl Owns` and no `first_values`. A struct of one integer may have `X-integers` instead.
 - A static that holds an `isize` from 2^31 up to 2^32. A [struct of one integer](#a-struct-of-one-integer) can hold these bits if its test passes at both widths. Its reader takes the signed value at the actual target width.

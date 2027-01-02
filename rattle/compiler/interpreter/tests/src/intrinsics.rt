@@ -91,6 +91,23 @@ fn filling() {
     );
 }
 
+#[test]
+#[unconfined]
+fn zeroizing() {
+    let zero = constant(U8, 0);
+    gives(&after_bulk(BulkOp::ZeroizeBytes, [SECOND, zero, long(1)]), 0x030001);
+    gives(&after_bulk(BulkOp::ZeroizeBytes, [FIRST, zero, long(8)]), 0);
+    gives(&after_bulk(BulkOp::ZeroizeBytes, [FIRST, zero, long(0)]), 0x030201);
+    faults(
+        &after_bulk(BulkOp::ZeroizeBytes, [SECOND, zero, long(16)]),
+        Fault::OutOfBounds,
+    );
+    faults(
+        &after_bulk(BulkOp::ZeroizeBytes, [FIRST, constant(U8, 1), long(1)]),
+        Fault::InvalidOperands,
+    );
+}
+
 /// 1, 2, 3 is less than 2, 3, 0, though it is the larger little-endian number.
 #[test]
 #[unconfined]

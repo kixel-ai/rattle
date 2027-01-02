@@ -80,9 +80,9 @@ pub fn explain_missing(
         {
             if remove_missing(&mut errors, "invariants", &name) {
                 errors.push(Error::NoRule(location, ask_for_size(plan, it.function)));
-            } else if remove_unsettled(&mut errors, location) {
+            } else if !plan.has_size_bound(it.function) && remove_unsettled(&mut errors, location) {
                 let text = format!(
-                    "`{name}` may read a `&mut`'s last value; add `{name}-settled {{𝓁}} : given.{name}-settled-goal {{𝓁}} {name}` to Invariants.antt"
+                    "`{name}` may read a `&mut`'s last value. In Invariants.antt, prove `{name}-settled {{𝓁}} : given.{name}-settled-goal {{𝓁}} {name}` or give an upper bound `{name}-bound` using `given.{name}-bound-given`"
                 );
                 errors.push(Error::NoRule(location, text));
             }
@@ -157,7 +157,7 @@ fn remove_unsettled(errors: &mut Vec<Error>, at: Location) -> bool {
 #[never_panics]
 fn is_unsettled(error: &Error, at: Location) -> bool {
     match error {
-        Error::Antt(antt::Error::Rejected { location, message }) => {
+        Error::Antt(antt::Error::Rejected { location, message, .. }) => {
             *location == at && message.contains("no_ends")
         }
         _ => false,

@@ -3,9 +3,6 @@
 
 //! What the operators compute. See `Operators.antt`.
 
-// Its floats may be NaNs.
-#![dialect(Rust)]
-
 ghost { from Rattle.interpreter.specs.Holding use IsPlain };
 ghost { from Rattle.mir.specs.Meaning use int_ty_of };
 ghost { from RattleLanguage.Value use width };
@@ -18,7 +15,6 @@ use crate::language::value::Value;
 use crate::outcome::{Fault, require};
 use mir::{BinaryOp, IntTy, Mode, Rounding, UnaryOp};
 use std::cmp::Ordering;
-use std::lang::rust::native::{Eq, Ord, PartialEq, PartialOrd};
 
 /// An exact result, which has to fit its type.
 pub(crate) fn exact<level l>(ty: IntTy, n: Integer) -> Result<Value, Fault>
@@ -275,7 +271,8 @@ fn to_whole(way: Rounding, x: Number) -> Number {
         Rounding::TowardNegative => x.floor(),
         Rounding::TowardPositive => x.ceil(),
         Rounding::TiesAway => x.round(),
-        Rounding::TiesEven => x.round_ties_even(),
+        // Only plain floats have this method. Forget any chosen NaN bits again.
+        Rounding::TiesEven => Number::new(f64::from_bits(x.to_bits()).round_ties_even()),
     }
 }
 

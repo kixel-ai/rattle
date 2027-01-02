@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("//bazel:logic.bzl", "logic_test")
+load("//tests:defs.bzl", "library_inputs")
+
+library_inputs(name = "library_inputs")
 
 exports_files(
     ["steps.sh"],
@@ -20,11 +23,13 @@ _CORE = ["//library/core:core_files"]
     )
     for name, size, data in [
         ("advice", "large", _CORE),
-        ("assembly", "large", []),
+        ("assembly", "large", ["//compiler/cli/verified"]),
         ("claims", "large", _CORE),
         ("collisions", "medium", _CORE),
+        ("contract_strength", "medium", []),
         ("crowded", "large", []),
         ("cutoff", "large", []),
+        ("diagnostics", "medium", []),
         ("doubled", "large", []),
         ("facts", "large", []),
         ("futures", "medium", _CORE),
@@ -34,6 +39,12 @@ _CORE = ["//library/core:core_files"]
         ("inherited", "medium", []),
         ("large", "medium", []),
         ("linking", "large", ["//tests/language/linked/low:low_files"]),
+        ("mir", "large", ["//compiler/cli/verified"]),
+        ("mir_library", "large", [
+            ":library_inputs",
+            "//examples/zlib/blocks:src/lengths.rt",
+        ]),
+        ("mir_metadata", "medium", []),
         ("owed", "large", []),
         ("paths", "medium", _CORE),
         ("printing", "large", []),

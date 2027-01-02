@@ -594,22 +594,37 @@ pub(crate) fn state_impl<'a>(
     for method in &markable_methods(of) {
         let name = method.item().name();
         let own = written.summaries.required(implementation.id().child(name))?;
+        let limit = generic_limit(written.syntax, name);
+        let keeps_marks = !own.has_guarantees || limit.is_some();
         for (keyword, is_marked) in [
             ("total_if", own.is_marked_total),
             ("allows", own.never_panics),
         ] {
-            let mut member = if is_marked && !own.has_guarantees {
+            let mut member = if is_marked && keeps_marks {
                 let each = terms.claims_of_bounds(keyword == "total_if", 0)?;
                 logic("marked_with").apply(Term::lambda("this-call", each))
             } else {
                 logic("not_marked")
             };
-            if keyword == "allows" && crate::allowance_of(own).restricts() && !own.has_guarantees {
+            if keyword == "allows" && crate::allowance_of(own).restricts() && keeps_marks {
                 let each = terms.part_of_bounds("MayDo", 0)?;
                 member = logic("listed_with")
                     .apply(crate::functions::allowances::allowance_term(own))
                     .apply(Term::lambda("this-call", each))
                     .apply(member);
+            }
+            if keyword == "allows"
+                && let Some(text) = limit
+            {
+                let mut quoted = written.snippet(text);
+                for binder in ["this-clauses", "limited_to", "_", "_", "_"] {
+                    quoted = Term::lambda(binder, quoted);
+                }
+                let effect = logic("uniform_limit")
+                    .apply(Term::Number(crate::callable::parameter_count(*method) as u64))
+                    .apply(quoted)
+                    .apply(logic("refl"));
+                member = logic("with_limit").apply(effect).apply(member);
             }
             fields.push(&format!("{name}-{keyword}"), member);
         }
@@ -804,4 +819,21 @@ fn argument_binders<'a>(
         binders.push("_", terms.value_type(&parameter)?);
     }
     Ok(binders)
+}
+
+/// The impl's members are defined before the functions they describe.
+fn generic_limit<'a>(item: Option<syntax::Item<'a>>, name: &str) -> Option<syntax::Term<'a>> {
+    let ItemKind::Impl(implementation) = item?.kind() else {
+        return None;
+    };
+    let members = implementation.members();
+    for index in 0..members.len() {
+        let member = members.element(index);
+        if let ItemKind::Function(function) = member.kind()
+            && function.name().as_str() == name
+        {
+            return crate::clauses::limit_of(Some(member));
+        }
+    }
+    None
 }

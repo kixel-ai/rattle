@@ -8,7 +8,7 @@ Non-goals: weakening `Ordering::Relaxed` to `monotonic` or changing `fence` sema
 
 ## Plan
 
-Decided 2026-12-27 (maintainer, `/quest-plan`) and split 2026-12-28 (planning audit, `/quest-plan`): ✅ split direct `core::sync::atomic` RMW lowering into its own parallel `m2` quest so it lands cleanly on top of MIR's existing `Intrinsic::Fetch` model without blocking on the `Ordering::Relaxed` memory-model weakening and codebase-wide caller audit.
+Decided 2026-12-27 (maintainer, `/quest-plan`), split 2026-12-28 (`#87`), and sequenced 2026-12-29 (maintainer, `/quest-plan`): ✅ keep direct `core::sync::atomic` RMW lowering in its own `m2` quest, gated via `## Required` on [`/quest/m2/relaxed-atomics-and-direct-rmw.md`](/quest/m2/relaxed-atomics-and-direct-rmw.md) (ready PR `#56`) because PR `#56` introduces the `_relaxed` intrinsic variants and updates the same 9 files (`intrinsic.rt`, `calls.rt`, `Lang.antt`, `Calls.antt`, `intrinsics.rt`, `updates.rt`, `core/README.md`, `bootstrap/README.md`, and this quest) (rejected: running against pre-PR-`#56` `main` and causing a 9-file merge collision while omitting `_relaxed` variants).
 
 - **Existing MIR, interpreter, and compiler-backend support (already proved in tree):**
   - [`rattle/logic/semantics/language/src/Syntax.antt:248-257`](/rattle/logic/semantics/language/src/Syntax.antt#L248-L257) (`can_fetch`), [`rattle/compiler/interpreter/src/denotation/intrinsics.rt:46-57`](/rattle/compiler/interpreter/src/denotation/intrinsics.rt#L46-L57), [`rattle/compiler/backend/passes/atomics/pass/src/rewrite.rt:156-160`](/rattle/compiler/backend/passes/atomics/pass/src/rewrite.rt#L156-L160), [`rattle/compiler/backend/codegen/baseline/src/intrinsic.rt:165-182`](/rattle/compiler/backend/codegen/baseline/src/intrinsic.rt#L165-L182), and [`rattle/compiler/backend/codegen/optimizing/lowering/src/intrinsic/atomic.rt:277-282`](/rattle/compiler/backend/codegen/optimizing/lowering/src/intrinsic/atomic.rt#L277-L282) already model and prove `Intrinsic::Fetch` for `BitAnd`, `BitOr`, `BitXor`, `BitNand`, `Min(Strict)`, and `Max(Strict)`.
@@ -27,11 +27,14 @@ Decided 2026-12-27 (maintainer, `/quest-plan`) and split 2026-12-28 (planning au
   - Add interpreter and native x86-64 tests covering all six direct `fetch_*` operations across signed, unsigned, and `bool` atomics (and `SeqCst` vs default ordering), plus MIR-export assertions confirming `Intrinsic::Fetch` is emitted directly without an explicit CAS loop.
   - Prove `rattle/library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts` with zero new axioms or unproved modules.
 
+## Required
+
+- [Weaken Ordering::Relaxed to true relaxed semantics and give fences real semantics](/quest/m2/relaxed-atomics-and-direct-rmw.md) - ready PR `#56` adds `_relaxed` atomic intrinsic variants and updates the same 9 files; land PR `#56` first to avoid a 9-file collision
+
 ## Related
 
-- [Weaken Ordering::Relaxed to true relaxed semantics and give fences real semantics](/quest/m2/relaxed-atomics-and-direct-rmw.md) - sibling `m2` atomic quest split for parallel execution
 - [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` direct `atomicrmw` lowering
-- [Spike retiring codegen/quick and passes/quick-specialize](/quest/m2/spike-retire-quick-backend.md) - touches the same backend surface (`codegen/quick/src/scalars/retrying.rt`)
+- [Spike retiring codegen/quick and passes/quick-specialize](/quest/m1/spike-retire-quick-backend.md) - touches the same backend surface (`codegen/quick/src/scalars/retrying.rt`)
 
 ## Hosts
 

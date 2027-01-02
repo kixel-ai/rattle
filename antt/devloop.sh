@@ -11,12 +11,12 @@
 #   ./devloop.sh antt-terms   # one crate (--landing applies to it too)
 #   FMT_CHECK=1 ./devloop.sh   # reviewers: check formatting and Cargo.lock instead of rewriting them
 #
-# Steps, in the order of the log: the lock fits (under FMT_CHECK) -> fmt -> every debug-only check has its row -> docs/elaborator/codes/ is what the sources declare -> the editor's grammar matches the table of words -> the spelling is American -> the nesting floor's tool passes its own cases -> the tool that runs the tests passes its own cases -> the tool that pastes prints back passes its own cases -> the faults that tools/statement-faults plants still fit -> the faults that tools/match-faults plants still fit -> the tool that sweeps sketches passes its own cases -> the tool that makes long mismatches passes its own cases -> the tool that runs right texts under ladders of limits passes its own cases -> no `use` path below a library's root begins with a module of the library's top -> the test programs are built -> clippy -D warnings -> the build with a second kernel compiles -> antt-elab with each of the two audits, and their tests -> the controls of the second reading -> antt-judge's tests in its three test builds -> the release profile compiles -> the crates that Rattle links compile as Rattle builds them -> the tests of API misuse with
+# Steps, in the order of the log: the lock fits (under FMT_CHECK) -> fmt -> every debug-only check has its row -> docs/elaborator/codes/ is what the sources declare -> the editor's grammar matches the table of words -> the spelling is American -> the nesting floor's tool passes its own cases -> the tool that runs the tests passes its own cases -> the lanes pass their own cases -> the tool that pastes prints back passes its own cases -> the faults that tools/statement-faults plants still fit -> the faults that tools/match-faults plants still fit -> the tool that sweeps sketches passes its own cases -> the tool that makes long mismatches passes its own cases -> the tool that runs right texts under ladders of limits passes its own cases -> no `use` path below a library's root begins with a module of the library's top -> generated files are fresh -> the test programs are built -> clippy -D warnings -> the build with a second kernel compiles -> antt-elab with each of the two audits, and their tests -> the controls of the second reading -> antt-judge's tests in its three test builds -> the release profile compiles -> the crates that Rattle links compile as Rattle builds them -> the tests of API misuse with
 # debug assertions off -> test
 # -> antt-appendvec and the kernels' unsafe code are unchanged since Miri last passed
 # them -> the one dependency of antt-terms -> antt-judge's two, and no global state -> what the proved kernel links, and its global state -> what the elaborator's four crates link, and no global state -> addresses as keys -> antt-core links no elaborator -> unsafe code -> dependency allowlist -> trusted admission granted in one
 # place -> orphan
-# modules -> generated files are fresh -> every recursion checks the stack
+# modules -> every recursion checks the stack
 # budget, is a loop or is excused -> private-name exposure (warn-only) -> the tool that mends private names in
 # public types passes its own cases.
 # The long ones run in the background and are waited for at their place in that order ("Lanes" below).
@@ -67,19 +67,19 @@ fi
 mkdir -p "$ISOLATED"
 [[ -z "$DEVLOOP_CACHE_ROOT" ]] || mkdir -p "$DEVLOOP_CACHE_ROOT"
 
+# shellcheck source=tools/lanes/lanes.sh
+source tools/lanes/lanes.sh
+
 # Every run holds a shared lock for its checkout's directory. The lock keeps the startup
 # reaper from removing a run that is still alive, while allowing two invocations of the
 # same checkout to share Cargo's normal locking behavior.
 open_devloop_lock() {
-  local attempt lock_path
+  local attempt
   for attempt in 1 2 3; do
     mkdir -p "$ISOLATED"
     exec {DEVLOOP_LOCK_FD}>>"$ISOLATED/.lock"
     flock --shared "$DEVLOOP_LOCK_FD"
-    lock_path=$(readlink "/proc/$$/fd/$DEVLOOP_LOCK_FD" 2>/dev/null || true)
-    if [[ "$lock_path" != *" (deleted)" ]]; then
-      return 0
-    fi
+    lock_is_deleted "$DEVLOOP_LOCK_FD" || return 0
     flock --unlock "$DEVLOOP_LOCK_FD" || true
     eval "exec ${DEVLOOP_LOCK_FD}>&-"
   done
@@ -118,95 +118,9 @@ export ANTT_CACHE_DIR="${ISOLATED}/antt-cache"
 rm -rf -- "${ANTT_CACHE_DIR}"
 echo "== build dirs: ${ISOLATED}"
 
-memory_budget_bytes() {
-  local available pages page_size it path dir limit current remaining best
-  local limited=0
-  best=0
-  # A process can run in a systemd scope below the cgroup mount. Walk the path in
-  # /proc/self/cgroup and every parent so the scope cap is found even when the
-  # cgroup mount's root is the host hierarchy.
-  while IFS=: read -r _ _ path; do
-    [[ "$path" = /* ]] || continue
-    for dir in "/sys/fs/cgroup$path" "/sys/fs/cgroup/memory$path"; do
-      [[ -d "$dir" ]] || continue
-      while [[ "$dir" == /sys/fs/cgroup* && -d "$dir" ]]; do
-        limit=""
-        for it in "$dir/memory.max" "$dir/memory.limit_in_bytes"; do
-          if [[ -r "$it" ]]; then
-            limit=$(<"$it")
-            break
-          fi
-        done
-        if [[ "$limit" =~ ^[0-9]+$ && "$limit" -lt 1152921504606846976 ]]; then
-          current=""
-          if [[ -r "$dir/memory.stat" ]]; then
-            current=$(awk '$1 == "anon" { print $2; exit }' "$dir/memory.stat")
-          fi
-          if [[ ! "$current" =~ ^[0-9]+$ ]]; then
-            for it in "$dir/memory.current" "$dir/memory.usage_in_bytes"; do
-              if [[ -r "$it" ]]; then
-                current=$(<"$it")
-                break
-              fi
-            done
-          fi
-          [[ "$current" =~ ^[0-9]+$ ]] || current=0
-          (( limit > current )) && remaining=$((limit - current)) || remaining=0
-          if (( limited == 0 || remaining < best )); then
-            best=$remaining
-          fi
-          limited=1
-        fi
-        [[ "$dir" == /sys/fs/cgroup || "$dir" == /sys/fs/cgroup/memory ]] && break
-        dir=${dir%/*}
-      done
-    done
-  done </proc/self/cgroup
-
-  available=0
-  if [[ -r /proc/meminfo ]]; then
-    available=$(awk '/^MemAvailable:/ { print $2 * 1024; exit }' /proc/meminfo)
-  fi
-  if [[ ! "$available" =~ ^[0-9]+$ || "$available" == 0 ]]; then
-    pages=$(getconf _PHYS_PAGES 2>/dev/null || printf '0')
-    page_size=$(getconf PAGE_SIZE 2>/dev/null || printf '0')
-    [[ "$pages" =~ ^[0-9]+$ && "$page_size" =~ ^[0-9]+$ ]] && available=$((pages * page_size)) || available=0
-  fi
-  if (( limited && available > 0 )); then
-    (( best < available )) && DEVLOOP_MEMORY_BUDGET=$best || DEVLOOP_MEMORY_BUDGET=$available
-  elif (( limited )); then
-    DEVLOOP_MEMORY_BUDGET=$best
-  else
-    DEVLOOP_MEMORY_BUDGET=$available
-  fi
-  DEVLOOP_MEMORY_LIMITED=$limited
-}
-
-if [[ -n "${DEVLOOP_MAX_LANES:-}" && ! "${DEVLOOP_MAX_LANES}" =~ ^[1-9][0-9]*$ ]]; then
-  echo "devloop.sh: DEVLOOP_MAX_LANES must be a positive integer" >&2
-  exit 2
-fi
-if [[ -z "${DEVLOOP_MAX_LANES:-}" ]]; then
-  memory_budget_bytes
-  if (( DEVLOOP_MEMORY_BUDGET > 0 && DEVLOOP_MEMORY_BUDGET <= 32 * 1024 * 1024 * 1024 )); then
-    DEVLOOP_MAX_LANES=1
-  elif (( DEVLOOP_MEMORY_BUDGET > 0 && DEVLOOP_MEMORY_BUDGET <= 64 * 1024 * 1024 * 1024 )); then
-    DEVLOOP_MAX_LANES=2
-  else
-    DEVLOOP_MAX_LANES=4
-  fi
-fi
-DEVLOOP_LANE_SLOTS=$DEVLOOP_MAX_LANES
-if [[ "${CARGO_BUILD_JOBS:-}" =~ ^[1-9][0-9]*$ && "$CARGO_BUILD_JOBS" -lt "$DEVLOOP_LANE_SLOTS" ]]; then
-  DEVLOOP_LANE_SLOTS=$CARGO_BUILD_JOBS
-fi
-DEVLOOP_MAX_LANES=$DEVLOOP_LANE_SLOTS
-if [[ "${CARGO_BUILD_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then
-  DEVLOOP_CARGO_JOBS_PER_BUILD=$((CARGO_BUILD_JOBS / DEVLOOP_MAX_LANES))
-  (( DEVLOOP_CARGO_JOBS_PER_BUILD > 0 )) || DEVLOOP_CARGO_JOBS_PER_BUILD=1
-  export CARGO_BUILD_JOBS="$DEVLOOP_CARGO_JOBS_PER_BUILD"
-fi
-echo "== lane limit: ${DEVLOOP_LANE_SLOTS}${DEVLOOP_MEMORY_BUDGET:+ (memory budget ${DEVLOOP_MEMORY_BUDGET} bytes)}"
+DEVLOOP_MEMORY_BUDGET=$(memory_budget)
+set_limits "$DEVLOOP_MEMORY_BUDGET"
+echo "== at most ${DEVLOOP_MAX_LANES} long steps at a time, ${LANE_JOBS} cargo jobs each (memory budget: ${DEVLOOP_MEMORY_BUDGET} bytes)"
 
 LANDING=""
 KERNEL=""
@@ -248,123 +162,19 @@ fi
 # Lanes. Each long step runs in the background, as a lane. Clippy, the audit builds, the release
 # profile and the recursion audit start while the foreground builds the test programs; the tests
 # start when those are built. With every lane running, a whole run peaked at 38 GB.
-#   lane NAME FUNCTION   starts FUNCTION in a shell of its own and keeps what it prints
-#   join NAME            waits for it, prints that where the step always stood in this log, and fails if it failed
+# tools/lanes/lanes.sh has lane, which starts one, and join, which prints its part of the log.
 # Where a lane does call cargo it may wait for the foreground's lock on the build directory, and the
 # foreground for its: cargo says "Blocking waiting for file lock", and neither is harmed.
 # If this script ends early, the lanes that still run are ended with it, each with all that it started. They
 # stay in this script's process group, so whatever ends that group (timeout, for one) ends them too.
-declare -A LANE_PID=()
-declare -A LANE_STATUS=()
-mkdir -p "$ISOLATED/lanes"
-DEVLOOP_LANE_ROOT=$(mktemp -d "$ISOLATED/lanes/run.XXXXXXXX")
-exec {DEVLOOP_RUN_LOCK_FD}>>"$DEVLOOP_LANE_ROOT/.lock"
-flock --shared "$DEVLOOP_RUN_LOCK_FD"
-[[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && : >"$DEVLOOP_LANE_ROOT/.keep"
-prune_stale_lane_runs() {
-  local run run_lock_fd
-  for run in "$ISOLATED/lanes"/run.*; do
-    [[ -d "$run" && "$run" != "$DEVLOOP_LANE_ROOT" ]] || continue
-    [[ -e "$run/.keep" ]] && continue
-    if [[ -e "$run/.lock" ]]; then
-      exec {run_lock_fd}<"$run/.lock" || continue
-      if ! flock --exclusive --nonblock "$run_lock_fd"; then
-        eval "exec ${run_lock_fd}>&-"
-        continue
-      fi
-      eval "exec ${run_lock_fd}>&-"
-    fi
-    rm -rf -- "$run" || echo "devloop.sh: could not prune stale lane root $run" >&2
-  done
-}
-prune_stale_lane_runs
-lane() {
-  local existing
-  while (( ${#LANE_PID[@]} >= DEVLOOP_LANE_SLOTS )); do
-    for existing in "${!LANE_PID[@]}"; do
-      join "$existing"
-      break
-    done
-  done
-  mkdir -p "$DEVLOOP_LANE_ROOT"
-  # shellcheck disable=SC2030 # LANE is meant for the lane's shell alone
-  ( set -euo pipefail
-    LANE=$1
-    "$2"
-  ) >"$DEVLOOP_LANE_ROOT/$1.out" 2>&1 </dev/null &
-  LANE_PID[$1]=$!
-}
-# Called first in a lane: gives its cargo directories of its own, so that it waits for no other's lock.
-apart() {
-  # shellcheck disable=SC2031 # this runs in the lane's shell, where LANE is set
-  export CARGO_TARGET_DIR="$DEVLOOP_LANE_ROOT/$LANE/target" CARGO_BUILD_BUILD_DIR="$DEVLOOP_LANE_ROOT/$LANE/build"
-}
-# The same with no incremental cache, which would take gigabytes of disk.
-apart_and_small() {
-  apart
-  export CARGO_INCREMENTAL=0
-}
-join() {
-  local name=$1 status=0
-  if [[ -n "${LANE_STATUS[$name]+set}" ]]; then
-    return "${LANE_STATUS[$name]}"
-  fi
-  [[ -n "${LANE_PID[$name]+set}" ]] || {
-    echo "devloop.sh: unknown lane $name" >&2
-    return 2
-  }
-  wait "${LANE_PID[$name]}" || status=$?
-  unset "LANE_PID[$name]"
-  LANE_STATUS[$name]=$status
-  cat "$DEVLOOP_LANE_ROOT/$name.out"
-  if [[ "${DEVLOOP_KEEP_LANES:-}" != 1 && "$status" == 0 ]]; then
-    rm -rf -- "$DEVLOOP_LANE_ROOT/$name" || echo "devloop.sh: could not remove lane $name" >&2
-  fi
-  [[ "$status" == 0 ]] || echo "devloop.sh: the step above failed (lane $name, status $status)"
-  return "$status"
-}
-join_for_foreground() {
-  local existing background_limit=$((DEVLOOP_MAX_LANES - 1))
-  while (( ${#LANE_PID[@]} > background_limit )); do
-    for existing in "${!LANE_PID[@]}"; do
-      join "$existing"
-      break
-    done
-  done
-}
-# (the parent first, so that it starts nothing new while its children are being ended)
-end_with_children() {
-  local child children
-  children=$(pgrep -P "$1" || true)
-  kill -TERM "$1" 2>/dev/null || true
-  for child in $children; do end_with_children "$child"; done
-}
-end_lanes() {
-  local name pid
-  for name in "${!LANE_PID[@]}"; do
-    pid="${LANE_PID[$name]}"
-    end_with_children "$pid"
-    wait "$pid" || true
-    if [[ "${DEVLOOP_KEEP_LANES:-}" != 1 ]]; then
-      rm -rf -- "$DEVLOOP_LANE_ROOT/$name" || echo "devloop.sh: could not remove lane $name" >&2
-    fi
-  done
-}
-cleanup_devloop_lane_root() {
-  [[ "${DEVLOOP_KEEP_LANES:-}" == 1 ]] && return 0
-  rm -rf -- "$DEVLOOP_LANE_ROOT" || echo "devloop.sh: could not remove lane root $DEVLOOP_LANE_ROOT" >&2
-}
-release_devloop_run_lock() {
-  flock --unlock "$DEVLOOP_RUN_LOCK_FD" || true
-  eval "exec ${DEVLOOP_RUN_LOCK_FD}>&-"
-}
+open_lane_run "$ISOLATED/lanes"
 release_devloop_lock() {
   flock --unlock "$DEVLOOP_LOCK_FD" || true
   eval "exec ${DEVLOOP_LOCK_FD}>&-"
 }
 # shellcheck source=/dev/null
 source tools/workspace/own-workspace.sh
-trap 'end_lanes; release_devloop_run_lock; cleanup_devloop_lane_root; leave_own_workspace; release_devloop_lock' EXIT
+trap 'end_lanes; close_lane_run; leave_own_workspace; release_devloop_lock' EXIT
 own_workspace
 
 if [[ -n "${FMT_CHECK:-}" ]]; then
@@ -415,6 +225,15 @@ echo "== the tool that runs the test programs side by side passes its own cases 
 # the run, and that the other programs still run. It builds nothing, so it stands early.
 python3 tools/par-tests/par_tests.py --cases
 
+echo "== the lanes that the long steps run in pass their own cases (tools/lanes/self-test.sh)"
+# Made-up cgroups and stand-ins for the long steps show that little memory means few lanes, that no run removes what a
+# live one writes, and that a lane that fails ends the run. It builds nothing, so it stands early.
+if [[ -d /proc/self/fd ]]; then
+  bash tools/lanes/self-test.sh
+else
+  echo "   not run: it needs Linux"
+fi
+
 echo "== the tool that pastes antt's prints back into the text passes its own cases (tools/paste-back/paste_back.py --cases)"
 # Texts written into the tool show that it finds a file's definitions, clauses and places for holes. A stand-in for
 # antt shows that it tells whose print a refusal is about. It builds nothing and runs no antt, so it stands early.
@@ -454,6 +273,26 @@ OURS=()
 for it in */; do [[ $it == target/ ]] || OURS+=("$it"); done
 python3 tools/own-library-paths/own_library_paths.py --check --beside port/cubical cubical port/cubical/overrides "${OURS[@]}"
 
+echo "== the generators below join broken lines rightly (tools/unbroken/unbroken.py --cases)"
+# This step and the three after it build nothing and run no antt, so they stand early.
+python3 tools/unbroken/unbroken.py --cases
+
+echo "== lib/native's Laws.antt and Nat.antt are the tool's output (tools/carry-nat/carry_nat.py --check)"
+# Both are written whole from the signatures of lib/src/Nat.antt (tools/carry-nat/README.md).
+# The tool names the file that differs from what it would write.
+python3 tools/carry-nat/carry_nat.py --check
+
+echo "== lib/native-text's TextLaws.antt and TextLemmas.antt are the tool's output (tools/carry-text/carry_text.py --check)"
+# Both are written whole from the signatures of lib/src/List.antt (tools/carry-text/README.md).
+# The tool names the file that differs from what it would write.
+python3 tools/carry-text/carry_text.py --check
+
+echo "== the table of invisible characters is the tool's output (tools/invisible-characters/invisible_characters.py --check)"
+# crates/antt-text/src/invisible_table.rs is generated from the Unicode data named in
+# tools/invisible-characters/README.md. The tool says what to do if the table was edited by hand,
+# or if this machine's Python carries another Unicode version.
+python3 tools/invisible-characters/invisible_characters.py --check
+
 # What the lanes do. The log reads as if they ran in a row.
 # (what of LANDING_SKIP applies to this run: all of it, or the named crate's entries)
 APPLIES=()
@@ -472,8 +311,9 @@ the_tests() {
     echo "$marked tests of antt-elab are ignored as 'devloop.sh runs it without --landing', and tools/par-tests/landing-skip-tests.txt names $listed. Add the missing name or the missing #[ignore]."
     exit 1
   fi
-  # At most sixteen programs at a time: several gates may share a machine. DEVLOOP_TEST_POOL overrides.
-  python3 tools/par-tests/par_tests.py run "$ISOLATED/test-programs.json" ${DEVLOOP_TEST_POOL:+--pool "$DEVLOOP_TEST_POOL"} \
+  # How many programs at a time: what fits beside the lanes that run now. DEVLOOP_TEST_POOL overrides.
+  python3 tools/par-tests/par_tests.py run "$ISOLATED/test-programs.json" \
+    --memory "$(memory_budget)" ${DEVLOOP_TEST_POOL:+--pool "$DEVLOOP_TEST_POOL"} \
     ${ELAB_CUT:+--without tools/par-tests/landing-skip-tests.txt} \
     ${ELAB_LONG:+--ignored tools/par-tests/landing-skip-tests.txt}
 }
@@ -568,8 +408,7 @@ echo "== the test programs are built (tools/par-tests/par_tests.py build); the l
 # removed) fails here rather than quietly skipping nothing.
 SKIPS=()
 for s in "${APPLIES[@]}"; do SKIPS+=(--skip "$s"); done
-join_for_foreground
-python3 tools/par-tests/par_tests.py build "$ISOLATED/test-programs.json" "${SKIPS[@]}" -- "${SCOPE[@]}"
+beside_lanes python3 tools/par-tests/par_tests.py build "$ISOLATED/test-programs.json" "${SKIPS[@]}" -- "${SCOPE[@]}"
 lane tests the_tests
 
 join clippy
@@ -588,7 +427,7 @@ kinds = [k for p in json.load(sys.stdin)["packages"] if p["name"] == sys.argv[1]
 print("yes" if any(k.endswith("lib") or k == "proc-macro" for k in kinds) else "no" if kinds else "no such package")' "$CRATE")
 fi
 case "$HAS_LIB" in
-  yes) cargo test "${SCOPE[@]}" --doc ;;
+  yes) beside_lanes cargo test "${SCOPE[@]}" --doc ;;
   no) ;;
   *)
     echo "devloop.sh: could not tell whether package $CRATE has a library, so whether it has doc-tests to run: $HAS_LIB" >&2
@@ -605,38 +444,8 @@ echo "== antt-appendvec, antt-judge's raw.rs and the proved kernel's heaps (unsa
 # the compiler's version), and a change to any of them without a new record fails here. The record
 # is a claim by whoever ran the script: this checks it for staleness and cannot check it for
 # truth — a tripwire against an unchecked change arriving.
-# (each taken on its own, and the key required to look like one: were both files missing, two
-# empty strings would otherwise compare equal)
-# (the key is of a file without the license lines and the blank line at its top, or behind its `#!` line; under third_party these are its source's)
-below_the_license() {
-  [[ $# -gt 0 ]] || { command sha256sum; return; }
-  local it
-  for it; do
-    echo "$(sed -E '1,2{/^(\/\/|#) Copyright /{N;N;/\n(\/\/|#) SPDX-[^\n]*\n$/d}}' "$it" \
-      | sed -zE 's~^(#![^\n]*\n)?((//|#)( [^\n]*)?\n)*(//|#) Modified by (Anthropic|Kixel)[^\n]*\n((//|#) See NOTICE[^\n]*\n)?\n~\1~' | command sha256sum | cut -d' ' -f1)  $it"
-  done
-}
-for crate in crates/antt-appendvec kernels/judge kernels/proved; do
-  MIRI_KEY=$(
-    # shellcheck disable=SC2120,SC2317 # miri.sh calls it
-    sha256sum() { below_the_license "$@"; }
-    # shellcheck disable=SC2317 # as above
-    xargs() { local it; while IFS= read -r -d '' it; do below_the_license "$it"; done; }
-    export -f sha256sum xargs below_the_license
-    bash "$crate/miri.sh" key
-  ) || MIRI_KEY=""
-  MIRI_RECORD=$(head -n 1 "$crate/miri-checked") || MIRI_RECORD=""
-  if [[ ! "$MIRI_KEY" =~ ^[0-9a-f]{64}$ || "$MIRI_KEY" != "$MIRI_RECORD" ]]; then
-    echo "THE MIRI RECORD IS STALE — $crate/miri-checked, the record of the last Miri run over that crate, no longer matches this tree."
-    echo "It covers: every file under crates/antt-appendvec but what Bazel alone reads (of antt-judge: src/raw.rs, its tests and miri.sh; of antt-proved: what its miri.sh names); the edition, the [profile.*] settings and the libc entry in Cargo.toml; libc's version in Cargo.lock; the compiler's version (rustc --version)."
-    echo "If your change touches none of these, nothing is wrong with your change: the toolchain has moved since the record was made."
-    echo "The remedy is the same either way. On a Linux machine whose toolchain has Miri (crates/antt-appendvec/miri.sh says how to get it), run"
-    echo "    bash $crate/miri.sh"
-    echo "(about four minutes), and land the two-line $crate/miri-checked it rewrites: with your change if it touched any of the above, as a change of its own otherwise."
-    exit 1
-  fi
-  echo "   ok — $(sed -n 2p "$crate/miri-checked")"
-done
+bash tools/miri/self-test.sh
+bash tools/miri/check.sh
 
 echo "== antt-terms links antt-appendvec, and libc beneath it for mmap, and nothing else"
 # Normal and build edges at ANY depth: what is compiled into, or generates, the crate that admits items —
@@ -815,26 +624,6 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find crates kernels -path '*/src/*' -name '*.rs' -print0)
 [[ $fail -eq 0 ]] || exit 1
-echo "   ok"
-
-echo "== the generators below join broken lines rightly (tools/unbroken/unbroken.py --cases)"
-python3 tools/unbroken/unbroken.py --cases
-
-echo "== lib/native's Laws.antt and Nat.antt are the tool's output (tools/carry-nat/carry_nat.py --check)"
-# Both are written whole from the signatures of lib/src/Nat.antt (tools/carry-nat/README.md).
-# The tool names the file that differs from what it would write.
-python3 tools/carry-nat/carry_nat.py --check
-
-echo "== lib/native-text's TextLaws.antt and TextLemmas.antt are the tool's output (tools/carry-text/carry_text.py --check)"
-# Both are written whole from the signatures of lib/src/List.antt (tools/carry-text/README.md).
-# The tool names the file that differs from what it would write.
-python3 tools/carry-text/carry_text.py --check
-
-echo "== the table of invisible characters is the tool's output (tools/invisible-characters/invisible_characters.py --check)"
-# crates/antt-text/src/invisible_table.rs is generated from the Unicode data named in
-# tools/invisible-characters/README.md. The tool says what to do if the table was edited by hand,
-# or if this machine's Python carries another Unicode version.
-python3 tools/invisible-characters/invisible_characters.py --check
 echo "   ok"
 
 join recursion-audit

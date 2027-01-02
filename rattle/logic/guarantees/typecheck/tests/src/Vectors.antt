@@ -5,12 +5,14 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    IntTy, Mask, Operand, Ty, abort, all_ones_if, array, array_term, binary, bool, const_term, copy,
-    each_lane, first_lanes, from_array, gather, generic, get_lane, i8, int, lane_indices, lt,
-    masked_load, masked_store, operand, raw_pointer, reinterpret, scatter, select, set_bits,
-    set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd, simd_term, swizzle,
-    to_array, to_bitmask, to_bools, top_bits, true_lanes, type_term, u16, u32, u64, u8, unit,
-    user_abort, usize, vector
+    IntTy, Mask, Operand, Ty, abort, aes_enc_round, aes_keygen_assist, all_ones_if, array,
+    array_term, avg_round, binary, bool, const_term, copy, dot_pairs, each_lane, first_lanes,
+    from_array, gather, generic, get_lane, i16, i32, i8, int, lane_indices, lt, masked_load,
+    masked_store, operand, raw_pointer, reinterpret, rounding_shr, saturating_narrow, scatter,
+    select, set_bits, set_lane, sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule,
+    shuffle, shuffle_by, simd, simd_term, simd_widening_mul, sum_abs_diff, swizzle, to_array,
+    to_bitmask, to_bools, top_bits, true_lanes, type_term, u16, u32, u64, u8, unit, user_abort,
+    usize, vector
 from RattleTypeCheckTests.Bodies use OnlyFirst, byte, passes
 from std.List use [], ◌∷◌
 from std.Option use some
@@ -99,6 +101,73 @@ and_the_schedule_gives_four :
     OnlyFirst {A = ℕ} 4 16
       λ n. passes [] [ simd (int u32) 16, simd (int u32) n ] (vector 1 (sha256_schedule (copy 0)))
 and_the_schedule_gives_four = (refl, refl)
+
+-- ---- Codecs
+
+an_average_is_of_bytes_or_shorts :
+    OnlyFirst {A = IntTy} u16 u32
+      λ ty. passes [] [ simd (int ty) 4, simd (int ty) 4 ] (vector 0 (avg_round (copy 0) (copy 1)))
+an_average_is_of_bytes_or_shorts = (refl, refl)
+
+both_operands_are_vectors :
+    OnlyFirst {A = Ty}
+      (simd byte 4)
+      byte
+      λ ty. passes [] [ simd byte 4, ty ] (vector 0 (avg_round (copy 0) (copy 1)))
+both_operands_are_vectors = (refl, refl)
+
+narrowing_is_to_fewer_bits :
+    OnlyFirst {A = IntTy} u8 u16
+      λ ty. passes [] [ simd (int i16) 4, simd (int ty) 4 ] (vector 1 (saturating_narrow (copy 0)))
+narrowing_is_to_fewer_bits = (refl, refl)
+
+a_rounding_shift_is_of_a_word_at_most :
+    OnlyFirst {A = IntTy} i32 u64 λ ty.
+      passes [] [ simd (int ty) 4, simd (int ty) 4 ] (vector 0 (rounding_shr (copy 0) (copy 1)))
+a_rounding_shift_is_of_a_word_at_most = (refl, refl)
+
+pairs_halve_the_count :
+    OnlyFirst {A = ℕ} 4 8
+      λ n. passes [] [ simd (int i16) 8, simd (int i32) n ] (vector 1 (dot_pairs (copy 0) (copy 0)))
+pairs_halve_the_count = (refl, refl)
+
+only_the_second_bytes_are_signed : OnlyFirst {A = IntTy} i8 u8 λ ty.
+    passes []
+      [ simd byte 8, simd (int ty) 8, simd (int i16) 4 ]
+      (vector 2 (dot_pairs (copy 0) (copy 1)))
+only_the_second_bytes_are_signed = (refl, refl)
+
+a_distance_is_of_eight_bytes :
+    OnlyFirst {A = ℕ} 2 4
+      λ n. passes [] [ simd byte 16, simd (int u64) n ] (vector 1 (sum_abs_diff (copy 0) (copy 0)))
+a_distance_is_of_eight_bytes = (refl, refl)
+
+a_product_is_twice_as_wide : OnlyFirst {A = IntTy} i32 u32 λ ty.
+    passes [] [ simd (int i16) 4, simd (int ty) 4 ] (vector 1 (simd_widening_mul (copy 0) (copy 0)))
+a_product_is_twice_as_wide = (refl, refl)
+
+aes_uses_sixteen_bytes :
+    OnlyFirst {A = ℕ} 16 8
+      λ n. passes [] [ simd byte 16, simd byte n ] (vector 0 (aes_enc_round (copy 0) (copy 1)))
+aes_uses_sixteen_bytes = (refl, refl)
+
+the_round_constant_is_one_byte :
+    OnlyFirst {A = Ty} byte
+      (int u32)
+      λ ty. passes [] [ simd byte 16, ty ] (vector 0 (aes_keygen_assist (copy 0) (copy 1)))
+the_round_constant_is_one_byte = (refl, refl)
+
+wide_rounds_need_wide_words :
+    OnlyFirst {A = Ty}
+      (int u64)
+      (int u32)
+      λ ty. passes [] [ simd (int u64) 8, simd ty 4 ] (vector 0 (sha512_rounds (copy 0) (copy 1)))
+wide_rounds_need_wide_words = (refl, refl)
+
+wide_schedule_takes_sixteen :
+    OnlyFirst {A = ℕ} 16 8
+      λ n. passes [] [ simd (int u64) n, simd (int u64) 4 ] (vector 1 (sha512_schedule (copy 0)))
+wide_schedule_takes_sixteen = (refl, refl)
 
 -- ---- Generic vectors. Term 0 is a type parameter, 1 a witness and 3 a const parameter.
 

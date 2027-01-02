@@ -115,12 +115,26 @@ fn vector_is_in(operation: &VectorOp<'_>, count: u64) -> bool
         | VectorOp::FromArray(a)
         | VectorOp::ToArray(a)
         | VectorOp::Reinterpret(a)
+        | VectorOp::AesImc(a)
+        | VectorOp::Sha512Schedule(a)
         | VectorOp::Sha256Schedule(a) => operand_is_in(*a, count),
         VectorOp::Fold(_, a, b)
         | VectorOp::GetLane(a, b)
         | VectorOp::Shuffle(a, b, _)
         | VectorOp::Swizzle(_, a, b)
+        | VectorOp::AesEncRound(a, b)
+        | VectorOp::AesEncLast(a, b)
+        | VectorOp::AesDecRound(a, b)
+        | VectorOp::AesDecLast(a, b)
+        | VectorOp::AesKeygenAssist(a, b)
+        | VectorOp::Sha512Rounds(a, b)
         | VectorOp::Sha256Rounds(a, b) => operand_is_in(*a, count) & operand_is_in(*b, count),
+        VectorOp::AvgRound(a, b)
+        | VectorOp::RoundingShr(a, b)
+        | VectorOp::DotPairs(a, b)
+        | VectorOp::SumAbsDiff(a, b)
+        | VectorOp::WideningMul(a, b) => operand_is_in(*a, count) & operand_is_in(*b, count),
+        VectorOp::SaturatingNarrow(a) => operand_is_in(*a, count),
         VectorOp::SetLane(a, b, c) | VectorOp::ShuffleBy(a, b, c) => {
             operand_is_in(*a, count) & operand_is_in(*b, count) & operand_is_in(*c, count)
         }

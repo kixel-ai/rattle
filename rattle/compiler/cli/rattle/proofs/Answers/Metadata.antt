@@ -1,0 +1,67 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The induction step for a subobject projection. The preceding place already fits at
+-- start in the allocation, and the layout checker bounds the selected field inside it.
+from RattleGenerated.Prelude use ThisTarget
+mod Metadata {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.rattle.crate.needs {𝓁} as goal
+from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
+from Rattle.mir.specs.Meaning use operand_of, project, ty_of
+from RattleLanguage.Syntax use Place, deref, element_of, field_of, unaligned
+from native.List use length
+from Rattle.mir.types use rvalue-Projection as Projection
+from Rattle.rattle.specs.Metadata use Direct, Inside, Subobject
+from std.List use List, [], ◌∷◌
+from RattleLanguage.Layout.Shapes use Field, Shape
+from RattleLanguage.Proofs.Usable.Checks use field_fits
+from std.Bool use true
+from std.Path use ◌≡◌
+
+pub field_inside : (size start : ℕ) (shape : Shape) (field : Field)
+    → start + shape.size ≤ size
+    → field_fits shape field ≡ true
+    → start + field.offset + field.layout.size ≤ size
+field_inside size start shape field within fits =
+    let bound : field.offset + field.layout.size ≤ shape.size = grind_qf only (fits) in
+    omega
+
+pub subobject_inside : (path : List Projection) (size start width : ℕ)
+    → Subobject path
+    → start + width ≤ size
+    → Inside path size start width
+subobject_inside [] _ _ _ _ within = within
+subobject_inside (Projection.Unaligned ∷ rest) size start width valid within =
+    subobject_inside rest size start width valid within
+subobject_inside (Projection.Further _ ∷ _) _ _ _ impossible _ = absurd impossible
+subobject_inside (Projection.Field _ _ ∷ rest) size start width valid within =
+    λ shape field same fits.
+      subobject_inside rest size (start + field.offset) field.layout.size valid
+        (field_inside size start shape field (rw (← same) at within) fits)
+subobject_inside (Projection.Element _ ∷ rest) size start width valid within =
+    λ shape field same fits.
+      subobject_inside rest size (start + field.offset) field.layout.size valid
+        (field_inside size start shape field (rw (← same) at within) fits)
+
+pub metadata-stack_projection-returns : goal.metadata-stack_projection-returns-goal
+metadata-stack_projection-returns known matched size =
+    subobject_inside known.args.place.now.projections size 0 size (known.projected.ensures.value matched) omega
+
+direct_projection : (path : List Projection) (count : ℕ) (place : Place)
+    → Subobject path → Direct count place → Direct count (project place path)
+direct_projection [] _ _ _ base = base
+direct_projection (Projection.Further _ ∷ _) _ _ impossible _ = absurd impossible
+direct_projection (Projection.Unaligned ∷ rest) count place valid base =
+    direct_projection rest count (unaligned place) valid base
+direct_projection (Projection.Field v i ∷ rest) count place valid base =
+    direct_projection rest count (field_of place v i) valid base
+direct_projection (Projection.Element i ∷ rest) count place valid base =
+    direct_projection rest count (element_of place (operand_of i)) valid base
+
+pub metadata-direct-returns : goal.metadata-direct-returns-goal
+metadata-direct-returns known matched =
+    let place = known.args.place.now in
+    direct_projection place.projections (length known.args.parameters.now)
+        (deref (operand_of place.pointer) (ty_of place.ty))
+        (known.projected.ensures.value matched)
+        (grind_qf only (known.in-Copy.is, known.if-local-len.is, known.len.ensures.value))

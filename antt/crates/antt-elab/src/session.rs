@@ -119,6 +119,15 @@ pub use tree::{Child, Kept, afar::passed_on_below};
 #[cfg(test)]
 pub(crate) use walks::{Drawn, GIVEN};
 
+/// Whether refusals are to show less (`ANTT_CONCISE_GOALS`). Read once, so that the tactics, the words
+/// and both caches that can replay a worded refusal go by one mode.
+pub(crate) fn concise_goals() -> bool {
+    static CONCISE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CONCISE.get_or_init(|| {
+        std::env::var_os("ANTT_CONCISE_GOALS").is_some_and(|v| !v.is_empty() && v != "0")
+    })
+}
+
 /// What hover shows for each name a file declares (through `module _`, `mutual` and `private`;
 /// inside `where` blocks too when `where_blocks`), by the declaring token's site: a signature,
 /// or a data or record head, from its name through the end of its type; a constructor or field
@@ -728,6 +737,8 @@ struct DepGraph {
     /// the loading thread's: [`DepGraph::visit`] goes as deep as imports chain
     budget: antt_terms::StackBudget,
     mods: Vec<DepModule>,
+    /// Public module aliases and the public children reachable through them.
+    whole: rests::Whole,
     /// the first segments of the modules' names, numbered ([`DepGraph::come_to`])
     heads: std::sync::Arc<crate::elab::reached::Heads>,
     /// how many modules the graph had when they were numbered

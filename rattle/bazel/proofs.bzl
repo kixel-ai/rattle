@@ -15,6 +15,7 @@ load(":checked.bzl", "CHECKED_ATTRIBUTES", "actions_for")
 load(":limits.bzl", "PROOF_LIMIT_ATTRIBUTES", "limit_words", "proof_limit_words")
 load(":logic.bzl", "LogicInfo", unchecked_logic = "logic")
 load(":malloc.bzl", "MALLOC_TUNING")
+load(":settings.bzl", "BuildIntInfo")
 
 ProofInfo = provider(
     doc = "A proved crate.",
@@ -32,13 +33,9 @@ ProofInfo = provider(
     },
 )
 
-# A step has at least this many threads. Bazel reserves only the crate's `threads`, since a small crate
-# keeps the others busy only briefly.
-_PROOF_THREADS = 12
-
-# These steps keep few of them busy. Two theorems fill each other's gaps, and leave room for the contracts that
-# others wait for.
-_MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2}
+# These steps keep few of their threads busy. Two theorems fill each other's gaps, and leave room for the
+# contracts that others wait for. The build setting can cap the resulting count for multi-agent hosts.
+_MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2, "logic": 8, "verdict": 5}
 
 # A large crate's theorem needs more memory with each thread, and most of all when its proofs fail. The library's
 # fit, and the compiler's are proved on a machine with 32 GB.
@@ -114,7 +111,10 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
     is_large = step in _LARGE_MEGABYTES and ctx.attr.large and not is_io_harness(ctx)
     usual, large = (_LIBRARY_MEGABYTES, _LARGE_LIBRARY_MEGABYTES) if is_library(ctx) else (_MEGABYTES, _LARGE_MEGABYTES)
     megabytes = large[step] if is_large else usual.get(step, _OTHER_MEGABYTES)
-    percent = _RESERVED_LIBRARY_PERCENT if is_library(ctx) and step in _LARGE_MEGABYTES else _RESERVED_PERCENT
+    library_percent = ctx.attr._library_reserved_percent[BuildIntInfo].value
+    if library_percent < 0:
+        fail("//bazel:library_reserved_percent has to be non-negative")
+    percent = library_percent if is_library(ctx) and step in _LARGE_MEGABYTES else _RESERVED_PERCENT
     megabytes = megabytes * percent // 100
     is_compilers = step in _COMPILERS_MEGABYTES and ctx.attr.logic and ctx.attr.logic.label.package == "compiler"
     if is_compilers and is_large and step == "contracts":
@@ -124,11 +124,18 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
     given = getattr(ctx.attr, "proof_megabytes", 0)
     if step == "theorem" or not is_large:
         megabytes = max(megabytes, given)
-    reserved = {"cpu:%d" % min(threads, _MOST_PROCESSORS.get(step, threads)): "", "resources:memory:%d" % megabytes: ""}
-    if step == "theorem" and is_large and not is_library(ctx) and not is_compilers:
-        common.add("--threads", _LARGE_THEOREM_THREADS)
+    large_thread_step = step in ("theorem", "verdict") and ((is_large and not is_library(ctx)) or given >= 16000)
+    desired_threads = _LARGE_THEOREM_THREADS if large_thread_step else max(threads, _MOST_PROCESSORS.get(step, threads))
+    proof_threads = ctx.attr._proof_threads[BuildIntInfo].value
+    if proof_threads < 0:
+        fail("//bazel:proof_threads has to be non-negative")
+    effective_threads = min(desired_threads, proof_threads) if proof_threads else desired_threads
+    effective_threads = max(effective_threads, 1)
+    reserved = {"cpu:%d" % effective_threads: "", "resources:memory:%d" % megabytes: ""}
+    if effective_threads != desired_threads:
+        common.add("--threads", effective_threads)
     else:
-        common.add("--threads", max(threads, _PROOF_THREADS))
+        common.add("--threads", desired_threads)
 
     common.add_all(axiom_words(ctx))
     common.add("--logic-hashes", logic.hashes)
@@ -179,9 +186,9 @@ def _run_step(ctx, step, arguments, inputs, other_outputs = [], extension = None
         actions_for(ctx).run_shell(
             command = """set -eu
 cache=%s
-chmod -R u+w "$cache" 2>/dev/null || true
-rm -rf "$cache"
-trap 'chmod -R u+w "$cache" 2>/dev/null || true; rm -rf "$cache"' EXIT
+/bin/chmod -R u+w "$cache" 2>/dev/null || true
+/bin/rm -rf "$cache"
+trap '/bin/chmod -R u+w "$cache" 2>/dev/null || true; /bin/rm -rf "$cache"' EXIT
 %s "$@"
 """ % (cache, shell.quote(compiler.path)),
             tools = [compiler],
@@ -269,16 +276,12 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
     contracts = _run_crate_step(ctx, "contracts", interfaces, codegen_interfaces, direct, _antt_files(ctx, "--antt", "specs", specs), passed + specs, [layouts, passed_on, records])
 
     # The contracts and typing steps are for other crates to share, so a program skips both. Its theorem
-    # checks its contracts, and its verdict checks its types. A crate with its tests does the same.
+    # checks its contracts, and its verdict checks its types.
     options = selection(ctx) + _antt_files(ctx, "--antt", "proofs", proofs)
     if not is_shared:
         alone = options + if_io_tests(ctx, interfaces) + _antt_files(ctx, "--spec", "specs", specs)
         theorem = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct, alone, passed + specs + proofs)
         linked = theorem
-
-        # A harness reads the contracts, so its verdict needs a theorem that has their records.
-        if ctx.attr.keeps_tests:
-            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs, extension = "linked-theorem")
     else:
         options += ["--sliced"] if ctx.attr.sliced else []
         untyped = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs)
@@ -295,7 +298,7 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
     return ProofInfo(
         all_contracts = depset([contracts], transitive = [dep.all_contracts for dep in deps]),
         all_records = depset([records], transitive = [dep.all_records for dep in deps]),
-        checks = depset([theorem] if ctx.attr.proves_on_build else [], transitive = [it.checks for it in deps + tests]),
+        checks = depset([theorem], transitive = [it.checks for it in deps + tests]),
         contracts = contracts,
         is_sliced = ctx.attr.sliced,
         passed_on = passed_on,
@@ -323,6 +326,8 @@ PROOF_ATTRIBUTES = CHECKED_ATTRIBUTES | {
     "unproved": attr.string_list(doc = "Modules, like `io-error`, that its theorem leaves out, but for what the others use. A program that needs the rest gets no verdict."),
     "_keep_proof_caches": attr.label(default = "//bazel:keep_proof_caches", providers = [BuildSettingInfo]),
     "_linux_logic": attr.label(default = "//bazel:checked_linux_logic"),
+    "_proof_threads": attr.label(default = "//bazel:proof_threads", providers = [BuildIntInfo]),
+    "_library_reserved_percent": attr.label(default = "//bazel:library_reserved_percent", providers = [BuildIntInfo]),
 }
 
 def _checked_logic_impl(ctx):
@@ -330,11 +335,11 @@ def _checked_logic_impl(ctx):
 
     # The output is antt's cache, so with a copy of the base's it checks only the other libraries.
     bases = [_checked(ctx.attr.base).checked] if ctx.attr.base else []
-    lines = ["cp -RL {0}/. {1}\nchmod -R u+w {1}".format(base.path, output.path) for base in bases]
+    lines = ["/bin/cp --reflink=auto -RL {0}/. {1}\n/bin/chmod -R u+w {1}".format(base.path, output.path) for base in bases]
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
         tools = [ctx.executable._rattle],
-        **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = proof_limit_words(ctx), inputs = bases)
+        **_prover_action(ctx, "logic", logic, output, threads = 8, arguments = proof_limit_words(ctx), inputs = bases)
     )
     return [
         DefaultInfo(files = depset([output])),
@@ -349,6 +354,8 @@ checked_logic = rule(
         "base": attr.label(doc = "The checked_logic of a logic that this one adds to.", providers = [LogicInfo]),
         "logic": attr.label(providers = [LogicInfo]),
         "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
+        "_proof_threads": attr.label(default = "//bazel:proof_threads", providers = [BuildIntInfo]),
+        "_library_reserved_percent": attr.label(default = "//bazel:library_reserved_percent", providers = [BuildIntInfo]),
     },
 )
 

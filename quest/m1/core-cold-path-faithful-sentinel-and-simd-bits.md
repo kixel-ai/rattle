@@ -1,0 +1,47 @@
+# [M] Core unblocks: cold_path #[cold], 32-bit faithful::next_one sentinel, and SimdFloat to_bits/from_bits
+
+## Goal
+
+Land three zero-MIR, zero-migration `rattle/library/core` downstream unblocks in one cohesive PR (one single seeded bootstrap and `hash_compiler` cycle instead of three): (1) mark `core::hint::cold_path()` `#[cold]` so `rattle bodies` exports `is_cold: true`, (2) replace the 64-bit-folded `usize::MAX` sentinel in private `faithful::next_one` with a 32-bit-portable bounded sentinel (`limit` = `N`) so all 8 `Simd::*_faithful` functions translate cleanly to 32-bit targets ([`#147`](https://github.com/kixel-ai/rattle/issues/147)), and (3) expose proved lane-wise `SimdFloat::{Bits, to_bits, from_bits}` across all `SupportedLaneCount`s backed by existing `casts.rt` `transmute` helpers ([`#160`](https://github.com/kixel-ai/rattle/issues/160)), with zero new axioms or `unproved` modules.
+
+Non-goals: adding `core::hint::unlikely(bool) -> bool` or a new MIR `Intrinsic::ColdPath`, changing Rattle O3's cold-arm heuristics ([`rattle/compiler/backend/passes/optimize/src/heuristics/sites.rt`](/rattle/compiler/backend/passes/optimize/src/heuristics/sites.rt)), changing public `align_offset` (`usize::MAX` at [`rattle/library/core/src/ptr/addresses.rt:187`](/rattle/library/core/src/ptr/addresses.rt#L187)), adding inherent `to_bits`/`from_bits` on `Simd<{f32,f64}, N>` or altering existing `pub(crate)` `casts.rt` helpers, adding `round_ties_even` (owned by [`/quest/m1/round-ties-even-maybenan-and-simd.md`](/quest/m1/round-ties-even-maybenan-and-simd.md), which owns `## Closes #155` and requires a two-step bootstrap migration after PR `#35`), or churning open PR `#22` (`unblock-32bit-stdlib-proofs`).
+
+## Plan
+
+Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ consolidate the three unclaimed tiny `rattle/library/core` `m1` quests (`wire-core-hint-cold-path.md`, `portable-faithful-next-one-sentinel.md`, `simd-float-to-bits-from-bits.md`) into one cohesive `[M]` `m1` quest so all three share a single 45-minute seeded bootstrap and single `hash_compiler()` invalidation wave instead of three (rejected: firing three separate `library/core` bootstrap/conflict waves while 57 PRs are open; deferring all three to `m4`).
+
+- **1. Wire `#[cold]` on `core::hint::cold_path()` ([`rattle/library/core/src/hint.rt:4,28-29`](/rattle/library/core/src/hint.rt#L28-L29), `#155` part 2):**
+  - `resolve` (`attributes.rt:52,131,391-408`, `headers/function.rt:168-179`) and `rattle bodies` (`driver/src/bodies.rt:211-230`, `backend/bodies/src/summary.rt:22-88`) already parse and export `Hint { is_inline, is_insistent, is_cold }`, consumed by `snek`'s `mir2rs` and `mir2llvm`.
+  - Check empirically via a small branch-heavy reproducer (mirroring `kodecs-opus/src/celt/vq.rt:265`) whether plain `#[cold]` vs `#[cold] #[inline(never)]` produces better branch layout without spurious calls/spills across both `mir2rs`/`mir2llvm` and native Rattle O3 (prefer plain `#[cold]` unless measurement favors `#[inline(never)]`, since native O3 never inlines `hint.is_never()` at [`advisor.rt:378,422,690`](/rattle/compiler/backend/passes/optimize/src/heuristics/advisor.rt#L378-L690) while [`plan.rt:541`](/rattle/compiler/backend/passes/optimize/src/heuristics/plan.rt#L541) already marks calls to `#[cold]` functions cold; note any downstream LLVM DCE/spill finding for [`kixel-ai/snek#729`](https://github.com/kixel-ai/snek/issues/729)).
+  - Replace `#[inline]` on `pub const fn cold_path() {}` at [`hint.rt:28-29`](/rattle/library/core/src/hint.rt#L28-L29) keeping `no_effects` / `no_more`, update the stale module doc comment at [`hint.rt:4`](/rattle/library/core/src/hint.rt#L4), and add a test confirming `rattle bodies` exports `is_cold: true` and callers prove under `limited_to { no_more }` + `#![never_panics]`.
+- **2. Replace 64-bit `usize::MAX` sentinel in `faithful::next_one` ([`rattle/library/core/src/num/elementary/faithful.rt:33-114`](/rattle/library/core/src/num/elementary/faithful.rt#L103-L114), `#147`):**
+  - `SupportedLaneCount` does not expose `N ≤ 64` to proofs ([`mask.rt:74`](/rattle/library/core/src/simd/mask.rt#L74)), so returning literal `64` without plumbing `N ≤ 64` leaves `64 < N` unrefuted in [`Invariants/Num.antt:99-117`](/rattle/library/core/proofs/Invariants/Num.antt#L99-L117).
+  - Parameterize `fn next_one(bits: u64, start: usize, limit: usize) -> usize` returning `limit` when `start >= 64 || (bits >> start) == 0` (clamped at `limit` when `start + trailing >= limit`), with `requires { start ≤ limit }` and `ensures found { result < limit → test_bit bits result ≡ true }`, called with `N` from `mended` and `both_mended` (`faithful.rt:48-65,83-101`). This emits only small `N ≤ 64` constants in MIR, avoids `Option<usize>` register pressure (`faithful.rt:47`), and updates the four `next_one` proofs in [`rattle/library/core/proofs/Numbers/Elementary/Faithful/Goals.antt:419-466`](/rattle/library/core/proofs/Numbers/Elementary/Faithful/Goals.antt#L419-L466) (and `Invariants/Num.antt:99-117` if needed).
+  - Add a test confirming `next_one`'s lowered MIR contains no `usize` constant `> u32::MAX` plus boundary tests (no missed lanes, lane 63 missed, all lanes missed across `mended`/`both_mended`).
+- **3. Expose lane-wise `SimdFloat::{Bits, to_bits, from_bits}` ([`rattle/library/core/specs/Numbers/Simd.antt`](/rattle/library/core/specs/Numbers/Simd.antt), [`src/simd/{num,floats}.rt`](/rattle/library/core/src/simd/num.rt), [`proofs/Numbers/Simd/Floats.antt`](/rattle/library/core/proofs/Numbers/Simd/Floats.antt), `#160`):**
+  - Keep the existing proved `pub(crate)` `transmute` helpers in [`rattle/library/core/src/simd/casts.rt:242-278`](/rattle/library/core/src/simd/casts.rt#L242-L278) (`bits_to_floats`, `floats_to_bits`, `words_to_reals`, `reals_to_words`) untouched so elementary-function proofs have zero churn.
+  - In [`Simd.antt:10-19,183-222`](/rattle/library/core/specs/Numbers/Simd.antt#L183-L222), import `use RattleIeee.Bits` (not bare `to_bits`/`of_bits`, which collide with `RattleLanguage.Value` at `Simd.antt:19`), extend `pub record FloatLane` with `pub to_bits : Float → ℕ` and `pub from_bits : ℕ → Float`, and wire `abbrev pub float` to `Bits.to_bits format` / `Bits.of_bits format`.
+  - In [`num.rt:100-131`](/rattle/library/core/src/simd/num.rt#L100-L131), extend `pub trait SimdFloat` with `type Bits;`, `ghost bits: { Self-Bits → List ℕ };`, `fn to_bits(self) -> Self::Bits` (`ensures` forward + `ensures back` round-trip), and `fn from_bits(value: Self::Bits) -> Self` (parameter named `value` to avoid shadowing `ghost bits`; `ensures` forward + `ensures back` round-trip; no `requires` needed since `Simd<u32/u64, N>` supply `range-lanes`). Implement for `f32`/`u32` and `f64`/`u64` via `floats!` in [`floats.rt:13-56,204-207`](/rattle/library/core/src/simd/floats.rt#L13-L56).
+  - Discharge the four goals in [`rattle/library/core/proofs/Numbers/Simd/Floats.antt`](/rattle/library/core/proofs/Numbers/Simd/Floats.antt) using existing `map_back` ([`Lanes.antt:45-50`](/rattle/library/core/specs/Lemmas/Numbers/Lanes.antt#L45-L50)) and `to_bits-of_bits` ([`RattleSep.Proofs.Ieee.Bits:55-57`](/rattle/logic/sep/src/Proofs/Ieee/Bits.antt#L55-L57)).
+  - Add runtime differential tests in `rattle/tests/library/simd/{floats,casts}.rt` (`optimize_too = True`) across all `N ∈ {1, 2, 4, 8, 16, 32, 64}` on finite values, `±0.0`, subnormals, `±∞`, and distinct quiet/signaling/negative NaN payloads (exact `u32`/`u64` bit equality against scalar `{f32,f64}::{to_bits,from_bits}` under `black_box`, concrete and generic `V: SimdFloat`), plus contract proof tests in [`rattle/tests/library/simd/contracts/src/lib.rt`](/rattle/tests/library/simd/contracts/src/lib.rt) closing with `default_tactic` alone.
+- **Single bootstrap & verification:**
+  - Run one single-step seeded rebuild (`cd rattle && ./bootstrap.sh /abs/path/to/seed-rattle`, confirming byte-identical stages 4 and 5 on `x86_64-linux`; zero MIR/intrinsic changes, no migration row needed), then pass `quest test --tier gate` (`quest-check`, `reference-check`, `rattle-proofs`) plus `bazel test //tests/library/simd/...` with zero new axioms or `unproved` modules.
+
+## Closes
+
+- [#147](https://github.com/kixel-ai/rattle/issues/147)
+- [#160](https://github.com/kixel-ai/rattle/issues/160)
+
+## Related
+
+- [#155](https://github.com/kixel-ai/rattle/issues/155) - parent issue for `cold_path` (owned by [`/quest/m1/round-ties-even-maybenan-and-simd.md`](/quest/m1/round-ties-even-maybenan-and-simd.md))
+- [Add MaybeNan/StdFloat round_ties_even and vector-MIR float-int Simd::cast](/quest/m1/round-ties-even-maybenan-and-simd.md) - sibling `m1` float/SIMD quest owning `#155` and `#187`
+- [Fix 32-bit core, alloc, heap, and std proof blockers](https://github.com/kixel-ai/rattle/pull/22) - sibling 32-bit stdlib quest (PR `#22`, disjoint from `faithful.rt`)
+- [Add 32-bit BuildTarget and Host model for proven 32-bit MIR verdicts](/quest/m1/add-32bit-mir-target-and-host.md) - full 32-bit target modeling
+- [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](/quest/m1/codec-simd-mir-ops.md) - sibling `m1` SIMD quest
+- [kixel-ai/snek#729](https://github.com/kixel-ai/snek/issues/729) - downstream `cold_path` / SIMD lowering companion
+
+## Hosts
+
+- linux
+- x86_64 - rebuilds `rattle/build/rattle` (stages 4 == 5) and proves `library/core..std`, `//compiler:proved`, `//compiler:verdicts`, and `//tests/library/simd/...`

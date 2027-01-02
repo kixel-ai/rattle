@@ -36,6 +36,19 @@ impl Reading {
     pub fn to_string(&self) -> u16 {
         self.level
     }
+
+    // A `.rt` file would refuse these attributes and discarded values.
+    #[linear]
+    pub fn linear_compat(&self) {
+        self.to_string();
+        let _ = #[inline(sometimes)] || 1;
+    }
+
+    #[track_caller]
+    pub unsafe fn unsafe_track_caller_compat(&self) {}
+
+    #[track_caller]
+    pub async fn async_track_caller_compat(&self) {}
 }
 
 impl fmt::Display for Reading {

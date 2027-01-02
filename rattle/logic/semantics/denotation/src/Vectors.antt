@@ -4,21 +4,28 @@
 -- What the operations on vectors mean. Most are a list of scalar actions, one for each lane.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
+use RattleDenotation.Aes
 from RattleDenotation.Context use
     Action, Context, as_bool, as_number, as_pointer, concrete, gives, has_type, performs,
     type_layout
 from RattleDenotation.Expressions use Locals, evaluate, gives_in, offset_by, read
 from RattleDenotation.Operations use on_memory
 from RattleDenotation.Sha256 use rounds, schedule
+use RattleDenotation.Sha512
 from RattleIntegers.Integer use pos
 from RattleLanguage.MemoryOp use load, store
-from RattleLanguage.Operators use binary_mode, binary_value
+from RattleLanguage.Operators use
+    average, binary_mode, binary_value, distance_sum, narrow, pair_sum, rounded_shift,
+    widened_product
 from RattleLanguage.Options use bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
-    from_array, gather, get_lane, int, lane_indices, load, masked_load, masked_store, reinterpret,
-    scatter, select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, unit, works_on_lanes
+    BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, aes_dec_last, aes_dec_round, aes_enc_last,
+    aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, dot_pairs, each_lane,
+    first_lanes, fold, from_array, gather, get_lane, int, lane_indices, load, masked_load,
+    masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, select, set_bits, set_lane,
+    sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by, simd,
+    simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    u32, u64, u8, unit, works_on_lanes
 from RattleLanguage.Types use array_of, same_type, scalar, simd_of
 from RattleLanguage.Value use
     Pointer, Value, aggregate, bool, from_bits, from_values, int, is_signed, to_bits, to_values,
@@ -36,6 +43,12 @@ pub record Plan : Type 0 where
 
 abbrev pub just : Value → Option Plan
 just value = some (record { lanes = []; result = λ _. value })
+
+abbrev pub just_numbers : IntTy → List ℕ → Option Plan
+just_numbers ty xs =
+    just (
+      aggregate (simd_of (scalar (int ty)) (length xs)) 0
+        (to_values (map (λ n. int ty (pos n)) xs)))
 
 abbrev pub just_words : List ℕ → Option Plan
 just_words words = just (
@@ -102,6 +115,11 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   read_lane_as ty source count lane =
       bind (read_lane source count lane) λ value. only_if (has_type context value ty) value
 
+  -- The lanes that this one comes from, of a vector that has `size` for each.
+  abbrev pub read_group : (size : ℕ) → Operand → (count lane : ℕ) → Option (List Value)
+  read_group size source count lane = bind (read_vector source) λ it.
+      only_if (eqb (length it.values) (count * size)) (take size (drop (lane * size) it.values))
+
   abbrev pub is_active : Mask → (count lane : ℕ) → Option Bool
   is_active (true_lanes source) count lane = bind (read_lane source count lane) as_bool
   is_active (top_bits source) count lane = bind (read_lane source count lane) top_bit
@@ -144,6 +162,14 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
     cond (same_type (scalar a.lane_type) (scalar b.lane_type))
         (get_elem? (a.values ++ b.values) index >>= gives) none
 
+  abbrev pub grouped :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → Option Plan
+  grouped size first second combine = build λ ty count lane. do
+    left ← read_group size first count lane
+    right ← read_group size second count lane
+    combine ty left right >>= gives
+
   abbrev pub loads : (is_scattered : Bool) → Mask → (pointer fallback : Operand) → Option Plan
   loads is_scattered mask pointer fallback = build λ ty count lane. do
     active ← is_active mask count lane
@@ -169,6 +195,10 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
 
   abbrev pub read_numbers : IntTy → Operand → Option (List ℕ)
   read_numbers ty source = bind (read_vector source) λ it. traverse (as_number ty) it.values
+
+  abbrev pub read_exact : IntTy → (count : ℕ) → Operand → Option (List ℕ)
+  read_exact ty count source =
+      bind (read_numbers ty source) λ xs. only_if (eqb (length xs) count) xs
 
   abbrev pub read_words : (count : ℕ) → Operand → Option (List ℕ)
   read_words count source =
@@ -251,3 +281,37 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
     just_words (rounds variables sums)
   plan_for (sha256_schedule words) =
       bind (read_words 16 words) λ earlier. just_words (schedule earlier)
+  plan_for (avg_round a b) = grouped 1 a b average
+  plan_for (saturating_narrow source) = grouped 1 source source λ ty values _. narrow ty values
+  plan_for (rounding_shr value amount) = grouped 1 value amount rounded_shift
+  plan_for (dot_pairs a b) = grouped 2 a b pair_sum
+  plan_for (sum_abs_diff a b) = grouped 8 a b distance_sum
+  plan_for (simd_widening_mul a b) = grouped 1 a b widened_product
+  plan_for (aes_enc_round state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.enc_round xs y)
+  plan_for (aes_enc_last state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.enc_last xs y)
+  plan_for (aes_dec_round state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.dec_round xs y)
+  plan_for (aes_dec_last state key) = do
+    xs ← read_exact u8 16 state
+    y ← read_exact u8 16 key
+    just_numbers u8 (Aes.dec_last xs y)
+  plan_for (aes_imc state) = do xs ← read_exact u8 16 state; just_numbers u8 (Aes.imc xs)
+  plan_for (aes_keygen_assist state rc) = do
+    xs ← read_exact u8 16 state
+    y ← bind (read context locals rc) (as_number u8)
+    just_numbers u8 (Aes.keygen_assist xs y)
+  plan_for (sha512_rounds state words) = do
+    xs ← read_exact u64 8 state
+    y ← read_exact u64 4 words
+    just_numbers u64 (Sha512.rounds xs y)
+  plan_for (sha512_schedule words) = do
+    xs ← read_exact u64 16 words
+    just_numbers u64 (Sha512.schedule xs)

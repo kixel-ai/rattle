@@ -132,3 +132,29 @@ quote_vector_op (mir.scatter mask pointer source) =
 quote_vector_op (mir.sha256_rounds state words) =
     constructor "sha256_rounds" · quote_operand state · quote_operand words
 quote_vector_op (mir.sha256_schedule words) = constructor "sha256_schedule" · quote_operand words
+quote_vector_op (mir.avg_round a b) = constructor "avg_round" · quote_operand a · quote_operand b
+quote_vector_op (mir.saturating_narrow source) =
+    constructor "saturating_narrow" · quote_operand source
+quote_vector_op (mir.rounding_shr value amount) =
+    constructor "rounding_shr" · quote_operand value · quote_operand amount
+quote_vector_op (mir.dot_pairs a b) = constructor "dot_pairs" · quote_operand a · quote_operand b
+quote_vector_op (mir.sum_abs_diff a b) =
+    constructor "sum_abs_diff" · quote_operand a · quote_operand b
+quote_vector_op (mir.simd_widening_mul a b) =
+    constructor "simd_widening_mul" · quote_operand a · quote_operand b
+quote_vector_op (mir.sha512_schedule words) =
+    constructor "sha512_schedule" · quote_operand words
+quote_vector_op (mir.sha512_rounds state words) =
+    constructor "sha512_rounds" · quote_operand state · quote_operand words
+quote_vector_op (mir.aes_keygen_assist state rc) =
+    constructor "aes_keygen_assist" · quote_operand state · quote_operand rc
+quote_vector_op (mir.aes_imc state) =
+    constructor "aes_imc" · quote_operand state
+quote_vector_op (mir.aes_dec_last state key) =
+    constructor "aes_dec_last" · quote_operand state · quote_operand key
+quote_vector_op (mir.aes_dec_round state key) =
+    constructor "aes_dec_round" · quote_operand state · quote_operand key
+quote_vector_op (mir.aes_enc_last state key) =
+    constructor "aes_enc_last" · quote_operand state · quote_operand key
+quote_vector_op (mir.aes_enc_round state key) =
+    constructor "aes_enc_round" · quote_operand state · quote_operand key

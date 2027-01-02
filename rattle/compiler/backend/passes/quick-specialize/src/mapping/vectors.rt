@@ -77,6 +77,20 @@ pub(super) fn list(op: VectorOp<'_>, out: &mut Mentions)
         VectorOp::Reinterpret(a) => out.operand(a),
         VectorOp::Sha256Rounds(a, b) => list_two(a, b, out),
         VectorOp::Sha256Schedule(a) => out.operand(a),
+        VectorOp::AvgRound(a, b)
+        | VectorOp::RoundingShr(a, b)
+        | VectorOp::DotPairs(a, b)
+        | VectorOp::SumAbsDiff(a, b)
+        | VectorOp::WideningMul(a, b) => list_two(a, b, out),
+        VectorOp::SaturatingNarrow(a) => out.operand(a),
+        VectorOp::AesEncRound(a, b) => list_two(a, b, out),
+        VectorOp::AesEncLast(a, b) => list_two(a, b, out),
+        VectorOp::AesDecRound(a, b) => list_two(a, b, out),
+        VectorOp::AesDecLast(a, b) => list_two(a, b, out),
+        VectorOp::AesImc(a) => out.operand(a),
+        VectorOp::AesKeygenAssist(a, b) => list_two(a, b, out),
+        VectorOp::Sha512Rounds(a, b) => list_two(a, b, out),
+        VectorOp::Sha512Schedule(a) => out.operand(a),
         _ => {}
     }
 }
@@ -196,6 +210,53 @@ pub(super) fn replay<'b>(
             VectorOp::Sha256Rounds(a, b)
         }
         VectorOp::Sha256Schedule(_) => VectorOp::Sha256Schedule(from.one()),
+        VectorOp::AvgRound(..) => {
+            let (a, b) = from.two();
+            VectorOp::AvgRound(a, b)
+        }
+        VectorOp::SaturatingNarrow(_) => VectorOp::SaturatingNarrow(from.one()),
+        VectorOp::RoundingShr(..) => {
+            let (a, b) = from.two();
+            VectorOp::RoundingShr(a, b)
+        }
+        VectorOp::DotPairs(..) => {
+            let (a, b) = from.two();
+            VectorOp::DotPairs(a, b)
+        }
+        VectorOp::SumAbsDiff(..) => {
+            let (a, b) = from.two();
+            VectorOp::SumAbsDiff(a, b)
+        }
+        VectorOp::WideningMul(..) => {
+            let (a, b) = from.two();
+            VectorOp::WideningMul(a, b)
+        }
+        VectorOp::AesEncRound(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesEncRound(a, b)
+        }
+        VectorOp::AesEncLast(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesEncLast(a, b)
+        }
+        VectorOp::AesDecRound(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesDecRound(a, b)
+        }
+        VectorOp::AesDecLast(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesDecLast(a, b)
+        }
+        VectorOp::AesImc(_) => VectorOp::AesImc(from.one()),
+        VectorOp::AesKeygenAssist(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesKeygenAssist(a, b)
+        }
+        VectorOp::Sha512Rounds(..) => {
+            let (a, b) = from.two();
+            VectorOp::Sha512Rounds(a, b)
+        }
+        VectorOp::Sha512Schedule(_) => VectorOp::Sha512Schedule(from.one()),
         _ => unreachable!(),
     }
 }

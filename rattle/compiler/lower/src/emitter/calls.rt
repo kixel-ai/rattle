@@ -524,6 +524,7 @@ fn intrinsic(emitter: &mut Emitter<'_, '_, '_>, to: Local, name: &str, types: &[
             let table = table_of(argument(emitter, 1))?;
             emitter.set(to, table);
         }
+        "zeroize_bytes" => bulk(emitter, to, BulkOp::ZeroizeBytes),
         _ => match operation_named(name, if type_count == 1 { ty } else { None }, other) {
             Some(operation) => perform(emitter, to, operation),
             None => match value_named(name, ty, other, a, b, c) {
@@ -588,7 +589,9 @@ fn takes(name: &str, types: usize, operands: usize) -> bool
         "retype" | "choose_bits" | "size_from" | "align_from" => operands == 1,
         "drop_from" => operands == 2,
         "is_same" => operands == 2,
-        "copy_bytes" | "copy_nonoverlapping" | "fill_bytes" | "compare_bytes" => operands == 3,
+        "copy_bytes" | "copy_nonoverlapping" | "fill_bytes" | "compare_bytes" | "zeroize_bytes" => {
+            operands == 3
+        }
         _ if unary_named(name).is_some() => types == 1 && operands == 1,
         _ if binary_named(name).is_some() => types == 1 && operands == 2,
         _ => true,

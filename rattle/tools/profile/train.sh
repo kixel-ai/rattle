@@ -19,6 +19,7 @@ library=(core os access global alloc heap std)
 words() {
   command=("$compiler" "$1" --library-crates core,os,access,heap,global,alloc,std --crate-name "$2"
     --output "$shared/$3" "${@:4}" --counts "$shared/all")
+  case "$1" in object) command+=(--unproved) ;; esac
 }
 
 run() {
@@ -48,18 +49,32 @@ listed() {
   echo "$(name "$1")=$2/src/main.rt,$(below "$1" | paste -sd ,)"
 }
 
+# The programs that are named as their folders are.
+folders=(library/std/tests tests/{dialect,language,library,programs})
+mapfile -t programs < <(
+  comm -12 <(find "${folders[@]}" -path '*/src/main.rt' | sed 's|/src/main.rt$||' | sort) \
+    <(bazel query --noshow_progress "kind('_binary rule', set($(printf '//%s/... ' "${folders[@]}")))" |
+      awk -F '[/:]' '$NF == $(NF - 1) { sub("^//", ""); sub(":.*", ""); print }' | sort)
+)
+[ ${#programs[@]} -gt 0 ] && know_crates "${programs[@]}" || { echo "train.sh: Bazel lists no programs" >&2; exit 1; }
+
+# The library has to compile, or everything after it would only train the reports of errors.
+must_run() {
+  run "$@" || { echo "train.sh: the $1 step of $2 failed" >&2; exit 1; }
+}
+
 built=() sources=()
 for ((at = 0; at < ${#library[@]}; at++)); do
   crate=${library[at]} root=$PWD/library/${library[at]}/src/lib.rt
-  run interface $crate $crate.rti --codegen-output "$shared/$crate.rtc" $(interfaces library/$crate) "$root"
-  run object $crate $crate.rto --baseline $(interfaces library/$crate) "$root"
-  run bodies $crate $crate.rtb $(interfaces library/$crate) "$root"
-  run export $crate $crate.rtg "$shared/$crate.rtb"
-  run object $crate $crate.rts "$shared/$crate.rtb" $(files rtg "${library[@]:0:at}")
+  must_run interface $crate $crate.rti --codegen-output "$shared/$crate.rtc" $(interfaces library/$crate) "$root"
+  must_run object $crate $crate.rto --baseline $(interfaces library/$crate) "$root"
+  must_run bodies $crate $crate.rtb $(interfaces library/$crate) "$root"
+  must_run export $crate $crate.rtg "$shared/$crate.rtb"
+  must_run object $crate $crate.rts "$shared/$crate.rtb" $(files rtg "${library[@]:0:at}")
   built+=("$crate=$shared/$crate.rti")
   sources+=("$crate=$root$(below library/$crate | sed 's/^/,/' | paste -sd '')")
 done
-run object alloc alloc.o3 -O3 $(files rtb alloc core os access global)
+must_run object alloc alloc.o3 -O3 $(files rtb alloc core os access global)
 
 # by_steps FOLDER
 by_steps() {
@@ -106,9 +121,7 @@ by_edits() {
 
 trap '' PIPE
 count=0
-for root in $(find library/std/tests tests/{dialect,language,library,programs} -path '*/src/main.rt' | sort); do
-  folder=${root%/src/main.rt}
-  [ -f "$folder/BUILD.bazel" ] || continue
+for folder in "${programs[@]}"; do
   whole=(build "$(name "$folder")" app --unproved --threads 1)
   case $((count % 4)) in
   0 | 2) run "${whole[@]}" --baseline "${built[@]}" "$(listed "$folder" "$PWD/$folder")" ;;

@@ -31,7 +31,52 @@ macro_rules! shuffled {
     })*};
 }
 
+fn eight_bytes() {
+    let u_all: [u8; 16] = [
+        0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0x10, 0x32, 0x54, 0x76, 0x98, 0xba, 0xdc,
+        0xfe,
+    ];
+    let (ua, ub) = (u8x8::from_slice(&u_all), u8x8::from_slice(&u_all[8..]));
+    assert!(ua.reverse().to_array() == [0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01]);
+    rotations!(ua u_all 8: 0 1 2 3 4 5 6 7 8 15);
+    let (u_low, u_high) = ua.interleave(ub);
+    assert!(u_low.to_array() == [0x01, 0x10, 0x23, 0x32, 0x45, 0x54, 0x67, 0x76]);
+    assert!(u_high.to_array() == [0x89, 0x98, 0xab, 0xba, 0xcd, 0xdc, 0xef, 0xfe]);
+    assert!(u_low.deinterleave(u_high) == (ua, ub));
+    let (u_even, u_odd) = ua.deinterleave(ub);
+    assert!(u_even.to_array() == [0x01, 0x45, 0x89, 0xcd, 0x10, 0x54, 0x98, 0xdc]);
+    assert!(u_odd.to_array() == [0x23, 0x67, 0xab, 0xef, 0x32, 0x76, 0xba, 0xfe]);
+
+    let i_all: [i8; 16] = [
+        -128, -97, -64, -33, -1, 1, 63, 127, -127, -65, -32, -2, 0, 31, 64, 126,
+    ];
+    let (ia, ib) = (i8x8::from_slice(&i_all), i8x8::from_slice(&i_all[8..]));
+    assert!(ia.reverse().to_array() == [127, 63, 1, -1, -33, -64, -97, -128]);
+    rotations!(ia i_all 8: 0 1 2 3 4 5 6 7 8 15);
+    let (i_low, i_high) = ia.interleave(ib);
+    assert!(i_low.to_array() == [-128, -127, -97, -65, -64, -32, -33, -2]);
+    assert!(i_high.to_array() == [-1, 0, 1, 31, 63, 64, 127, 126]);
+    assert!(i_low.deinterleave(i_high) == (ia, ib));
+    let (i_even, i_odd) = ia.deinterleave(ib);
+    assert!(i_even.to_array() == [-128, -64, -1, 63, -127, -32, 0, 64]);
+    assert!(i_odd.to_array() == [-97, -33, 1, 127, -65, -2, 31, 126]);
+
+    // Three-step 8x8 byte transpose via u8x8::interleave over 64 distinct values.
+    let mut rows: [u8x8; 8] = from_fn(|r| u8x8::from_array(from_fn(|c| (r * 8 + c) as u8)));
+    for _ in 0..3 {
+        let (r0, r1) = rows[0].interleave(rows[4]);
+        let (r2, r3) = rows[1].interleave(rows[5]);
+        let (r4, r5) = rows[2].interleave(rows[6]);
+        let (r6, r7) = rows[3].interleave(rows[7]);
+        rows = [r0, r1, r2, r3, r4, r5, r6, r7];
+    }
+    for r in 0..8 {
+        assert!(rows[r].to_array() == from_fn(|c| (c * 8 + r) as u8));
+    }
+}
+
 fn main() {
-    shuffled!(u8 16, i8 16, u8 32, i8 32, u16 8, i16 8, u16 16, i16 16);
+    shuffled!(u8 8, i8 8, u8 16, i8 16, u8 32, i8 32, u16 8, i16 8, u16 16, i16 16);
     shuffled!(u32 4, i32 4, f32 4, u64 2, i64 2, usize 2, f64 2);
+    eight_bytes();
 }

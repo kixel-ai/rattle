@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, ℕ
 from Prim.Native.String use String
 from RattleDenotation.Platform use Exchange
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleOwnership.Model use Model, left_of, nil, number, number_of, pair, right_of
 from native.List use get_or
@@ -21,7 +21,7 @@ names = [ "openat", "read", "write", "close", "fstat", "fsync", "fdatasync", "ft
 
 abbrev pub place_among : List String → String → ℕ
 place_among [] _ = 0
-place_among (first ∷ rest) name = cond (is_named first name) 0 (suc (place_among rest name))
+place_among (first ∷ rest) name = cond (same_text first name) 0 (suc (place_among rest name))
 
 abbrev pub IsListed : String → Type 0
 IsListed name = get_or names (place_among names name) "" ≡ name

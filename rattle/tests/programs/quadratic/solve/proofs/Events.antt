@@ -3,6 +3,7 @@
 
 -- What one read or write of a byte does to the calls.
 
+from RattleGuarantees.SysCalls use sys_read, sys_write
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from Rattle.solve.specs use IsSolving, IsStopped, Moves, ReadsAtMost, WritesStartOf, is_standard
 from Rattle.std.specs.System.Io use
@@ -82,10 +83,10 @@ mod _ (io after : List Exchange) where
       ap (all is_standard) (sym is_next) ∙ all_and_one_more is_standard io call is
 
   read_is_standard : {size : ℕ} (it : Reads 0 size io after) → is_standard it.call ≡ true
-  read_is_standard it = ap (◌|| is_transfer "write" 1 it.call) (is_a_read it)
+  read_is_standard it = ap (◌|| is_transfer sys_write 1 it.call) (is_a_read it)
 
   write_is_standard : {bytes : List ℕ} (it : Writes 1 bytes io after) → is_standard it.call ≡ true
-  write_is_standard it = ap (is_transfer "read" 0 it.call ||◌) (is_a_write it) ∙ or_true _
+  write_is_standard it = ap (is_transfer sys_read 0 it.call ||◌) (is_a_write it) ∙ or_true _
 
   read_moves : {size : ℕ} (it : Reads 0 size io after) → Moves io after (bytes_read it.call) []
   read_moves it = record {

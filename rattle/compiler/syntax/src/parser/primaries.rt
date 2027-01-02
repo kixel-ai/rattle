@@ -7,7 +7,7 @@ ghost { from Rattle.syntax.specs.Input use size };
 ghost {
   from Rattle.syntax.specs.Internal.Productions use
     after_value_path, array, array_rest, closure, closure_body, closure_parameters_up_to,
-    field_value, field_value_list, field_values_up_to, from, hinted_closure, keyword_expression,
+    field_value, field_value_list, field_values_up_to, from, keyword_expression, partial_mark,
     path_expression, primary, prove, struct_base, tuple, tuple_rest
 };
 ghost {
@@ -25,7 +25,7 @@ use crate::parser::expressions::{
     WITH_STRUCTS, after_primary, binary, expression, expressions, optional_expression,
     optional_operand,
 };
-use crate::parser::hints::{hints, skip_hints};
+use crate::parser::hints::{closure_hints, hints};
 use crate::parser::macros::{is_at, move_past};
 use crate::parser::patterns::pattern;
 use crate::parser::signatures::{clause_list, plain_parameter};
@@ -109,7 +109,7 @@ fn keyword_expression(parser: &mut Parser<'_>, structs: bool)
         clause_list(parser);
         parser.later(&[Task::Block, Task::Close(start, Form::Async)]);
     } else if parser.at(Pound) {
-        hinted_closure(parser, structs);
+        closure(parser, structs);
     } else {
         parser.fail(Error::ExpectedExpression);
     }
@@ -269,14 +269,19 @@ pub(super) fn array_rest(parser: &mut Parser<'_>, start: Mark)
     }
 }
 
-fn hinted_closure(parser: &mut Parser<'_>, structs: bool)
-    ensures { Begins (hinted_closure structs) (rank 0) parser.old parser.new }
+fn partial_mark(parser: &mut Parser<'_>)
+    ensures { Parses partial_mark parser.old parser.new }
 {
-    skip_hints(parser, true);
-    if parser.at(Or) || parser.at(OrOr) || parser.at(Move) {
-        closure(parser, structs);
+    if parser.eat(Pound) {
+        parser.expect(OpenBracket);
+        if parser.at_word("partial") {
+            parser.keep();
+        } else {
+            parser.fail(Error::ExpectedExpression);
+        }
+        parser.expect(CloseBracket);
     } else {
-        parser.fail(Error::ExpectedExpression);
+        parser.absent();
     }
 }
 
@@ -285,6 +290,8 @@ fn closure(parser: &mut Parser<'_>, structs: bool)
     ensures { Begins (closure structs) (rank 0) parser.old parser.new }
 {
     let start = parser.mark();
+    closure_hints(parser);
+    partial_mark(parser);
     parser.optional_token(Move);
 
     let parameters = parser.mark();

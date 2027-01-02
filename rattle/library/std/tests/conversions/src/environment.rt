@@ -56,3 +56,9 @@ fn by_value(name: String) -> Option<OsString>
 {
     var_os(name)
 }
+
+fn utf8_arguments() -> Result<std::vec::IntoIter<String>, std::string::FromUtf8Error>
+    ensures { (values : _) → result ≡ Ok values → values ≡ specs.env.arguments this-call.ends }
+{
+    std::env::try_args()
+}

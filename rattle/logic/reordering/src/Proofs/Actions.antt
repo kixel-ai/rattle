@@ -16,19 +16,20 @@ from RattleDenotation.Intrinsics use
     as_callee, as_struct, as_word, atomic_layout, fetched, in_one_block, intrinsic_action
 from RattleDenotation.Operations use Builtin, Invocation, await_reply, find_thread_local, on_world
 from RattleDenotation.Vectors use
-    Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, in_lane, is_active,
-    just, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_vector, read_words,
-    shuffled, stores, top_bit
+    Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, grouped, in_lane,
+    is_active, just, lane_of, lane_pointer, loads, plan_for, read_exact, read_group, read_lane,
+    read_lane_as, read_vector, read_words, shuffled, stores, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use read_number
 from RattleLanguage.Layout use Layout, layout_of, shape_of
 from RattleLanguage.Operators use
-    binary_mode, binary_value, cast_value, funnel_value, mul_add_value, reinterpreted_value,
-    rounded_value, saturated_value, truncated_value, unary_mode, unary_value, wide_values
+    average, binary_mode, binary_value, cast_value, distance_sum, funnel_value, mul_add_value,
+    narrow, pair_sum, reinterpreted_value, rounded_shift, rounded_value, saturated_value,
+    truncated_value, unary_mode, unary_value, wide_values, widened_product
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     BulkOp, Intrinsic, Mask, Mode, Operand, Place, Rvalue, Ty, VectorOp, can_fetch, type_overflow,
-    u32, u64, works_on_lanes
+    u32, u64, u8, works_on_lanes
 from RattleLanguage.Target use big_endian, has_intrinsic, signed_word
 from RattleLanguage.Types use Concrete, as_const, instantiate, lookup, same_type, variants_of
 from RattleLanguage.Value use
@@ -333,6 +334,7 @@ one_transfer : (how : BulkOp) (first : Pointer) (second : Value) (size : ℕ)
 one_transfer BulkOp.copy_bytes _ (ptr _) _ = present λ _. present tt
 one_transfer BulkOp.copy_nonoverlapping _ (ptr _) _ = if_so _ (present λ _. present tt)
 one_transfer BulkOp.fill_bytes _ _ _ = after _ λ _. present (present tt)
+one_transfer BulkOp.zeroize_bytes _ (Value.int u8 (pos zero)) _ = present (present tt)
 one_transfer BulkOp.compare_bytes _ (ptr _) size = present λ left right.
     after (read_number big_endian size left)
       λ _. after (read_number big_endian size right) λ _. present tt
@@ -384,6 +386,9 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   abbrev lane_as : Ty → Operand → (count lane : ℕ) → Option Value
   lane_as = read_lane_as context locals destination nans
 
+  abbrev group : (size : ℕ) → Operand → (count lane : ℕ) → Option (List Value)
+  group = read_group context locals destination nans
+
   abbrev active_in : Mask → (count lane : ℕ) → Option Bool
   active_in = is_active context locals destination nans
 
@@ -408,6 +413,13 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
       after (vector_of second) λ b. after (index count lane) λ i.
         if_so (same_type (Concrete.scalar a.lane_type) (Concrete.scalar b.lane_type))
           (after (get_elem? (a.values ++ b.values) i) giving)
+
+  grouping :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → OrdinaryPlan (grouped context locals destination nans size first second combine)
+  grouping size first second combine = built _ λ ty count lane.
+      after (group size first count lane)
+        λ left. after (group size second count lane) λ right. after (combine ty left right) giving
 
   loading_lanes : (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
       → OrdinaryPlan (loads context locals destination nans is_scattered mask pointer fallback)
@@ -497,3 +509,32 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   a_plan (VectorOp.sha256_rounds state words) =
       after (words_of 8 state) λ _. after (words_of 4 words) λ _. no_lanes _
   a_plan (VectorOp.sha256_schedule words) = after (words_of 16 words) λ _. no_lanes _
+  a_plan (VectorOp.avg_round a b) = grouping 1 a b average
+  a_plan (VectorOp.saturating_narrow source) =
+      grouping 1 source source λ ty values _. narrow ty values
+  a_plan (VectorOp.rounding_shr value amount) = grouping 1 value amount rounded_shift
+  a_plan (VectorOp.dot_pairs a b) = grouping 2 a b pair_sum
+  a_plan (VectorOp.sum_abs_diff a b) = grouping 8 a b distance_sum
+  a_plan (VectorOp.simd_widening_mul a b) = grouping 1 a b widened_product
+  a_plan (VectorOp.aes_enc_round a b) =
+      after (read_exact context locals destination nans u8 16 a)
+        λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_enc_last a b) =
+      after (read_exact context locals destination nans u8 16 a)
+        λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_dec_round a b) =
+      after (read_exact context locals destination nans u8 16 a)
+        λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_dec_last a b) =
+      after (read_exact context locals destination nans u8 16 a)
+        λ _. after (read_exact context locals destination nans u8 16 b) λ _. no_lanes _
+  a_plan (VectorOp.aes_imc a) =
+      after (read_exact context locals destination nans u8 16 a) λ _. no_lanes _
+  a_plan (VectorOp.aes_keygen_assist a b) =
+      after (read_exact context locals destination nans u8 16 a)
+        λ _. after (bind (read context locals b) (as_number u8)) λ _. no_lanes _
+  a_plan (VectorOp.sha512_rounds a b) =
+      after (read_exact context locals destination nans u64 8 a)
+        λ _. after (read_exact context locals destination nans u64 4 b) λ _. no_lanes _
+  a_plan (VectorOp.sha512_schedule a) =
+      after (read_exact context locals destination nans u64 16 a) λ _. no_lanes _

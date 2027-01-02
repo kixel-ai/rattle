@@ -19,6 +19,7 @@ use crate::literal::{self, Literal, LiteralError};
 use crate::operator::{ArithmeticOp, BinaryOp, UnaryOp};
 use crate::token::TokenKind;
 use crate::view::items::BodyText;
+use crate::Input;
 use crate::view::patterns::Pattern;
 use crate::view::raw::ItemText;
 use crate::view::signatures::{Clause, Parameter};
@@ -433,6 +434,8 @@ impl<'a> View<'a> for FieldValue<'a> {
 
 #[derive(Clone, Copy)]
 pub struct Closure<'a> {
+    hints: ItemText<'a>,
+    is_partial: bool,
     is_move: bool,
     parameters: List<'a, Parameter<'a>>,
     result: Option<Type<'a>>,
@@ -442,6 +445,17 @@ pub struct Closure<'a> {
 
 impl<'a> Closure<'a> {
     ghost { from Rattle.syntax.specs.Views use closure_of };
+
+    pub fn hints(self) -> Input<'a> {
+        self.hints.input()
+    }
+
+    /// Whether it has a `#[partial]`.
+    pub fn is_partial(self) -> bool
+        ensures { result ≡ self.is_partial }
+    {
+        self.is_partial
+    }
 
     pub fn is_move(self) -> bool
         ensures { result ≡ self.is_move }
@@ -478,11 +492,13 @@ impl<'a> Closure<'a> {
         ensures { closure_of result ≡ read_as Form.Closure Sort.expr node }
     {
         Closure {
-            is_move: node.get(0),
-            parameters: node.get(1),
-            result: node.get(2),
-            clauses: node.get(3),
-            body: node.get(4),
+            hints: node.get(0),
+            is_partial: node.get(1),
+            is_move: node.get(2),
+            parameters: node.get(3),
+            result: node.get(4),
+            clauses: node.get(5),
+            body: node.get(6),
         }
     }
 }

@@ -20,10 +20,11 @@ use super::node::{HALF, LEAST, MOST, Node, room_after};
 use super::row::Row;
 use super::{Position, RawMap};
 use crate::collections::ord_key::{Key, Order};
+use crate::slot::{Slots, move_from};
 use crate::vec::{self, Vec};
 use core::mem;
 
-impl<K: Drop, V: Drop> RawMap<K, V> {
+impl<K: Drop, V> RawMap<K, V> {
     /// As `insert_by`, but it gives the entry back if there is no memory.
     #[inline]
     pub(super) fn try_put_by<O: Order<K>>(
@@ -153,7 +154,7 @@ impl<K, V> Node<K, V> {
     }
 }
 
-impl<K: Drop, V: Drop> Node<K, V> {
+impl<K, V> Node<K, V> {
     /// Splits each node below that is blocked.
     fn try_spread(&mut self, gap: Position) -> bool
         requires { IsFirm (shape_of self.old) }
@@ -203,7 +204,7 @@ impl<K: Drop, V: Drop> Node<K, V> {
         let entries = mem::replace(&mut self.entries, Row::new());
         let children = mem::replace(&mut self.children, Vec::new());
         if let Err(lower) = self.children.try_push(Node { entries, children }) {
-            *self = lower;
+            mem::replace(self, lower).destroy_empty();
             return false;
         }
         if self.try_split_child(0, kept) {
@@ -222,15 +223,18 @@ impl<K: Drop, V: Drop> Node<K, V> {
         ensures splits { result ≡ true → SplitsChild index 62 kept (shape_of self.old) (shape_of self.new) }
         ensures stays { result ≡ false → self.new ≡ self.old }
     {
-        if self.children.try_push(Node::new()).is_err() {
+        if let Err(blank) = self.children.try_push(Node::new()) {
+            blank.destroy_empty();
             return false;
         }
         let child = vec::at_mut(&mut self.children, index);
         let Some(upper) = child.try_split(kept, &mut self.entries, index) else {
-            self.children.pop();
+            if let Some(blank) = self.children.pop() {
+                blank.destroy_empty();
+            }
             return false;
         };
-        insert_for_last(&mut self.children, index + 1, upper);
+        insert_for_last(&mut self.children, index + 1, upper).destroy_empty();
         true
     }
 
@@ -240,11 +244,11 @@ impl<K: Drop, V: Drop> Node<K, V> {
         ensures { Divides self kept parent index result }
     {
         let start = kept + 1;
-        let mut children = try_blanks(self.children.len().saturating_sub(start))?;
+        let room = try_room(self.children.len().saturating_sub(start))?;
         let entries = self
             .entries
             .try_split(kept, room_after(kept) as u16, parent, index)?;
-        exchange_tail(&mut self.children, start, &mut children);
+        let children = move_tail(&mut self.children, start, room);
         Some(Node { entries, children })
     }
 }
@@ -260,42 +264,49 @@ fn cut_before(gap: Position) -> usize
     }
 }
 
-/// So many empty nodes, with room for a node's children.
-fn try_blanks<K: Drop, V: Drop>(count: usize) -> Option<Vec<Node<K, V>>>
-    ensures { (all : _) → result ≡ Some all → length all ≡ count }
+/// Empty slots for so many children, and for as many as a node may come to have. No child needs no memory.
+fn try_room<T>(count: usize) -> Option<Slots<T>>
+    ensures { (room : _) → result ≡ Some room → (room ≡ specs.slot.vacant (length room)) × count ≤ length room }
 {
-    let mut all = Vec::new();
-    if count > 0 {
-        all.try_reserve_exact(MOST + 2).ok()?;
+    if count == 0 {
+        return Some(Slots::new());
     }
-    while all.len() < count {
-        all.try_push(Node::new()).ok()?;
-    }
-    Some(all)
+    Slots::try_with_capacity(count.max(MOST + 2)).ok()
 }
 
-/// Moves what follows the first `kept` elements over as many others.
-fn exchange_tail<T: Drop>(all: &mut Vec<T>, kept: usize, rest: &mut Vec<T>)
-    requires { length rest.old ≡ length all.old - kept }
+/// Moves what follows the first `kept` elements into the room.
+fn move_tail<T>(all: &mut Vec<T>, kept: usize, mut room: Slots<T>) -> Vec<T>
+    requires { length all.old - kept ≤ length room }
     ensures front { all.new ≡ take kept all.old }
-    ensures rest { rest.new ≡ drop kept all.old }
+    ensures rest { result ≡ drop kept all.old }
 {
     if all.len() <= kept {
-        return;
+        return Vec::new();
     }
-    let tail = all.as_mut_slice().split_at_mut(kept).1;
-    tail.swap_with_slice(rest.as_mut_slice());
-    all.truncate(kept);
+    let count = all.len() - kept;
+    let mut slots = Slots::from_vec(mem::replace(all, Vec::new()));
+    move_from(
+        room.as_mut_slice().split_at_mut(count).0,
+        slots
+            .as_mut_slice()
+            .split_at_mut(kept)
+            .1
+            .split_at_mut(count)
+            .0,
+    );
+    mem::replace(all, slots.into_vec(kept)).destroy_empty();
+    room.into_vec(count)
 }
 
-/// Inserts a value, and drops the last element to make room.
-fn insert_for_last<T: Drop>(all: &mut Vec<T>, index: usize, value: T)
+/// Inserts a value, and returns the last element, which made room.
+fn insert_for_last<T>(all: &mut Vec<T>, index: usize, value: T) -> T
     requires { index < length all.old }
     ensures {
-        (front : List T) (last : T) → all.old ≡ front ++ [ last ] → all.new ≡ take index front ++ value ∷ drop index front
+        (front : List T) (last : T) → all.old ≡ front ++ [ last ]
+        → (all.new ≡ take index front ++ value ∷ drop index front) × (result ≡ last)
     }
 {
     let tail = all.as_mut_slice().split_at_mut(index).1;
     tail.rotate_right(1);
-    tail[0] = value;
+    mem::replace(&mut tail[0], value)
 }

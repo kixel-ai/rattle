@@ -3,7 +3,8 @@
 
 -- MIR copies or fills bytes.
 
-from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+from RattleIntegers.Integer use pos
 from Rattle.flat_ir.specs.Meaning use State
 from Rattle.flat_ir.specs.Words use Word, unknown_byte
 from Rattle.flat_rules.specs.Lemmas.Reading.Finding use finds_by_moving
@@ -146,6 +147,8 @@ mod _ (it : Run) where
         (source : Pointer) → second ≡ ptr source → Copies Unit known now target source size
     Transfers fill_bytes known now target second size =
         (n : ℕ) → as_number u8 second ≡ some n → Fills known now target n size
+    Transfers BulkOp.zeroize_bytes known now target second size =
+        (n : ℕ) → as_number u8 second ≡ some n → Fills known now target n size
     Transfers compare_bytes _ _ _ _ _ = ⊥ × Unit {1}
 
     mod _ (within : IsWithin it made scope × IsWithin it more scope)
@@ -278,6 +281,8 @@ mod _ (it : Run) where
       by_operation fill_bytes target second size transfer found does =
           let (n, is_byte, same) = bind_found (as_number u8 second) _ found in
           rw (← some-injective _ transfer same) (filling target n size (does n is_byte))
+      by_operation BulkOp.zeroize_bytes target (Value.int u8 (pos zero)) size transfer found does =
+          rw (← some-injective _ transfer found) (filling target 0 size (does 0 refl))
       by_operation compare_bytes _ _ _ _ _ never = absurd never.0
       by_operation _ _ _ _ _ never _ = absurd (cc only never)
 

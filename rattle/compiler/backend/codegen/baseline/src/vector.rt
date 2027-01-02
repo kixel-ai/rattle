@@ -9,7 +9,9 @@ ghost { use Rattle.x64_refinement.specs.Internal.Intrinsic.Vector as spec };
 ghost { use RattleLanguage.Syntax as Mir };
 ghost { from RattleLemmas.Results use OnOk };
 
+mod aes;
 mod buffer;
+mod codecs;
 mod eights;
 mod lanes;
 mod making;
@@ -17,6 +19,7 @@ mod masked;
 mod picking;
 mod scalars;
 mod sha256;
+mod sha512;
 pub mod spares;
 mod totals;
 
@@ -72,6 +75,14 @@ fn by_lanes(pass: &mut Codegen<'_>, local: Local, op: VectorOp<'_>) -> Result<()
         }
         VectorOp::Sha256Rounds(state, words) => sha256_rounds(pass, local, state, words)?,
         VectorOp::Sha256Schedule(words) => sha256_schedule(pass, local, words)?,
+        VectorOp::AesEncRound(state, key) => aes::round(pass, local, state, key, false, false)?,
+        VectorOp::AesEncLast(state, key) => aes::round(pass, local, state, key, false, true)?,
+        VectorOp::AesDecRound(state, key) => aes::round(pass, local, state, key, true, false)?,
+        VectorOp::AesDecLast(state, key) => aes::round(pass, local, state, key, true, true)?,
+        VectorOp::AesImc(state) => aes::imc(pass, local, state)?,
+        VectorOp::AesKeygenAssist(state, rc) => aes::keygen_assist(pass, local, state, rc)?,
+        VectorOp::Sha512Rounds(state, words) => sha512::sha512_rounds(pass, local, state, words)?,
+        VectorOp::Sha512Schedule(words) => sha512::sha512_schedule(pass, local, words)?,
         other => build(pass, local, other)?,
     }
     Ok(())

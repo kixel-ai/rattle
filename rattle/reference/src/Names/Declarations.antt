@@ -206,8 +206,10 @@ mod _ (files : Files) where
   abbrev declare_item : (other : Declare) → Declare
   declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.ghost_item _ _ _), _) = pure []
   declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.ghost_use _), _) = pure []
-  declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.inner_attribute inner), _) =
-      lift (attributes_of false inner) >> pure []
+  declare_item _ (suc _) _ (Ast.declared _ _ _ (Ast.inner_attribute inner), _) = do
+    enabled ← lift (cfg_enabled inner)
+    when (not enabled) (undecided "an inner cfg that leaves out its module")
+    lift (attributes_of false inner) >> pure []
   declare_item other (suc _) parent (Ast.declared attributes _ _ (Ast.macro_item path input), _) = do
     enabled ← lift (try_map (list_of attributes) cfg_enabled)
     if not (all (λ it. it) enabled) then pure [] else do

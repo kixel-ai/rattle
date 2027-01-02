@@ -168,6 +168,30 @@ fn tokens_that_split() {
     check("1usize-1", "Binary [1usize] [1]");
     check("0x1e-1", "Binary [0x1e] [1]");
     check("|| a || b", "Closure [a || b]");
+    check("x = #[inline] #[partial] move |a| b", "Assign [x] [#[inline] #[partial] move |a| b]");
+}
+
+#[test]
+fn closure_hints_are_preserved_in_the_syntax_view() {
+    let body = syntax::parse_body("{ f(#[cold] #[inline(always)] || 1) }").expect("it parses");
+    let ExprKind::Call { arguments, .. } = first_expr(&body).kind() else {
+        panic!("the expression is not a call");
+    };
+    let ExprKind::Closure(closure) = arguments.get(0).expect("it is there").kind() else {
+        panic!("the expression is not a closure");
+    };
+    assert_eq!(closure.hints().as_str(), "#[cold] #[inline(always)] ");
+    assert!(!closure.is_partial());
+
+    let body = syntax::parse_body("{ f(#[cold] #[partial] move || 1) }").expect("it parses");
+    let ExprKind::Call { arguments, .. } = first_expr(&body).kind() else {
+        panic!("the expression is not a call");
+    };
+    let ExprKind::Closure(closure) = arguments.get(0).expect("it is there").kind() else {
+        panic!("the expression is not a closure");
+    };
+    assert_eq!(closure.hints().as_str(), "#[cold] ");
+    assert!(closure.is_partial());
 }
 
 #[test]

@@ -1,13 +1,47 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Download build/rattle first, or run ./bootstrap.sh, as README.md says.
+config_setting(
+    name = "allow_stale",
+    flag_values = {"//bazel:allow_stale_rattle": "true"},
+)
+
 genrule(
     name = "bootstrapped",
-    srcs = ["build/rattle"],
+    srcs = ["build/rattle"] + select({
+        ":allow_stale": [],
+        "//conditions:default": ["//compiler/cli:source_hash"],
+    }),
     outs = ["rattle"],
+    cmd = select({
+        ":allow_stale": "cp $< $@",
+        "//conditions:default": "$(location //bazel:check_compiler.sh) $(location build/rattle) $(location //compiler/cli:source_hash) $@",
+    }),
+    tools = ["//bazel:check_compiler.sh"],
+    executable = True,
+    visibility = ["//visibility:public"],
+)
+
+# The unproved compiler for local experiments. The landing target above stays the default.
+genrule(
+    name = "development",
+    srcs = ["build/rattle-dev"],
+    outs = ["rattle-dev"],
     cmd = "cp $< $@",
     executable = True,
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+# The prebuilt static antt binary (build/cargo/release/antt), avoiding recompiling @antt_src
+# at -O3 in Bazel when scripts/rattle-proofs.sh has already provisioned it.
+genrule(
+    name = "built_antt",
+    srcs = ["build/cargo/release/antt"],
+    outs = ["built-antt"],
+    cmd = "cp $< $@",
+    executable = True,
+    tags = ["manual"],
     visibility = ["//visibility:public"],
 )
 

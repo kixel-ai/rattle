@@ -1,0 +1,96 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A pass produces the sixteen bytes of a private vector from left to right.
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use ForEach, Fragment, Is, Placement
+from Rattle.assembler.specs.Lemmas.Bytes use load-stored, load_unchanged, stored_writes
+from Rattle.assembler.specs.Machine use Core, load, set_bytes
+from Rattle.x64_refinement.specs.Instructions use
+    Address, Bits8, R8, Rax, Rbp, Rcx, Rdi, Rdx, Register, Rsi, Store
+from Rattle.x64_refinement.specs.Lemmas.Activation use
+    Activation, Aim, At, CanWrite, Heap, at_address, at_core, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Lanes use HasLanes
+from Rattle.x64_refinement.specs.Lemmas.Operands use can_write_private
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
+    Place, Stores, is_at, stores_of, then_stores
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleFunction.Proofs.Blocks use by_equality
+from RattleMachine.Thread use Computation
+from std.List use List, [], ◌∷◌
+from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+
+abbrev pub scratch : List Register
+scratch = [ Rax, Rcx, Rdx, Rsi, Rdi, R8 ]
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to base start : ℕ} {address : Address} {s t : Core}
+    (place : Place this h Rbp base address start 1) (has_base : t.register Rbp ≡ base) where
+  pub save : {r : Register}
+      → Is (Store Bits8 address r) at from to
+      → Changes scratch s t
+      → ((u : Core)
+          → Stores start 1 scratch s u
+          → load 1 start u.bytes ≡ t.register r % 256
+          → At aim tree h to u)
+      → At aim tree h from t
+  save {r} code changed rest =
+      let u = set_bytes 1 start (t.register r) t in
+      let store : Stores start 1 scratch t u = record {
+        keeps = refl;
+        others = λ _ _. refl;
+        writes = stored_writes 1 start (t.register r) t.bytes;
+      } in
+      go code tt
+        (subst⁻¹ (λ a. CanWrite this h a 1) (is_at place t has_base)
+          (can_write_private this h start 1 place.is_hidden))
+        refl
+        (at_core (ap (λ a. set_bytes 1 a (t.register r) t) (sym (is_at place t has_base))) (
+          rest u
+            (then_stores start 1 scratch (stores_of start 1 changed) store (omega only)
+              λ _ is_kept. (is_kept, is_kept))
+            (load-stored 1 start (t.register r) t.bytes)))
+
+-- The next write touches just one byte, preserving the earlier part of this output.
+longer : {s t : Core} {start n : ℕ} {result : ℕ → ℕ}
+    → HasLanes start n result s.bytes
+    → Stores (start + n) 1 scratch s t
+    → load 1 (start + n) t.bytes ≡ result n
+    → HasLanes start (suc n) result t.bytes
+longer {s} {t} {start} {n} {result} has more value = record {
+  each = λ i inside.
+      by_equality i n
+        (λ same. ap (λ j. load 1 (start + j) t.bytes) same ∙ value ∙ ap result (sym same))
+        λ different.
+          load_unchanged 1 (start + i) more.writes (omega only (inside, different))
+          ∙ has.each i (omega only (inside, different));
+}
+
+mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {s : Core} (start : ℕ) (result : ℕ → ℕ) (code : ℕ → Fragment)
+    (each : (i from to : ℕ) (t : Core)
+      → i < 16
+      → Stores start i scratch s t
+      → code i at from to
+      → ((u : Core)
+          → Stores (start + i) 1 scratch t u
+          → load 1 (start + i) u.bytes ≡ result i
+          → At aim tree h to u)
+      → At aim tree h from t) where
+  pub write_lanes : (n from to : ℕ)
+      → n ≤ 16
+      → ForEach n code at from to
+      → ((t : Core)
+          → Stores start n scratch s t
+          → HasLanes start n result t.bytes
+          → At aim tree h to t)
+      → At aim tree h from s
+  write_lanes zero _ _ _ none rest = at_address none (
+      rest s (stores_of start 0 (record { keeps = refl; others = λ _ _. refl }))
+        (record { each = λ i never. absurd (omega only never) }))
+  write_lanes (suc n) from to small part rest =
+      write_lanes n from _ (omega only small) part.first λ t earlier has.
+        each n _ to t small earlier part.rest λ u more value.
+          rest u
+            (then_stores start (suc n) scratch earlier more (omega only)
+              λ _ is_kept. (is_kept, is_kept))
+            (longer has more value)

@@ -5,8 +5,8 @@
 
 use base::ItemId;
 use cli::arguments::Arguments;
-use cli::header::Kind;
-use cli::{disk, messages, steps};
+use cli::header::{self, Kind};
+use cli::{disk, messages, mir_file, steps};
 use codegen::Unit;
 use interpreter::{Options, Program};
 use mir_library::Foreign;
@@ -16,16 +16,41 @@ use std::io::Write;
 #[unconfined]
 pub fn run(arguments: &Arguments<'_>) -> Result<(), String> {
     let (mut units, mut foreign) = (Vec::new(), Vec::new());
-    for path in &arguments.inputs {
-        let (_, (unit, own)) = disk::read_with_limits::<(Unit, Foreign)>(
+    let mut versions = Vec::new();
+    let paths = if arguments.writes_mir {
+        let [path] = arguments.inputs.as_slice() else {
+            return Err(String::from("error: `interpret --mir` takes one file of MIR"));
+        };
+        let file = disk::read(path)?;
+        let (_, payload) = header::check(path, &file, Kind::ProvedMir)?;
+        let Ok(((limits, main), (crates, (_, details)))) =
+            encoding::from_bytes::<mir_file::MirFile>(payload)
+        else {
+            return Err(disk::damaged(path));
+        };
+        mir_file::check_details(Kind::ProvedMir, &details)?;
+        if !limits.is_same(arguments.limits)
+            || main != ItemId::root(arguments.crate_name).child("main")
+        {
+            return Err(format!("error: {path} has different limits or main"));
+        }
+        units = crates.into_vec();
+        &[]
+    } else {
+        arguments.inputs.as_slice()
+    };
+    for path in paths {
+        let (version, (unit, own)) = disk::read_with_limits::<(Unit, Foreign)>(
             path,
             Kind::Mir,
             arguments.limits,
         )?;
         foreign.append(&mut own.names().to_vec());
         units.push(unit);
+        versions.push(version);
     }
 
+    steps::check_versions(&versions)?;
     steps::check_ids(&units, arguments.crate_name)?;
     for each in &units {
         crate::foreign::check_ids(each, &foreign)?;
@@ -59,6 +84,7 @@ pub fn run(arguments: &Arguments<'_>) -> Result<(), String> {
     options.system_calls = runtime::system_call_names();
     options.limits = arguments.effort();
     options.seed = arguments.seed.unwrap_or(0);
+    options.is_unreliable = arguments.is_unreliable;
     let run = program.run(main, &[], &options);
     std::io::stdout().write_all(run.stdout()).map_err(
         |error| format!("error: can't print the program's output: {error}"),

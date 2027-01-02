@@ -566,7 +566,8 @@ impl El<'_, '_> {
         })
     }
 
-    /// The function that is being compiled, as the variable that stands for it.
+    /// A sibling in this component stands for its recursive variable. In an earlier
+    /// component it already has a term under the block's shared parameters.
     pub fn compiled_head(
         &mut self,
         cx: Cx,
@@ -574,9 +575,14 @@ impl El<'_, '_> {
         d: DeclId,
         args: &mut List<Arg>,
     ) -> Option<Prefix> {
-        let level = self.being_compiled(cx, d)?;
+        let (out, ty) = if let Some(level) = self.being_compiled(cx, d) {
+            self.at_level(cx, level)
+        } else {
+            let &(outer, [term, ty]) = self.decls.earlier.get(&d)?;
+            let term = self.weaken(term, outer, cx);
+            (Out::term(term), self.eval(outer, ty))
+        };
         self.written_levels(args);
-        let (out, ty) = self.at_level(cx, level);
         Some(Prefix {
             head: Head::Term(out, ty),
             skeleton: self.skeleton_of(d),

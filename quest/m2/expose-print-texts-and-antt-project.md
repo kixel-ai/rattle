@@ -29,13 +29,12 @@ Decided 2026-12-28 (maintainer, `/quest-import` `#90`): ✅ fold `https://github
 
 ## Closes
 
-- https://github.com/kixel-ai/rattle/issues/90
+- [#90](https://github.com/kixel-ai/rattle/issues/90)
 
 ## Related
 
-- [Add --weak-contracts linting and machine-readable JSON CLI outputs](/quest/m2/weak-contract-lints-and-json-cli.md) - PR `#52` adds `antt report --goals`, which immediately works on emitted Rattle `antt-project.json` directories
-- [Upgrade AnTT tactics, refusal diagnostics, core lemmas, macOS limits, and LSP](/quest/m2/antt-tactics-and-refusal-ergonomics.md) - PR `#50` fixes `antt-lsp` issues that benefit Rattle crates once `antt-project.json` is emitted
-- [Spike resident query-driven proving server and unified JSON-RPC surface](/quest/m2/spike-resident-prover-server.md) - complementary interactive proving ergonomics
+- https://github.com/kixel-ai/rattle/pull/52 - adds `antt report --goals`, which immediately works on emitted Rattle `antt-project.json` directories
+- https://github.com/kixel-ai/rattle/pull/50 - fixes `antt-lsp` issues that benefit Rattle crates once `antt-project.json` is emitted
 - [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - also updates `rattle` CLI flag validation (`--trial` / `--only`)
 - [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - also touches `rattle/compiler/antt-facade`
 

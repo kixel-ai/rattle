@@ -294,7 +294,8 @@ field_value_of it = Ast.field_value (ident_of it.name) (expr_of it.value)
 
 abbrev pub closure_of : ClosureView → Ast Sort.expr
 closure_of it =
-    Ast.closure it.is_move (many_of Sort.parameter it.parameters) (to_maybe (map type_of it.result))
+    Ast.closure (item_text_of it.hints) it.is_partial it.is_move
+      (many_of Sort.parameter it.parameters) (to_maybe (map type_of it.result))
       (many_of Sort.clause it.clauses) (expr_of it.body)
 
 abbrev pub arm_of : ArmView → Ast Sort.arm

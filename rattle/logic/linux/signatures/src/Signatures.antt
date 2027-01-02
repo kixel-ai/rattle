@@ -6,7 +6,7 @@
 
 from Prim.Native.Nat use bit_and, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from Prim.Native.String use String
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleLanguage.Options use all, any, bind, find
 from RattleLinuxSignatures.Commands use commands
 from RattleLinuxSignatures.Shapes use Test, shapes
@@ -118,6 +118,11 @@ tests = [
   ("getsockopt_user_timeout", has_room 3),
   ("getsockopt_rto_max_ms", has_room 3),
   ("getsockopt_rto_min_us", has_room 3),
+  ("getsockopt_udp_segment", has_room 3),
+  ("getsockopt_udp_gro", has_room 3),
+  ("getsockopt_ip_recvtos", has_room 3),
+  ("getsockopt_ip_pktinfo", has_room 3),
+  ("getsockopt_ip_mtu_discover", has_room 3),
   ("getsockopt_ip_ttl", has_room 3),
   ("getsockopt_ip_multicast_ttl", has_room 3),
   ("getsockopt_ip_multicast_loop", has_room 3),
@@ -201,7 +206,7 @@ starts = [
 ]
 
 abbrev pub look_up : {A : Type 0} → List (String × A) → (name : String) → Option A
-look_up entries name = bind (find (λ (it : String × _). is_named it.0 name) entries) λ it. some it.1
+look_up entries name = bind (find (λ (it : String × _). same_text it.0 name) entries) λ it. some it.1
 
 abbrev pub test_of : (name : String) → Test
 test_of name argument =

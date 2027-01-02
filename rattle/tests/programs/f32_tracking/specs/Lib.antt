@@ -1,0 +1,15 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from Prim.Native.Nat use ◌^◌
+from RattleFloats.Proofs.ErrorFree.For binary32 use Good
+from RattleFloats.Value use val
+from RattleIeee.Float use Float, binary32
+from reals.Rational.Rat use abs, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
+
+abbrev pub IsSmall : Float → Type 0
+IsSmall x = Good x × (abs (val x) ≤ 𝟙)
+
+-- The result is finite, and within 2^-20 of the exact polynomial.
+abbrev pub IsNear : Float → Float → Type 0
+IsNear result x = Good result × (abs (val result - (𝟙 + val x + val x * val x)) ≤ 1 // (2 ^ 20))

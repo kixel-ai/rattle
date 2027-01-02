@@ -13,12 +13,14 @@ mod axioms;
 mod bodies;
 mod build;
 mod config;
+mod contract_list;
 mod expand;
 mod foreign;
 mod hosted;
 mod ids;
 mod inputs;
 mod interpret;
+mod metadata;
 mod notes;
 mod proofs;
 mod proved;
@@ -27,6 +29,7 @@ mod testing;
 
 use cli::arguments::{Arguments, Level, Step, USAGE};
 use cli::disk;
+use cli::failure::{self, Failure};
 use pool::{Pool, Started};
 use std::io::Write;
 use std::process::ExitCode;
@@ -67,10 +70,33 @@ fn run() -> Result<(), String>
         return print_usage();
     }
 
+    if matches!(words.as_slice(), [command] if command.as_str() == "version") {
+        return print_version();
+    }
+
     let arguments = Arguments::parse(&words)?;
+    let outcome = perform(&arguments);
+    if arguments.json_diagnostics {
+        print_report(&outcome)?;
+    }
+    match outcome {
+        Ok(_) => Ok(()),
+        Err(failure) => Err(failure.into_text()),
+    }
+}
+
+/// Gives the warnings for the report. Those have been printed as text.
+#[unconfined]
+fn perform(arguments: &Arguments<'_>) -> Result<Vec<String>, Failure>
+    panics_only_if { AnttMayPanic }
+{
     disk::remove_old_output(arguments.output)?;
+    if let Some(path) = arguments.mir_metadata {
+        disk::remove_old(path)?;
+    }
     if !arguments.if_io_tests.is_empty() && !testing::has_io_test(&arguments.if_io_tests)? {
-        return disk::write(arguments.output, &[]);
+        disk::write(arguments.output, &[])?;
+        return Ok(Vec::new());
     }
 
     // The other steps run side by side, so they don't assume that they have the machine.
@@ -93,25 +119,25 @@ fn run() -> Result<(), String>
     let pool = Pool::noting(first, &started);
 
     match arguments.step {
-        Step::Expand => expand::run(&arguments, &pool),
-        Step::Logic => proofs::logic(&arguments),
-        Step::Contracts => proofs::contracts(&arguments, &pool),
-        Step::Theorem => proofs::theorem(&arguments, &pool),
-        Step::Typing => proofs::typing(&arguments),
-        Step::Verdict if arguments.image.is_some() => {
-            proofs::conditional_verdict(&arguments, &pool)
+        Step::Theorem => return proofs::theorem(arguments, &pool),
+        Step::Contracts => proofs::contracts(arguments, &pool)?,
+        Step::Verdict if arguments.image.is_some()
+            || arguments.writes_mir && !arguments.axioms.is_empty() => {
+            proofs::conditional_verdict(arguments, &pool)?
         }
-        Step::Verdict => proofs::verdict(&arguments, &pool),
-        Step::Interpret => interpret::run(&arguments),
+        Step::Verdict => proofs::verdict(arguments, &pool)?,
         Step::Build => {
-            build::build(&arguments, &pool, &started, most)?;
+            build::build(arguments, &pool, &started, most)?;
             pool.end(started);
-            Ok(())
         }
-        Step::Bodies => bodies::bodies(&arguments, &pool),
-        Step::Export => bodies::export(&arguments),
+        Step::Expand => expand::run(arguments, &pool)?,
+        Step::Logic => proofs::logic(arguments)?,
+        Step::Typing => proofs::typing(arguments)?,
+        Step::Interpret => interpret::run(arguments)?,
+        Step::Bodies => bodies::bodies(arguments, &pool)?,
+        Step::Export => bodies::export(arguments)?,
         Step::Object if !matches!(arguments.level(), Level::Baseline) => {
-            bodies::object(&arguments, &pool)
+            bodies::object(arguments, &pool)?
         }
         Step::Interface
         | Step::CodegenInterface
@@ -119,15 +145,35 @@ fn run() -> Result<(), String>
         | Step::Mir
         | Step::Object
         | Step::Imports
-        | Step::Link => { cli::compile(&arguments, &pool) }
-        Step::TestList => testing::list(&arguments, &pool),
+        | Step::Link => { cli::compile(arguments, &pool)? }
+        Step::TestList => testing::list(arguments, &pool)?,
+        Step::ContractList => contract_list::run(arguments, &pool)?,
     }
+    Ok(Vec::new())
+}
+
+#[never_panics]
+#[unconfined]
+fn print_report(outcome: &Result<Vec<String>, Failure>) -> Result<(), String> {
+    let report = match outcome {
+        Ok(warnings) => failure::report(0, warnings),
+        Err(failure) => failure.report(),
+    };
+    let printed = std::io::stdout().write_all(format!("{report}\n").as_bytes());
+    printed.map_err(|error| format!("error: can't print the report: {error}"))
 }
 
 /// A later word may be an option's value.
 #[never_panics]
 fn asks_for_help(words: &[String]) -> bool {
     words.iter().take(2).any(|word| word.as_str() == "--help")
+}
+
+#[never_panics]
+#[unconfined]
+fn print_version() -> Result<(), String> {
+    let outcome = std::io::stdout().write_all(cli::VERSION);
+    outcome.map_err(|error| format!("error: can't print the version: {error}"))
 }
 
 #[never_panics]

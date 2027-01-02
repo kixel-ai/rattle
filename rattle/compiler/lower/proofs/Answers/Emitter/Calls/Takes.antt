@@ -81,16 +81,6 @@ mod _ (name : Text) (types operands : ℕ) where
   between_types (inr (inr (inr (inr (inl is))))) = allows_named is
   between_types (inr (inr (inr (inr (inr is))))) = allows_named is
 
-  on_bytes :
-      (name ≡ codes "copy_bytes")
-        ⊎ ((name ≡ codes "copy_nonoverlapping")
-            ⊎ ((name ≡ codes "fill_bytes") ⊎ (name ≡ codes "compare_bytes")))
-      → Allows (eqb operands 3)
-  on_bytes (inl is) = allows_named is
-  on_bytes (inr (inl is)) = allows_named is
-  on_bytes (inr (inr (inl is))) = allows_named is
-  on_bytes (inr (inr (inr is))) = allows_named is
-
   on_one_of_any :
       (name ≡ codes "retype")
         ⊎ ((name ≡ codes "choose_bits")
@@ -126,7 +116,7 @@ listed = [ "size_of", "align_of", "uninit", "load", "load_unaligned", "black_box
     "store_unaligned", "mul_add", "select", "drop_in_place", "bit_cast", "truncating_cast",
     "saturating_cast", "rounding_cast", "transmute", "table_of", "retype", "choose_bits",
     "size_from", "align_from", "drop_from", "is_same", "copy_bytes", "copy_nonoverlapping",
-    "fill_bytes", "compare_bytes" ]
+    "fill_bytes", "compare_bytes", "zeroize_bytes" ]
 
 by_default : (name : Text) (types operands : ℕ)
     → let found = intrinsic_named name in
@@ -381,9 +371,12 @@ emitter-calls-takes-returns known = elim known.after-if-eq.branch [
         | inr (inr (inl way_2)) ↦
             way.value-is
             ∙ sym (allowed _ _ way_2.eq-else-eq-25.ensures.value way_2.if-eq-else-eq-25.is)
-        | inr (inr (inr way_2)) ↦
+        | inr (inr (inr (inl way_2))) ↦
             way.value-is
             ∙ sym (allowed _ _ way_2.eq-else-eq-26.ensures.value way_2.if-eq-else-eq-26.is)
+        | inr (inr (inr (inr way_2))) ↦
+            way.value-is
+            ∙ sym (allowed _ _ way_2.eq-else-eq-27.ensures.value way_2.if-eq-else-eq-27.is)
       ]
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))))) ↦
       elim way.after-if-types-eq1-then-is_some.branch [
@@ -431,7 +424,8 @@ emitter-calls-takes-returns known = elim known.after-if-eq.branch [
             (differs way.eq-else-eq-24.ensures.value way.if-eq-else-eq-24.is,
             (differs way.eq-else-eq-25.ensures.value way.if-eq-else-eq-25.is,
             (differs way.eq-else-eq-26.ensures.value way.if-eq-else-eq-26.is,
-            tt))))))))))))))))))))))))))) in
+            (differs way.eq-else-eq-27.ensures.value way.if-eq-else-eq-27.is,
+            tt)))))))))))))))))))))))))))) in
       rw (way.value-is, by_name, ← way.unary_named.ensures.value, ← way.binary_named.ensures.value)
         (grind_qf only (way.is_some.ensures.value, way.if-is_some.is,
           way.is_some-else-is_some.ensures.value, way.if-is_some-else-is_some.is))

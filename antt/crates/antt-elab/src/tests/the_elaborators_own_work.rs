@@ -79,15 +79,33 @@ fn with<R: Send + 'static>(
     steps: Option<u64>,
     f: impl FnOnce(&Checked) -> R + Send + 'static,
 ) -> R {
+    with_stack_limit(src, steps, None, f)
+}
+
+fn with_stack_limit<R: Send + 'static>(
+    src: &str,
+    steps: Option<u64>,
+    stack_bytes: Option<usize>,
+    f: impl FnOnce(&Checked) -> R + Send + 'static,
+) -> R {
     let src = format!("{PRELUDE}{src}");
-    antt_terms::with_large_stack(move |stack| {
+    let check = move |stack| {
         let on = CheckOptions::on(stack);
         let options = CheckOptions {
             limits: steps.map_or(on.limits, |n| on.limits.with_max_steps(n)),
             ..on
         };
         f(&check_file_with(&src, options))
-    })
+    };
+    match stack_bytes {
+        None => antt_terms::with_large_stack(check),
+        Some(bytes) => std::thread::Builder::new()
+            .stack_size(bytes)
+            .spawn(move || check(antt_terms::StackBudget::at_thread_entry(bytes)))
+            .expect("spawning the test thread")
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+    }
 }
 
 /// `t s = via s depth (λ h₁ … h_depth. body) (pin node)`: the state of each hypothesis stands on `{f}`, which is solved after `body` is read.
@@ -750,13 +768,14 @@ fn a_limit_refuses_dear_work_for_a_blank_as_a_limit() {
     let g2 = "abbrev g2 : ℕ → ℕ → ℕ\ng2 zero b = b\ng2 (suc a) b = g2 a (suc (g2 a b))\n\n";
     let blank = |b: char| format!("take (F (g 14 {b})) _");
     let deep = 200_000;
-    for (text, want) in [
-        (universe(14, "take ℕ (keep (idf y) zero)"), Status::Admitted),
-        (universe(2, "take ℕ (keep y zero)"), Status::Admitted),
-        ("t : ℕ\nt = wait (rf _) (is 14)\n".into(), Status::Admitted),
+    for (text, want, stack_bytes) in [
+        (universe(14, "take ℕ (keep (idf y) zero)"), Status::Admitted, None),
+        (universe(2, "take ℕ (keep y zero)"), Status::Admitted, None),
+        ("t : ℕ\nt = wait (rf _) (is 14)\n".into(), Status::Admitted, None),
         (
             "cc : VV (g 12 zero)\ncc = mk _\n\nt : ℕ\nt = both (wait (rf _) (is 12)) (take (VV (g 12 (suc zero))) cc)\n".into(),
             Status::Rejected,
+            None,
         ),
         (
             "abbrev hh : ℕ → ℕ\nhh zero = zero\nhh (suc n) = suc n\n\n\
@@ -764,10 +783,11 @@ fn a_limit_refuses_dear_work_for_a_blank_as_a_limit() {
              t : ℕ\nt = wk (rf _) (rf _) (rf _) (is 15)\n"
                 .into(),
             Status::Admitted,
+            None,
         ),
-        ("record R2 : Type 0 where\n  a : One\n  b : F (g 14 zero)\n\nt : ℕ\nt = take R2 _\n".to_string(), Status::Admitted),
-        ("mod _ (v : VV (take (F (g 14 zero)) _)) where\n  t : ℕ\n  t = zero\n".to_string(), Status::Admitted),
-        (format!("t : (a b : ℕ) → ℕ\nt a b = both ({}) ({})\n", blank('a'), blank('b')), Status::Admitted),
+        ("record R2 : Type 0 where\n  a : One\n  b : F (g 14 zero)\n\nt : ℕ\nt = take R2 _\n".to_string(), Status::Admitted, None),
+        ("mod _ (v : VV (take (F (g 14 zero)) _)) where\n  t : ℕ\n  t = zero\n".to_string(), Status::Admitted, None),
+        (format!("t : (a b : ℕ) → ℕ\nt a b = both ({}) ({})\n", blank('a'), blank('b')), Status::Admitted, None),
         (
             format!(
                 "{g2}data Ix : ℕ → Type 0 where\n  ix : (n : ℕ) → Ix n\n\nabbrev Sort : ℕ → Type 1\nSort zero = Type 0\nSort (suc k) = Type 0\n\n\
@@ -776,23 +796,36 @@ fn a_limit_refuses_dear_work_for_a_blank_as_a_limit() {
                  t r = let e : Eqv (g 12 (suc zero)) (g2 12 (suc zero)) = rf (g 12 (suc zero)) in keep (idf r.v) zero\n"
             ),
             Status::Admitted,
+            None,
         ),
-        (through_a_later_solution(3, &format!("both (take ℕ _) {}", numeral(800))), Status::Unsolved),
-        (through_a_later_solution(3, &format!("take (VV {}) _", numeral(30_000))), Status::Unsolved),
-        (through_a_later_solution(8, &format!("both (take ℕ zero) {}", numeral(40_000))), Status::Admitted),
+        (through_a_later_solution(3, &format!("both (take ℕ _) {}", numeral(800))), Status::Unsolved, None),
+        (through_a_later_solution(3, &format!("take (VV {}) _", numeral(30_000))), Status::Unsolved, None),
+        (through_a_later_solution(8, &format!("both (take ℕ zero) {}", numeral(40_000))), Status::Admitted, None),
         (
             format!("idn : ℕ → ℕ\nidn n = n\n\nt : ℕ\nt = both (wait (rf _) (is 12)) ({}zero{})\n", "idn (".repeat(deep), ")".repeat(deep)),
             Status::Admitted,
+            // (This nest was measured to need 938 MiB of stack in the dev profile and 1,160 MiB in
+            // release, whose frames are larger. On the usual 1 GiB, release refuses it for the stack
+            // before any limit on steps is met: 176,000 calls are the most that fit.)
+            Some(2 << 30),
         ),
     ] {
         let of_t = |c: &Checked| c.decls.iter().find(|d| d.name == "t").expect("t").clone();
-        let (whole, shown) = (with(&text, None, of_t), &text[..text.len().min(200)]);
+        let (whole, shown) = (
+            with_stack_limit(&text, None, stack_bytes, of_t),
+            &text[..text.len().min(200)],
+        );
         let first = whole.errors.first();
         assert_eq!(whole.status, want, "{shown}: {first:?}");
         assert!(first.is_none_or(|e| !e.at_a_limit()), "{shown}: {first:?}");
         let most = whole.steps.largest_task;
         for tenths in [3, 6, 9] {
-            let t = with(&text, Some(most.elaboration.max(most.kernel) * tenths / 10), of_t);
+            let t = with_stack_limit(
+                &text,
+                Some(most.elaboration.max(most.kernel) * tenths / 10),
+                stack_bytes,
+                of_t,
+            );
             let stopped = t.status == Status::Skipped || t.errors.first().is_some_and(ElabError::at_a_limit);
             let alike = t.status == want && t.errors.first().map(|e| e.kind.name()) == first.map(|e| e.kind.name());
             assert!(stopped || alike, "{shown}: at {tenths} tenths {:?}", t.errors.first());

@@ -6,16 +6,64 @@ mod Vector {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod Totals
 pub mod Spares
 pub mod Sha256
+pub mod Sha512
 pub mod Scalars
 pub mod Picking
 pub mod Masked
 pub mod Making
 pub mod Lanes
+pub mod Aes
 pub mod Eights
+pub mod Codecs
 pub mod Buffer
 from Prim.Native.Nat use ◌-◌
+from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 use Rattle.x64_backend.crate.needs {𝓁} as goal
 from Rattle.x64_backend.specs.Lemmas.Steps use emitted, known as knowledge, ◌▶◌
+
+from std.Logic use inl, inr
+
+pub vector-by_lanes-returns : goal.vector-by_lanes-returns-goal
+vector-by_lanes-returns known = elim known.after-match-op.branch [
+  | inl way ↦ grind usual
+  | inr (inl way) ↦ grind usual
+  | inr (inr (inl way)) ↦ grind usual
+  | inr (inr (inr (inl way))) ↦ grind usual
+  | inr (inr (inr (inr (inl way)))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inl way))))) ↦ grind usual
+  | inr (inr (inr (inr (inr (inr remaining))))) ↦ elim remaining [
+      | inl way ↦ grind usual
+      | inr (inl way) ↦ grind usual
+      | inr (inr (inl way)) ↦ grind usual
+      | inr (inr (inr (inl way))) ↦
+          rw way.in-AesEncRound.is
+            (rw way.in_ok-round.is at way.round.ensures.value)
+      | inr (inr (inr (inr (inl way)))) ↦
+          rw way.in-AesEncLast.is
+            (rw way.in_ok-round-2.is at way.round-in-AesEncLast.ensures.value)
+      | inr (inr (inr (inr (inr (inl way))))) ↦
+          rw way.in-AesDecRound.is
+            (rw way.in_ok-round-3.is at way.round-in-AesDecRound.ensures.value)
+      | inr (inr (inr (inr (inr (inr more))))) ↦ elim more [
+          | inl way ↦
+              rw way.in-AesDecLast.is
+                (rw way.in_ok-round-4.is at way.round-in-AesDecLast.ensures.value)
+          | inr (inl way) ↦
+              rw way.in-AesImc.is
+                (rw way.in_ok-imc.is at way.imc.ensures.value)
+          | inr (inr (inl way)) ↦
+              rw way.in-AesKeygenAssist.is
+                (rw way.in_ok-keygen_assist.is at way.keygen_assist.ensures.value)
+          | inr (inr (inr (inl way))) ↦
+              rw way.in-Sha512Rounds.is
+                (rw way.in_ok-sha512_rounds.is at way.sha512_rounds.ensures.value)
+          | inr (inr (inr (inr (inl way)))) ↦
+              rw way.in-Sha512Schedule.is
+                (rw way.in_ok-sha512_schedule.is at way.sha512_schedule.ensures.value)
+          | inr (inr (inr (inr (inr way)))) ↦ grind usual
+        ]
+    ]
+]
 
 pub vector-get_lane-returns : goal.vector-get_lane-returns-goal
 vector-get_lane-returns known = (grind_qf,

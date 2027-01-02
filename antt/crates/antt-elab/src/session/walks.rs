@@ -313,6 +313,8 @@ struct Queue {
     idle: usize,
     /// how many there may be
     most: usize,
+    /// The prelude takes one of the threads that would read files ahead.
+    opening: bool,
     has_ended: bool,
 }
 
@@ -335,6 +337,10 @@ pub(super) struct Workers {
 pub(super) struct Employed(pub Arc<Workers>);
 
 impl Employed {
+    pub(super) fn beside_prelude(&self, opening: bool) {
+        self.0.queue().opening = opening;
+    }
+
     pub(super) fn at(places: Option<Arc<dyn Places>>, stack: antt_terms::StackBudget) -> Employed {
         let most = (places.as_ref()).map_or(1, |it| it.jobs().min(MOST_UNDER_WAY / 2));
         Employed::new(most, stack, places)
@@ -433,7 +439,7 @@ impl Workers {
         let room = |it: &Arc<dyn Places>| threads == 0 || it.have_room_beside(threads);
         let room = || match of {
             Of::Bodies(_) => true,
-            Of::AFetch => threads < to_spare,
+            Of::AFetch => threads + usize::from(queue.opening) < to_spare,
             _ => self.places.as_ref().is_none_or(room),
         };
         if !queue.has_ended && queue.idle <= queue.waiting.len() && threads < queue.most && room() {
@@ -823,7 +829,7 @@ pub(super) fn make(
             let none_refused = || admit.decls.iter().all(|d| d.errors.is_empty());
             let whole = |read: &&ByNamesAlone| read.whole && (!read.passed_over || none_refused());
             if let Some(read) = (read_ahead.as_ref()).filter(|_| read_all).filter(whole) {
-                #[cfg(test)]
+                #[cfg(all(test, debug_assertions))]
                 COMPARED.with_borrow_mut(|log| log.push(text.name.clone()));
                 let by_names_alone = (&read.led_into, &read.asked_for);
                 let really = (&by_name(walked.clone()), &asked_for);

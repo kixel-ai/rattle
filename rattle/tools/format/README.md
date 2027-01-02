@@ -6,6 +6,8 @@ This crate lays out Rattle source. To format files in place, give their full pat
 bazel run //tools/format/cli:rattle_format -- FILE..
 ```
 
+See the [CLI examples](../README.md#format-rattle-files) for `--check`, `--stdout` and `--`.
+
 ## Big ideas
 
 1. **It uses the compiler's parser.** That tree has no comments, parentheses or bodies, but every node has a span. `src/tree.rt` gets the rest back by lexing between the spans.
@@ -25,6 +27,6 @@ It is also only tested that `format` ends without a refusal, and that formatting
 ## What it leaves, and how it breaks lines
 
 - It doesn't sort or merge imports, or trim a comment's end, since the spec forbids that.
-- It doesn't lay out AnTT text, a macro's arguments or an item inside a body with the space after it.
+- It doesn't lay out AnTT text, a macro's arguments, or an item inside a body or a closure's `#[..]` with the space after it.
 - It adds no blank line between members or constants that end in `;`, and packs an array of numbers or characters of any width.
 - An enum's variants break one by one, and a long attribute breaks.

@@ -14,14 +14,17 @@ ghost { from RattleLemmas.Results use IfOk };
 ghost { from std.List use map };
 
 use crate::ids::Ids;
-use crate::{bodies, config, notes};
+use crate::{axioms, bodies, config, notes};
 use backend::{Built, Config, Program, Retry};
-use cli::arguments::Arguments;
-use cli::{disk, messages, mir_file};
-use codegen::BuildError;
+use cli::arguments::{Arguments, MirOpt};
+use base::IdVec;
+use cli::header::Kind;
+use cli::mir_file::{self, Assembly, Imports, Settings};
+use cli::{disk, messages};
+use codegen::{BuildError, Named, Unit};
 use object::Rope;
 use pool::Pool;
-use prover::Verdict;
+use prover::{ConditionalVerdict, Verdict};
 use runtime::RuntimeConfig;
 use std::fs::File;
 use std::io;
@@ -79,19 +82,105 @@ where
     sparse_file::write_rope(file, bytes)
 }
 
-/// For another backend. It is trusted that the file has the verdict's crates, `main` and limits.
+/// For another backend. The writer is trusted to export the verdict's crates, `main` and limits.
+/// Optimized export is an explicit opt-in and never changes what the verdict proves.
 #[never_panics]
 #[unconfined]
-pub fn write_mir(arguments: &Arguments<'_>, verdict: Verdict, ids: Ids) -> Result<(), String> {
-    if !verdict.assembly().is_empty() {
-        return Err(String::from("error: a file of MIR can't hold an `asm fn`'s machine code"));
+pub fn write_mir(
+    arguments: &Arguments<'_>,
+    verdict: Verdict,
+    ids: Ids,
+    (settings, list): (Settings, &str),
+    pool: &Pool,
+    candidates: &crate::metadata::Candidates,
+) -> Result<(), String> {
+    if !matches!(arguments.mir_opt, MirOpt::None) && !verdict.assembly().is_empty() {
+        return Err(String::from("error: `--mir-opt` doesn't support an `asm fn`'s machine code"));
     }
 
     let (main, limits) = (verdict.main(), verdict.limits());
+    let assembly = routines(verdict.uses_avx512(), verdict.assembly(), verdict.references());
+    let kind = Kind::ProvedMir;
+    let details = mir_file::attestation(kind, settings, list, Imports::new(), assembly);
     let hints = bodies::read_all(&arguments.bodies, limits)?;
-    let file = mir_file::to_bytes(verdict.into_crates(), &hints, main, limits);
+    let slices = crate::metadata::checked_slices(verdict.crates(), candidates);
+    let crates = match arguments.mir_opt {
+        MirOpt::None => verdict.into_crates(),
+        MirOpt::Scalarize => {
+            let program = Program {
+                crates: verdict.crates(),
+                hints: &hints,
+                assembly: &[],
+                main,
+                limits,
+                runtime: arguments.runtime().with_avx512(verdict.uses_avx512()),
+            };
+            let mut missed = Vec::new();
+            let crates = worded(arguments, backend::export_optimized_mir(program, pool, &mut missed))?;
+            notes::of_functions(&missed, arguments.wants_notes())?;
+            crates
+        }
+    };
+    let records = arguments.mir_metadata.map(|_| crate::metadata::records(&crates, candidates, &slices));
+    let file = mir_file::to_bytes(kind, crates, &hints, main, limits, details);
     ids.with_own()?;
+    if let (Some(path), Some(records)) = (arguments.mir_metadata, records) {
+        let sum = encoding::stored_checksum(&file);
+        let metadata = format!("rattle-mir-metadata 1 {sum}\n{records}end\n");
+        disk::write(path, metadata.as_bytes())?;
+        if let Err(error) = disk::write(arguments.output, &file) {
+            disk::remove_old(path)?;
+            return Err(error);
+        }
+        return Ok(());
+    }
     disk::write(arguments.output, &file)
+}
+
+#[never_panics]
+fn routines(avx512: bool, code: &[Named<Vec<u8>>], references: &Unit) -> Assembly {
+    let routines = code.iter().map(|it| {
+        Named::new(it.id(), it.name().clone(), Rope::from_vec(it.item().clone()))
+    });
+    let bodies = Unit::new(references.functions().to_vec(), references.declarations().to_vec());
+    (avx512, (IdVec::from_vec(routines.collect()), bodies))
+}
+
+#[never_panics]
+#[unconfined]
+pub fn write_conditional_mir(
+    arguments: &Arguments<'_>,
+    verdict: ConditionalVerdict,
+    ids: Ids,
+    settings: Settings,
+    descriptions: &[String],
+) -> Result<(), String> {
+    axioms::check(&arguments.axioms, verdict.imports())?;
+    let list = axioms::list(verdict.imports(), descriptions);
+    let (main, limits) = (verdict.main(), verdict.limits());
+    let assembly = routines(verdict.uses_avx512(), verdict.assembly(), verdict.references());
+    let (crates, imports) = verdict.into_parts();
+    let mut crossings = Imports::new();
+    for import in imports {
+        let (id, name) = (import.function().id(), import.function().name().clone());
+        let symbol = import.symbol().clone();
+        let crossing = Rope::from_vec(import.into_crossing());
+        crossings.push(Named::new(id, name, (symbol, crossing)));
+    }
+
+    let kind = Kind::ConditionalMir;
+    let details = mir_file::attestation(kind, settings, &list, crossings, assembly);
+    let hints = bodies::read_all(&arguments.bodies, limits)?;
+    let file = mir_file::to_bytes(kind, crates, &hints, main, limits, details);
+    ids.with_own()?;
+    disk::note(list.trim_end())?;
+    let path = disk::axioms_beside(arguments.output);
+    disk::write(&path, list.as_bytes())?;
+    if let Err(message) = disk::write(arguments.output, &file) {
+        disk::remove_old(&path)?;
+        return Err(message);
+    }
+    Ok(())
 }
 
 /// The second clause is for a verdict with an `asm fn`.

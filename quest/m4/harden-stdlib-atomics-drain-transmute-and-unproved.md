@@ -4,7 +4,7 @@
 
 Eliminate four concrete stdlib/core misuse traps across proved and unproved builds: reject impossible non-literal `core::sync::atomic::Ordering` values (passed via variables, constants, or parameters) on `load`/`store`/`compare_exchange`/`fetch_update`/`fence`, enforce `size_of::<From>() == size_of::<To>()` at compile time in `core::mem::transmute`, prove or explicitly gate safe public APIs currently hidden in `unproved` stdlib modules, and fix `Vec::drain` / `VecDeque::drain` leak amplification and `RawMap::drain` / `RandomState` allocation/syscall traps.
 
-Non-goals: changing `HashMap::new()`'s fixed-seed `FoldState` default (already settled in [`/quest/m1/seeded-build-hasher-and-fallible-collections.md`](/quest/m1/seeded-build-hasher-and-fallible-collections.md)), hiding `alloc::out_of_memory()` (which cannot close OOM vacuity because `vec::from_elem(0u8, !0)` satisfies any `ensures` identically per [`rattle/docs/THREAT_MODEL_DETAILS.md:27`](/rattle/docs/THREAT_MODEL_DETAILS.md#L27), and ~20 callers sit outside `alloc` in `std` and `compiler/base`), rejecting `compare_exchange` failure orderings stronger than success (allowed by Rust std and handled by [`updates.rt:109`](/rattle/library/core/src/sync/atomic/updates.rt#L109)), or duplicating PR `#56`'s `Ordering::Relaxed` memory-model weakening and direct RMW lowering.
+Non-goals: changing `HashMap::new()`'s fixed-seed `FoldState` default (already settled in merged [PR `#34`](https://github.com/kixel-ai/rattle/pull/34)), hiding `alloc::out_of_memory()` (which cannot close OOM vacuity because `vec::from_elem(0u8, !0)` satisfies any `ensures` identically per [`rattle/docs/THREAT_MODEL_DETAILS.md:27`](/rattle/docs/THREAT_MODEL_DETAILS.md#L27), and ~20 callers sit outside `alloc` in `std` and `compiler/base`), rejecting `compare_exchange` failure orderings stronger than success (allowed by Rust std and handled by [`updates.rt:109`](/rattle/library/core/src/sync/atomic/updates.rt#L109)), or duplicating PR `#56`'s `Ordering::Relaxed` memory-model weakening and direct RMW lowering.
 
 ## Plan
 
@@ -15,7 +15,7 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close non-literal invalid `atomic::Ord
   - Add proved `requires` predicates (`IsLoadOrder` = `Relaxed | Acquire | SeqCst`, `IsStoreOrder` = `Relaxed | Release | SeqCst`, `IsFailureOrder` = `Relaxed | Acquire | SeqCst` matching `orderings.rt:78` and Rust std—explicitly allowing failure stronger than success such as `(Relaxed, Acquire)` or `(Release, Acquire)`, and `IsFenceOrder` = `Acquire | Release | AcqRel | SeqCst`) plus runtime panic guards in unproved/dialect builds so non-literal invalid orderings fail closed everywhere.
 - **Compile-time size check in `core::mem::transmute` & numeric consistency ([`rattle/library/core/src/mem/bytes.rt`](/rattle/library/core/src/mem/bytes.rt#L9-L33), [`core/src/num.rt`](/rattle/library/core/src/num.rt#L58-L63), [`num/floats.rt`](/rattle/library/core/src/num/floats.rt#L134-L185)):**
   - Replace `transmute`'s runtime `assert!` size check with a compile-time check (compiler intrinsic / const assertion) so mismatched `transmute::<u32, u64>` fails at compile time even in unproved builds.
-  - Align `f64::sqrt`'s unchecked `NotNan` `requires` with `f32::sqrt`'s total `choose_bits` contract and add missing `ensures` on `to_degrees`/`to_radians`.
+  - Align `f64::sqrt`'s unchecked `NotNan` `requires` with `f32::sqrt`'s total `choose_bits` contract (note: `to_degrees`/`to_radians` `ensures` already landed in merged PR `#32`).
 - **Prove or gate safe public items in `unproved` stdlib modules ([`rattle/library/core/src/mem/unproved.rt`](/rattle/library/core/src/mem/unproved.rt#L11-L36), [`rattle/library/alloc/src/alloc/unproved.rt`](/rattle/library/alloc/src/alloc/unproved.rt#L9-L31), [`vec/unproved.rt`](/rattle/library/alloc/src/vec/unproved.rt#L10-L15), [`rattle/library/std/BUILD.bazel`](/rattle/library/std/BUILD.bazel#L11-L17)):**
   - Today safe public functions like `MaybeUninit::zeroed()`, `Box::{new_uninit, new_zeroed, write}`, and `Vec::spare_capacity_mut()` live in `unproved` modules, so caller libraries build and prove cleanly only to fail late at binary verdict time.
   - Prove the safe wrappers (`MaybeUninit::zeroed`, `Box::new_uninit`, `Box::new_zeroed`, `Box::write`, `Vec::spare_capacity_mut`) over existing proved `Slot`/`allocate_zeroed`/capacity primitives, and gate any genuinely unproved stdlib items behind an explicit `unproved` namespace or feature so verified crates fail fast at compile time.
@@ -30,8 +30,8 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close non-literal invalid `atomic::Ord
 ## Related
 
 - [Weaken Ordering::Relaxed to true relaxed semantics and use direct atomic RMWs](/quest/m2/relaxed-atomics-and-direct-rmw.md) - open PR `#56` weakens `Ordering::Relaxed`, making non-literal invalid ordering rejection critical
-- [Fix seeded BuildHasher contracts and finish fallible/allocator stdlib collection APIs](/quest/m1/seeded-build-hasher-and-fallible-collections.md) - PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
-- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](/quest/m4/proved-stdlib-contracts-and-condvar-timeout.md) - complementary `m4` stdlib contract hardening (PR `#32`)
+- [PR #34](https://github.com/kixel-ai/rattle/pull/34) - merged PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
+- [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - merged PR `#32` already added `to_degrees`/`to_radians` `ensures`
 
 ## Hosts
 

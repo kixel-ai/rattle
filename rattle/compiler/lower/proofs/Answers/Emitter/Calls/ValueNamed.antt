@@ -61,12 +61,12 @@ by_operator (Some (it.binary _)) _ _ _ _ _ _ = refl
 by_operator (Some found) _ _ _ _ _ holds = grind_qf
 
 by_default : (name : Text) (ty other : Option Mir.Ty) (a b c : Option Mir.Operand)
-    → IsNoneOf name (names_of (drop 15 values))
+    → IsNoneOf name (names_of (drop 16 values))
     → value_of (intrinsic_named name) ty other a b c
       ≡ operated (binary_in (intrinsic_named name)) (unary_in (intrinsic_named name)) ty a b
 by_default name ty other a b c differs =
     by_operator _ ty other a b c
-      (otherwise is_unlisted (names_of (drop 15 values)) name differs refl refl)
+      (otherwise is_unlisted (names_of (drop 16 values)) name differs refl refl)
 
 pub emitter-calls-value_named-returns-in_err-ty :
     goal.emitter-calls-value_named-returns-in_err-ty-goal

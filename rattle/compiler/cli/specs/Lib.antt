@@ -3,3 +3,14 @@
 
 pub mod Allows
 pub mod TheConstants
+
+from Prim.Native.Nat use ℕ
+from native.Bool use eqb
+from native.List use drop, get_or
+from std.Bool use cond
+from std.List use List
+
+-- "rattle " + 16 hex digits + space, then "proved-mir" or "unproved-mir"
+-- and newline, then 8 length bytes and the 10-byte encoding of empty versions.
+abbrev pub mir_payload : List ℕ → List ℕ
+mir_payload input = drop (cond (eqb (get_or input 24 0) 112) 53 55) input

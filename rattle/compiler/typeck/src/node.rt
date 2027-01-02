@@ -10,7 +10,7 @@ use crate::{Expr, Pattern, Run, Variable};
 use base::checked::to_u32;
 use base::{ItemId, Span};
 use limits::{MAX_FILE_BYTES, MAX_IDS};
-use types::{Access, LangItem, Ty, WideBits};
+use types::{Access, Inline, LangItem, Ty, WideBits};
 
 #[derive(Clone, Copy)]
 pub enum ExprKind {
@@ -348,6 +348,8 @@ pub struct Closure {
     is_name: bool,
     maker: Maker,
     expected: Option<LangItem>,
+    inline: Inline,
+    is_cold: bool,
     parameters: Run,
     body: Expr,
 }
@@ -368,6 +370,8 @@ impl Closure {
             is_name: false,
             maker: Maker::Any,
             expected,
+            inline: Inline::Unmarked,
+            is_cold: false,
             parameters,
             body,
         }
@@ -382,6 +386,8 @@ impl Closure {
             is_name,
             maker: Maker::Any,
             expected: None,
+            inline: Inline::Unmarked,
+            is_cold: false,
             parameters,
             body,
         }
@@ -399,6 +405,18 @@ impl Closure {
 
     pub fn maker(&self) -> Maker {
         self.maker
+    }
+
+    pub fn with_hints(mut self, inline: Inline, is_cold: bool) -> Self
+        ensures {
+            (result.ty ≡ self.ty)
+            × (result.parameters ≡ self.parameters)
+            × (result.body ≡ self.body)
+        }
+    {
+        self.inline = inline;
+        self.is_cold = is_cold;
+        self
     }
 
     /// Whether it stands for a function's name, and so may never be called.
@@ -419,6 +437,14 @@ impl Closure {
     /// The `Fn` trait that its signature came from.
     pub fn expected(&self) -> Option<LangItem> {
         self.expected
+    }
+
+    pub fn inline(&self) -> Inline {
+        self.inline
+    }
+
+    pub fn is_cold(&self) -> bool {
+        self.is_cold
     }
 
     /// In `subpatterns`.

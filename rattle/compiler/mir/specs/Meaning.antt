@@ -146,6 +146,7 @@ bulk_op_of BulkOp.CopyBytes = Syntax.copy_bytes
 bulk_op_of BulkOp.CopyNonoverlapping = Syntax.copy_nonoverlapping
 bulk_op_of BulkOp.FillBytes = Syntax.fill_bytes
 bulk_op_of BulkOp.CompareBytes = Syntax.compare_bytes
+bulk_op_of BulkOp.ZeroizeBytes = Syntax.zeroize_bytes
 
 abbrev pub ordering_of : Ordering → Syntax.Ordering
 ordering_of Ordering.AcquireRelease = Syntax.acquire_release
@@ -313,6 +314,31 @@ vector_op_of (VectorOp-variants.Scatter mask pointers source) =
 vector_op_of (VectorOp-variants.Sha256Rounds state words) =
     Syntax.sha256_rounds (operand_of state) (operand_of words)
 vector_op_of (VectorOp-variants.Sha256Schedule words) = Syntax.sha256_schedule (operand_of words)
+vector_op_of (VectorOp-variants.AvgRound a b) = Syntax.avg_round (operand_of a) (operand_of b)
+vector_op_of (VectorOp-variants.SaturatingNarrow source) =
+    Syntax.saturating_narrow (operand_of source)
+vector_op_of (VectorOp-variants.RoundingShr value amount) =
+    Syntax.rounding_shr (operand_of value) (operand_of amount)
+vector_op_of (VectorOp-variants.DotPairs a b) = Syntax.dot_pairs (operand_of a) (operand_of b)
+vector_op_of (VectorOp-variants.SumAbsDiff a b) = Syntax.sum_abs_diff (operand_of a) (operand_of b)
+vector_op_of (VectorOp-variants.WideningMul a b) =
+    Syntax.simd_widening_mul (operand_of a) (operand_of b)
+vector_op_of (VectorOp-variants.Sha512Schedule words) =
+    Syntax.sha512_schedule (operand_of words)
+vector_op_of (VectorOp-variants.Sha512Rounds state words) =
+    Syntax.sha512_rounds (operand_of state) (operand_of words)
+vector_op_of (VectorOp-variants.AesKeygenAssist state rc) =
+    Syntax.aes_keygen_assist (operand_of state) (operand_of rc)
+vector_op_of (VectorOp-variants.AesImc state) =
+    Syntax.aes_imc (operand_of state)
+vector_op_of (VectorOp-variants.AesDecLast state key) =
+    Syntax.aes_dec_last (operand_of state) (operand_of key)
+vector_op_of (VectorOp-variants.AesDecRound state key) =
+    Syntax.aes_dec_round (operand_of state) (operand_of key)
+vector_op_of (VectorOp-variants.AesEncLast state key) =
+    Syntax.aes_enc_last (operand_of state) (operand_of key)
+vector_op_of (VectorOp-variants.AesEncRound state key) =
+    Syntax.aes_enc_round (operand_of state) (operand_of key)
 
 abbrev pub impl_constant_of : ImplConstant → Syntax.ImplConstant
 impl_constant_of (ImplConstant.InStatic id) = Syntax.in_static id

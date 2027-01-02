@@ -137,8 +137,9 @@ pub data WideOp : Type 0 where
 
 -- As in C, each takes the pointer to write, a pointer to read or a `u8` to fill with, and a number
 -- of bytes. `compare_bytes` reads both, and gives -1, 0 or 1 as an `i8`.
+-- `zeroize_bytes` requires the fill byte to be zero. Backends must retain the store even if dead.
 pub data BulkOp : Type 0 where
-  copy_bytes copy_nonoverlapping fill_bytes compare_bytes : BulkOp
+  copy_bytes copy_nonoverlapping fill_bytes compare_bytes zeroize_bytes : BulkOp
 
 pub data Ordering : Type 0 where
   acquire_release seq_cst : Ordering
@@ -223,6 +224,19 @@ pub data VectorOp : Type 0 where
   -- Steps that processors have instructions for.
   sha256_rounds : (state words : Operand) → VectorOp
   sha256_schedule : (words : Operand) → VectorOp
+  -- Steps of codecs. A lane of the result comes from one lane of each vector, but for `dot_pairs`
+  -- from two, and for `sum_abs_diff` from eight.
+  avg_round : (a b : Operand) → VectorOp  -- ties round up
+  saturating_narrow : Operand → VectorOp
+  rounding_shr : (value amount : Operand) → VectorOp  -- ties round up
+  dot_pairs : (a b : Operand) → VectorOp
+  sum_abs_diff : (a b : Operand) → VectorOp
+  simd_widening_mul : (a b : Operand) → VectorOp
+  aes_enc_round aes_enc_last aes_dec_round aes_dec_last : (state key : Operand) → VectorOp
+  aes_imc : (state : Operand) → VectorOp
+  aes_keygen_assist : (state rc : Operand) → VectorOp
+  sha512_rounds : (state words : Operand) → VectorOp
+  sha512_schedule : (words : Operand) → VectorOp
 
 abbrev pub works_on_lanes : Rvalue → Bool
 works_on_lanes (operand _) = true

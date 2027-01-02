@@ -6,7 +6,7 @@
 use super::clauses::{
     BinderSort, OnlyLines, Open, Operator, PairThatWaited, PrintingMetALimit, SidesThatWaited,
     Undetermined, Waited, a_record_is_taken_apart_so, dimension_names, its_fields_are, labels,
-    the_nearest_field,
+    quote_a_record_type, the_nearest_field,
 };
 use super::matches::{Cut, Entry, Of, Valued};
 use super::reason::Reason;
@@ -333,10 +333,10 @@ pub enum Finding in TypeMismatch {
         first: Box<NamedItem>,
         first_levels: Vec<NamedItem>,
     },
-    /// The result type of a function of a `mutual` block lives in another universe than those of the functions before it.
+    /// Two functions in one recursive group have result types in different universes.
     MutualFunctionsInDifferentUniverses = "mutual-functions-in-different-universes" {
         function: NamedItem,
-        /// the first function of the block, whose result type's universe the block's motives have
+        /// the first function of the group, whose result type's universe its motives have
         first: Box<NamedItem>,
         /// a cut that parts the two, if there is one
         parted: Option<Box<Cut>>,
@@ -1146,7 +1146,8 @@ impl Worded for Finding {
                 reason,
                 ..
             } => {
-                to.words("`").term(of).words("` has no field ");
+                to.words("`");
+                quote_a_record_type(to, of).words("` has no field ");
                 ticked(to, label);
                 the_nearest_field(to, fields, label);
                 its_fields_are(to, fields, Some(label));
@@ -1294,7 +1295,8 @@ impl Worded for Finding {
             } => {
                 to.words("the field ");
                 ticked(to, field);
-                to.words(" of `").term(of).words("` is missing");
+                to.words(" of `");
+                quote_a_record_type(to, of).words("` is missing");
                 its_fields_are(to, fields, Some(field));
                 to.clause(reason);
             }
@@ -1419,14 +1421,20 @@ impl Worded for Finding {
                 first,
                 first_levels,
             } => {
-                to.words("the functions of one `mutual` block share ONE list of level parameters (one eliminator serves them all): ");
+                to.words(
+                    "the functions of one `mutual` block share ONE list of level parameters: ",
+                );
                 declare_other_levels(to, (declared, levels), (first, first_levels));
             }
             Finding::MutualFunctionsInDifferentUniverses {
-                function, parted, ..
+                function,
+                first,
+                parted,
             } => {
                 ticked(to, function);
-                to.words("'s result type lives in another universe than the block's earlier functions': one eliminator serves the whole block, with ONE motive universe — the result types of a `mutual` block's functions must all be in the same `Type κ`");
+                to.words("'s result type lives in a different universe from ");
+                ticked(to, first);
+                to.words("'s. Mutually recursive functions share one eliminator, so their result types must be in the same `Type κ`");
                 if let Some(cut) = parted {
                     super::matches_words::cut_the_block_since(to.advice(), cut);
                 }
@@ -1504,7 +1512,8 @@ impl Worded for Finding {
                 reason,
             } => {
                 ticked(to, label);
-                to.words(" is not a field of `").term(of).words("`");
+                to.words(" is not a field of `");
+                quote_a_record_type(to, of).words("`");
                 the_nearest_field(to, fields, label);
                 its_fields_are(to, fields, Some(label));
                 to.clause(reason);
@@ -1625,7 +1634,8 @@ impl Worded for Finding {
                 fields,
                 reason,
             } => {
-                to.words("`").term(of).words("` has the field ");
+                to.words("`");
+                quote_a_record_type(to, of).words("` has the field ");
                 ticked(to, field);
                 to.words(", which this pattern leaves out: name it, or end the pattern with `..`");
                 its_fields_are(to, fields, None);

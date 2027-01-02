@@ -5,8 +5,9 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌
 from RattleDenotation.Platform use Exchange
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleIntegers.Integer use pos
+from RattleLanguage.Options use any
 from native.Bool use eqb
 from native.List use length
 from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
@@ -30,7 +31,7 @@ a_start = record {
 abbrev pub is_start : Exchange → Bool
 is_start call =
     let size = length call.request.arguments + length call.request.sent + length call.received in
-    is_named "" call.request.name
+    same_text "" call.request.name
     && elim call.result as (λ _. Bool) [ pos n ↦ eqb (size + n) 0 | _ ↦ false ]
 
 abbrev pub history : (session : ℕ) → Log → List Exchange
@@ -45,11 +46,20 @@ all_calls (then_call earlier session call) =
     cond ((eqb session 0 || not (is_start call)) || has_begun) (all_calls earlier ++ [ call ])
       (all_calls earlier)
 
--- What the `io` clauses own: session 0, and the first call of each other session.
+-- The ghost cell allocates a fresh session number even for a start without a syscall.
+-- Its length counts reservations, including a_start. Never use it as a trace of system calls.
+abbrev pub own_entries : Log → List Exchange
+own_entries no_calls = []
+own_entries (then_call earlier session call) =
+    cond (eqb session 0 || eqb (length (history session earlier)) 0) (own_entries earlier ++ [ call ])
+      (own_entries earlier)
+
+-- The calls in session 0, and the first real call of each other session, even after its start.
 abbrev pub own_calls : Log → List Exchange
 own_calls no_calls = []
 own_calls (then_call earlier session call) =
-    cond (eqb session 0 || eqb (length (history session earlier)) 0) (own_calls earlier ++ [ call ])
+    let has_called = any (λ it. not (is_start it)) (history session earlier) in
+    cond (eqb session 0 || (not (is_start call) && not has_called)) (own_calls earlier ++ [ call ])
       (own_calls earlier)
 
 -- The calls can be shared out among sessions so that a fact holds.
@@ -86,7 +96,7 @@ OfLastStep Allowed (then_call before session call) = Allowed (a_step before sess
 -- The call is in session 0, and the function's own calls are then as they should be.
 pub record OwnStep {κ} (clause : (now : List Exchange) → Type κ) (it : Step) : Type κ where
   pub is_own : 0 ≡ it.session
-  pub holds : clause (own_calls it.before ++ [ it.call ])
+  pub holds : clause (own_entries it.before ++ [ it.call ])
 
 -- The call keeps a fact about the log true. That says nothing once another call has broken it.
 pub record Preserves {κ} (clause : Log → Type κ) (it : Step) : Type κ where

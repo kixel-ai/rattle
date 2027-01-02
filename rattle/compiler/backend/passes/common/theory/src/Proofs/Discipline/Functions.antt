@@ -3,7 +3,7 @@
 
 -- The tree of each function in an ordinary program is neat.
 
-from Prim.Native.Nat use suc, ℕ
+from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Bulk use
     Transfer, bulk_transfer, comparing, finally, loading, storing, transfer_of
 from RattleDenotation.Constants use Held
@@ -19,6 +19,7 @@ from RattleDenotation.Operations use
 from RattleDenotation.Program use Program, enter, tree_for
 from RattleDenotation.Tables use builds_tables, late_method
 from RattleDenotation.Vectors use plan_for
+from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes, overlap, range, read_number
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
@@ -208,6 +209,8 @@ mod _ {loose mode : Bool} {depth : ℕ} where
   even_transfer BulkOp.fill_bytes to value size =
       transfer_bind (as_number u8 value) _
         λ n. one_transfer (even_storing to size λ _. byte n no_provenance)
+  even_transfer BulkOp.zeroize_bytes to (Value.int u8 (pos zero)) size =
+      one_transfer (even_storing to size λ _. byte 0 no_provenance)
   even_transfer BulkOp.compare_bytes a (ptr b) size = one_transfer (
       even_loading a size (λ x. loading b size λ y. finally (comparing size x y))
         λ x.

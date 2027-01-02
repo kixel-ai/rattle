@@ -1,13 +1,21 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Every thread has C's thread locals and an aligned stack, and frees its region when it ends.
+//! Every thread has C's thread locals, new ones of ours and an aligned stack. It gives up its region
+//! when it ends, and another thread may get that.
 
 use probes::{count_on_this_thread, stack_misalignment, use_stack};
 use std::thread;
 
+access::thread_local! {
+    static STARTS: u32 = 0;
+}
+
 fn is_fresh() -> bool {
-    count_on_this_thread() == 11 && count_on_this_thread() == 12 && stack_misalignment() == 0
+    count_on_this_thread() == 11
+        && count_on_this_thread() == 12
+        && stack_misalignment() == 0
+        && STARTS.replace(1) == 0
 }
 
 /// Its frame has a local whose size is known only at run time.
@@ -35,6 +43,19 @@ fn main() -> u8 {
             return 2;
         }
         started += 2;
+    }
+
+    // Each refusal unmaps the two regions left for the next spawns. A guard's size left of each would
+    // take 5 GiB.
+    let mut refused: u32 = 0;
+    while refused < 2_500 {
+        if !thread::spawn(|| thread::spawn(|| is_fresh()).join()).join() {
+            return 5;
+        }
+        if Vec::<u8>::new().try_reserve_exact(8 << 30).is_ok() {
+            return 6;
+        }
+        refused += 1;
     }
 
     if count_on_this_thread() == 13 { 0 } else { 3 }

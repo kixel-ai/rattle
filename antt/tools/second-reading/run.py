@@ -287,10 +287,18 @@ def main():
                 firsts,
             )
         )
-        done = [
-            pool.submit(job, a.antt, a.out / f"run-{k}", *rest)
-            for k, (job, *rest) in enumerate(jobs)
-        ]
+        # Single-file readings and their twins reuse a primed cache. Keep
+        # jobs for each such directory together, in submission order.
+        groups = {}
+        for k, (job, *rest) in enumerate(jobs):
+            key = k if job is second_reading else rest[-1]
+            groups.setdefault(key, []).append((job, a.out / f"run-{k}", rest))
+
+        def read(group):
+            for job, report, rest in group:
+                yield from job(a.antt, report, *rest)
+
+        done = [pool.submit(list, read(group)) for group in groups.values()]
         lines = [line for it in done for line in it.result()]
     for first in firsts.values():
         first.unlink(missing_ok=True)

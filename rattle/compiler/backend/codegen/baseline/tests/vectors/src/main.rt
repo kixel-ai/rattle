@@ -7,7 +7,7 @@
 use base::ItemId;
 use layout::Layouts;
 use mir::{AllStatements, Function, Local, Operand, Statement, Ty, VectorOp};
-use test_programs::{Backend, FIRST_SCOPE_SEED, executable, orderings, samples, save};
+use test_programs::{Backend, FIRST_SCOPE_SEED, crypto, executable, orderings, samples, save};
 use x64_backend::{Compiled, Refusal, Scratch, Signatures, compile};
 
 const FIRST_SEED: u64 = 1;
@@ -16,7 +16,7 @@ const RETURNING: usize = 19;
 
 const WITH_SCOPES: usize = 12;
 
-const FORMS: [&str; 21] = [
+const FORMS: [&str; 35] = [
     "each-lane",
     "all-ones-if",
     "lane-indices",
@@ -38,14 +38,28 @@ const FORMS: [&str; 21] = [
     "scatter",
     "sha256-rounds",
     "sha256-schedule",
+    "avg-round",
+    "saturating-narrow",
+    "rounding-shr",
+    "dot-pairs",
+    "sum-abs-diff",
+    "widening-mul",
+    "aes-enc-round",
+    "aes-enc-last",
+    "aes-dec-round",
+    "aes-dec-last",
+    "aes-imc",
+    "aes-keygen-assist",
+    "sha512-rounds",
+    "sha512-schedule",
 ];
 
 #[derive(Drop)]
 struct Proved {
     scratch: Scratch,
     /// How often each form is in proved code, by whether the number of lanes is known.
-    fixed: [u64; 21],
-    open: [u64; 21],
+    fixed: [u64; 35],
+    open: [u64; 35],
     /// Statements on a scope's own vectors.
     scoped: u64,
     /// Functions that have some other form with no proof.
@@ -125,14 +139,28 @@ fn form_of(local: Local, op: &VectorOp<'_>) -> (usize, Local) {
         VectorOp::Scatter(_, _, lanes) => (18, source(lanes)),
         VectorOp::Sha256Rounds(..) => (19, local),
         VectorOp::Sha256Schedule(_) => (20, local),
+        VectorOp::AvgRound(..) => (21, local),
+        VectorOp::SaturatingNarrow(_) => (22, local),
+        VectorOp::RoundingShr(..) => (23, local),
+        VectorOp::DotPairs(..) => (24, local),
+        VectorOp::SumAbsDiff(..) => (25, local),
+        VectorOp::WideningMul(..) => (26, local),
+        VectorOp::AesEncRound(..) => (27, local),
+        VectorOp::AesEncLast(..) => (28, local),
+        VectorOp::AesDecRound(..) => (29, local),
+        VectorOp::AesDecLast(..) => (30, local),
+        VectorOp::AesImc(_) => (31, local),
+        VectorOp::AesKeygenAssist(..) => (32, local),
+        VectorOp::Sha512Rounds(..) => (33, local),
+        VectorOp::Sha512Schedule(_) => (34, local),
     }
 }
 
 fn main() {
     let mut backend = Proved {
         scratch: Scratch::new(),
-        fixed: [0; 21],
-        open: [0; 21],
+        fixed: [0; 35],
+        open: [0; 35],
         scoped: 0,
         unproved: 0,
         refused: 0,
@@ -151,6 +179,9 @@ fn main() {
     }
     if let Some(program) = orderings() {
         save("orderings", executable(&program, true, &mut backend));
+    }
+    if let Some(program) = crypto() {
+        save("crypto", executable(&program, true, &mut backend));
     }
 
     for (form, name) in FORMS.iter().enumerate() {

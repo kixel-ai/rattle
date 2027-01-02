@@ -18,7 +18,7 @@ A vector of up to 128 bytes is some words, like a struct of up to 64. A local or
 - **The slow way** (`src/lanes/slow.rt`, `moving.rt`) writes scalar code for each lane, of integers or floats. An index that isn't constant goes through a room. Some of its tasks on 16 bytes are done at once (`floats.rt`, `integers.rt`, `casts.rt`, `highs.rt`, `picks.rt`, `flags.rt`, `sums.rt`), work lane for lane on 32 to 128 bytes is halved first (`halving.rt`), and on 8 bytes it is half of such a task (`doubling.rt`).
 - **A constant in each lane** goes in `rax`, and the vector is loaded from that instruction's own bytes. So this code reads its text, as O3's does. Zero is a register's `xor` with itself.
 - **Storage aligned to 32 or 64** moves into variables if it can. The frame is aligned to 16, so what stays in memory gets 16 or 48 bytes more, and its pointer is raised at run time. A function is read again if that turns out to be needed for storage of up to 256 bytes. Storage aligned to 128 up to 4096 always stays in memory, and is raised in the same way.
-- **Declined:** work on vectors of more than 128 bytes, lanes of `bool`s, pointers or 128 bits, masked and scattered accesses, `shuffle_by`, masks of `bool`s or first lanes, an intrinsic in each lane, and SHA-256's steps.
+- **Declined:** work on vectors of more than 128 bytes, lanes of `bool`s, pointers or 128 bits, masked and scattered accesses, `shuffle_by`, masks of `bool`s or first lanes, an intrinsic in each lane, and the AES, SHA-256 and SHA-512 steps.
 
 ## What is proved
 

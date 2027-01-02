@@ -474,6 +474,15 @@ pub fn cannot(verb: &str, path: &str, error: &io::Error) -> String {
     format!("error: can't {verb} {path}: {error}")
 }
 
+/// Warnings, as `Sources::warnings` words them.
+#[unconfined]
+pub fn warn(report: &str) -> Result<(), String> {
+    match io::stderr().write_all(report.as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!("error: can't print a warning: {error}")),
+    }
+}
+
 #[unconfined]
 pub fn note(text: &str) -> Result<(), String> {
     match io::stderr().write_all(format!("note: {text}\n").as_bytes()) {
@@ -492,6 +501,13 @@ fn too_large(path: &str) -> String {
 #[unconfined]
 pub fn is_file(path: &str) -> bool {
     fs::metadata(path).is_ok_and(|it| it.is_file())
+}
+
+#[unconfined]
+pub fn holds(path: &str, bytes: &[u8]) -> bool {
+    // A theorem can be too large to read for this.
+    fs::metadata(path).is_ok_and(|it| it.len() == bytes.len() as u64)
+        && matches!(read(path), Ok(found) if found.as_slice() == bytes)
 }
 
 pub fn damaged(path: &str) -> String {

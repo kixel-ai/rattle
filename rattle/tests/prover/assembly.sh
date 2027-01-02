@@ -105,9 +105,15 @@ cp "$work/one.rt" "$work/main.rt"
 
 echo 'fn main() -> u8 { idle(0); 0 }' >> "$work/main.rt"
 prove 'mov rax (reg rdi), ret' Unit proof.antt
-if "$RATTLE" verdict --crate-name app --mir --output "$work/mir" "${logic[@]}" "$work/theorem" 2> "$work/errors" ||
-  ! grep -q "a file of MIR can't hold" "$work/errors"; then
-  echo "a verdict has to refuse to write MIR that calls machine code"
+"$RATTLE" verdict --crate-name app --mir --output "$work/mir" "${logic[@]}" "$work/theorem"
+head -n1 "$work/mir" | grep -Ex 'rattle [0-9a-f]{16} proved-mir'
+grep -aFq 'app::idle' "$work/mir"
+fails "$RATTLE" verdict --crate-name app --mir --mir-opt scalarize --output "$work/optimized" \
+  "${logic[@]}" "$work/theorem"
+grep -Fq "doesn't support an \`asm fn\`'s machine code" "$work/errors"
+if ! fails compiler/cli/verified/verified compile < "$work/mir" > "$work/code" ||
+  ! grep -Fq 'does not support `asm fn` machine code' "$work/errors" || [[ -s $work/code ]]; then
+  echo "verified compile must refuse the exported machine code"
   cat "$work/errors"
   exit 1
 fi

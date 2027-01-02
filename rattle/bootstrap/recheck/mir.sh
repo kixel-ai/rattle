@@ -11,10 +11,12 @@ compiler=$(realpath "$1")
 cd "$(dirname "$0")/../.."
 source bootstrap/steps.sh
 
+know_crates "$2"
+listed=$(crates "$2")
 words=() folders=()
-for crate in $(crates "$2"); do
+for crate in $listed; do
   words+=("$(name "$crate")=$(root "$crate")$(for below in $(dependencies "$crate"); do printf ,%s "$(name "$below")"; done)")
   folders+=("$(dirname "$(root "$crate")")")
 done
 find "${folders[@]}" -name '*.rt' | tar c --format=ustar --dereference --hard-dereference -T - |
-  ${RUN_UNDER:-} "$compiler" mir --threads "${THREADS:-1}" --library-crates core,os,access,heap,global,alloc,std "${words[@]}"
+  ${RUN_UNDER:-} "$compiler" mir --unproved --threads "${THREADS:-1}" --library-crates core,os,access,heap,global,alloc,std "${words[@]}"

@@ -4,18 +4,20 @@
 -- A vector operation has the same plan in both programs.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌^◌
-from RattleDenotation.Context use Action, as_pointer
+use RattleDenotation.Aes
+from RattleDenotation.Context use Action, as_number, as_pointer
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Sha256 use rounds, schedule
+use RattleDenotation.Sha512
 from RattleDenotation.Vectors use
-    Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, in_lane, is_active,
-    just, just_words, lane_of, lane_pointer, loads, plan_for, read_lane, read_lane_as, read_numbers,
-    read_vector, read_words, shuffled, stores
+    Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, grouped, in_lane,
+    is_active, just, just_numbers, just_words, lane_of, lane_pointer, loads, plan_for, read_exact,
+    read_group, read_lane, read_lane_as, read_numbers, read_vector, read_words, shuffled, stores
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, only_if
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Syntax use BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32
+from RattleLanguage.Syntax use BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32, u64, u8
 from RattleLanguage.Types use Environment, array_of, scalar, simd_of
 from RattleLanguage.Value use Value, aggregate, bool, int, to_values, unit
 from RattlePruning.Names use in_mask, in_operand, in_rvalue, in_type, in_vector
@@ -23,7 +25,9 @@ from RattlePruning.Proofs.Code.Contexts use same_has_type, type_layouts_agree
 from RattlePruning.Proofs.Code.Encoding use decodes, encodes
 from RattlePruning.Proofs.Code.Operands use
     from_values_is_live, pointer_is_live, reads_agree, to_values_is_live
-from RattlePruning.Proofs.Code.Operators use binary_is_live, gives_in_is_live
+from RattlePruning.Proofs.Code.Operators use
+    average_is_live, binary_is_live, distance_is_live, gives_in_is_live, narrow_is_live,
+    pair_sum_is_live, product_is_live, rounded_shift_is_live
 from RattlePruning.Proofs.Code.Rvalues use rvalues_agree
 from RattlePruning.Proofs.Code.Types use concrete_is_live
 from RattlePruning.Proofs.Live use
@@ -72,6 +76,10 @@ mod _ (scene : Scene) where
 
   just_is_live : (value : Value) → LiveValue scene value → Holds (LivePlan scene) (just value)
   just_is_live _ live = agree_some _ (no_element, λ _ _. live)
+
+  numbers_are_live : (ty : IntTy) (xs : List ℕ) → Holds (LivePlan scene) (just_numbers ty xs)
+  numbers_are_live ty xs = just_is_live _ (no_element,
+      to_values_is_live scene _ (every_map (λ n. int ty (pos n)) xs (λ _ _. tt) (everything xs)))
 
   words_are_live : (words : List ℕ) → Holds (LivePlan scene) (just_words words)
   words_are_live words = just_is_live _ (no_element,
@@ -350,12 +358,48 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
             (read_numbers (old_context scene terms) locals destination nans ty source)
     numbers _ source names = agree_bind _ _ _ _ (vectors source names) λ _ _. whatever _
 
+    exact : (ty : IntTy) (count : ℕ) (source : Operand)
+        → Named source
+        → Agree Anything
+            (read_exact (new_context scene terms) locals destination nans ty count source)
+            (read_exact (old_context scene terms) locals destination nans ty count source)
+    exact ty _ source names = agree_bind _ _ _ _ (numbers ty source names) λ _ _. whatever _
+
+    byte : (source : Operand)
+        → Named source
+        → Agree Anything
+            (bind (read (new_context scene terms) locals source) (as_number u8))
+            (bind (read (old_context scene terms) locals source) (as_number u8))
+    byte source names =
+        agree_bind _ _ _ _ (reads source names) λ value _. whatever (as_number u8 value)
+
     words : (count : ℕ) (source : Operand)
         → Named source
         → Agree Anything
             (read_words (new_context scene terms) locals destination nans count source)
             (read_words (old_context scene terms) locals destination nans count source)
     words _ source names = agree_bind _ _ _ _ (numbers u32 source names) λ _ _. whatever _
+
+    groups : (size : ℕ) (source : Operand) (count lane : ℕ)
+        → Named source
+        → Agree Anything
+            (read_group (new_context scene terms) locals destination nans size source count lane)
+            (read_group (old_context scene terms) locals destination nans size source count lane)
+    groups _ source _ _ names = agree_bind _ _ _ _ (vectors source names) λ _ _. whatever _
+
+    combines :
+        (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+        → Named first
+        → Named second
+        → ((ty : Ty) (left right : List Value) → Holds (LiveValue scene) (combine ty left right))
+        → Agree
+            (LivePlan scene)
+            (grouped (new_context scene terms) locals destination nans size first second combine)
+            (grouped (old_context scene terms) locals destination nans size first second combine)
+    combines size first second _ a b live = builds _ _ λ ty count lane _.
+        agree_bind _ _ _ _ (groups size first count lane a) λ left _.
+          agree_bind _ _ _ _ (groups size second count lane b)
+            λ right _. agree_bind _ _ _ _ (live ty left right) λ _ it. agree_some _ it
 
     pub plans_agree : (operation : VectorOp)
         → Chosen scene (by_vector operation)
@@ -479,3 +523,56 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
             λ b _. words_are_live scene (rounds a b)
     plans_agree (Mir.sha256_schedule source) _ names =
         agree_bind _ _ _ _ (words 16 source names) λ a _. words_are_live scene (schedule a)
+    plans_agree (Mir.avg_round a b) _ names =
+        let own = split [ a, b ] names in
+        combines 1 a b _ (every_head own) (every_head (every_tail own)) (average_is_live scene)
+    plans_agree (Mir.saturating_narrow a) _ names =
+        combines 1 a a _ names names λ ty values _. narrow_is_live scene ty values
+    plans_agree (Mir.rounding_shr a b) _ names =
+        let own = split [ a, b ] names in
+        combines 1 a b _ (every_head own) (every_head (every_tail own))
+          (rounded_shift_is_live scene)
+    plans_agree (Mir.dot_pairs a b) _ names =
+        let own = split [ a, b ] names in
+        combines 2 a b _ (every_head own) (every_head (every_tail own)) (pair_sum_is_live scene)
+    plans_agree (Mir.sum_abs_diff a b) _ names =
+        let own = split [ a, b ] names in
+        combines 8 a b _ (every_head own) (every_head (every_tail own)) (distance_is_live scene)
+    plans_agree (Mir.simd_widening_mul a b) _ names =
+        let own = split [ a, b ] names in
+        combines 1 a b _ (every_head own) (every_head (every_tail own)) (product_is_live scene)
+    plans_agree (Mir.aes_enc_round a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u8 16 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (exact u8 16 b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u8 (Aes.enc_round xs y)
+    plans_agree (Mir.aes_enc_last a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u8 16 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (exact u8 16 b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u8 (Aes.enc_last xs y)
+    plans_agree (Mir.aes_dec_round a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u8 16 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (exact u8 16 b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u8 (Aes.dec_round xs y)
+    plans_agree (Mir.aes_dec_last a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u8 16 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (exact u8 16 b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u8 (Aes.dec_last xs y)
+    plans_agree (Mir.aes_imc a) _ names =
+        agree_bind _ _ _ _ (exact u8 16 a names) λ xs _. numbers_are_live scene u8 (Aes.imc xs)
+    plans_agree (Mir.aes_keygen_assist a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u8 16 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (byte b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u8 (Aes.keygen_assist xs y)
+    plans_agree (Mir.sha512_rounds a b) _ names =
+        let own = split [ a, b ] names in
+        agree_bind _ _ _ _ (exact u64 8 a (every_head own)) λ xs _.
+          agree_bind _ _ _ _ (exact u64 4 b (every_head (every_tail own)))
+            λ y _. numbers_are_live scene u64 (Sha512.rounds xs y)
+    plans_agree (Mir.sha512_schedule a) _ names =
+        agree_bind _ _ _ _ (exact u64 16 a names)
+          λ xs _. numbers_are_live scene u64 (Sha512.schedule xs)

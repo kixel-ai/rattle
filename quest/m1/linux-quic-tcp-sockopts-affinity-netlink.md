@@ -4,7 +4,7 @@
 
 Expose proven, additive `std::os::linux` / `std::net` wrappers for Linux networking and thread-pinning syscalls that are already modeled in `x86-model/x86-user`—completing dual-stack QUIC/TCP relay metadata (`IPV6_RECVTCLASS`, `IPV6_RECVPKTINFO`, `IPV6_MTU_DISCOVER`, `IPV6_DONTFRAG`, `IPV6_RECVERR`, `IP_RECVERR`, `SO_TIMESTAMPNS`, `SO_NO_CHECK`, `SO_ACCEPTCONN`, `SO_BUSY_POLL`, `SO_INCOMING_CPU`, `TCP_NOTSENT_LOWAT`), worker-thread CPU affinity (`sched_setaffinity`), and typed read-only `AF_NETLINK` `NETLINK_ROUTE` (`RTM_GET*`) dump helpers for interface/route discovery (keeping the raw netlink descriptor private)—without touching `x86-model` or adding axioms.
 
-Non-goals: duplicating the IPv4 UDP offload options (`UDP_SEGMENT`, `UDP_GRO`, `IP_RECVTOS`, `IP_PKTINFO`, `IP_MTU_DISCOVER`) owned by [`/quest/m1/linux-udp-offload-sockopts.md`](/quest/m1/linux-udp-offload-sockopts.md), adding `SO_ATTACH_REUSEPORT_CBPF` (owned by [`/quest/m1/linux-reuseport-cbpf.md`](/quest/m1/linux-reuseport-cbpf.md)), or exposing raw `AF_NETLINK` descriptors that could send `RTM_NEW*`/`RTM_DEL*` requests or trigger kernel module auto-loading under `CAP_NET_ADMIN`.
+Non-goals: duplicating the IPv4 UDP offload options (`UDP_SEGMENT`, `UDP_GRO`, `IP_RECVTOS`, `IP_PKTINFO`, `IP_MTU_DISCOVER`; added by [#24](https://github.com/kixel-ai/rattle/pull/24)), adding `SO_ATTACH_REUSEPORT_CBPF` (added by [#38](https://github.com/kixel-ai/rattle/pull/38)), or exposing raw `AF_NETLINK` descriptors that could send `RTM_NEW*`/`RTM_DEL*` requests or trigger kernel module auto-loading under `CAP_NET_ADMIN`.
 
 ## Plan
 
@@ -31,8 +31,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ expose these already-modeled
 
 ## Related
 
-- [Add proven Linux UDP offload and metadata `setsockopt` wrappers](/quest/m1/linux-udp-offload-sockopts.md) - sibling `m1` quest covering `UDP_SEGMENT`, `UDP_GRO`, `IP_RECVTOS`, `IP_PKTINFO`, `IP_MTU_DISCOVER` (`PR #24`)
-- [Model and expose Linux SO_ATTACH_REUSEPORT_CBPF for QUIC shard steering](/quest/m1/linux-reuseport-cbpf.md) - sibling `m1` quest for the one `x86-user` `setsockopt` row missing for `kuic-sock`
+- [#38](https://github.com/kixel-ai/rattle/pull/38) - models and exposes `SO_ATTACH_REUSEPORT_CBPF`, the one `x86-user` `setsockopt` row missing for `kuic-sock`
 
 ## Hosts
 

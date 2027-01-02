@@ -155,7 +155,9 @@ where
             memory::copy(l, to.at, from.at, count.at);
         }
         BulkOp::CopyBytes if from.ty.is_word() => memory::copy_over(l, to.at, from.at, count.at),
-        BulkOp::FillBytes if from.ty.is_byte() => memory::fill(l, to.at, from.at, count.at),
+        BulkOp::FillBytes | BulkOp::ZeroizeBytes if from.ty.is_byte() => {
+            memory::fill(l, to.at, from.at, count.at)
+        }
         _ => l.is_supported = false,
     }
 }

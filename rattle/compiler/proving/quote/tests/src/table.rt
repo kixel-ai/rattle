@@ -322,6 +322,62 @@ fn each_vector_op(cases: &mut Cases) {
         "sha256_rounds (copy 1) (copy 2)",
     );
     cases.vector(VectorOp::Sha256Schedule(x(1)), "sha256_schedule (copy 1)");
+    cases.vector(
+        VectorOp::AvgRound(x(1), x(2)),
+        "avg_round (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::SaturatingNarrow(x(1)),
+        "saturating_narrow (copy 1)",
+    );
+    cases.vector(
+        VectorOp::RoundingShr(x(1), x(2)),
+        "rounding_shr (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::DotPairs(x(1), x(2)),
+        "dot_pairs (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::SumAbsDiff(x(1), x(2)),
+        "sum_abs_diff (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::WideningMul(x(1), x(2)),
+        "simd_widening_mul (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::Sha512Schedule(x(1)),
+        "sha512_schedule (copy 1)",
+    );
+    cases.vector(
+        VectorOp::Sha512Rounds(x(1), x(2)),
+        "sha512_rounds (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::AesKeygenAssist(x(1), x(2)),
+        "aes_keygen_assist (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::AesImc(x(1)),
+        "aes_imc (copy 1)",
+    );
+    cases.vector(
+        VectorOp::AesDecLast(x(1), x(2)),
+        "aes_dec_last (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::AesDecRound(x(1), x(2)),
+        "aes_dec_round (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::AesEncLast(x(1), x(2)),
+        "aes_enc_last (copy 1) (copy 2)",
+    );
+    cases.vector(
+        VectorOp::AesEncRound(x(1), x(2)),
+        "aes_enc_round (copy 1) (copy 2)",
+    );
 }
 
 fn each_ty(cases: &mut Cases) {
@@ -435,6 +491,10 @@ fn each_bulk_op(cases: &mut Cases) {
     cases.statement(
         Statement::Bulk(0, BulkOp::CompareBytes, List::empty()),
         "bulk 0 compare_bytes List.[]",
+    );
+    cases.statement(
+        Statement::Bulk(0, BulkOp::ZeroizeBytes, List::empty()),
+        "bulk 0 zeroize_bytes List.[]",
     );
 }
 

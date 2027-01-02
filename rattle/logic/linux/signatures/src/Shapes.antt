@@ -9,7 +9,7 @@ from RattleSpecs.SystemCalls use
     CallSignature, at_cursor, at_offset, fills_bytes, fills_items, fills_queued, fills_struct,
     fixed_size, next_u32, next_usize, previous_u32, returns_number, returns_word, sends_bytes,
     sends_items, sends_queued, sends_string, stops_program, takes_attribute, takes_buffers,
-    takes_header, takes_u32, takes_usize, updates_entries, updates_room, updates_size,
+    takes_filter, takes_header, takes_u32, takes_usize, updates_entries, updates_room, updates_size,
     updates_struct, with_flags
 from std.Bool use Bool, false, true
 from std.List use List, [], ◌∷◌
@@ -462,6 +462,21 @@ shapes = [
   ("setsockopt_rto_min_us",
       λ test.
         returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
+  ("setsockopt_udp_segment",
+      λ test.
+        returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
+  ("setsockopt_udp_gro",
+      λ test.
+        returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
+  ("setsockopt_ip_recvtos",
+      λ test.
+        returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
+  ("setsockopt_ip_pktinfo",
+      λ test.
+        returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
+  ("setsockopt_ip_mtu_discover",
+      λ test.
+        returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
   ("setsockopt_ip_ttl",
       λ test.
         returns_number [ takes_u32, takes_u32, takes_u32, sends_items (next_u32 1) ] test (some 1)),
@@ -603,6 +618,31 @@ shapes = [
         returns_number
           [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
           test (some 1)),
+  ("getsockopt_udp_segment",
+      λ test.
+        returns_number
+          [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
+          test (some 1)),
+  ("getsockopt_udp_gro",
+      λ test.
+        returns_number
+          [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
+          test (some 1)),
+  ("getsockopt_ip_recvtos",
+      λ test.
+        returns_number
+          [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
+          test (some 1)),
+  ("getsockopt_ip_pktinfo",
+      λ test.
+        returns_number
+          [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
+          test (some 1)),
+  ("getsockopt_ip_mtu_discover",
+      λ test.
+        returns_number
+          [ takes_u32, takes_u32, takes_u32, fills_items (fixed_size 128) false, updates_size 128 ]
+          test (some 1)),
   ("getsockopt_ip_ttl",
       λ test.
         returns_number
@@ -694,6 +734,7 @@ shapes = [
   ("sendmsg", λ test. takes_header false test),
   ("getxattrat", λ test. takes_attribute true),
   ("setxattrat", λ test. takes_attribute false),
+  ("setsockopt_attach_reuseport_cbpf", λ test. takes_filter 1 51),
   ("exit_group", λ test. stops_program),
   -- End of the generated lines.
 ]

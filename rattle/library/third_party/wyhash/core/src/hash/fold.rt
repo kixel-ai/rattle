@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! A fast hasher that isn't cryptographic. Its seed is fixed, so whoever picks the keys can make them collide.
+//! A fast hasher that isn't cryptographic. Its default seed is fixed, so whoever picks the keys can make them collide.
 //!
 //! It multiplies 16 bytes at a time to 128 bits, and joins the halves by xor.
 //! This is adapted from `FoldHasher` in the earlier Rattle's core, and gives the same hashes.
@@ -37,6 +37,13 @@ impl FoldHasher {
     #[inline]
     pub(crate) fn seeded() -> FoldHasher {
         FoldHasher { state: SEED }
+    }
+
+    #[inline]
+    pub(crate) const fn with_seed(seed: u64) -> FoldHasher
+        ensures { result ≡ seed }
+    {
+        FoldHasher { state: seed }
     }
 
     /// Takes in `len` bytes, which `read_short` reads as `word`.

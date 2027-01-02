@@ -1129,6 +1129,83 @@ fn a_module_that_only_waits_is_counted_so() {
     );
 }
 
+/// A tool can ask for the goals of all the project's sketches in one run, even over
+/// a cache made by a run that only counted them.
+#[test]
+fn project_goals_match_the_files_after_a_count_only_run() {
+    let p = Project::new("goals", ONE_LIBRARY);
+    p.write(&[
+        (
+            "src/B.antt",
+            "pub id : (A : Type 0) → {B : Type 0} → B → B\nid = ?\n",
+        ),
+        (
+            "src/C.antt",
+            "pub swap : (A B : Type 0) → A × B → B × A\nswap A B pair = (?right, ?left)\n",
+        ),
+    ]);
+    let plain = p.antt(&["report", "--allow-holes", "."]).doc();
+    let counted = &module(&plain, "l.C")["declaration_reports"][0];
+    assert_eq!(counted["goal_count"], 2);
+    assert!(counted.get("goals").is_none());
+
+    for jobs in ["1", "2"] {
+        let run = p.antt(&[
+            "report",
+            "--goals",
+            "--declared",
+            "--allow-holes",
+            "-j",
+            jobs,
+            ".",
+        ]);
+        assert_eq!(run.code, Some(0), "{}", run.stderr);
+        let doc = run.doc();
+        assert_eq!(doc["verdict"], "accepted:with-holes");
+        assert_eq!(doc["declared"]["l.C"], json!(["swap"]));
+        let b = module(&doc, "l.B");
+        assert_eq!(
+            b["declaration_reports"][0]["notes"][0]["kind"],
+            "implicit-binders"
+        );
+        if jobs == "2" {
+            assert_eq!(b["came"], "loaded");
+        }
+        for (name, count) in [("l.B", 1), ("l.C", 2)] {
+            let m = module(&doc, name);
+            let d = &m["declaration_reports"][0];
+            let file = m["file"].as_str().expect("a path");
+            let own = p
+                .antt(&["report", "--allow-holes", "--no-cache", file])
+                .doc();
+            assert_eq!(d["goal_count"], count);
+            assert_eq!(list(&d["goals"]).len(), count);
+            assert_eq!(d["goals"], own["declarations"][0]["goals"], "{file}");
+        }
+    }
+
+    // Asking for details does not allow holes. Going back to counts must
+    // also hide goals that the cache now holds in full.
+    let refused = p.antt(&["report", "--goals", "--no-cache", "."]);
+    assert_eq!(refused.code, Some(1));
+    let doc = refused.doc();
+    assert_eq!(doc["verdict"], "rejected:user");
+    assert_eq!(
+        list(&module(&doc, "l.C")["declaration_reports"][0]["goals"]).len(),
+        2
+    );
+    let plain = p.antt(&["report", "--allow-holes", "."]).doc();
+    assert_eq!(
+        module(&plain, "l.B")["declaration_reports"][0]["notes"],
+        json!([])
+    );
+    assert!(
+        module(&plain, "l.C")["declaration_reports"][0]
+            .get("goals")
+            .is_none()
+    );
+}
+
 /// The holes of a dependency's module, on which the library that was asked for rests.
 #[test]
 fn the_holes_of_a_dependency_are_counted() {
@@ -1151,6 +1228,10 @@ fn the_holes_of_a_dependency_are_counted() {
         json!(1),
         "{doc}"
     );
+    let detailed = p.antt(&["report", "--allow-holes", "--goals", "app"]).doc();
+    let imported = &module(&detailed, "base.A")["declaration_reports"][0];
+    assert_eq!(imported["goal_count"], 1);
+    assert!(imported.get("goals").is_none());
 }
 
 /// A declaration with an implicit argument that nothing determines is not admitted, and is in the sum of those.
@@ -1252,12 +1333,28 @@ fn a_file_that_cannot_be_loaded_when_it_is_wanted() {
     );
 }
 
-/// A cache that cannot be written: the verdict stands, and the document says that nothing was saved, of the run and of each module.
+/// Without a lockable directory there is no check to report.
+#[test]
+fn a_cache_that_cannot_be_locked_prevents_a_report() {
+    let p = Project::new("unlocked", ONE_LIBRARY);
+    p.write(&[("src/A.antt", NAT)]);
+    std::fs::write(p.0.join("cache"), "a file where the folder should be").expect("a file");
+    let said = p.antt(&["report", "-j", "1", "."]);
+    assert_eq!(said.code, Some(2), "{}", said.stderr);
+    assert!(
+        said.stderr.contains("cannot lock cache directory"),
+        "{}",
+        said.stderr
+    );
+    assert!(said.stdout.is_empty());
+}
+
+/// The cache can be locked, but this module's file cannot be published.
 #[test]
 fn a_cache_that_cannot_be_written_is_told() {
     let p = Project::new("unwritable", ONE_LIBRARY);
     p.write(&[("src/A.antt", NAT)]);
-    std::fs::write(p.0.join("cache"), "a file where the folder should be").expect("a file");
+    std::fs::create_dir_all(p.0.join("cache/l.A.oantt")).unwrap();
     let said = p.antt(&["report", "-j", "1", "."]);
     let doc = said.doc();
     assert_eq!(said.code, Some(0), "{doc}");

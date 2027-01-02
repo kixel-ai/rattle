@@ -1,0 +1,113 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A formatter that hides its writer's type, and whose `fmt` is known not to panic, or to do more than allocate.
+//!
+//! The trait's `spec` binds each impl, and a call through a `dyn` keeps it. But such an impl can't be `#[unconfined]`, which
+//! shuts out `ToOutput`, and a `spec` can't do the same for ending: see `ending`.
+
+use crate::format::Word;
+use crate::writers::{Bracketing, Capped, Silent};
+use std::fmt::{Result, Write};
+use std::string::String;
+
+pub trait Erased {
+    fn put(&mut self, text: &str) -> Result
+        spec { λ run. partial (λ _ _ _. specs.only_allocations) (λ _ _ _. ⊤) run (λ _ _ _ _. ⊤) };
+
+    /// Generic code hides a writer by this. One that is hidden already lends its own pointer, so nesting adds no layers.
+    fn hide(&mut self) -> ErasedFormatter<'_>;
+}
+
+impl Erased for String {
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+
+    #[never_panics]
+    fn hide(&mut self) -> ErasedFormatter<'_> {
+        ErasedFormatter { out: self }
+    }
+}
+
+impl Erased for Capped {
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+
+    #[never_panics]
+    fn hide(&mut self) -> ErasedFormatter<'_> {
+        ErasedFormatter { out: self }
+    }
+}
+
+impl Erased for Bracketing<'_, String> {
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+
+    #[never_panics]
+    fn hide(&mut self) -> ErasedFormatter<'_> {
+        ErasedFormatter { out: self }
+    }
+}
+
+impl Erased for Silent {
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+
+    #[never_panics]
+    fn hide(&mut self) -> ErasedFormatter<'_> {
+        ErasedFormatter { out: self }
+    }
+}
+
+#[derive(Drop)]
+pub struct ErasedFormatter<'a> {
+    pub out: &'a mut dyn Erased,
+}
+
+impl Erased for ErasedFormatter<'_> {
+    fn put(&mut self, text: &str) -> Result {
+        self.out.put(text)
+    }
+
+    #[never_panics]
+    fn hide(&mut self) -> ErasedFormatter<'_> {
+        ErasedFormatter { out: &mut *self.out }
+    }
+}
+
+pub trait ErasedDisplay {
+    fn fmt(&self, f: &mut ErasedFormatter<'_>) -> Result;
+}
+
+impl ErasedDisplay for Word {
+    #[never_panics]
+    fn fmt(&self, f: &mut ErasedFormatter<'_>) -> Result {
+        f.out.put("'")?;
+        f.out.put(self.text.as_str())?;
+        f.out.put("'")
+    }
+}
+
+/// A value that holds others.
+#[derive(Drop)]
+pub struct Twice {
+    pub word: Word,
+}
+
+impl ErasedDisplay for Twice {
+    #[never_panics]
+    fn fmt(&self, f: &mut ErasedFormatter<'_>) -> Result {
+        quote(&self.word, f)?;
+        quote(&self.word, f)
+    }
+}
+
+/// Generic code, as `fmt_to` is.
+#[never_panics]
+pub fn quote<T: ErasedDisplay, W: Erased>(value: &T, out: &mut W) -> Result {
+    value.fmt(&mut out.hide())
+}

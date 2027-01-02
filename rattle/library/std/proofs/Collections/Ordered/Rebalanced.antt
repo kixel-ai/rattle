@@ -9,7 +9,7 @@ from Rattle.core.specs.Sequences.Slice.Pairs use at_last
 use Rattle.std.crate.needs {𝓁} as needs
 from Rattle.std.crate.proofs.Collections.Ordered.Balance {𝓁} use
     around_at, around_inside, around_set, each_at, each_drop, each_set, each_take,
-    forked_is_balanced, is_balanced, is_loose, is_settled, shrunk, shrunk_loose
+    forked_is_balanced, is_balanced, is_loose, is_narrow, is_settled, shrunk, shrunk_loose
 from Rattle.std.crate.proofs.Collections.Ordered.Changes {𝓁} use
     Replaced, even_is_wide, firm_child, from_around, gains_below, gains_child, has_none, is_dented,
     leaf_is_balanced, leaf_settles, loses, mended, parted_past, to_around
@@ -405,6 +405,12 @@ collections-btree_map-editing-impl-Node-K-V-3-mend_all-returns-clause-shape _ it
     rw it.end-self (old.invariant.1, λ height ragged.
       all_mended old.index height _ (old.invariant.2 height ragged) (λ inside. grind count))
 
+pub collections-btree_map-editing-impl-Node-K-V-3-shrink_all-shrink-requires :
+    needs.collections-btree_map-editing-impl-Node-K-V-3-shrink_all-shrink-requires-goal
+collections-btree_map-editing-impl-Node-K-V-3-shrink_all-shrink-requires _ it =
+    let (_, height, _, loose) = it.loop-self.invariant in
+    grind only (is_narrow height _ loose.1, parts it.loop-self.self)
+
 pub collections-btree_map-editing-impl-Node-K-V-3-shrink_all-loop-self-preserved :
     needs.collections-btree_map-editing-impl-Node-K-V-3-shrink_all-loop-self-preserved-goal
 collections-btree_map-editing-impl-Node-K-V-3-shrink_all-loop-self-preserved _ it =
@@ -419,6 +425,12 @@ collections-btree_map-editing-impl-Node-K-V-3-shrink_all-returns-clause-shape _ 
     let stays : Shrinks (shape_of it.loop-self.self) false (shape_of it.borrow-shrink.new) =
       rw it.loop-self-test.is at it.shrink.ensures.shape in
     rw it.end-self (shrunk _ false _ (height, low, loose.0, forked_is_balanced height _ loose.1 stays.0) stays)
+
+pub collections-btree_map-raw-lose_one-shrink-requires :
+    needs.collections-btree_map-raw-lose_one-shrink-requires-goal
+collections-btree_map-raw-lose_one-shrink-requires _ it =
+    let (height, _, _, balanced) = it.requires in
+    grind only (is_narrow height _ (is_settled height _ balanced), parts it.args.root.old)
 
 pub collections-btree_map-raw-lose_one-returns-clause-shape :
     needs.collections-btree_map-raw-lose_one-returns-clause-shape-goal

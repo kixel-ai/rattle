@@ -1,0 +1,84 @@
+// Copyright 2026 Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! Trees of more than one node, whose nodes split, lend to each other, merge and give way to their last child.
+
+use super::{Half, close, close_any, open};
+use std::collections::BTreeMap;
+
+/// A node has room for 63 entries, so the root gets several leaves. `refused` has trees of three levels.
+const COUNT: u32 = 200;
+
+/// Visits each of the numbers below `COUNT` once, in an order that depends on the stride.
+fn nth(index: u32, stride: u32) -> u32 {
+    index.wrapping_mul(stride).checked_rem(COUNT).unwrap()
+}
+
+fn filled(stride: u32, is_fallible: bool) -> BTreeMap<u32, Half> {
+    let mut map = BTreeMap::new();
+    for index in 0..COUNT {
+        let key = nth(index, stride);
+        let old = if is_fallible {
+            match map.try_put(key, open(key)) {
+                Ok(old) => old,
+                Err((_, half)) => Some(half),
+            }
+        } else {
+            map.insert(key, open(key))
+        };
+        if let Some(half) = old {
+            close(half);
+            abort();
+        }
+    }
+    map
+}
+
+/// Removes all but every tenth key, then replaces and removes those, each time by another method.
+fn emptied(mut map: BTreeMap<u32, Half>, stride: u32) -> bool {
+    let mut is_right = map.len() == COUNT as usize;
+    for index in 0..COUNT {
+        let key = nth(index, stride);
+        if key.wrapping_rem(10) != 0 {
+            is_right &= close_any(map.remove(&key)) == key;
+            is_right &= map.get(&key).is_none();
+        }
+    }
+    for index in 0..COUNT {
+        let key = nth(index, stride);
+        if let Some(half) = map.get_mut(&key) {
+            half.id = half.id.wrapping_add(1);
+            is_right &= close_any(map.insert(key, open(key))) == key.wrapping_add(1);
+            if let Some((stored, half)) = map.remove_entry(&key) {
+                is_right &= close(half) == key && stored == key;
+            }
+        }
+    }
+    is_right &= map.is_empty();
+    super::close_all(map);
+    is_right
+}
+
+/// Takes the ends in turn, so both edges of the tree thin out.
+fn drained(mut map: BTreeMap<u32, Half>) -> bool {
+    let (mut low, mut high) = (0u32, COUNT);
+    let mut is_right = true;
+    while let Some((key, half)) = map.pop_first() {
+        is_right &= close(half) == low && key == low;
+        low = low.wrapping_add(1);
+        if let Some((key, half)) = map.pop_last() {
+            high = high.wrapping_sub(1);
+            is_right &= close(half) == high && key == high;
+        }
+    }
+    map.destroy_empty();
+    is_right && low == high
+}
+
+pub fn holds() -> bool {
+    // Keys that rise, that fall and that are scattered leave trees of different shapes, and thin out from either end.
+    emptied(filled(1, false), 1)
+        && emptied(filled(COUNT - 1, true), COUNT - 1)
+        && emptied(filled(67, true), 67)
+        && drained(filled(67, false))
+}

@@ -6,12 +6,18 @@
 use core::iter::FusedIterator;
 use core::marker::Model;
 
-#[derive(Drop)]
 pub struct Firsts<I>(pub(super) I);
 
 impl<I> Model for Firsts<I> {
     ghost Value = { I };
     ghost Firsts = { λ pairs. pairs };
+}
+
+unsafe impl<#[may_dangle] I: Drop> Drop for Firsts<I> {
+    ghost dropped = { I-Drop.dropped };
+
+    #[inline]
+    fn drop(&mut self);
 }
 
 impl<K, V: Drop, I: Iterator<Item = (K, V)>> Iterator for Firsts<I> {

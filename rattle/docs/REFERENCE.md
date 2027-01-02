@@ -43,7 +43,7 @@ A build proves a crate afresh after any edit. While you work on a large one, `ba
 
 A crate's root may list the targets that it supports, as in `#![targets("x86_64-linux")]`, and each of its dependencies has to support those too. That is the only target so far. Without the line a crate still builds for it, but its goals have to hold for a 32-bit `usize` too.
 
-A constant or a static that calls the library, such as `AtomicUsize::new(0)` or `size_of`, needs `const_eval = True` in its crate's rule. So does a `thread_local!`.
+A constant or a static that calls the library, such as `AtomicUsize::new(0)` or `size_of`, needs `const_eval = True` in its crate's rule. So does a `thread_local!`, and a `mem::transmute` between two types of known size, which the compiler compares.
 
 A program starts at `main`, which may also return its exit status as a `u8`. The build fails unless the proofs check. A rule with `proved = False` skips them, and those of the crates below it. Then nothing is guaranteed, even of safe code, and a proved crate can't depend on it.
 
@@ -66,7 +66,7 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 | `fuel` | A dev build's budget for optimizing |
 | `stack_size` | The stack size in bytes, when `ulimit -s` is too large. [A library that foreign code calls](../compiler/backend/abi/ffi/README.md#a-library) ignores `ulimit -s`. |
 | `processor` | Which processor's `asm fn`s run their code. A verdict with such code holds only there. |
-| `const_eval` | Its constants run another crate's `const fn`, or need the layout of another crate's type |
+| `const_eval` | Its constants run another crate's `const fn`, or need the layout of another crate's type, or it calls `mem::transmute` |
 | `crate_edition`, `crate_features`, `crate_env`, `debug_assertions` | The edition, `cfg` features, `env!` values and debug assertions of its `.rs` files |
 | `proved` | `False` skips its proofs |
 | `unproved` | Modules that its theorem leaves out, except for what the crate's other modules use, which still needs a proof. A program that needs the rest at run time gets no verdict. A constant that is computed while compiling may call into such a module, since proofs see only its value. |

@@ -8,10 +8,10 @@ Non-goals: duplicating the 3 non-`Any` `unproved` modules owned by [`/quest/m4/p
 
 ## Plan
 
-Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ prove the shared `Outline::is` / `address_of_hidden` dynamic-downcasting cluster in `m4`, drive stdlib `unproved` modules from 10 → 0, and enforce `unproved == []` mechanically in `rattle/bazel/rules.bzl` (rejected: leaving `Any`/`Error`/`Box`/`Rc`/`Arc` downcasting unproved permanently).
+Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ prove the shared `any::unproved::is_outline_of` / `object::unproved::address_of_hidden` dynamic-downcasting cluster in `m4`, drive stdlib `unproved` modules from 10 → 0, and enforce `unproved == []` mechanically in `rattle/bazel/rules.bzl` (rejected: leaving `Any`/`Error`/`Box`/`Rc`/`Arc` downcasting unproved permanently).
 
 - **Prove the two root primitives in `core` ([`rattle/library/core/src/any/outline.rt:36`](/rattle/library/core/src/any/outline.rt#L36), [`rattle/library/core/src/object.rt:220`](/rattle/library/core/src/object.rt#L220)):**
-  - Model type-outline equality (`Outline::of::<T>() == Outline::of::<U>()` implies type identity for `NotGeneric` types, or a sound MIR/logic type-tag representation in `rattle/logic/`) so `Outline::is<T: NotGeneric>` and `core::object::address_of_hidden<D>` carry proved zero-axiom contracts instead of living in `mod unproved`.
+  - Model type-outline equality (`Outline::of::<T>() == Outline::of::<U>()` implies type identity for `NotGeneric` types, or a sound MIR/logic type-tag representation in `rattle/logic/`) so `core::any::unproved::is_outline_of<T: NotGeneric>` and `core::object::unproved::address_of_hidden<D>` carry proved zero-axiom contracts instead of living in `mod unproved`.
 - **Prove all 5 downstream downcast modules (`alloc` & `std`):**
   - Lift `Box<dyn Any>::downcast` (`alloc/src/object/unproved.rt`), `std::object` downcast helper macros (`std/src/object/unproved.rt`), `Error` `Downcast`/`DowncastRef`/`DowncastMut` (`std/src/error/unproved.rt`), `Rc<dyn Any>::downcast` (`std/src/rc/object/counts/unproved.rt`), and `Arc<dyn Any>::downcast` (`std/src/sync/arc/object/counts/unproved.rt`) onto the proved `core` primitives and delete all 5 `unproved.rt` files.
 - **Remove all `unproved` entries and enforce mechanically ([`rattle/bazel/rules.bzl`](/rattle/bazel/rules.bzl), `rattle/library/{core,alloc,std}/BUILD.bazel`):**

@@ -5,7 +5,7 @@
 mod Allows {𝓁} where
 from Prim.Native.String use String
 from RattleDescriptions.Mode {𝓁} use
-    Allowance, allocations, fallible_allocations, heap_aborts, no_more, unrestricted
+    Allowance, allocations, fallible_allocations, heap_aborts, no_more
 from std.List use List, [], ◌∷◌
 
 abbrev pub allowances : List (String × Allowance)
@@ -21,7 +21,6 @@ allowances = [
   ("alloc::max_count", no_more),
   ("alloc::out_of_memory", heap_aborts),
   ("alloc::sum", heap_aborts),
-  ("alloc::unproved", unrestricted),
   ("boxed", allocations),
   ("boxed::impl-Box-T-A", no_more),
   ("boxed::impl-Box-T-A::new_in", heap_aborts),
@@ -138,7 +137,6 @@ allowances = [
   ("vec::slot", no_more),
   ("vec::slots", no_more),
   ("vec::slots::impl-Vec-Slot-T-A::add_slots", heap_aborts),
-  ("vec::unproved", unrestricted),
   ("vec::zeroed::impl-Vec-T::try_one_zeroed", fallible_allocations),
   ("vec::zeroed::impl-Vec-T::try_zeroed", fallible_allocations),
   ("vec::zeroed::impl-Zeroable-for-bool::zeroed", no_more),

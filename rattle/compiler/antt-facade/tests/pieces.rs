@@ -361,7 +361,6 @@ fn a_piece_refuses_in_patterns_what_its_module_does() {
         let text = "let record { seven = it } = Lower.r in it";
         let mut module = large(|index| Some(Term::snippet(text, 0, COUNT + index, "")));
         module.use_module(path(&["Lower"]));
-        module.refuse_in_patterns(constants);
 
         let mut fields = Fields::default();
         fields.push("seven", natural());
@@ -372,7 +371,7 @@ fn a_piece_refuses_in_patterns_what_its_module_does() {
         lower.define("r", cite("R"), Term::Record(value), false, FILE);
         let mut project = Project::default();
         project.add_module(&path(&["Lower"]), lower);
-        project.add_module(&path(&["Own"]), module);
+        project.add_module_beside(&path(&["Own"]), module, constants);
         check(project, "constants")
     };
 

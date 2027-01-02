@@ -112,9 +112,8 @@ fn words_of(
     panics_only_if { AnttMayPanic }
 {
     add_imports(&mut raw, &mut locations, 0, imports);
-    facade::refuse_in_patterns(&mut raw, constants);
 
-    let fingerprint = facade::fingerprint(&raw);
+    let fingerprint = facade::fingerprint(&raw, constants);
     let mut words = Vec::new();
     for index in 0..4 {
         words.push(facade::fingerprint_word(&fingerprint, index));

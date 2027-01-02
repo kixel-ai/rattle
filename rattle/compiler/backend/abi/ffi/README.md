@@ -174,6 +174,6 @@ An `extern "C" fn` is proved like any function. Nothing checks that foreign code
 
 If the header reaches a raw pointer or a `NonNull`, the import needs a `requires*` or an `ensures*` that names each argument or result that does, since its axiom otherwise says that it accesses nothing there. If that is so, because it only keeps the pointer or compares it, mark it `#[opaque_pointer]`, and the verdict prints that assumption. What such a pointer points to is held to the rules above too, unless it is a `c_void` or, under the mark, an enum with no variant.
 
-It also refuses a clause with an escaped name, a constant's name in a pattern, or a name that only looks like a parameter's. That is a check of the text, which misses some, such as a constant that a `use` renames.
+It also refuses a clause with an escaped name, a constant's name in a pattern, or a name that only looks like a parameter's. That is a check of the text. A constant that a `use` renames passes it, but [no crate's contract can have such a pattern](../../../../docs/THREAT_MODEL_DETAILS.md#contracts-that-mislead).
 
 It refuses a parameter's name or `result` in a pattern too, where it would match any value. And it refuses `≡` or `≢` whose right side is a path like `b.now` that holds a cell or an atomic, or `Some` of such a path, since a clause sees nothing inside those. That misses some too, such as a pattern's variable.

@@ -19,7 +19,7 @@ counters! { next_small: u8, 255; next_large: u16, 65535; }
 
 ## What a `$name` means
 
-AnTT parses the text as it is written, and each `$name` in it is a variable that a `let` binds around the term. So it has to be a whole name, with spaces around it, and can't be in a case's pattern. A binder of that name hides it. Its argument is one of these:
+AnTT parses the text as it is written, and each `$name` in it is a variable that a `let` binds around the term. So it has to be a whole name, with spaces around it, and can't be in a pattern, whether of a case, a `let`, a `λ` or a `do`. A binder of that name hides it. Its argument is one of these:
 
 | Argument | Value |
 |---|---|

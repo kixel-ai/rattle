@@ -48,6 +48,19 @@ impl Imports {
         all.filter_map(|import| self.written.get_key_value(import))
     }
 
+    /// Whether one gives a snippet an item of this name. The arguments of an import may be a snippet too, which no list
+    /// says what serves, so any import counts there.
+    pub(crate) fn bring(&self, snippet: u32, name: &str) -> bool {
+        let brings = |line: &Line| match &line.brings {
+            Brings::Items(items) => items.iter().any(|(_, alias)| alias == name),
+            Brings::Module(_) | Brings::Nothing => false,
+        };
+        match self.served.contains_key(&snippet) {
+            true => self.serving(snippet).any(|(_, line)| brings(line)),
+            false => self.written.contains_key(&snippet) && self.written.values().any(brings),
+        }
+    }
+
     /// Those whose names it may use, by itself or through a later one's arguments.
     pub(crate) fn used_by(
         &self,

@@ -164,8 +164,8 @@ struct Replay<'m, 'e, 's, 't> {
     signature: &'m Signature,
     /// The variables for its levels' numbers, which no index counts.
     numbers: BTreeMap<u32, Var<'t>>,
-    /// Where the authors' text lies that may have a pattern, of what the group has so far.
-    texts_with_patterns: Vec<Span>,
+    /// Where the authors' text lies that may have a pattern, of what the group has so far, and its location id.
+    texts_with_patterns: Vec<(Span, u32)>,
 }
 
 impl<'m, 't> Replay<'m, '_, '_, 't> {

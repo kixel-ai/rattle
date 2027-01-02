@@ -728,15 +728,13 @@ impl Project {
                     };
                     withhold(&mut sent, &locations, first, &withheld);
                     add_imports(&mut sent, &mut locations, first, &imports);
-                    facade::refuse_in_patterns(&mut sent, &constants);
-                    facade::add_module(&mut raw, &path, sent)
+                    facade::add_module(&mut raw, &path, sent, &constants)
                 }
                 Source::Large(large) => {
                     let LargeModule { raw: mut module } = large;
                     withhold(&mut module, &large_locations, 0, &withheld);
                     add_imports(&mut module, &mut large_locations, 0, &imports);
-                    facade::refuse_in_patterns(&mut module, &constants);
-                    facade::add_module(&mut raw, &path, module)
+                    facade::add_module(&mut raw, &path, module, &constants)
                 }
                 Source::Redirect(_) => {}
             }

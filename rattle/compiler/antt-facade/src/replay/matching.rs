@@ -23,20 +23,23 @@ const SUFFIXES: [&str; 14] = [
 impl<'t> Replay<'_, '_, '_, 't> {
     /// `texts` is where the authors' text with a pattern lies. antt gives no warning, since it doesn't know the code's
     /// constants and literals.
-    pub(super) fn check_matches(&mut self, built: &Built<'t>, texts: &[Span]) -> Result<(), Refusal> {
+    pub(super) fn check_matches(&mut self, built: &Built<'t>, texts: &[(Span, u32)]) -> Result<(), Refusal> {
         if texts.is_empty() {
             return Ok(());
         }
 
         // The compiler's own patterns lie in none.
-        let is_written = |at: Span| texts.iter().any(|it| it.covers(at));
+        let imports = &self.module.authors_imports;
+        let text_at = |at: Span| texts.iter().find(|(text, _)| text.covers(at));
         let mut variables = built.pattern_variables(&self.names).into_iter();
         let value = variables.find(|it| {
-            may_seem_a_value(it.by)
-                && is_written(it.at)
-                && (reads_as_a_value(&it.name)
-                    || self.module.constants.contains(&*it.name)
-                    || self.is_of_the_crate(&it.name, it.at))
+            let Some((_, snippet)) = text_at(it.at).filter(|_| may_seem_a_value(it.by)) else {
+                return false;
+            };
+            reads_as_a_value(&it.name)
+                || self.module.constants.contains(&*it.name)
+                || imports.bring(*snippet, &it.name)
+                || self.is_of_the_crate(&it.name, it.at)
         });
         value.map_or(Ok(()), |PatternVariable { at, name, .. }| {
             let message = format!(

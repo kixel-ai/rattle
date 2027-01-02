@@ -399,12 +399,11 @@ pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p\n";
     module.use_module(types.clone());
     module.use_module(specs.clone());
     module.define("it", number(), Term::snippet(text, 0, CLAIM, ""), false, NO_LOCATION);
-    module.refuse_in_patterns(others);
 
     let mut project = Project::default();
     project.add_files(&specs, files);
     project.add_module(&types, values);
-    project.add_module(&path(&["Host", "claims"]), module);
+    project.add_module_beside(&path(&["Host", "claims"]), module, others);
     check(project, "claims")
 }
 
@@ -552,6 +551,20 @@ fn rejects_a_value_in_a_pattern_though_it_is_in_scope() {
     // It would match `MOV` and all others.
     let error = check_cases(false, "", "specs.ADD ↦ 1 | MOV ↦ 2").unwrap_err();
     assert!(error.message().contains("write a variant's path"), "{error:?}");
+}
+
+/// An import may give a constant any name, and a pattern still can't compare with it.
+#[test]
+fn rejects_an_imported_name_in_a_pattern() {
+    for (imported, name) in [("LIMIT as k", "k"), ("LIMIT as limit", "limit"), ("ADD, LIMIT as n", "n")] {
+        let cases = format!("specs.NUM {name} ↦ 1 | _ ↦ 3");
+        let error = check_cases(false, imported, &cases).expect_err(&cases);
+        assert!(error.message().contains("match anything"), "{error:?}");
+        assert_eq!(error.location_id(), CLAIM);
+    }
+
+    // It may stand beside a pattern.
+    check_cases(false, "LIMIT as k", "specs.NUM n ↦ k | _ ↦ 3").unwrap();
 }
 
 #[test]

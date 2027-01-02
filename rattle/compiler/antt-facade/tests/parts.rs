@@ -36,7 +36,7 @@ fn define(module: &mut Module, number: u32, first: u32) {
 }
 
 fn words(module: &Module) -> [u64; 4] {
-    [0, 1, 2, 3].map(|index| module.fingerprint().word(index))
+    [0, 1, 2, 3].map(|index| module.fingerprint("").word(index))
 }
 
 #[test]

@@ -163,6 +163,7 @@ for name in N limit; do
 done
 binds move 'const r#move: u8 = 1;'
 binds l 'mod m { pub const limit: u8 = 1; } use m::limit as l;'
+binds l 'pub const LIMIT: u8 = 1; ghost { from Rattle.app.types use LIMIT as l };'
 binds type 'mod m { pub static limit: [u8; 1] = [1]; } mod n { pub use super::m::limit as r#type; } use n::*;'
 
 # Other names bind a variable, and a constant that no clause names leaves the contracts as they are. One that gets a

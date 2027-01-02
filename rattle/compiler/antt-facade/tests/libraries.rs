@@ -187,7 +187,7 @@ fn a_fingerprint_covers_the_module_of_an_item() {
         let [ty, body] = [ty, body].map(|module| Term::global(path(module), "it"));
         let mut module = Module::default();
         module.define("own", ty, body, false, 0);
-        module.fingerprint().word(0)
+        module.fingerprint("").word(0)
     };
 
     assert_ne!(fingerprint("A", "B"), fingerprint("B", "A"));

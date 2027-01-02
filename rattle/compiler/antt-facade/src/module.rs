@@ -278,12 +278,12 @@ impl Module {
         self.withheld.insert((location_id, name.to_string()));
     }
 
-    /// Refuses each pattern that binds one of these names in the snippets and imports so far. They are constants',
+    /// Refuses each pattern that binds one of these names in the module's snippets. They are constants',
     /// so it would seem to compare with one, and would match anything. Blanks stand between them.
     ///
     /// A name that no snippet has as a word can't change what the check says, so it leaves the module as it is.
-    pub fn refuse_in_patterns(&mut self, constants: &str) {
-        self.constants = self.named_among(constants.split_whitespace().collect());
+    pub(crate) fn refuse_in_patterns(&mut self, constants: &str) {
+        self.constants = self.named_among(constants);
     }
 
     /// The definitions that follow have this signature.
@@ -422,8 +422,11 @@ impl Module {
         }
     }
 
-    pub fn fingerprint(&self) -> Fingerprint {
-        Fingerprint(self.contents().sha256())
+    /// As [`Project::add_module_beside`](crate::Project::add_module_beside) would take it, with these constants.
+    pub fn fingerprint(&self, constants: &str) -> Fingerprint {
+        let mut contents = self.contents();
+        self.named_among(constants).hash(&mut contents);
+        Fingerprint(contents.sha256())
     }
 
     fn contents(&self) -> Bytes {
@@ -499,8 +502,9 @@ impl Module {
         BTreeSet::from_iter(all).into_iter().collect()
     }
 
-    /// Those of these names that a snippet has as a word.
-    pub(crate) fn named_among(&self, constants: BTreeSet<&str>) -> BTreeSet<String> {
+    /// Those of these names that a snippet has as a word. Blanks stand between them.
+    pub(crate) fn named_among(&self, constants: &str) -> BTreeSet<String> {
+        let constants = BTreeSet::from_iter(constants.split_whitespace());
         let is_break = |it: char| !it.is_alphanumeric() && it != '_' && it != '-';
         let snippets = self.snippets().into_iter();
         let words = snippets.flat_map(|it| it.text.split(is_break));

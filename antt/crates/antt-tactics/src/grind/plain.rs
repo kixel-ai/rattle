@@ -27,8 +27,8 @@ pub fn is_plainly_a_proposition(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Pi
     Kit::of(tc, pieces).is_some_and(|kit| a_proposition(tc, &kit, cx, goal))
 }
 
-/// Whether no proof of the goal holds a value that other text could compute with: each part is plainly a proposition, a stuck type
-/// that is applied, or a path that cannot be a loop.
+/// Whether no proof of the goal holds a value that other text could compute with: each part is plainly a proposition
+/// or a path that cannot be a loop.
 pub fn asks_for_no_value(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bool {
     Kit::of(tc, pieces).is_some_and(|kit| no_value(tc, &kit, cx, goal))
 }
@@ -124,8 +124,6 @@ fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bool {
                     }
                 }
             }
-            View::App(..) | View::Elim(..) if is == Is::NoValue => {}
-            View::Rigid(.., args) if is == Is::NoValue && !args.is_empty() => {}
             _ => return false,
         }
     }

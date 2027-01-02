@@ -2650,9 +2650,54 @@ impl<'a> Checking<'a, '_> {
                 let rests_on = match m.artifact.as_ref().map(CachedFile::head) {
                     Some(head) if head.part().is_none() => head.rests_on().to_vec(),
                     _ => {
+                        let mut sets: Vec<GlobalId> = Vec::new();
+                        let mut passed_rows: Vec<GlobalId> = Vec::new();
+                        if let Some(Ok(exports)) = &self.done[k] {
+                            for it in exports.and_its_blocks() {
+                                for i in &it.names {
+                                    if let Some(row) = self.table.as_it_is(i.global) {
+                                        if row.kernel == crate::elab::KernelRef::Set
+                                            && (i.public || row.site.file == file)
+                                        {
+                                            sets.push(i.global);
+                                        } else if i.public && row.site.file != file {
+                                            passed_rows.push(i.global);
+                                        }
+                                    }
+                                    if i.public {
+                                        passed_rows.extend(i.passes.rows().map(GlobalId));
+                                    }
+                                }
+                                for row in &it.modules {
+                                    if row.public {
+                                        passed_rows
+                                            .extend(row.table.taken_at.rows().map(GlobalId));
+                                    }
+                                }
+                            }
+                        }
+                        #[expect(
+                            clippy::disallowed_methods,
+                            reason = "a part carries rulesets with no kernel item, whose members may hold axioms"
+                        )]
+                        for (_, _, _, set) in self.table.items_declared_since(file, mark) {
+                            if let Some(g) = set {
+                                sets.push(g);
+                            }
+                        }
+                        if !sets.is_empty() {
+                            self.hands_on(graph, k, sets.clone())?;
+                            passed_rows.extend(self.table.set_contents(sets));
+                        }
+                        let passed_on: Vec<antt_terms::globals::ItemRef> = passed_rows
+                            .into_iter()
+                            .filter_map(|g| {
+                                crate::by_need::stands_for(self.table.as_it_is(g)?.kernel)
+                            })
+                            .collect();
                         let session = (&*self.globals, &*self.table);
                         let own = own_since(session, came_from, &|of| of == m.text.name);
-                        self.rests_on_holes.axioms(session, own, false)
+                        self.rests_on_holes.of_a_module(session, &own, &passed_on)
                     }
                 };
                 // (and what was skipped in it)

@@ -191,7 +191,8 @@ impl Search<'_, '_, '_> {
         for (of, label, open) in self.records_of(x) {
             for (other, its, its_open) in self.records_of(y) {
                 if label == its
-                    && (open || its_open)
+                    && open
+                    && its_open
                     && of != other
                     && self.alike(of, other)
                     && let Some(whole) = self.plan_whole(plan, of, other)
@@ -211,11 +212,24 @@ impl Search<'_, '_, '_> {
         it
     }
 
-    /// The terms of which it is a field, and whether the call's author could write that field, or a term at hand shows it.
+    /// The terms of which it is a field, and whether the call's author could write that field.
     fn records_of(&mut self, x: N) -> Vec<(N, Name, bool)> {
         let mut all = Vec::new();
         if let Head::Proj(label) = self.head(x) {
-            all.push((self.kid(x, 0), label, true));
+            let of = self.kid(x, 0);
+            let ty = self.type_head(of);
+            let open = ty.some().is_some_and(|ty| {
+                self.tc.m.record_fields(ty).is_some_and(|(_, _, labels)| {
+                    self.tc
+                        .m
+                        .terms
+                        .labels(labels)
+                        .iter()
+                        .position(|&l| l == label)
+                        .is_some_and(|k| self.is_public(ty, k))
+                })
+            });
+            all.push((of, label, open));
         }
         for it in Vec::from_iter(self.users_of(x)) {
             if let Head::Rec(labels) = self.head(it) {

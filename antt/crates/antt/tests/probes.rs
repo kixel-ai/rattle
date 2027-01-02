@@ -95,6 +95,54 @@ fn laws(signature: &str, body: &str, contents: &str) -> bool {
     record.fits
 }
 
+/// Finding 5: `grind`, `grind_qf`, `search`, and `assumption` must refuse an undetermined goal
+/// with `RewriteUndetermined` (preserving `open`), NOT `TacticRefused` ("the goal may carry data"),
+/// and must resume when a later argument solves the blocking metavariable to a statement.
+#[test]
+fn undetermined_goals_are_not_refused_as_data() {
+    use antt_elab::elab::error::ElabErrorKind;
+    antt_terms::with_large_stack(|_| {
+        let header = format!(
+            "{PRELUDE}\
+             any : {{A : Type 0}} → A → N\nany _ = ze\n\
+             same : {{A : Type 0}} (x y : A) → Path A x y → N\nsame _ _ _ = ze\n\
+             both : {{A : Type 0}} → A → A → N\nboth _ _ = ze\n"
+        );
+        for call in ["grind", "grind_qf", "search", "assumption"] {
+            let src = format!(
+                "{header}\n\
+                 open_goal : N\nopen_goal = any {call}\n\n\
+                 open_path : {{A : Type 0}} (x y : A) → N\nopen_path x y = same _ _ {call}\n\n\
+                 waits_and_proves : N\nwaits_and_proves = both {call} (let p : Path N ze ze = λ _. ze in p)\n"
+            );
+            let c = check(&src);
+            for decl_name in ["open_goal", "open_path"] {
+                let d = named(&c, decl_name);
+                assert_eq!(d.status, Status::Rejected, "{call}/{decl_name}");
+                let err = d.errors.first().expect("an error");
+                assert_eq!(
+                    err.kind,
+                    ElabErrorKind::RewriteUndetermined,
+                    "{call}/{decl_name}: {:?}",
+                    err.words()
+                );
+                assert!(
+                    !err.words().contains("the goal may carry data"),
+                    "{call}/{decl_name}: {}",
+                    err.words()
+                );
+            }
+            let resumed = named(&c, "waits_and_proves");
+            assert_eq!(
+                resumed.status,
+                Status::Admitted,
+                "{call}/waits_and_proves: {:?}",
+                resumed.errors
+            );
+        }
+    });
+}
+
 /// Five faults of probes that are about elaboration (s4 §4.7), each in both orders of its
 /// arguments. They guard against a rejection of the first, third and fifth for what stands in their probe, and against a hole at the fourth
 /// though the text around the probe is wrong.

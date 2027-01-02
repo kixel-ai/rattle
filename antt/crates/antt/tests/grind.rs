@@ -3306,6 +3306,146 @@ coerced B e u a b h p = {! grind !}
     assert!(!notes("plain").contains("grind_qf"), "{}", notes("plain"));
 }
 
+/// Finding 1: `{! choose_data (grind L) !}` at a data-bearing goal offers a `choose_data (grind_qf ...)`
+/// replacement that AnTT itself accepts, whereas plain `grind_qf (...)` is refused.
+#[test]
+fn a_probe_of_choose_data_grind_offers_an_accepted_replacement() {
+    let base = "abbrev append {A : Type 0} : List A → List A → List A
+append [] ys = ys
+append (x ∷ xs) ys = x ∷ append xs ys
+
+append_nil : {A : Type 0} (xs : List A) → append xs [] ≡ xs
+append_nil [] = refl
+append_nil (x ∷ xs) = ap (λ ys. x ∷ ys) (append_nil xs)
+
+";
+    let probed = format!(
+        "{HEAD}{base}it : {{A : Type 0}} (xs : List A) → append (append xs []) [] ≡ xs\n\
+         it xs = {{! choose_data (grind append_nil) !}}\n"
+    );
+    let out = run("probed-choose", &[("Lib.antt", &probed)]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let decl = doc["declarations"]
+        .as_array()
+        .expect("declarations")
+        .iter()
+        .find(|d| d["name"] == "it")
+        .expect("it");
+    let note = decl["notes"]
+        .as_array()
+        .expect("notes")
+        .iter()
+        .filter_map(|n| n["message"].as_str())
+        .find(|m| m.contains("in place of this call"))
+        .unwrap_or_else(|| panic!("no offer note in {}", decl["notes"]));
+    let offer = note
+        .split('`')
+        .nth(1)
+        .unwrap_or_else(|| panic!("malformed offer note: {note}"));
+    assert!(
+        offer.contains("choose_data") && offer.contains("grind_qf"),
+        "expected choose_data grind_qf offer, got: {offer}"
+    );
+    // Pasting the offered replacement into the file must be admitted.
+    let pasted = format!(
+        "{HEAD}{base}it : {{A : Type 0}} (xs : List A) → append (append xs []) [] ≡ xs\n\
+         it xs = {offer}\n"
+    );
+    let out = run("probed-choose-pasted", &[("Lib.antt", &pasted)]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let it_decl = doc["declarations"]
+        .as_array()
+        .expect("declarations")
+        .iter()
+        .find(|d| d["name"] == "it")
+        .expect("it");
+    assert_eq!(
+        it_decl["status"], "admitted",
+        "offered call was refused: {offer}\n{it_decl}"
+    );
+    // Without `choose_data`, the inner `grind_qf` call is refused at this polymorphic list equality.
+    let bare = offer
+        .strip_prefix("choose_data (")
+        .and_then(|s| s.strip_suffix(')'))
+        .unwrap_or_else(|| offer.strip_prefix("choose_data ").expect("starts with choose_data"));
+    let unchosen = format!(
+        "{HEAD}{base}it : {{A : Type 0}} (xs : List A) → append (append xs []) [] ≡ xs\n\
+         it xs = {bare}\n"
+    );
+    let out = run("probed-choose-bare", &[("Lib.antt", &unchosen)]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let it_decl = doc["declarations"]
+        .as_array()
+        .expect("declarations")
+        .iter()
+        .find(|d| d["name"] == "it")
+        .expect("it");
+    assert_eq!(
+        it_decl["status"], "rejected",
+        "bare {bare} should be refused at polymorphic list equality: {it_decl}"
+    );
+    assert!(
+        it_decl["errors"].to_string().contains("the goal may carry data"),
+        "{it_decl}"
+    );
+}
+
+/// Finding 6 (E179): `grind/lines.rs` must not synthesize projections of private record fields
+/// even when a `Head::Proj` of the private field appears in context (via an exported lemma).
+#[test]
+fn grind_does_not_project_a_private_record_field_through_lines() {
+    let mod_a = "from Prim.Native.Nat use ℕ, zero\n\n\
+        pub record Box : Type 0 where\n  secret : ℕ\n\n\
+        abbrev pub mk : ℕ → Box\nmk n = record { secret = n }\n\n\
+        pub axiom P : ℕ → Type 0\n\
+        pub axiom obs : (b : Box) → P (b.secret)\n";
+    let mod_b = "from Prim.Native.Nat use ℕ, zero\n\
+        from std.Path use ◌≡◌\n\
+        from A use Box, mk, P, obs\n\n\
+        leak : (b : Box) → b ≡ mk zero → P zero\n\
+        leak b h = let _ = obs b in choose_data grind\n";
+    let out = run("e179-private-proj", &[("A.antt", mod_a), ("Lib.antt", mod_b)]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let leak = doc["declarations"]
+        .as_array()
+        .expect("declarations")
+        .iter()
+        .find(|d| d["name"] == "leak")
+        .unwrap_or_else(|| panic!("no `leak` decl in {doc}"));
+    assert_eq!(
+        leak["status"], "rejected",
+        "grind leaked a private field projection:\n{leak}"
+    );
+    let errs = leak["errors"].to_string();
+    assert!(
+        errs.contains("does not follow") || errs.contains("no proof"),
+        "expected grind proof failure, not scope/data error:\n{leak}"
+    );
+}
+
+/// Finding 7: `asks_for_no_value` must not treat a stuck applied type family `F n` as value-free;
+/// in an `abbrev`, `choose_data grind` on a stuck `F n` must emit `tactic-read-by-others` (and
+/// `grind` must not treat it as proof-irrelevant).
+#[test]
+fn stuck_type_family_is_not_treated_as_no_value() {
+    let text = "abbrev F : ℕ → Type 0\nF zero = ℕ\nF (suc n) = ℕ\n\n\
+        abbrev pick_f : (n : ℕ) → F n → F n → F n\n\
+        pick_f n a b = choose_data grind\n";
+    let out = run("stuck-no-value", &[("Lib.antt", &format!("{HEAD}{text}"))]);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("stdout is JSON");
+    let pick_f = doc["declarations"]
+        .as_array()
+        .expect("declarations")
+        .iter()
+        .find(|d| d["name"] == "pick_f")
+        .unwrap_or_else(|| panic!("no `pick_f` decl in {doc}"));
+    assert_eq!(pick_f["status"], "admitted", "{pick_f}");
+    assert!(
+        pick_f["notes"].to_string().contains("tactic-read-by-others"),
+        "expected tactic-read-by-others for stuck type family F n:\n{pick_f}"
+    );
+}
+
 /// The run without what no text can write keeps the entries that the list writes, and has a share of steps.
 #[test]
 fn a_probe_does_not_search_long_without_what_the_proof_used() {

@@ -104,18 +104,20 @@ fn refuses_a_misspelled_constructor_in_a_folder() {
     build.check_logic();
 }
 
-/// antt warns that it can't hold a pattern's variable against a type that is slow to compute. The text
-/// uses the variable, so the warning refuses nothing, in a folder or in a step.
+/// antt warns that it can't hold a pattern's variable against a type that is slow to compute.
+/// Even when the text uses the variable, Rattle refuses the warning in both a folder and a step.
 #[test]
-fn accepts_a_used_variable_at_a_type_that_is_slow_to_compute() {
+fn refuses_a_used_variable_at_a_type_that_is_slow_to_compute() {
     let build = Build::new("slow-type");
     let text = "from Prim.Native.Nat use suc, zero, ℕ\n\npub data Side : Type 0 where\n  up : Side\n\nabbrev pub Slow : ℕ → Type 0\nSlow zero = Side\nSlow (suc n) = Slow n\n\npub data Holder : Type 0 where\n  none : Holder\n  holding : Slow 200000 → Holder\n\nabbrev pub p : Holder → Holder\np none = none\np (holding op) = holding op\n";
     std::fs::write(build.0.join("src/Lib.antt"), text).unwrap();
     // The second check finds what the first has left.
     for _ in 0..2 {
-        build.check_logic();
+        let error = build.check_logic_within(None).unwrap_err();
+        assert!(error.message().contains("warning:"), "{error:?}");
     }
-    build.step("Step", &[], text).unwrap();
+    let error = build.step("Step", &[], text).unwrap_err();
+    assert!(error.message().contains("warning:"), "{error:?}");
 }
 
 #[test]

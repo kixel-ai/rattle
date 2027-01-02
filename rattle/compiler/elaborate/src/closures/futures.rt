@@ -110,8 +110,9 @@ fn function_item(cx: &mut Context<'_>, it: &Captures, shapes: Shapes) -> Option<
         ty,
         Implementation::Written,
         true,
-        Inline::Unmarked,
-    );
+        it.inline,
+    )
+    .with_cold(it.is_cold);
     Item::try_new(
         function_path(it),
         Visibility::Within(cx.item),

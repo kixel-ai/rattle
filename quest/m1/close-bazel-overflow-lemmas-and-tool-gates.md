@@ -4,7 +4,7 @@
 
 Close the remaining fail-open build/gate blind spots and tool validation bugs found in our repo-wide audit: restore `-Coverflow-checks=on` on `num-bigint` and `CARGO_ENCODED_RUSTFLAGS` stamping in `@antt_src`, close three bypasses in `rattle/compiler/lemmas_test.sh`, gate trusted `//bootstrap/image:{memory_test,allocator_test}` and missing `//tools/{format,float-constants,frames,tracer}` / `quest.toml` targets, and fix `tools/stack-depth` accepting zero cycle bounds.
 
-Non-goals: duplicating [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) (expanding `[tests.antt-tests]` to `devloop.sh --landing` and gating `//compiler:runs` / `//tests/{prover,unproved,rules,config}/...`), [`/quest/m1/fix-bazel-portability-threads-processor-and-notes.md`](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md), or [`/quest/m2/fail-closed-bazel-and-compiler-stamps.md`](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) (`proves_on_build = False`).
+Non-goals: duplicating [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) (expanding `[tests.antt-tests]` to `devloop.sh --landing` and gating `//compiler:runs` / `//tests/{prover,unproved,rules,config}/...`), [`/quest/m1/fix-bazel-portability-threads-processor-and-notes.md`](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md), or `/quest/m2/fail-closed-bazel-and-compiler-stamps.md` (`proves_on_build = False`).
 
 ## Plan
 

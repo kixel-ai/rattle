@@ -88,6 +88,15 @@ impl<K, V> Node<K, V> {
         }
     }
 
+    /// Frees a node with no entry and no child, even if its keys and values can't be dropped.
+    pub(super) fn destroy_empty(self)
+        requires { (self.all ≡ []) × IsForked (shape_of self) }
+    {
+        let Node { entries, children } = self;
+        entries.destroy_empty();
+        children.destroy_empty();
+    }
+
     #[inline]
     pub(super) fn is_too_full(&self) -> bool
         ensures { result ≡ ltb 63 self.now.entry_count }
@@ -168,7 +177,7 @@ impl<K, V> Node<K, V> {
     }
 }
 
-impl<K: Drop, V: Drop> Node<K, V> {
+impl<K, V> Node<K, V> {
     fn merge(&mut self, middle: (K, V), upper: Node<K, V>)
         requires { CanMerge (shape_of self.old) (shape_of upper) }
         ensures keeps { self.new.all ≡ self.old.all ++ middle ∷ upper.all }
@@ -181,6 +190,8 @@ impl<K: Drop, V: Drop> Node<K, V> {
         self.entries.insert_seldom(self.entries.len(), middle);
         self.entries.append(&mut entries);
         self.children.append(&mut children);
+        entries.destroy_empty();
+        children.destroy_empty();
     }
 
     /// Makes one child of the entry and the two children beside it.
@@ -235,13 +246,15 @@ impl<K: Drop, V: Drop> Node<K, V> {
     /// Replaces a root that has no entry by its child, and returns whether it did.
     #[inline]
     pub(super) fn shrink(&mut self) -> bool
+        requires { length self.old.below ≤ self.old.entry_count + 1 }
         ensures keeps { self.new.all ≡ self.old.all }
         ensures shape { Shrinks (shape_of self.old) result (shape_of self.new) }
     {
         if self.entries.len() > 0 || self.children.len() == 0 {
             return false;
         }
-        *self = self.children.swap_remove(0);
+        let child = self.children.swap_remove(0);
+        mem::replace(self, child).destroy_empty();
         true
     }
 
@@ -292,7 +305,7 @@ impl<#[may_dangle] K: Drop, #[may_dangle] V: Drop> Node<K, V> {
 }
 
 /// Removes one of a node's own entries. The one before it in order takes its place, if that is in a child.
-pub(super) fn take_own<K: Drop, V: Drop>(
+pub(super) fn take_own<K, V>(
     entries: &mut Row<K, V>,
     children: &mut Vec<Node<K, V>>,
     index: usize,

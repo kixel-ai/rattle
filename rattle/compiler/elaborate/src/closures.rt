@@ -88,7 +88,11 @@ pub(crate) fn impl_items(
     let shape = shape(cx, it, declared.trait_id);
     let path = it.path.child(cx.types.item(declared.trait_id).name());
     let taken = cx.openings.taken_by(cx.types.head(it.closure));
-    items_of_shape(cx, path, shape, &taken, declared)
+    // Only the method with the written body gets its hints. The others forward, drop or clone.
+    let hints = (cx.types.item(declared.trait_id).lang() == Some(it.kind)).then_some((
+        it.inline, it.is_cold,
+    ));
+    items_of_shape(cx, path, shape, &taken, declared, hints)
 }
 
 /// The same for any type that is called. `taken` has the openings that it mentions.
@@ -98,6 +102,7 @@ pub(crate) fn items_of_shape(
     shape: Shape,
     taken: &[Opening],
     declared: TraitMethod,
+    hints: Option<(Inline, bool)>,
 ) -> Option<(Item, Item)>
     requires known { HasMethod cx.old.types declared }
     ensures typed { Extends cx.old.types cx.new.types }
@@ -137,7 +142,7 @@ pub(crate) fn items_of_shape(
     );
     let table = cx.memory.writer.finish();
     start_table(cx, parent, Vec::new(), taken, 0);
-    let method = method_item(cx, shape, &path, declared)?;
+    let method = method_item(cx, shape, &path, declared, hints)?;
 
     // A proof can't read a default from a table whose `Self` has a part of a witness in it.
     let mut members = vec![path.id().child(method_name)];
@@ -215,8 +220,9 @@ pub(crate) fn answer_item(
         ty,
         Implementation::Written,
         false,
-        Inline::Unmarked,
-    );
+        it.inline,
+    )
+    .with_cold(it.is_cold);
     Item::try_new(
         owner.path().child(declared.name()),
         Visibility::Within(cx.item),
@@ -232,6 +238,7 @@ fn method_item(
     shape: Shape,
     owner: &FullName,
     declared: TraitMethod,
+    hints: Option<(Inline, bool)>,
 ) -> Option<Item>
     requires known { HasMethod cx.old.types declared }
     ensures typed { Extends cx.old.types cx.new.types }
@@ -259,14 +266,16 @@ fn method_item(
 
     let generics = writer.member_generics(parent, lifetime_count);
     let ty = writer.copy_shape(function);
+    let (inline, is_cold) = hints.unwrap_or((Inline::Unmarked, false));
     let signature = Signature::new(
         Owner::Impl(owner.id()),
         Some(declared.receiver),
         ty,
         Implementation::Written,
         false,
-        Inline::Unmarked,
-    );
+        inline,
+    )
+    .with_cold(is_cold);
     Item::try_new(
         owner.child(cx.types.item(declared.id).name()),
         Visibility::Within(cx.item),
@@ -304,8 +313,9 @@ pub(crate) fn function_item(cx: &mut Context<'_>, it: &Captures) -> Option<Item>
         ty,
         Implementation::Written,
         false,
-        Inline::Unmarked,
-    );
+        it.inline,
+    )
+    .with_cold(it.is_cold);
     Item::try_new(
         it.path.child(body::CLOSURE_AS_FUNCTION),
         Visibility::Within(cx.item),

@@ -84,8 +84,10 @@ impl<'src> Checker<'src> {
 
         let outer = self.enter_body(self.new_frame(result, false));
         let (parameters, arguments) = self.unnamed_parameters(span, types.as_slice());
+        let closure_span = self.at(inner.span());
+        let (inline, is_cold) = self.closure_hints(closure_span, source.hints());
         let closure = OpenClosure {
-            span: self.at(inner.span()),
+            span: closure_span,
             is_move: source.is_move(),
             kind,
             binds,
@@ -94,6 +96,8 @@ impl<'src> Checker<'src> {
             result,
             written_result: None,
             is_kept_as_dyn: false,
+            inline,
+            is_cold,
         };
         self.wait_for(result, Rest::ClosureBody(closure, outer));
 

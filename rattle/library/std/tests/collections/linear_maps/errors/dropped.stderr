@@ -1,0 +1,53 @@
+error: `BTreeMap<u32, Half>` doesn't implement `Drop`, since `Half` doesn't implement `Drop`
+  --> dropped.rt:12:5
+   |
+12 |     drop(map);
+   |     ^^^^^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> dropped.rt:15:41
+   |
+15 | fn forgotten(_map: BTreeMap<u32, Half>) {}
+   |                                         ^^
+note: the value is at dropped.rt:15:14
+   |
+15 | fn forgotten(_map: BTreeMap<u32, Half>) {}
+   |              ^^^^
+
+error: `Half` doesn't implement `Drop`
+  --> dropped.rt:18:9
+   |
+18 |     map.clear();
+   |         ^^^^^
+
+error: this assignment would lose a value that can't be dropped
+  --> dropped.rt:22:5
+   |
+22 |     *map = BTreeMap::new();
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+error: a value that can't be dropped is lost here; pass it on, or give its type `Drop` by a derive or a bound
+  --> dropped.rt:26:5
+   |
+26 |     map.remove(&1);
+   |     ^^^^^^^^^^^^^^
+
+error: `Half` doesn't implement `Drop`
+  --> dropped.rt:30:9
+   |
+30 |     map.retain(|_, _| false);
+   |         ^^^^^^
+
+error: `Half` doesn't implement `Drop`
+  --> dropped.rt:34:9
+   |
+34 |     map.entry(1).or_insert(Half(1));
+   |         ^^^^^
+
+error: `Half` doesn't implement `Drop`
+  --> dropped.rt:34:18
+   |
+34 |     map.entry(1).or_insert(Half(1));
+   |                  ^^^^^^^^^
+
+found 8 errors

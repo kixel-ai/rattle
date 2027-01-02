@@ -27,7 +27,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`) and split 2026-12-28 (planning au
 ## Related
 
 - [Lower core::sync::atomic bitwise and min/max fetches directly to MIR atomic RMWs](/quest/m2/direct-atomic-rmws.md) - sibling `m2` atomic RMW quest split for parallel execution
-- [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` lowering of `Relaxed` (`monotonic`) and acquire/release fences
+- [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` lowering of `Relaxed` (`monotonic`, with each load kept ahead of later stores on AArch64, since the model has no load buffering) and acquire/release fences
 
 ## Hosts
 

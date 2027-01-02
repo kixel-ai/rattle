@@ -14,7 +14,7 @@ from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
 from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use BlockId, Pointer, Value, byte, fits, no_provenance, to_block, uninit
 from RattleMachine.History use
@@ -22,8 +22,8 @@ from RattleMachine.History use
     learn, message_at_age, messages_at, publish, record_access, sees_conflicts, set_messages
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic, perform_plain, plain_access, reads, send_buffers, skips_nothing_fenced,
-    start_call, written
+    perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use Memory, MemoryChoice, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
@@ -295,18 +295,23 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
           λ _ k _ unseen. write_misses pointer size false w.history k unseen
     plain_stays o choice w after p = plain_misses o choice w after p λ _ _ _ _ _. tt
 
-    abbrev message_for : AtomicOp → (size : ℕ) → World → Bytes → History → Message
-    message_for o size w bytes history = record {
+    sends_none :
+        (sync : Bool) (view : View) (n : ℕ) → view n ≡ false → cond sync view (λ _. false) n ≡ false
+    sends_none true _ _ empty = empty
+    sends_none false _ _ _ = refl
+
+    abbrev message_for : Ordering → AtomicOp → (size : ℕ) → World → Bytes → History → Message
+    message_for order o size w bytes history = record {
       access = length w.history.accesses;
       bytes = overwrite (range 0 size) bytes λ _. uninit;
-      view = history.views me;
+      view = cond (transfers order) (history.views me) λ _. false;
       is_update = reads o;
     }
 
     ending_stays :
-        (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
-        (current : Bytes) (as_read : Access) (found : Message) (acquired : History)
-        (messages : List Message) (stored : Option Bytes)
+        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World)
+        (after : Bytes × World) (current : Bytes) (as_read : Access) (found : Message)
+        (acquired : History) (messages : List Message) (stored : Option Bytes)
         (old : IsIntact owner id it w.memory acquired)
         → access_at pointer size false true ≡ some as_read
         → AllLack old.number messages
@@ -316,7 +321,7 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
           | some bytes ↦ do
             _ ← insert_message found age messages
             history ← record_access me (record as_read { writes = true }) acquired
-            inserted ← insert_message (message_for o size w bytes history) age messages
+            inserted ← insert_message (message_for order o size w bytes history) age messages
             memory ← store_bytes w.memory pointer size size (cond (eqb age 0) bytes current)
             done (found.bytes,
                 record w {
@@ -326,15 +331,15 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
         ]
           ≡ done after
         → InWorld owner id it after.1
-    ending_stays _ _ _ _ _ _ _ as_read _ acquired _ none old _ _ p =
+    ending_stays _ _ _ _ _ _ _ _ as_read _ acquired _ none old _ _ p =
         let (k, recorded, last) = done_parts (record_access me as_read acquired) _ p in
         world_of last (with_unseen old k (unseen_record old.unseen me as_read k recorded))
-    ending_stays o pointer size age w _ current as_read found acquired messages (some bytes) old at
-          lack p =
+    ending_stays order o pointer size age w _ current as_read found acquired messages (some bytes)
+          old at lack p =
         let as_write = record as_read { writes = true } in
         let (_, _, p1) = done_parts (insert_message found age messages) _ p in
         let (k, recorded, p2) = done_parts (record_access me as_write acquired) _ p1 in
-        let new = message_for o size w bytes k in
+        let new = message_for order o size w bytes k in
         let (inserted, placed, p3) = done_parts (insert_message new age messages) _ p2 in
         let latest = cond (eqb age 0) bytes current in
         let (memory, stored, last) =
@@ -344,8 +349,10 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
         world_of last (record {
           number = old.number;
           unseen = unseen_messages unseen as_read.location inserted (
-              inserted_lack old.number new age messages inserted (unseen.by_threads me differs) lack
-                placed);
+              inserted_lack old.number new age messages inserted
+                (sends_none (transfers order) (k.views me) old.number
+                  (unseen.by_threads me differs))
+                lack placed);
           has_bytes =
               kept_by_store id it w.memory old.has_bytes pointer size size latest memory
                 (write_misses pointer size true acquired k old.unseen
@@ -363,10 +370,11 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
     acquiring false _ _ old _ = old.unseen
 
     atomic_stays :
-        (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World) (after : Bytes × World)
-        → perform_atomic chip me o pointer size age w ≡ done after
+        (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (w : World)
+        (after : Bytes × World)
+        → perform_atomic_order chip me order o pointer size age w ≡ done after
         → Stays w after.1
-    atomic_stays o pointer size age w after p old =
+    atomic_stays order o pointer size age w after p old =
         let (current, _, p1) = done_parts (load_bytes w.memory pointer size size) _ p in
         let (as_read, at, p2) = done_parts (required (access_at pointer size false true)) _ p1 in
         let messages = messages_at as_read.location current w.history in
@@ -384,11 +392,12 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
           done_parts
             (cond (may_write o) (store_bytes w.memory pointer size size current) (done w.memory)) _
             p4 in
-        let acquired = cond (reads o) (learn me found.view w.history) w.history in
-        ending_stays o pointer size age w after current as_read found acquired messages
+        let acquired =
+          cond (transfers order && reads o) (learn me found.view w.history) w.history in
+        ending_stays order o pointer size age w after current as_read found acquired messages
           (written chip.endianness o size found.bytes)
           (with_unseen old acquired (
-            acquiring (reads o) found.view w old
+            acquiring (transfers order && reads o) found.view w old
               (found_lacks old.number _ age messages found lack is_found)))
           (was_found _ as_read at) lack p5
 
@@ -460,14 +469,20 @@ mod _ (chip : Target) (me owner : ℕ) (id : BlockId) (it : Stored) where
           plain_stays last tt mapped.1 stored d (
             plain_stays new (some address) freed.1 mapped c
               (plain_stays unmap tt loaded.1 freed b (plain_stays first tt w loaded a old))))
+    request_stays (atomic relaxed o pointer size) age w _ p = λ old.
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me relaxed o pointer size age w) _ p in
+        world_of q (atomic_stays relaxed o pointer size age w result a old)
     request_stays (atomic acquire_release o pointer size) age w _ p = λ old.
-        let (result, a, q) = done_parts (perform_atomic chip me o pointer size age w) _ p in
-        world_of q (atomic_stays o pointer size age w result a old)
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me acquire_release o pointer size age w) _ p in
+        world_of q (atomic_stays acquire_release o pointer size age w result a old)
     request_stays (atomic seq_cst o pointer size) age w _ p = λ old.
         let (_, _, p1) = done_parts (assume (skips_nothing_fenced w pointer size age)) _ p in
         let before = before_seq_cst chip me o w in
-        let (result, a, q) = done_parts (perform_atomic chip me o pointer size age before) _ p1 in
-        let later = atomic_stays o pointer size age before result a (
+        let (result, a, q) =
+          done_parts (perform_atomic_order chip me seq_cst o pointer size age before) _ p1 in
+        let later = atomic_stays seq_cst o pointer size age before result a (
           with_unseen old before.history
             (unseen_learn old.unseen me _ λ _. grind_qf only old.unseen.by_fences)) in
         world_of q (

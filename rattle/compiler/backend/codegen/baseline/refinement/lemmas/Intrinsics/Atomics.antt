@@ -48,7 +48,7 @@ from RattleLanguage.Layout.Shapes use is_number
 from RattleLanguage.Options use bind
 from RattleLanguage.Proofs.Options use bind_found
 from RattleLanguage.Syntax use
-    BinaryOp, Intrinsic, Mode, Ordering, Ty, acquire_release, can_fetch, seq_cst
+    BinaryOp, Intrinsic, Mode, Ordering, Ty, acquire_release, can_fetch, relaxed, seq_cst
 from RattleLanguage.Target use Target
 from RattleLanguage.Value use Byte, Pointer, Value, no_provenance, ptr, unit
 from RattleMachine.Thread use Computation, Thread
@@ -224,6 +224,15 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
 
   pub atomic_store_operates : (order : Ordering) (ty : Ty) (values : List Value)
       → Operates at aim h from to s next (Intrinsic.atomic_store order ty) values
+  atomic_store_operates relaxed ty [ ptr pointer, value ] code given =
+      if_found next (atomic_layout (the_context this) ty) _ λ layout found.
+        if_found next (layout.encode 0 value) _ λ new is_new.
+          let it = is_atomic_layout this ty layout _ found code.fact in
+          storing at from poised relaxed new pointer layout _ it code.code
+            given.0.represents
+            λ later advances.
+              it.encodes later _ value new (still_represents advances _ value given.1.0.represents)
+                is_new
   atomic_store_operates acquire_release ty [ ptr pointer, value ] code given =
       if_found next (atomic_layout (the_context this) ty) _ λ layout found.
         if_found next (layout.encode 0 value) _ λ new is_new.

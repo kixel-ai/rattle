@@ -13,12 +13,14 @@ from RattleDenotation.Operations use AtomicOp
 from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Syntax use Ordering
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use BlockId, Pointer, Provenance, to_block
 from RattleMachine.History use
     History, Location, Message, View, insert_message, join, learn as acquiring, message_at_age,
     messages_at, record_access, set_messages
-from RattleMachine.World use World, may_write, needs_a_number, perform_atomic, reads
+from RattleMachine.World use
+    World, may_write, needs_a_number, perform_atomic_order, reads, transfers
 from RattleMemory.Memory use Memory, ThreadId, block_id, load_bytes, store_bytes
 from RattleMemory.Result use Result, assume, done, require, ◌>>=◌ as and_with, ◌>>◌ as and_next
 from RattleSep.Derived {𝓁} use seen_twice
@@ -36,7 +38,7 @@ from RattleSep.State.Bytes {𝓁} use
 from RattleSep.State.Cells {𝓁} use over_objective
 from RattleSep.State.Log {𝓁} use accessed, log_add, snapshots_later
 from RattleSep.State.Messages {𝓁} use
-    AtomicStep, HoldNumbers, Position, after_writing, is_claimed, messages_after, same_passed,
+    OrderedStep, HoldNumbers, Position, after_writing, is_claimed, messages_after, same_passed,
     stored_by, take_or_first, take_passed
 from RattleSep.State.Spans {𝓁} use
     by_address, bytes_have_block, bytes_to_span, span_to_bytes, values_at_alike
@@ -61,7 +63,7 @@ from RattleTriples.State.Messages use
     SameMessages, WordHistory, WordShape, first_message, latest_of, same_newer
 from native.Bool use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -69,7 +71,8 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- The stages of `perform_atomic`
 
-mod _ ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size : ℕ) (w : World) where
+mod _ ⦃D : Declarations⦄ (order : Ordering) (me : ThreadId) (o : AtomicOp) (p : Pointer) (size : ℕ)
+    (w : World) where
   abbrev with_message : (age : ℕ) (current : Bytes)
       → Location
       → Message
@@ -85,7 +88,7 @@ mod _ ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size 
   written_by xs h = record {
     access = length w.history.accesses;
     bytes = trimmed size xs;
-    view = h.views me;
+    view = cond (transfers order) (h.views me) no_accesses;
     is_update = reads o;
   }
 
@@ -109,7 +112,7 @@ mod _ ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size 
   with_found age current l found =
       and_with (cond (may_write o) (store_bytes w.memory p size size current) (done w.memory)) λ _.
         with_written age current l (messages_at l current w.history) found
-          (cond (reads o) (acquiring me found.view w.history) w.history)
+          (cond (transfers order && reads o) (acquiring me found.view w.history) w.history)
           (stored_by o size found.bytes)
 
   abbrev is_readable : Bytes → Bool
@@ -136,20 +139,24 @@ block_provenance p id e = λ i. record { address = p.address; provenance = by_ki
     by_kind _ h = absurd (cc only h)
 
 in_a_block :
-    ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size age : ℕ) (w : World)
-    (id : BlockId)
+    ⦃D : Declarations⦄ (order : Ordering) (me : ThreadId) (o : AtomicOp) (p : Pointer)
+    (size age : ℕ) (w : World) (id : BlockId)
     → block_id p ≡ some id
-    → perform_atomic D.target me o p size age w
+    → perform_atomic_order D.target me order o p size age w
       ≡ and_with
           (load_bytes w.memory p size size)
-          (with_current me o p size w age (located id p.address size))
-in_a_block ⦃D⦄ me o p size age w id e =
+          (with_current order me o p size w age (located id p.address size))
+in_a_block ⦃D⦄ order me o p size age w id e =
     subst
       (λ (q : Pointer).
-        perform_atomic D.target me o q size age w
+        perform_atomic_order D.target me order o q size age w
         ≡ and_with (load_bytes w.memory q size size)
-            (with_current me o q size w age (located id q.address size)))
+            (with_current order me o q size w age (located id q.address size)))
       (block_provenance p id e) refl
+
+published : (sync : Bool) (V : View) → cond sync V no_accesses ⊆ V
+published true _ = ⊆_refl
+published false _ = record { each = λ _ e. absurd (cc only e) }
 
 has_acquired : (me : ThreadId) (V : View) (h : History) → V ⊆ (acquiring me V h).views me
 has_acquired me V h = subst (λ U. V ⊆ U) (sym (my_view me V h)) (⊆_left V (h.views me))
@@ -440,18 +447,19 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   -- ---- One atomic operation
 
-  mod _ ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size age : ℕ) (w : World)
-      (start U : View) (messages : List Message) (since : start ⊆ w.history.views me) where
+  mod _ ⦃D : Declarations⦄ (order : Ordering) (me : ThreadId) (o : AtomicOp) (p : Pointer)
+      (size age : ℕ) (w : World) (start U : View) (messages : List Message)
+      (since : start ⊆ w.history.views me) where
     abbrev pub word_after : Bytes → Assertion
     word_after answer =
         exists
-          λ (y : (s : AtomicStep o size (w.history.views me) messages) × (answer
+          λ (y : (s : OrderedStep (transfers order) o size (w.history.views me) messages) × (answer
                 ≡ s.position.found.bytes)
               × (age ≡ length s.position.passed)).
             word_at p size start (messages_after y.0) at join U y.0.view ∗ seen y.0.view
 
     leaves :
-        (s : AtomicStep o size (w.history.views me) messages) (answer : Bytes)
+        (s : OrderedStep (transfers order) o size (w.history.views me) messages) (answer : Bytes)
         (e : answer ≡ s.position.found.bytes)
         → age ≡ length s.position.passed
         → (new : Option Bytes) → stored_by o size answer ≡ new
@@ -475,7 +483,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           age messages
           (messages_at (word_location z) (latest_of messages).bytes w.history)) where
       abbrev gained : View
-      gained = cond (reads o) r.found.view no_accesses
+      gained = cond (transfers order && reads o) r.found.view no_accesses
 
       abbrev acquired : History
       acquired = acquiring me gained w.history
@@ -486,7 +494,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       abbrev step_for :
           (is_some (stored_by o size r.position.found.bytes) ≡ true
             → is_claimed false r.position.passed ≡ false)
-          → AtomicStep o size (w.history.views me) messages
+          → OrderedStep (transfers order) o size (w.history.views me) messages
       step_for unclaimed =
           let n = length w.history.accesses in
           let last = acquiring_grows me (eqb n) acquired me in
@@ -537,7 +545,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                 ∗ word_parts z
                 ∗ blocks_state (shapes w.memory))
               (heap_step me w word_after (
-                with_written me o p size w age
+                with_written order me o p size w age
                   (latest_of messages).bytes
                   (word_location z)
                   (messages_at (word_location z) (latest_of messages).bytes w.history)
@@ -570,8 +578,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             ⨾ along
                 (λ x. heap_step me w word_after (
                   and_with x λ _. and_with (record_access me (atomically l true) acquired) λ h.
-                    with_message me o p size w age current l r.found xs h (
-                      insert_message (written_by me o p size w xs h) age
+                    with_message order me o p size w age current l r.found xs h (
+                      insert_message (written_by order me o p size w xs h) age
                         (messages_at l current w.history))))
                 (sym (placing r.found true claimed)))
       by_written (some xs) writes false unclaimed = by do
@@ -580,7 +588,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         let current = (latest_of messages).bytes
         let theirs = messages_at l current w.history
         let h = accessed me (atomically l true) acquired
-        let new = written_by me o p size w xs h
+        let new = written_by order me o p size w xs h
         let inserted = r.position.passed ++ new ∷ r.found ∷ r.older
         let kept = cond (eqb age 0) xs current
         let holds : trimmed size kept ≡ (latest_of inserted).bytes =
@@ -598,13 +606,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             word_write (contents_of w.memory) me (parted_acquiring z me gained) kept
               (same_after new r.alike r.position.passed) holds
               (coherent_write me z.form.block p size current kept new r.found r.position.passed
-                r.older z.form.sized refl refl r.parts holds coherent))
+                r.older z.form.sized refl (published (transfers order) (h.views me)) r.parts holds
+                coherent))
         have [ "state", "blocks" ] [ "heap" ] (
             mono (along (λ d. bytes_state d (set_messages l inserted h)) result.contents)
               (along blocks_state result.alike))
         let recorded = λ (later : History).
-            with_message me o p size w age current l r.found xs later
-              (insert_message (written_by me o p size w xs later) age theirs)
+            with_message order me o p size w age current l r.found xs later
+              (insert_message (written_by order me o p size w xs later) age theirs)
         finish [ "heap", "word" ] (
             mono itself (
               leaves (step_for λ _. unclaimed) r.found.bytes (same_latest r.alike).0 r.counted
@@ -616,7 +625,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                         λ _. and_with (record_access me (atomically l true) acquired) recorded)
                     (placing r.found false unclaimed)
                   ∙ ap (λ x. and_with x recorded) (race_free true)
-                  ∙ ap (with_message me o p size w age current l r.found xs h)
+                  ∙ ap (with_message order me o p size w age current l r.found xs h)
                       (placing new false unclaimed)
                   ∙ ap
                       (λ x. and_with x λ memory.
@@ -630,14 +639,17 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             (bytes_state (contents_of w.memory) w.history
               ∗ word_parts z
               ∗ blocks_state (shapes w.memory))
-            (heap_step me w word_after
-              (with_found me o p size w age (latest_of messages).bytes (word_location z) r.found))
+            (heap_step me w word_after (
+              with_found order me o p size w age
+                (latest_of messages).bytes
+                (word_location z)
+                r.found))
       by_found =
           let l = word_location z in
           let current = (latest_of messages).bytes in
           let rest = λ (h : History).
-            with_written me o p size w age current l (messages_at l current w.history) r.found h
-              (stored_by o size r.found.bytes) in
+            with_written order me o p size w age current l (messages_at l current w.history) r.found
+              h (stored_by o size r.found.bytes) in
           let tried =
             store_done w.memory p size size (by_address p current) current z.form.in_block
               z.form.aligned has in
@@ -645,7 +657,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           entailed (
             mono
               (state_acquiring _ w.history me gained λ coherent.
-                elim (reads o)
+                elim (transfers order && reads o)
                   as (λ t. Bounded (cond t r.found.view no_accesses) (length w.history.accesses)) [
                     | true ↦
                         all_found Early r.found r.older r.position.passed
@@ -659,9 +671,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               along (heap_step me w word_after) (
                 sym (
                   maybe_stored _ w.memory tried.after
-                    (rest (cond (reads o) (acquiring me r.found.view w.history) w.history))
+                    (rest (
+                      cond (transfers order && reads o) (acquiring me r.found.view w.history)
+                        w.history))
                     tried.performed (may_write o)
-                  ∙ ap rest (maybe_acquiring me r.found.view w.history (reads o)))))
+                  ∙ ap rest
+                      (maybe_acquiring me r.found.view w.history (transfers order && reads o)))))
 
     pub heap_passed :
         heap_state w.memory w.history ∗ word_at p size start messages at U
@@ -696,7 +711,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         (needs_a_number o ≡ true → HoldNumbers size messages)
         → Update emp
             (heap_state w.memory w.history ∗ word_at p size start messages at U)
-            (heap_step me w word_after (perform_atomic D.target me o p size age w))
+            (heap_step me w word_after (perform_atomic_order D.target me order o p size age w))
     unfolding heap_state
     heap_atomic numbers = by do
       begin [ "heap", "word" ]
@@ -710,11 +725,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       has ←
           learn [ "state", "parts" ]
             (mono itself (first _) ⨾ state_contains _ _ whole l (by_address p current))
-      let begun : perform_atomic D.target me o p size age w
-            ≡ with_current me o p size w age l current =
-          in_a_block me o p size age w z.form.block z.form.in_block
-          ∙ ap (λ x. and_with x (with_current me o p size w age l)) (word_loads w.memory z has)
-      let after = λ (x : Result Message). and_with x (if_readable me o p size w age current l)
+      let begun : perform_atomic_order D.target me order o p size age w
+            ≡ with_current order me o p size w age l current =
+          in_a_block order me o p size age w z.form.block z.form.in_block
+          ∙ ap (λ x. and_with x (with_current order me o p size w age l))
+              (word_loads w.memory z has)
+      let after = λ (x : Result Message). and_with x (if_readable order me o p size w age current l)
       elim (reach since age messages (messages_at l current w.history) z.past.alike) [
         | inl e ↦ finish [] (along (heap_step me w word_after) (sym (begun ∙ ap after e)))
         | inr r ↦ do
@@ -725,8 +741,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               ap holds_one (same_latest r.alike).0
               ∙ all_found IsNumber r.position.found r.position.older r.position.passed
                   (subst (All IsNumber) r.position.parts (numbers needed))
-          let going_on =
-              λ (t : Bool). and_with (require t) λ _. with_found me o p size w age current l r.found
+          let going_on = λ (t : Bool).
+              and_with (require t) λ _. with_found order me o p size w age current l r.found
           finish [ "step" ] (
               along (heap_step me w word_after)
                 (sym (begun ∙ ap after r.computed ∙ ap going_on readable)))

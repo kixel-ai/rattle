@@ -16,7 +16,7 @@ from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
 from RattleLanguage.Proofs.Options use All
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance
 from RattleMachine.Fairness use IsFair, MayHang, Run, access_count, missed_writes
@@ -30,8 +30,8 @@ from RattleMachine.Statics use initial_memory
 from RattleMachine.Thread use at_node
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, latest_writes, may_write,
-    needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads, send_buffers,
-    skips_nothing_fenced, start_call, written
+    needs_a_number, perform, perform_atomic_order, perform_plain, plain_access, reads, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
 from RattleMemory.Proofs.Memory use IfDone
 from RattleMemory.Result use Result, assume, assumed, done, require, required, undefined, ◌>>=◌
@@ -131,6 +131,18 @@ after_learning : (me : ThreadId) (new : Access) (b : Bool) (view : View) (histor
 after_learning me new true view history made = recording me new (learn me view history) made
 after_learning me new false _ history made = recording me new history made
 
+after_learning_order :
+    (order : Ordering) (me : ThreadId) (new : Access) (b : Bool) (view : View) (history : History)
+    → Made history
+    → Gives
+        (record_access me new (cond (transfers order && b) (learn me view history) history))
+        (Grown history)
+after_learning_order relaxed me new _ view history made =
+    after_learning me new false view history made
+after_learning_order acquire_release me new b view history made =
+    after_learning me new b view history made
+after_learning_order seq_cst me new b view history made = after_learning me new b view history made
+
 inserting : (count age : ℕ) (new : Message) (list : List Message)
     → new.access < count
     → Below count list
@@ -169,10 +181,11 @@ mod _ (target : Target) (me : ThreadId) where
       logs (some new) = still_made world.history (recording me new world.history made)
       logs none = gives made
 
-  atomic_keeps : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+  atomic_keeps :
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → Made world.history
-      → Gives (perform_atomic target me o pointer size age world) StillMade
-  atomic_keeps o pointer size age world made =
+      → Gives (perform_atomic_order target me order o pointer size age world) StillMade
+  atomic_keeps order o pointer size age world made =
       skipping (load_bytes world.memory pointer size size) _ λ current.
         skipping (required (access_at pointer size false true)) _ λ as_read.
           skipping
@@ -194,7 +207,8 @@ mod _ (target : Target) (me : ThreadId) where
                       by_option (written target.endianness o size found.bytes)
                         (λ only_reads. rw only_reads (
                           after _ _
-                            (after_learning me as_read (reads o) found.view world.history made)
+                            (after_learning_order order me as_read (reads o) found.view
+                              world.history made)
                             λ _ grown. gives grown.0))
                         λ bytes writes. rw writes (
                           skipping
@@ -203,8 +217,8 @@ mod _ (target : Target) (me : ThreadId) where
                             _
                             λ _.
                               after _ _
-                                (after_learning me (record as_read { writes = true }) (reads o)
-                                  found.view world.history made)
+                                (after_learning_order order me (record as_read { writes = true })
+                                  (reads o) found.view world.history made)
                                 λ history grown.
                                   let count = length history.accesses in
                                   let old = world.history.messages as_read.location in
@@ -253,11 +267,13 @@ mod _ (target : Target) (me : ThreadId) where
       → Made world.history
       → Gives (perform target me request choice world) StillMade
   request_keeps (plain o) choice world made = plain_keeps o choice world made
+  request_keeps (atomic relaxed o pointer size) age world made =
+      after _ _ (atomic_keeps relaxed o pointer size age world made) λ _ still. gives still
   request_keeps (atomic acquire_release o pointer size) age world made =
-      after _ _ (atomic_keeps o pointer size age world made) λ _ still. gives still
+      after _ _ (atomic_keeps acquire_release o pointer size age world made) λ _ still. gives still
   request_keeps (atomic seq_cst o pointer size) age world made =
       skipping (assume (skips_nothing_fenced world pointer size age)) _ λ _.
-        after _ _ (atomic_keeps o pointer size age (before_seq_cst target me o world) made)
+        after _ _ (atomic_keeps seq_cst o pointer size age (before_seq_cst target me o world) made)
           λ _ still. gives still
   request_keeps (remap_pages _ _ _) none _ made = gives made
   request_keeps (remap_pages pointer size new_size) (some address) world made =

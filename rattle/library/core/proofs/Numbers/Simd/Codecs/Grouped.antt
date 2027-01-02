@@ -1,0 +1,342 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The steps of codecs, each lane of which comes from a group of lanes of two vectors.
+mod Grouped {𝓁} where
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Numbers.Simd use in_groups
+from RattleDenotation.Context use Action, Context, concrete, gives
+from RattleDenotation.Expressions use Locals, read
+from RattleDenotation.Vectors use as_vector, for_lanes, grouped, read_group
+from RattleIntegers.Integer use ℤ
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Syntax use IntTy, Operand, Ty
+from RattleLanguage.Types use Declarations, scalar, simd_of
+from RattleLanguage.Value use Value, fits, int, to_values
+from RattleOwnership.Model use Model, listed, unlisted
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Values use HasLayout, HasType, int_type, integer_of, or_else
+from RattleSep.Places.Typing use int_typed
+from RattleSep.Statements.Lanes {𝓁} use
+    IsVector, lane_list, listed as lanes_of, vector_of, vector_type, vector_typed
+from RattleSep.Statements.Operands {𝓁} use bind_as
+from RattleSep.Statements.Scalars use typed_int
+from RattleSep.Statements.Vectors {𝓁} use PlanGives
+from RattleTyping.Proofs.Lanes {𝓁} use same_values
+from RattleTypes.Model use unlisted_listed
+from native.Bool use eqb
+from native.List use
+    drop, drop-drop, get_elem?, length, length-drop, length-map, length-take_of_le, map-drop,
+    map-take, take
+from native.Nat use mul-le-mul_right, suc-mul, zero-mul
+from std.Bool use true
+from std.List use List, [], map, zip_with, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev pub All : (ℤ → Type 0) → List ℤ → Type 0
+All _ [] = Unit
+All P (n ∷ rest) = P n × All P rest
+
+abbrev pub Fits : IntTy → ℤ → Type 0
+Fits ty n = fits ty n ≡ true
+
+all_take : (P : ℤ → Type 0) (n : ℕ) (all : List ℤ) → All P all → All P (take n all)
+all_take _ zero _ _ = tt
+all_take _ (suc _) [] _ = tt
+all_take P (suc n) (_ ∷ rest) (first, more) = (first, all_take P n rest more)
+
+all_drop : (P : ℤ → Type 0) (n : ℕ) (all : List ℤ) → All P all → All P (drop n all)
+all_drop _ zero _ it = it
+all_drop _ (suc _) [] _ = tt
+all_drop P (suc n) (_ ∷ rest) (_, more) = all_drop P n rest more
+
+abbrev pub integers : Value → List ℤ
+integers v = map integer_of (lane_list v)
+
+abbrev at : List Value → ℕ → Value
+at values i = or_else Value.unit (get_elem? values i)
+
+mod _ ⦃D : Declarations⦄ where
+  all_integers : (ty : IntTy) (values : List Value)
+      → ((i : ℕ) → i < length values → HasType (int_type ty) (at values i))
+      → let all = map integer_of values in (values ≡ map (int ty) all) × All (Fits ty) all
+  all_integers _ [] _ = (refl, tt)
+  all_integers ty (first ∷ rest) typed =
+      let one = typed_int (typed 0 omega) in
+      let more = all_integers ty rest λ i below. typed (suc i) (omega only below) in
+      (ap₂ ◌∷◌ one.0 more.0, (one.1, more.1))
+
+  pub record AreIntegers (ty : IntTy) (count : ℕ) (v : Value) : Type 0 where
+    pub is : lane_list v ≡ map (int ty) (integers v)
+    pub counted : length (integers v) ≡ count
+    pub fit : All (Fits ty) (integers v)
+
+  pub are_integers :
+      {ty : IntTy} {count : ℕ} {v : Value} → IsVector (Ty.int ty) count v → AreIntegers ty count v
+  are_integers {ty} {v} it =
+      let all =
+        all_integers ty (lane_list v)
+          λ i below. (it.each i (subst (λ n. i < n) it.counted below)).1 in
+      record { is = all.0; counted = length-map (lane_list v) integer_of ∙ it.counted; fit = all.1 }
+
+-- How a lane is computed from the numbers in two groups, and what a contract says of it.
+pub record Combines (size : ℕ) (own other to : IntTy)
+    (combine : Ty → List Value → List Value → Option Value) (Second : ℤ → Type 0) {A B C : Type 0}
+    (see : ℤ → A) (see_other : ℤ → B) (see_result : ℤ → C) (says : List A → List B → C)
+    : Type 0 where
+  pub value : List ℤ → List ℤ → ℤ
+  pub each : (a b : List ℤ)
+      → length a ≡ size
+      → length b ≡ size
+      → All (Fits own) a
+      → All Second b
+      → (combine (Ty.int to) (map (int own) a) (map (int other) b) ≡ some (int to (value a b)))
+        × (fits to (value a b) ≡ true)
+        × (see_result (value a b) ≡ says (map see a) (map see_other b))
+
+-- How a contract sees the model of a number.
+abbrev pub Sees : IntTy → {A : Type 0} (see : ℤ → A) → (Model → A) → Type 0
+Sees ty see see_model = (n : ℤ) → fits ty n ≡ true → see_model (scalar_model (int ty n)) ≡ see n
+
+seen_models : (ty : IntTy) {A : Type 0} (see : ℤ → A) (see_model : Model → A)
+    → Sees ty see see_model
+    → (all : List ℤ) → All (Fits ty) all
+    → map see all ≡ map see_model (map scalar_model (map (int ty) all))
+seen_models _ _ _ _ [] _ = refl
+seen_models ty see see_model sees (n ∷ rest) (one, more) =
+    ap₂ ◌∷◌ (sym (sees n one)) (seen_models ty see see_model sees rest more)
+
+pub seen : ⦃D : Declarations⦄ {ty : IntTy} {count : ℕ} {v : Value}
+    → IsVector (Ty.int ty) count v
+    → {A : Type 0} {see : ℤ → A} (see_model : Model → A) → Sees ty see see_model
+    → {m : Model} → listed (map scalar_model (lane_list v)) ≡ m
+    → map see (integers v) ≡ map see_model (unlisted m)
+seen {ty} {v} is_v {see} see_model sees is_m =
+    let it = are_integers is_v in
+    seen_models ty see see_model sees (integers v) it.fit
+    ∙ ap (λ all. map see_model (map scalar_model all)) (sym it.is)
+    ∙ ap (map see_model) (sym (unlisted_listed _) ∙ ap unlisted is_m)
+
+block_fits : (count i size : ℕ) → i < count → i * size + size ≤ count * size
+block_fits count i size below =
+    let next : suc i ≤ count = omega only below in
+    omega only (mul-le-mul_right size next, suc-mul i size)
+
+drop-drop_add :
+    (i size : ℕ) (all : List ℤ) → drop (suc i * size) all ≡ drop (i * size) (drop size all)
+drop-drop_add i size all =
+    let same : suc i * size ≡ size + i * size = omega only (suc-mul i size) in
+    ap (λ n. drop n all) same ∙ sym (drop-drop (i * size) size all)
+
+-- The numbers that lane `i` comes from.
+abbrev pub group : (size : ℕ) → List ℤ → (i : ℕ) → List ℤ
+group size all i = take size (drop (i * size) all)
+
+pub how_many : (count : ℕ) (lanes : ℕ → Value) → length (lanes_of count lanes) ≡ count
+how_many zero _ = refl
+how_many (suc count) lanes = ap suc (how_many count λ i. lanes (suc i))
+
+mod _ ⦃D : Declarations⦄ {size : ℕ} {own other to : IntTy}
+    {combine : Ty → List Value → List Value → Option Value} {Second : ℤ → Type 0} {A B C : Type 0}
+    {see : ℤ → A} {see_other : ℤ → B} {see_result : ℤ → C} {says : List A → List B → C}
+    (how : Combines size own other to combine Second see see_other see_result says) where
+  abbrev pub new_lane : (a b : List ℤ) (i : ℕ) → Value
+  new_lane a b i = int to (how.value (group size a i) (group size b i))
+
+  -- The vector that the step gives.
+  abbrev pub new_vector : (count : ℕ) (v w : Value) → Value
+  new_vector count v w = vector_of (Ty.int to) count (new_lane (integers v) (integers w))
+
+  new_lanes : (count : ℕ) (v w : Value)
+      → lane_list (new_vector count v w) ≡ lanes_of count (new_lane (integers v) (integers w))
+  new_lanes count v w = same_values (lanes_of count (new_lane (integers v) (integers w)))
+
+  pub new_count : (count : ℕ) (v w : Value) → length (lane_list (new_vector count v w)) ≡ count
+  new_count count v w = ap length (new_lanes count v w) ∙ how_many count _
+
+  sizes : (count i : ℕ) (all : List ℤ)
+      → length all ≡ count * size
+      → i < count
+      → length (group size all i) ≡ size
+  sizes count i all counted below =
+      let room = block_fits count i size below in
+      length-take_of_le size (drop (i * size) all)
+        (grind_qf only (room, counted, length-drop (i * size) all))
+
+  read_integers :
+      (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) (source : Operand) {v : Value}
+      {element : IntTy} (count : ℕ)
+      → IsVector (Ty.int element) (count * size) v
+      → read context locals source ≡ some v
+      → (i : ℕ)
+      → read_group context locals ty nans size source count i
+        ≡ some (map (int element) (group size (integers v) i))
+  read_integers context locals ty nans source {v} {element} count is_v reads i =
+      let counted : eqb (length (lane_list v)) (count * size) ≡ true = grind_qf only is_v.counted in
+      let same = (are_integers is_v).is in
+      bind_as
+        (λ it.
+          only_if (eqb (length it.values) (count * size)) (take size (drop (i * size) it.values)))
+        (bind_as as_vector reads ∙ is_v.is)
+      ∙ (λ j. only_if (counted j) (take size (drop (i * size) (same j))))
+      ∙ ap some (
+          ap (take size) (sym (map-drop (int element) (i * size) (integers v)))
+          ∙ sym (map-take (int element) size (drop (i * size) (integers v))))
+
+  given : (count : ℕ) (action : ℕ → Option Action) (lanes : ℕ → Value)
+      → ((i : ℕ) → i < count → action i ≡ gives (lanes i))
+      → for_lanes count action ≡ map gives (lanes_of count lanes)
+  given zero _ _ _ = refl
+  given (suc count) action lanes each =
+      ap₂ ◌∷◌ (each 0 omega)
+        (given count (λ i. action (suc i)) (λ i. lanes (suc i)) λ i below. each (suc i) omega)
+
+  mod _ {v w : Value} (count : ℕ) (is_v : IsVector (Ty.int own) (count * size) v)
+      (is_w : IsVector (Ty.int other) (count * size) w) (second : All Second (integers w)) where
+    computed : (i : ℕ)
+        → i < count
+        → let a = group size (integers v) i in
+          let b = group size (integers w) i in
+          (combine (Ty.int to) (map (int own) a) (map (int other) b)
+            ≡ some (int to (how.value a b)))
+          × (fits to (how.value a b) ≡ true)
+          × (see_result (how.value a b) ≡ says (map see a) (map see_other b))
+    computed i below =
+        let a = are_integers is_v in
+        let b = are_integers is_w in
+        how.each _ _ (sizes count i (integers v) a.counted below)
+          (sizes count i (integers w) b.counted below)
+          (all_take (Fits own) size _ (all_drop (Fits own) (i * size) _ a.fit))
+          (all_take Second size _ (all_drop Second (i * size) _ second))
+
+    pub vector_has_type :
+        HasLayout (vector_type (Ty.int to) count)
+        → HasType (vector_type (Ty.int to) count) (new_vector count v w)
+    vector_has_type laid = vector_typed _ laid λ i below. int_typed to _ (computed i below).1
+
+    pub planned :
+        (context : Context) (locals : Locals) (ty : Ty) (nans : ℕ) (first second : Operand)
+        → concrete context ty ≡ some (vector_type (Ty.int to) count)
+        → read context locals first ≡ some v
+        → read context locals second ≡ some w
+        → PlanGives
+            (grouped context locals ty nans size first second combine)
+            (lanes_of count (new_lane (integers v) (integers w)))
+            (new_vector count v w)
+    planned context locals ty nans first second is_ty reads_v reads_w =
+        let lanes = new_lane (integers v) (integers w) in
+        let result = λ (values : List Value).
+          Value.aggregate (vector_type (Ty.int to) count) 0 (to_values values) in
+        let action = λ (own_ty : Ty) (n i : ℕ).
+          bind (read_group context locals ty nans size first n i) λ left.
+            bind (read_group context locals ty nans size second n i)
+              λ right. bind (combine own_ty left right) gives in
+        let each : (i : ℕ) → i < count → action (Ty.int to) count i ≡ gives (lanes i) = λ i below.
+          bind_as
+            (λ left.
+              bind (read_group context locals ty nans size second count i)
+                λ right. bind (combine (Ty.int to) left right) gives)
+            (read_integers context locals ty nans first count is_v reads_v i)
+          ∙ bind_as
+              (λ right.
+                bind (combine (Ty.int to) (map (int own) (group size (integers v) i)) right) gives)
+              (read_integers context locals ty nans second count is_w reads_w i)
+          ∙ bind_as gives (computed i below).0 in
+        let same : grouped context locals ty nans size first second combine
+            ≡ some (record { lanes = map gives (lanes_of count lanes); result = result }) =
+          bind_as
+            (elim [
+              | simd_of (scalar lane) n ↦ some (record {
+                lanes = for_lanes n (action lane n);
+                result = λ values. Value.aggregate (simd_of (scalar lane) n) 0 (to_values values);
+              })
+              | _ ↦ none
+            ])
+            is_ty
+          ∙ λ j. some (record { lanes = given count _ lanes each j; result = result }) in
+        subst (λ plan. PlanGives plan (lanes_of count lanes) (new_vector count v w)) (sym same) refl
+
+    -- ---- What a contract sees
+
+    grouped_lanes : (n : ℕ) (a b : List ℤ) (lane : ℕ → Value) (see_model : Model → C)
+        → ((i : ℕ)
+            → i < n
+            → see_model (scalar_model (lane i))
+              ≡ says (map see (group size a i)) (map see_other (group size b i)))
+        → map see_model (map scalar_model (lanes_of n lane))
+          ≡ in_groups n size says (map see a) (map see_other b)
+    grouped_lanes zero _ _ _ _ _ = refl
+    grouped_lanes (suc n) a b lane see_model each =
+        let shifts = λ (i : ℕ) (all : List ℤ). ap (take size) (drop-drop_add i size all) in
+        let starts : 0 * size ≡ 0 = zero-mul size in
+        ap₂ ◌∷◌
+          (each 0 omega
+            ∙ (λ j.
+                says (map see (take size (drop (starts j) a)))
+                  (map see_other (take size (drop (starts j) b))))
+            ∙ ap₂ says (map-take see size a) (map-take see_other size b))
+          (grouped_lanes n (drop size a) (drop size b) (λ i. lane (suc i)) see_model
+              (λ i below.
+                each (suc i) omega
+                ∙ ap₂ (λ x y. says (map see x) (map see_other y)) (shifts i a) (shifts i b))
+            ∙ ap₂ (in_groups n size says) (map-drop see size a) (map-drop see_other size b))
+
+    pub contract_sees :
+        {m k : Model} (see_model : Model → A) (see_other_model : Model → B)
+        (see_result_model : Model → C)
+        → Sees own see see_model
+        → Sees other see_other see_other_model
+        → Sees to see_result see_result_model
+        → listed (map scalar_model (lane_list v)) ≡ m
+        → listed (map scalar_model (lane_list w)) ≡ k
+        → map see_result_model
+            (unlisted (listed (map scalar_model (lane_list (new_vector count v w)))))
+          ≡ in_groups count size says
+              (map see_model (unlisted m))
+              (map see_other_model (unlisted k))
+    contract_sees see_model see_other_model see_result_model sees sees_other sees_result is_m is_k =
+        ap (map see_result_model) (unlisted_listed _ ∙ ap (map scalar_model) (new_lanes count v w))
+        ∙ grouped_lanes count (integers v) (integers w) _ see_result_model
+            (λ i below. let it = computed i below in sees_result _ it.1 ∙ it.2)
+        ∙ ap₂ (in_groups count size says) (seen is_v see_model sees is_m)
+            (seen is_w see_other_model sees_other is_k)
+
+-- ---- Where each lane comes from one of each vector
+
+pub all_seen : {A : Type 0} (see_model : Model → A) {v : Value} {m : Model} {count : ℕ}
+    → length (lane_list v) ≡ count
+    → listed (map scalar_model (lane_list v)) ≡ m
+    → length (map see_model (unlisted m)) ≡ count
+all_seen see_model {v} counted is_m =
+    length-map _ _
+    ∙ ap length (ap unlisted (sym is_m) ∙ unlisted_listed _)
+    ∙ length-map (lane_list v) scalar_model
+    ∙ counted
+
+pub narrowed_lanes :
+    {A C : Type 0} (says : List A → List A → C) (f : A → C) (a : List A) (count : ℕ)
+    → ((x y : A) → says [ x ] [ y ] ≡ f x)
+    → length a ≡ count
+    → in_groups count 1 says a a ≡ map f a
+narrowed_lanes _ _ [] zero _ _ = refl
+narrowed_lanes says f (x ∷ a) (suc count) same is =
+    ap₂ ◌∷◌ (same x x) (narrowed_lanes says f a count same (omega only is))
+narrowed_lanes _ _ [] (suc _) _ never = absurd (omega only never)
+narrowed_lanes _ _ (_ ∷ _) zero _ never = absurd (omega only never)
+
+pub lane_by_lane :
+    {A B C : Type 0} (says : List A → List B → C) (f : A → B → C) (a : List A) (b : List B)
+    (count : ℕ)
+    → ((x : A) (y : B) → says [ x ] [ y ] ≡ f x y)
+    → length a ≡ count
+    → length b ≡ count
+    → in_groups count 1 says a b ≡ zip_with f a b
+unfolding zip_with
+lane_by_lane _ _ [] [] zero _ _ _ = refl
+lane_by_lane says f (x ∷ a) (y ∷ b) (suc count) same is_a is_b =
+    ap₂ ◌∷◌ (same x y) (lane_by_lane says f a b count same (omega only is_a) (omega only is_b))
+lane_by_lane _ _ [] (_ ∷ _) zero _ _ never = absurd (omega only never)
+lane_by_lane _ _ [] _ (suc _) _ never _ = absurd (omega only never)
+lane_by_lane _ _ (_ ∷ _) _ zero _ never _ = absurd (omega only never)
+lane_by_lane _ _ (_ ∷ _) [] (suc _) _ _ never = absurd (omega only never)

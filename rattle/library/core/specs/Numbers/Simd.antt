@@ -4,7 +4,8 @@
 -- A contract sees a vector or a mask as the list of its lanes.
 
 use Prim.Native.Nat as Nat
-from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+from Prim.Native.Nat use
+    bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Numbers.Bits use little_endian
 pub from RattleDenotation.Vectors use bitmask
 use RattleIeee.Arithmetic
@@ -14,7 +15,8 @@ pub from RattleIeee.Convert use rounded
 pub from RattleIeee.Float use Float, canonicalize as forget_nan_bits
 from RattleIeee.Float use Format, binary32, binary64, neg as negated, with_sign
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, magnitude, modulo, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, magnitude, modulo, negsuc, pos, positive_part, ℤ, ◌*ℤ◌,
+    ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Operators use bitwise, clamp, wrap
 from RattleLanguage.Syntax use IntTy
 from RattleLanguage.Value use from_bits, max_value, min_value, to_bits, width
@@ -51,6 +53,23 @@ mod _ {A : Type 0} (count : ℕ) (lanes : List A) where
             (get_elem? source (index i))
             (get_elem? fallback i)
 
+-- Bit `i`, counting from the lowest.
+abbrev pub has_bit : (bits i : ℕ) → Bool
+has_bit bits i = eqb (bits / 2 ^ i % 2) 1
+
+abbrev pub is_below : (i count : ℕ) → Bool
+is_below = ltb
+
+-- The lanes whose bit is set are among the first `size`. There is a bit for each lane.
+abbrev pub AreWithin : (count bits size : ℕ) → Type 0
+AreWithin count bits size =
+    count ≤ 64 × ((i : ℕ) → i < count → has_bit bits i ≡ true → i < size)
+
+-- The lanes whose bit is set replace the elements at their places.
+abbrev pub Stores : {A : Type 0} (lanes old new : List A) (bits : ℕ) → Type 0
+Stores lanes old new bits =
+    (length new ≡ length old) × Gathers (length old) new lanes (has_bit bits) (λ i. i) old
+
 -- Where a turn's lane is in two vectors laid end to end, when each gives one in turn.
 abbrev pub in_turn : (count turn : ℕ) → ℕ
 in_turn count turn = cond (eqb (turn % 2) 0) (turn / 2) (count + turn / 2)
@@ -80,11 +99,15 @@ pub record Lane (A : Type 0) : Type 0 where
   pub xor : A → A → A
   pub shl : A → A → A
   pub shr : A → A → A
+  -- As `shr`, but to the nearest, with ties up.
+  pub rounding_shr : A → A → A
   pub not : A → A
   pub abs : A → A
   -- A cast goes through the number, and keeps its low bits.
   pub to_number : A → ℤ
   pub from_number : ℤ → A
+  -- The nearest number that fits.
+  pub saturated : ℤ → A
   pub eq : A → A → Bool
   pub lt : A → A → Bool
   pub le : A → A → Bool
@@ -108,10 +131,12 @@ unsigned bits = record {
   xor = bit_xor;
   shl = λ x y. x * 2 ^ (y % bits) % 2 ^ bits;
   shr = λ x y. x / 2 ^ (y % bits);
+  rounding_shr = λ x y. (x + 2 ^ (y % bits) / 2) / 2 ^ (y % bits);
   not = λ x. 2 ^ bits - 1 - x;
   abs = λ x. x;
   to_number = pos;
   from_number = λ n. modulo n (2 ^ bits);
+  saturated = λ n. Nat.min (positive_part n) (2 ^ bits - 1);
   eq = eqb;
   lt = ltb;
   le = leb;
@@ -136,10 +161,13 @@ signed ty = record {
   xor = bitwise bit_xor ty;
   shl = λ x y. wrap ty (x *ℤ pos (2 ^ modulo y (width ty)));
   shr = λ x y. floor_div x (2 ^ modulo y (width ty));
+  rounding_shr = λ x y.
+      floor_div (x +ℤ pos (2 ^ modulo y (width ty) / 2)) (2 ^ modulo y (width ty));
   not = λ x. from_bits ty (2 ^ width ty - 1 - to_bits ty x);
   abs = λ x. wrap ty (pos (magnitude x));
   to_number = λ x. x;
   from_number = wrap ty;
+  saturated = clamp ty;
   eq = eqb_ℤ;
   lt = ltb_ℤ;
   le = leb_ℤ;
@@ -173,6 +201,47 @@ i32 = signed IntTy.i32
 
 abbrev pub i64 : Lane ℤ
 i64 = signed IntTy.i64
+
+-- ---- Codecs
+
+-- The mean, with ties rounded up.
+abbrev pub mean : ℕ → ℕ → ℕ
+mean x y = (x + y + 1) / 2
+
+abbrev pub exact_product : ℕ → ℕ → ℕ
+exact_product x y = x * y
+
+abbrev pub exact_signed_product : ℤ → ℤ → ℤ
+exact_signed_product x y = x *ℤ y
+
+-- Each lane comes from `size` lanes of each vector.
+abbrev pub in_groups : {A B C : Type 0}
+    → (count size : ℕ) → (List A → List B → C) → List A → List B → List C
+in_groups zero _ _ _ _ = []
+in_groups (suc count) size f a b =
+    f (take size a) (take size b) ∷ in_groups count size f (drop size a) (drop size b)
+
+abbrev pub dot : List ℤ → List ℤ → ℤ
+dot (x ∷ a) (y ∷ b) = x *ℤ y +ℤ dot a b
+dot _ _ = pos 0
+
+abbrev pub distance : List ℕ → List ℕ → ℕ
+distance (x ∷ a) (y ∷ b) = (x - y) + (y - x) + distance a b
+distance _ _ = 0
+
+-- The low bits of an exact sum.
+abbrev pub dot_words : List ℤ → List ℤ → ℤ
+dot_words a b = wrap IntTy.i32 (dot a b)
+
+-- A sum of products that saturates, but only when they are added.
+abbrev pub dot_bytes : List ℕ → List ℤ → ℤ
+dot_bytes a b = clamp IntTy.i16 (dot (map pos a) b)
+
+-- Each is a number of bits to shift by.
+abbrev pub AreAmounts : (bits : ℕ) → List ℤ → Type 0
+AreAmounts _ [] = Unit
+AreAmounts bits (n ∷ rest) =
+    ((n ≡ pos (positive_part n)) × positive_part n < bits) × AreAmounts bits rest
 
 -- ---- Floats
 

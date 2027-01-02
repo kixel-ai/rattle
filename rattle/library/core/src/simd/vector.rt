@@ -51,6 +51,25 @@ where
                 λ _ first second result.
                   specs.shuffles.IfSome result λ it. specs.shuffles.Alternates N first second it.0 it.1)
         };
+
+    /// Reads only the lanes whose bit is set, all of them in one step.
+    fn load_lanes(slice: &[Self], mask: u64, or: Simd<Self, N>) -> Simd<Self, N>
+        spec {
+            λ run. total (λ _ _ _ _. no_effects)
+                (λ _ slice mask _. specs.simd.AreWithin N mask (length slice.now))
+                run
+                (λ _ slice mask or result.
+                  specs.simd.Gathers N result slice.now (specs.simd.has_bit mask) (λ i. i) or)
+        };
+
+    /// Writes only the lanes whose bit is set.
+    fn store_lanes(vector: Simd<Self, N>, slice: &mut [Self], mask: u64)
+        spec {
+            λ run. total (λ _ _ _ _. no_effects)
+                (λ _ _ slice mask. specs.simd.AreWithin N mask (length slice.old))
+                run
+                (λ _ vector slice mask _. specs.simd.Stores vector slice.old slice.new mask)
+        };
 }
 
 impl<T: Lanes<N>, const N: usize> Simd<T, N>

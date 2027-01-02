@@ -6,7 +6,7 @@ mod Simd {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 use Rattle.core.crate.given {𝓁} as asked_for
 from Rattle.core.specs.Numbers.Lanes use SwizzlesBlocks
-from Rattle.core.specs.Numbers.Simd use Gathers, HasBytes, HasLanes, Picks, in_turn, is_set
+from Rattle.core.specs.Numbers.Simd use Gathers, HasBytes, HasLanes, Picks, in_turn
 from native.List use get_elem?, get_or, length
 from std.Bool use true
 from std.List use map, zip_with, ◌++◌
@@ -90,28 +90,6 @@ simd-memory-impl-Simd-T-N-load_or g = record {
       now.i ≤ g.N
       × Gathers now.i now.to now.args.slice.now (λ _. true) (λ i. i) now.args.or;
   loop-i-measure = λ now. g.N - now.i;
-}
-
-abbrev pub simd-memory-impl-Simd-T-N-load_select :
-    (g : _) → asked_for.simd-memory-impl-Simd-T-N-load_select-given g
-simd-memory-impl-Simd-T-N-load_select g = record {
-  loop-i = λ now.
-      now.i ≤ g.N
-      × Gathers now.i now.to now.args.slice.now (is_set (g.M-MaskLanes.bools now.enable)) (λ i. i)
-          now.args.or;
-  loop-i-measure = λ now. g.N - now.i;
-}
-
-abbrev pub simd-memory-impl-Simd-T-N-store_select :
-    (g : _) → asked_for.simd-memory-impl-Simd-T-N-store_select-given g
-simd-memory-impl-Simd-T-N-store_select g = record {
-  loop-i = λ now.
-      now.i ≤ now.end
-      × (length now.slice.old ≡ length now.args.slice.old)
-      × ((i : ℕ) → now.i ≤ i → get_elem? now.slice.old i ≡ get_elem? now.args.slice.old i)
-      × Gathers now.i now.slice.old now.from (is_set (g.M-MaskLanes.bools now.enable)) (λ i. i)
-          now.args.slice.old;
-  loop-i-measure = λ now. now.end - now.i;
 }
 
 abbrev pub simd-memory-impl-Simd-T-N-gather_or :

@@ -1,0 +1,1067 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The proofs of `simd/codecs.rt`.
+from RattleGenerated.Prelude use ThisTarget
+mod Codecs {𝓁} ⦃this_target : ThisTarget⦄ where
+pub mod Amounts
+pub mod Grouped
+pub mod Steps
+from Prim.Native.Nat use ℕ, ◌*◌
+use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.contracts {𝓁} as private
+use Rattle.core.crate.goals {𝓁} as goals
+from Rattle.core.crate.proofs.Numbers.Simd.Codecs.Grouped {𝓁} use
+    All, Combines, Fits, all_seen, are_integers, contract_sees, integers, lane_by_lane,
+    narrowed_lanes, new_count, new_lane, new_vector, planned, vector_has_type
+from Rattle.core.crate.proofs.Numbers.Simd.Codecs.Steps {𝓁} use
+    averages, dots_of_bytes, dots_of_words, narrows_signed, narrows_unsigned, rounds_signed,
+    rounds_unsigned, sees_signed, sees_unsigned, shifts, signed_products, sums_of_distances,
+    unsigned_back, unsigned_products
+from Rattle.core.crate.proofs.Numbers.Simd.Views {𝓁} use owns_vectors
+use Rattle.core.crate.src
+from Rattle.core.specs.Lemmas.Written use asked_possible, with_clause
+use Rattle.core.specs.Numbers.Simd as Lanes
+from Rattle.core.specs.Numbers.Simd use exact_product, exact_signed_product, mean
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleDenotation.Expressions use Locals, read
+from RattleDenotation.Vectors use grouped, plan_for
+from RattleIntegers.Integer use pos, positive_part, ℤ
+from RattleLanguage.Syntax use
+    IntTy, Operand, Ty, VectorOp, avg_round, dot_pairs, i16, i32, i64, i8, rounding_shr,
+    saturating_narrow, simd_widening_mul, sum_abs_diff, u16, u32, u64, u8, vector as on_lanes
+from RattleLanguage.Types use Concrete, a_const
+from RattleLanguage.Value use Value
+from RattleOwnership.Builtin {𝓁} use Scalar
+from RattleOwnership.Model use listed, number_of
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Source {𝓁} use decode_signed
+from RattleSep.Obtaining use learn
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Control {𝓁} use Activation, Stack, context_for
+from RattleSep.Statements.Lanes {𝓁} use
+    IsVector, is_vector, lane_list, listed as lanes_of, vector_type
+from RattleSep.Statements.Steps {𝓁} use After, At, returning, typing
+from RattleSep.Statements.Symbolic use Assigned, local_type, type_in
+from RattleSep.Statements.Vectors {𝓁} use PlanGives, rearranging, with_known
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing
+from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, have, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleTypes.Builtin.Simd {𝓁} use simd_in, simd_out
+from RattleTyping.Givens {𝓁} use use_among
+from native.List use get_elem?
+from native.Nat use mul-one
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- The operand has this value, whatever is in the locals that a proof hasn't followed.
+  abbrev Reads : Activation → Assigned → Operand → Value → Type 0
+  Reads X A source v =
+      (others : Locals) → read (context_for X.frame) (with_known A others) source ≡ some v
+
+  one_each : {ty : Ty} {count : ℕ} {v : Value} → IsVector ty count v → IsVector ty (count * 1) v
+  one_each {ty} {count} {v} = subst (λ n. IsVector ty n v) (sym (mul-one count))
+
+  abbrev value_of : {ty : Ty} {count : ℕ} {v : Value} → IsVector ty count v → Value
+  value_of {v} _ = v
+
+  mod _ {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} where
+    grouping :
+        {ty : Ty} {first_operand second_operand : Operand} {v w : Value} {size : ℕ}
+        {own other to : IntTy} {combine : Ty → List Value → List Value → Option Value}
+        {Second : ℤ → Type 0} {A₀ B₀ C₀ : Type 0} {see : ℤ → A₀} {see_other : ℤ → B₀}
+        {see_result : ℤ → C₀} {says : List A₀ → List B₀ → C₀}
+        (how : Combines size own other to combine Second see see_other see_result says)
+        (operation : Operand → Operand → VectorOp) (count : ℕ)
+        → ((context : _) (locals : Locals) (own_ty : Ty) (nans : ℕ)
+            → grouped context locals own_ty nans size first_operand second_operand combine
+              ≡ plan_for context locals own_ty nans (operation first_operand second_operand))
+        → ◌≡◌ {A = Option Ty × Option Concrete}
+            (get_elem? X.frame.locals x, local_type X.frame x)
+            (some ty, some (vector_type (Ty.int to) count))
+        → type_in X.frame ty ≡ some (vector_type (Ty.int to) count)
+        → IsVector (Ty.int own) (count * size) v
+        → IsVector (Ty.int other) (count * size) w
+        → All Second (integers w)
+        → Reads X A first_operand v
+        → Reads X A second_operand w
+        → Plain
+            (After X Γ ((x, (vector_type (Ty.int to) count, new_vector how count v w)) ∷ A) s)
+            (At X Γ A (on_lanes x (operation first_operand second_operand)) s)
+    grouping {ty} {first_operand} {second_operand} {v} {w} how operation count same e names is_v
+          is_w allowed reads_v reads_w =
+        let lanes = lanes_of count (new_lane how (integers v) (integers w)) in
+        rearranging lanes (new_vector how count v w) e
+          (λ others nans.
+            subst (λ plan. PlanGives plan lanes (new_vector how count v w))
+              (same (context_for X.frame) (with_known A others) ty nans)
+              (planned how count is_v is_w allowed (context_for X.frame) (with_known A others) ty
+                nans first_operand second_operand names (reads_v others) (reads_w others)))
+          (vector_has_type how count is_v is_w allowed)
+
+    grouping_one :
+        {ty : Ty} {operand : Operand} {v : Value} {own to : IntTy}
+        {combine : Ty → List Value → Option Value} {A₀ C₀ : Type 0} {see : ℤ → A₀}
+        {see_result : ℤ → C₀} {says : List A₀ → List A₀ → C₀}
+        (how : Combines 1 own own to
+          (λ ty values _. combine ty values)
+          (Fits own)
+          see see see_result says)
+        (operation : Operand → VectorOp) (count : ℕ)
+        → ((context : _) (locals : Locals) (own_ty : Ty) (nans : ℕ)
+            → grouped context locals own_ty nans 1 operand operand
+                (λ ty values _. combine ty values)
+              ≡ plan_for context locals own_ty nans (operation operand))
+        → ◌≡◌ {A = Option Ty × Option Concrete}
+            (get_elem? X.frame.locals x, local_type X.frame x)
+            (some ty, some (vector_type (Ty.int to) count))
+        → type_in X.frame ty ≡ some (vector_type (Ty.int to) count)
+        → IsVector (Ty.int own) (count * 1) v
+        → All (Fits own) (integers v)
+        → Reads X A operand v
+        → Plain
+            (After X Γ ((x, (vector_type (Ty.int to) count, new_vector how count v v)) ∷ A) s)
+            (At X Γ A (on_lanes x (operation operand)) s)
+    grouping_one {operand} how operation count same e names is_v fit reads =
+        grouping {second_operand = operand} how (λ source _. operation source) count same e names
+          is_v is_v fit reads reads
+
+  -- ---- Each function
+
+  pub simd-codecs-impl-Simd-u8-N-avg_round-by_hand : goals.simd-codecs-impl-Simd-u8-N-avg_round
+  simd-codecs-impl-Simd-u8-N-avg_round-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-N-avg_round-uses in
+      let how = averages u8 refl in
+      implementing src.simd-codecs-impl-Simd-u8-N-avg_round [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-N-avg_round-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how avg_round x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u8)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u8 refl) a.1 b.1
+                  ∙ lane_by_lane _ mean _ _ x.N (λ _ _. refl) (all_seen number_of a.0 a.1)
+                      (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-u16-N-avg_round-by_hand : goals.simd-codecs-impl-Simd-u16-N-avg_round
+  simd-codecs-impl-Simd-u16-N-avg_round-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u16-N-avg_round-uses in
+      let how = averages u16 refl in
+      implementing src.simd-codecs-impl-Simd-u16-N-avg_round [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-u16-N-avg_round-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how avg_round x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u16)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u16 refl) (sees_unsigned u16 refl) (sees_unsigned u16 refl) a.1
+                    b.1
+                  ∙ lane_by_lane _ mean _ _ x.N (λ _ _. refl) (all_seen number_of a.0 a.1)
+                      (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-u8-N-2-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-u8-N-2-rounding_shr_by
+  simd-codecs-impl-Simd-u8-N-2-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-N-2-rounding_shr_by-uses in
+      let how = rounds_unsigned u8 refl refl in
+      implementing src.simd-codecs-impl-Simd-u8-N-2-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-u8-N-2-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts u8 w number_of (sees_unsigned u8 refl) pos (unsigned_back u8 refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u8)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u8 refl) a.1 b.1
+                  ∙ lane_by_lane _ (Lanes.u8).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen number_of a.0 a.1) (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-u16-N-2-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-u16-N-2-rounding_shr_by
+  simd-codecs-impl-Simd-u16-N-2-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u16-N-2-rounding_shr_by-uses in
+      let how = rounds_unsigned u16 refl refl in
+      implementing src.simd-codecs-impl-Simd-u16-N-2-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-u16-N-2-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts u16 w number_of (sees_unsigned u16 refl) pos (unsigned_back u16 refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u16)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u16 refl) (sees_unsigned u16 refl) (sees_unsigned u16 refl) a.1
+                    b.1
+                  ∙ lane_by_lane _ (Lanes.u16).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen number_of a.0 a.1) (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-u32-N-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-u32-N-rounding_shr_by
+  simd-codecs-impl-Simd-u32-N-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u32-N-rounding_shr_by-uses in
+      let how = rounds_unsigned u32 refl refl in
+      implementing src.simd-codecs-impl-Simd-u32-N-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-u32-N-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts u32 w number_of (sees_unsigned u32 refl) pos (unsigned_back u32 refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u32)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u32 refl) (sees_unsigned u32 refl) (sees_unsigned u32 refl) a.1
+                    b.1
+                  ∙ lane_by_lane _ (Lanes.u32).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen number_of a.0 a.1) (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i8-N-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-i8-N-rounding_shr_by
+  simd-codecs-impl-Simd-i8-N-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i8-N-rounding_shr_by-uses in
+      let how = rounds_signed i8 refl in
+      implementing src.simd-codecs-impl-Simd-i8-N-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-i8-N-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts i8 w (decode_signed i8) (sees_signed i8 refl) (λ n. n) (λ _ _. refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i8)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed (decode_signed i8) (decode_signed i8)
+                    (decode_signed i8) (sees_signed i8 refl) (sees_signed i8 refl)
+                    (sees_signed i8 refl) a.1 b.1
+                  ∙ lane_by_lane _ (Lanes.i8).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen (decode_signed i8) a.0 a.1) (all_seen (decode_signed i8) b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i16-N-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-i16-N-rounding_shr_by
+  simd-codecs-impl-Simd-i16-N-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i16-N-rounding_shr_by-uses in
+      let how = rounds_signed i16 refl in
+      implementing src.simd-codecs-impl-Simd-i16-N-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-i16-N-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts i16 w (decode_signed i16) (sees_signed i16 refl) (λ n. n) (λ _ _. refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i16)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i16) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i16 refl) a.1 b.1
+                  ∙ lane_by_lane _ (Lanes.i16).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen (decode_signed i16) a.0 a.1)
+                      (all_seen (decode_signed i16) b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i32-N-rounding_shr_by-by_hand :
+      goals.simd-codecs-impl-Simd-i32-N-rounding_shr_by
+  simd-codecs-impl-Simd-i32-N-rounding_shr_by-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i32-N-rounding_shr_by-uses in
+      let how = rounds_signed i32 refl in
+      implementing src.simd-codecs-impl-Simd-i32-N-rounding_shr_by [ a_const x.N ]
+        (goal_contract private.simd-codecs-impl-Simd-i32-N-rounding_shr_by-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          asked ← learn [ "pre" ] (second _ ⨾ asked_possible _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed =
+              shifts i32 w (decode_signed i32) (sees_signed i32 refl) (λ n. n) (λ _ _. refl) b.1
+                asked.1.0
+          past_copies refl
+          grouping how rounding_shr x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i32)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed (decode_signed i32) (decode_signed i32)
+                    (decode_signed i32) (sees_signed i32 refl) (sees_signed i32 refl)
+                    (sees_signed i32 refl) a.1 b.1
+                  ∙ lane_by_lane _ (Lanes.i32).rounding_shr _ _ x.N (λ _ _. refl)
+                      (all_seen (decode_signed i32) a.0 a.1)
+                      (all_seen (decode_signed i32) b.0 b.1)))
+
+  pub simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow
+  simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow-uses in
+      let how = narrows_signed i16 i8 (λ n. n) (λ n. n) refl λ _ _. refl in
+      implementing src.simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-i8-N-for-i16-narrow-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i8)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i8) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i8 refl) a.1 a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.i8).saturated ((Lanes.i16).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen (decode_signed i16) a.0 a.1)))
+
+  pub simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow
+  simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow-uses in
+      let how = narrows_unsigned i16 u8 (λ n. n) (λ n. n) refl refl λ _ _. refl in
+      implementing src.simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-u8-N-for-i16-narrow-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u8)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed (decode_signed i16) (decode_signed i16)
+                    number_of (sees_signed i16 refl) (sees_signed i16 refl) (sees_unsigned u8 refl)
+                    a.1 a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.u8).saturated ((Lanes.i16).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen (decode_signed i16) a.0 a.1)))
+
+  pub simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow
+  simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow-uses in
+      let how = narrows_unsigned u16 u8 positive_part pos refl refl (unsigned_back u16 refl) in
+      implementing src.simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-u8-N-for-u16-narrow-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u8)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed number_of number_of number_of
+                    (sees_unsigned u16 refl) (sees_unsigned u16 refl) (sees_unsigned u8 refl) a.1
+                    a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.u8).saturated ((Lanes.u16).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen number_of a.0 a.1)))
+
+  pub simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow
+  simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow-uses in
+      let how = narrows_signed i32 i16 (λ n. n) (λ n. n) refl λ _ _. refl in
+      implementing src.simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-i16-N-for-i32-narrow-contract none B
+          x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i16)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed (decode_signed i32) (decode_signed i32)
+                    (decode_signed i16) (sees_signed i32 refl) (sees_signed i32 refl)
+                    (sees_signed i16 refl) a.1 a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.i16).saturated ((Lanes.i32).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen (decode_signed i32) a.0 a.1)))
+
+  pub simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow
+  simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow-uses in
+      let how = narrows_unsigned i32 u16 (λ n. n) (λ n. n) refl refl λ _ _. refl in
+      implementing src.simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-u16-N-for-i32-narrow-contract none B
+          x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u16)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed (decode_signed i32) (decode_signed i32)
+                    number_of (sees_signed i32 refl) (sees_signed i32 refl) (sees_unsigned u16 refl)
+                    a.1 a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.u16).saturated ((Lanes.i32).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen (decode_signed i32) a.0 a.1)))
+
+  pub simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow-by_hand :
+      goals.simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow
+  simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow-uses in
+      let how = narrows_unsigned u32 u16 positive_part pos refl refl (unsigned_back u32 refl) in
+      implementing src.simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-NarrowLanes-u16-N-for-u32-narrow-contract none B
+          x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let allowed = (are_integers v).fit
+          past_copies refl
+          grouping_one how saturating_narrow x.N (λ _ _ _ _. refl) refl refl v allowed λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of v)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u16)) next new
+                (new_count how x.N (value_of v) (value_of v), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v v allowed number_of number_of number_of
+                    (sees_unsigned u32 refl) (sees_unsigned u32 refl) (sees_unsigned u16 refl) a.1
+                    a.1
+                  ∙ narrowed_lanes _ (λ x. (Lanes.u16).saturated ((Lanes.u32).to_number x)) _ x.N
+                      (λ _ _. refl) (all_seen number_of a.0 a.1)))
+
+  pub simd-codecs-impl-Simd-u8-N-3-widening_mul-by_hand :
+      goals.simd-codecs-impl-Simd-u8-N-3-widening_mul
+  simd-codecs-impl-Simd-u8-N-3-widening_mul-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-N-3-widening_mul-uses in
+      let how = unsigned_products u8 u16 refl refl in
+      implementing src.simd-codecs-impl-Simd-u8-N-3-widening_mul [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-N-3-widening_mul-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how simd_widening_mul x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u16)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u16 refl) a.1 b.1
+                  ∙ lane_by_lane _ exact_product _ _ x.N (λ _ _. refl) (all_seen number_of a.0 a.1)
+                      (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-u16-N-3-widening_mul-by_hand :
+      goals.simd-codecs-impl-Simd-u16-N-3-widening_mul
+  simd-codecs-impl-Simd-u16-N-3-widening_mul-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u16-N-3-widening_mul-uses in
+      let how = unsigned_products u16 u32 refl refl in
+      implementing src.simd-codecs-impl-Simd-u16-N-3-widening_mul [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-u16-N-3-widening_mul-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how simd_widening_mul x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u32)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed number_of number_of number_of
+                    (sees_unsigned u16 refl) (sees_unsigned u16 refl) (sees_unsigned u32 refl) a.1
+                    b.1
+                  ∙ lane_by_lane _ exact_product _ _ x.N (λ _ _. refl) (all_seen number_of a.0 a.1)
+                      (all_seen number_of b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i16-N-2-widening_mul-by_hand :
+      goals.simd-codecs-impl-Simd-i16-N-2-widening_mul
+  simd-codecs-impl-Simd-i16-N-2-widening_mul-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i16-N-2-widening_mul-uses in
+      let how = signed_products i16 i32 refl refl in
+      implementing src.simd-codecs-impl-Simd-i16-N-2-widening_mul [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-i16-N-2-widening_mul-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how simd_widening_mul x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i32)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i32) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i32 refl) a.1 b.1
+                  ∙ lane_by_lane _ exact_signed_product _ _ x.N (λ _ _. refl)
+                      (all_seen (decode_signed i16) a.0 a.1)
+                      (all_seen (decode_signed i16) b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i32-N-2-widening_mul-by_hand :
+      goals.simd-codecs-impl-Simd-i32-N-2-widening_mul
+  simd-codecs-impl-Simd-i32-N-2-widening_mul-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i32-N-2-widening_mul-uses in
+      let how = signed_products i32 i64 refl refl in
+      implementing src.simd-codecs-impl-Simd-i32-N-2-widening_mul [ a_const x.N ]
+        (goal_contract contracts.simd-codecs-impl-Simd-i32-N-2-widening_mul-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = one_each (is_vector first_typed)
+          let w = one_each (is_vector second_typed)
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how simd_widening_mul x.N (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl)
+              λ _. refl
+          let new = new_vector how x.N (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i64)) next new
+                (new_count how x.N (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how x.N v w allowed (decode_signed i32) (decode_signed i32)
+                    (decode_signed i64) (sees_signed i32 refl) (sees_signed i32 refl)
+                    (sees_signed i64 refl) a.1 b.1
+                  ∙ lane_by_lane _ exact_signed_product _ _ x.N (λ _ _. refl)
+                      (all_seen (decode_signed i32) a.0 a.1)
+                      (all_seen (decode_signed i32) b.0 b.1)))
+
+  pub simd-codecs-impl-Simd-i16-8-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-i16-8-dot_pairs
+  simd-codecs-impl-Simd-i16-8-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i16-8-dot_pairs-uses in
+      let how = dots_of_words in
+      implementing src.simd-codecs-impl-Simd-i16-8-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-i16-8-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 4 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 4 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i32)) next new
+                (new_count how 4 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 4 v w allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i32) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i32 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-16-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-u8-16-dot_pairs
+  simd-codecs-impl-Simd-u8-16-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-16-dot_pairs-uses in
+      let how = dots_of_bytes in
+      implementing src.simd-codecs-impl-Simd-u8-16-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-16-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 8 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 8 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i16)) next new
+                (new_count how 8 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 8 v w allowed number_of (decode_signed i8) (decode_signed i16)
+                    (sees_unsigned u8 refl) (sees_signed i8 refl) (sees_signed i16 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-16-sum_abs_diff-by_hand :
+      goals.simd-codecs-impl-Simd-u8-16-sum_abs_diff
+  simd-codecs-impl-Simd-u8-16-sum_abs_diff-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-16-sum_abs_diff-uses in
+      let how = sums_of_distances in
+      implementing src.simd-codecs-impl-Simd-u8-16-sum_abs_diff []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-16-sum_abs_diff-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how sum_abs_diff 2 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 2 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u64)) next new
+                (new_count how 2 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 2 v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u64 refl) a.1
+                    b.1))
+
+  pub simd-codecs-impl-Simd-i16-16-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-i16-16-dot_pairs
+  simd-codecs-impl-Simd-i16-16-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i16-16-dot_pairs-uses in
+      let how = dots_of_words in
+      implementing src.simd-codecs-impl-Simd-i16-16-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-i16-16-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 8 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 8 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i32)) next new
+                (new_count how 8 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 8 v w allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i32) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i32 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-32-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-u8-32-dot_pairs
+  simd-codecs-impl-Simd-u8-32-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-32-dot_pairs-uses in
+      let how = dots_of_bytes in
+      implementing src.simd-codecs-impl-Simd-u8-32-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-32-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 16 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 16 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i16)) next new
+                (new_count how 16 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 16 v w allowed number_of (decode_signed i8) (decode_signed i16)
+                    (sees_unsigned u8 refl) (sees_signed i8 refl) (sees_signed i16 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-32-sum_abs_diff-by_hand :
+      goals.simd-codecs-impl-Simd-u8-32-sum_abs_diff
+  simd-codecs-impl-Simd-u8-32-sum_abs_diff-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-32-sum_abs_diff-uses in
+      let how = sums_of_distances in
+      implementing src.simd-codecs-impl-Simd-u8-32-sum_abs_diff []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-32-sum_abs_diff-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how sum_abs_diff 4 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 4 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u64)) next new
+                (new_count how 4 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 4 v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u64 refl) a.1
+                    b.1))
+
+  pub simd-codecs-impl-Simd-i16-32-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-i16-32-dot_pairs
+  simd-codecs-impl-Simd-i16-32-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-i16-32-dot_pairs-uses in
+      let how = dots_of_words in
+      implementing src.simd-codecs-impl-Simd-i16-32-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-i16-32-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 16 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 16 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i32)) next new
+                (new_count how 16 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 16 v w allowed (decode_signed i16) (decode_signed i16)
+                    (decode_signed i32) (sees_signed i16 refl) (sees_signed i16 refl)
+                    (sees_signed i32 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-64-dot_pairs-by_hand : goals.simd-codecs-impl-Simd-u8-64-dot_pairs
+  simd-codecs-impl-Simd-u8-64-dot_pairs-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-64-dot_pairs-uses in
+      let how = dots_of_bytes in
+      implementing src.simd-codecs-impl-Simd-u8-64-dot_pairs []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-64-dot_pairs-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how dot_pairs 32 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 32 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int i16)) next new
+                (new_count how 32 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 32 v w allowed number_of (decode_signed i8) (decode_signed i16)
+                    (sees_unsigned u8 refl) (sees_signed i8 refl) (sees_signed i16 refl) a.1 b.1))
+
+  pub simd-codecs-impl-Simd-u8-64-sum_abs_diff-by_hand :
+      goals.simd-codecs-impl-Simd-u8-64-sum_abs_diff
+  simd-codecs-impl-Simd-u8-64-sum_abs_diff-by_hand G B x uses _ _ =
+      let used = goals.simd-codecs-impl-Simd-u8-64-sum_abs_diff-uses in
+      let how = sums_of_distances in
+      implementing src.simd-codecs-impl-Simd-u8-64-sum_abs_diff []
+        (goal_contract contracts.simd-codecs-impl-Simd-u8-64-sum_abs_diff-contract none B x)
+        (known_by G B.callees used uses) refl refl
+        λ _ _ _ _ _. do
+          let defines = use_among G B.callees used uses owns_vectors refl
+          first_typed ← typing 0 refl
+          second_typed ← typing 1 refl
+          a ← learn [ "pre" ] (first _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          b ← learn [ "pre" ] (first _ ⨾ second _ ⨾ first _ ⨾ simd_out defines _ _ _ _)
+          let v = is_vector first_typed
+          let w = is_vector second_typed
+          let allowed = (are_integers w).fit
+          past_copies refl
+          grouping how sum_abs_diff 8 (λ _ _ _ _. refl) refl refl v w allowed (λ _. refl) λ _. refl
+          let new = new_vector how 8 (value_of v) (value_of w)
+          let next = listed (map scalar_model (lane_list new))
+          have [] [ "vector" ] (
+              simd_in defines _ (Scalar (Ty.int u64)) next new
+                (new_count how 8 (value_of v) (value_of w), refl, refl))
+          past_copies refl
+          returning refl
+          leaving [ "vector" ] refl (
+              choosing _ next (
+                with_clause λ _.
+                  contract_sees how 8 v w allowed number_of number_of number_of
+                    (sees_unsigned u8 refl) (sees_unsigned u8 refl) (sees_unsigned u64 refl) a.1
+                    b.1))

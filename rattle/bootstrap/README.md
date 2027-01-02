@@ -23,16 +23,30 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| The codec commit or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but before the codec commit | Build the codec commit first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then the codec commit with that compiler, then the newer commit |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature`:
+
+- `b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. Without it, the error is in `library/core/src/num/unsigned/carryless.rt`.
+- The codec commit is [#203](https://github.com/kixel-ai/rattle/pull/203), which teaches the front ends the intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`. `core` doesn't call them until [#35](https://github.com/kixel-ai/rattle/pull/35). Without it, the error is in `library/core/src/simd/codecs.rt`.
+
+From `b3c879a96` or later, run this from `rattle/`, with an absolute path for `OLD`. The first line finds the codec commit on `main` by what it added:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
+codecs=$(git log --first-parent --format=%H -S'"simd_avg_round"' origin/main -- compiler/lower/src/emitter/vectors.rt | tail -n 1)
+git worktree add --detach ../../rattle-codecs "$codecs" &&
+../../rattle-codecs/rattle/bootstrap.sh OLD &&
+./bootstrap.sh ../../rattle-codecs/rattle/build/rattle &&
+git worktree remove --force ../../rattle-codecs
+```
+
+From before `b3c879a96`, build that commit first, and use its compiler as `OLD` above:
+
+```sh
+git worktree add --detach ../../rattle-b3c879a96 b3c879a96 &&
 ../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
@@ -41,19 +55,13 @@ To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, r
 
 A change that adds another such step has to add its row here, once it has been run.
 
-The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
-
-```sh
-git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
-```
-
-The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are also at the first of their two commits. Both front ends know them, but `core` has none yet, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
+The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are at the first of their two commits. Both front ends know them, but `core` has none yet, so the table has no row for them, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
 
 ```sh
 git log --first-parent --format=%H -S'is_target_condition' -- compiler/syntax/expand/src/conditions.rt | tail -n 1
 ```
 
-The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
+The `--unproved` change needs no intermediate compiler of its own. In a checkout of the codec commit, from `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
 ```sh
 seed=$(mktemp)

@@ -1,0 +1,133 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Each step of a codec agrees with scalar code in a wider type, at the limits and on random lanes.
+
+#![dialect(Rust)]
+
+use std::array::from_fn;
+use std::simd::prelude::*;
+
+const ROUNDS: u32 = 16;
+
+struct Random(u64);
+
+impl Random {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(1);
+        self.0 ^ self.0 >> 29
+    }
+
+    /// Most of these are a limit, or next to one or to 0.
+    fn lane(&mut self, bits: u32) -> u64 {
+        let near = self.next() >> 62;
+        match self.next() >> 62 {
+            0 => near.wrapping_sub(2),
+            1 => (1u64 << (bits - 1)).wrapping_add(near).wrapping_sub(2),
+            2 => (1u64 << (bits - 1)).wrapping_sub(near & 1),
+            _ => self.next(),
+        }
+    }
+}
+
+macro_rules! vector {
+    ($random:ident $T:ident $N:literal) => {{
+        let lanes: [$T; $N] = from_fn(|_| $random.lane($T::BITS) as $T);
+        Simd::<$T, $N>::from_array(lanes)
+    }};
+}
+
+macro_rules! averages {
+    ($random:ident: $($T:ident $N:literal)*) => {$(
+        let (a, b) = (vector!($random $T $N), vector!($random $T $N));
+        let mean = a.avg_round(b);
+        for i in 0..$N {
+            assert!(mean[i] as u64 == (a[i] as u64 + b[i] as u64 + 1) / 2);
+        }
+    )*};
+}
+
+macro_rules! shifts {
+    ($random:ident: $($T:ident $N:literal)*) => {$(
+        let (a, b) = (vector!($random $T $N), vector!($random $T $N));
+        let shifted = a.rounding_shr(b);
+        for i in 0..$N {
+            let by = b[i] as u32 % $T::BITS;
+            let half = if by == 0 { 0 } else { 1i64 << (by - 1) };
+            assert!(shifted[i] as i64 == (a[i] as i64 + half) >> by);
+        }
+    )*};
+}
+
+macro_rules! narrows {
+    ($random:ident: $($T:ident $U:ident $N:literal)*) => {$(
+        let a = vector!($random $T $N);
+        let narrow = a.saturating_narrow::<$U>();
+        for i in 0..$N {
+            let nearest = (a[i] as i64).max($U::MIN as i64).min($U::MAX as i64);
+            assert!(narrow[i] as i64 == nearest);
+        }
+    )*};
+}
+
+macro_rules! products {
+    ($random:ident: $($T:ident $U:ident $N:literal)*) => {$(
+        let (a, b) = (vector!($random $T $N), vector!($random $T $N));
+        let product = a.widening_mul(b);
+        for i in 0..$N {
+            assert!(product[i] == a[i] as $U * b[i] as $U);
+        }
+    )*};
+}
+
+macro_rules! groups {
+    ($random:ident: $($bytes:literal $words:literal $count:literal $longs:literal;)*) => {$(
+        let (a, b) = (vector!($random i16 $words), vector!($random i16 $words));
+        let sums = a.dot_pairs(b);
+        for i in 0..$count {
+            let (low, high) = (2 * i, 2 * i + 1);
+            let exact = a[low] as i64 * b[low] as i64 + a[high] as i64 * b[high] as i64;
+            assert!(sums[i] == exact as i32);
+        }
+
+        let (a, b) = (vector!($random u8 $bytes), vector!($random i8 $bytes));
+        let c = vector!($random u8 $bytes);
+        let sums = a.dot_pairs(b);
+        for i in 0..$words {
+            let (low, high) = (2 * i, 2 * i + 1);
+            let exact = a[low] as i32 * b[low] as i32 + a[high] as i32 * b[high] as i32;
+            assert!(sums[i] as i32 == exact.max(i16::MIN as i32).min(i16::MAX as i32));
+        }
+
+        let sums = a.sum_abs_diff(c);
+        for i in 0..$longs {
+            let mut sum = 0;
+            for j in 8 * i..8 * i + 8 {
+                sum += a[j].abs_diff(c[j]) as u64;
+            }
+            assert!(sums[i] == sum);
+        }
+    )*};
+}
+
+fn limits() {
+    let least = i16x8::splat(i16::MIN);
+    assert!(least.dot_pairs(least) == i32x4::splat(i32::MIN));
+    assert!(u8x16::splat(255).dot_pairs(i8x16::splat(127)) == i16x8::splat(i16::MAX));
+    assert!(u8x16::splat(255).dot_pairs(i8x16::splat(-128)) == i16x8::splat(i16::MIN));
+    assert!(u8x16::splat(255).sum_abs_diff(u8x16::splat(0)) == u64x2::splat(2040));
+    assert!(u32x4::splat(u32::MAX).rounding_shr(u32x4::splat(1)) == u32x4::splat(1 << 31));
+    assert!(i32x4::splat(-3).rounding_shr(i32x4::splat(1)) == i32x4::splat(-1));
+}
+
+fn main() {
+    limits();
+    let mut random = Random(1);
+    for _ in 0..ROUNDS {
+        averages!(random: u8 16 u8 32 u16 8 u16 1);
+        shifts!(random: u8 16 u16 8 u32 4 i8 32 i16 16 i32 8 i32 1);
+        narrows!(random: i16 i8 8 i16 u8 16 u16 u8 8 i32 i16 4 i32 u16 8 u32 u16 4);
+        products!(random: u8 u16 8 u8 u16 16 u16 u32 4 i16 i32 8 i32 i64 4);
+        groups!(random: 16 8 4 2; 32 16 8 4; 64 32 16 8;);
+    }
+}

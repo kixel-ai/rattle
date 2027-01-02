@@ -1,0 +1,151 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The goals of `simd/memory.rt` that the tactic leaves: which lanes a masked access reaches.
+from RattleGenerated.Prelude use ThisTarget
+mod Reaching {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use bit_and, ℕ, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+use Rattle.core.crate.needs {𝓁} as needs
+from Rattle.core.specs.Lemmas.Numbers.Simd use test_bit-bitmask
+from Rattle.core.specs.Numbers.Simd use bitmask, has_bit, is_below, is_set
+from native.Bits use
+    test_bit, test_bit-bit_and, test_bit-two-pow-sub-one, test_bit_def, two-pow-lt-two-pow,
+    two-pow-pos
+from native.Bool use ltb
+from native.List use get_elem?, length
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List
+from std.Logic use inl, inr
+from std.Option use Option
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
+
+-- Bit `i` of both masks.
+reached : (mask : List Bool) (enabled first count : ℕ)
+    → enabled ≡ bitmask mask
+    → ((i : ℕ) → i < 64 → has_bit first i ≡ is_below i count)
+    → (i : ℕ) → i < 64
+    → has_bit (bit_and enabled first) i ≡ (is_set mask i && ltb i count)
+reached mask enabled first count is_mask are_first i below =
+    sym (test_bit_def (bit_and enabled first) i)
+    ∙ test_bit-bit_and enabled first i
+    ∙ ap₂ ◌&&◌ (ap (λ n. test_bit n i) is_mask ∙ test_bit-bitmask mask i)
+        (test_bit_def first i ∙ are_first i below)
+
+inside : (on : Bool) (i count : ℕ) → (on && ltb i count) ≡ true → i < count
+inside on i count is = grind_qf only is
+
+-- A lane that is past the end isn't reached, so asking again if it is changes nothing.
+gathers : {A : Type 0} (on : Bool) (i count : ℕ) (from or : Option A)
+    → cond ((on && ltb i count) && ltb i count) from or ≡ cond (on && ltb i count) from or
+gathers on i count from or =
+    let same : ((on && ltb i count) && ltb i count) ≡ (on && ltb i count) = grind_qf in
+    λ j. cond (same j) from or
+
+-- ---- The lowest bits
+
+pub simd-memory-first_bits-overflow_sub-result :
+    needs.simd-memory-first_bits-overflow_sub-result-goal
+simd-memory-first_bits-overflow_sub-result known =
+    let is_short = two-pow-lt-two-pow known.args.count 64 known.if-count-lt64.is in
+    omega only (is_short, two-pow-pos known.args.count)
+
+lowest : (count i : ℕ) → count ≤ 64 → i < 64 → has_bit (2 ^ count - 1) i ≡ is_below i count
+lowest count i _ below = sym (test_bit_def (2 ^ count - 1) i) ∙ test_bit-two-pow-sub-one count i
+
+pub simd-memory-first_bits-returns : needs.simd-memory-first_bits-returns-goal
+simd-memory-first_bits-returns known i below = elim known.if-count-lt64.branch [
+  | inl way ↦
+      let is_short = two-pow-lt-two-pow known.args.count 64 way.if-count-lt64.is in
+      let is : known.if-count-lt64.value ≡ 2 ^ known.args.count - 1 =
+        omega only (way.value-is, is_short) in
+      ap (λ n. has_bit n i) is ∙ lowest known.args.count i (omega only way.if-count-lt64.is) below
+  | inr way ↦
+      let all : ltb i known.args.count ≡ true = grind_qf only (below, way.if-count-lt64.is) in
+      let both : ltb i 64 ≡ true = grind_qf only below in
+      ap (λ n. has_bit n i) way.value-is ∙ lowest 64 i omega below ∙ both ∙ sym all
+]
+
+-- ---- The accesses
+
+pub simd-memory-impl-Simd-T-N-load_select-load_lanes-requires :
+    needs.simd-memory-impl-Simd-T-N-load_select-load_lanes-requires-goal
+simd-memory-impl-Simd-T-N-load_select-load_lanes-requires x known =
+    let mask = x.M-MaskLanes.bools known.args.enable in
+    let short = known.to_bitmask.ensures.count.1 in
+    (short,
+      λ i below on. inside (is_set mask i) i (length known.args.slice.now) (
+        sym (
+          reached mask known.to_bitmask.result known.first_bits.result (length known.args.slice.now)
+            known.to_bitmask.ensures.bits
+            (λ at small.
+              known.first_bits.ensures.value at small ∙ ap (is_below at) known.len.ensures.value)
+            i (omega only (below, short)))
+        ∙ on))
+
+pub simd-memory-impl-Simd-T-N-load_select-returns :
+    needs.simd-memory-impl-Simd-T-N-load_select-returns-goal
+simd-memory-impl-Simd-T-N-load_select-returns x known i below =
+    let mask = x.M-MaskLanes.bools known.args.enable in
+    let count = length known.args.slice.now in
+    let from = get_elem? known.args.slice.now i in
+    let or = get_elem? known.args.or i in
+    let is =
+      reached mask known.to_bitmask.result known.first_bits.result count
+        known.to_bitmask.ensures.bits
+        (λ at small.
+          known.first_bits.ensures.value at small ∙ ap (is_below at) known.len.ensures.value)
+        i (omega only (below, known.to_bitmask.ensures.count.1)) in
+    known.load_lanes.ensures.value i below
+    ∙ (λ j. cond (is j && ltb i count) from or)
+    ∙ gathers (is_set mask i) i count from or
+
+pub simd-memory-impl-Simd-T-N-store_select-store_lanes-requires :
+    needs.simd-memory-impl-Simd-T-N-store_select-store_lanes-requires-goal
+simd-memory-impl-Simd-T-N-store_select-store_lanes-requires x known =
+    let mask = x.M-MaskLanes.bools known.args.enable in
+    let short = known.to_bitmask.ensures.count.1 in
+    (short,
+      λ i below on. inside (is_set mask i) i (length known.args.slice.old) (
+        sym (
+          reached mask known.to_bitmask.result known.first_bits-reached.result
+            (length known.args.slice.old) known.to_bitmask.ensures.bits
+            (λ at small.
+              known.first_bits-reached.ensures.value at small
+              ∙ ap (is_below at) known.len.ensures.value)
+            i (omega only (below, short)))
+        ∙ on))
+
+-- A lane past the vector's is no more set in the mask than it is stored.
+stored : {A : Type 0} (mask : List Bool) (bits i lanes count : ℕ) (new old : Option A)
+    → length mask ≡ lanes
+    → lanes ≤ 64
+    → i < count
+    → (i < 64 → has_bit bits i ≡ (is_set mask i && ltb i count))
+    → cond (has_bit bits i && ltb i lanes) new old ≡ cond (is_set mask i && ltb i lanes) new old
+stored mask bits i lanes count new old _ short below is =
+    λ j. cond (same (ltb i lanes) refl j) new old
+  where
+    same : (is_lane : Bool)
+        → ltb i lanes ≡ is_lane
+        → (has_bit bits i && ltb i lanes) ≡ (is_set mask i && ltb i lanes)
+    same true on = grind_qf only (on, short, below, is (grind_qf only (on, short)))
+    same false off = grind_qf only off
+
+pub simd-memory-impl-Simd-T-N-store_select-returns-clause-lanes :
+    needs.simd-memory-impl-Simd-T-N-store_select-returns-clause-lanes-goal
+simd-memory-impl-Simd-T-N-store_select-returns-clause-lanes x known i below =
+    let mask = x.M-MaskLanes.bools known.args.enable in
+    let old = known.args.slice.old in
+    let lanes = known.args.self in
+    let (is_long, short) = known.to_bitmask.ensures.count in
+    ap (λ all. get_elem? all i) known.end-slice
+    ∙ known.store_lanes.ensures.value.1 i below
+    ∙ stored mask _ i (length lanes) (length old) (get_elem? lanes i) (get_elem? old i)
+        (is_long ∙ sym known.ranges.self-length) (omega only (short, known.ranges.self-length))
+        below
+        (reached mask known.to_bitmask.result known.first_bits-reached.result (length old)
+          known.to_bitmask.ensures.bits
+          (λ at small.
+            known.first_bits-reached.ensures.value at small
+            ∙ ap (is_below at) known.len.ensures.value)
+          i)

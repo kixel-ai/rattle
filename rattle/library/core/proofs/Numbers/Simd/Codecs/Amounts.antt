@@ -1,0 +1,286 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What `rounding_shr` shifts by: the low bits of each amount.
+from RattleGenerated.Prelude use ThisTarget
+mod Amounts {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+use Rattle.core.crate.needs {𝓁} as needs
+from Rattle.core.specs.Numbers.Simd use AreAmounts, signed, unsigned
+from RattleIntegers.Integer use floor_div, modulo, negsuc, pos, positive_part, ℤ, ◌+ℤ◌
+from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleLanguage.Operators use bitwise
+from RattleLanguage.Syntax use i16, i32, i8
+from RattleLanguage.Value use from_bits, to_bits
+from native.Bits use bit_and-two-pow-sub-one
+from native.List use length, replicate
+from native.Nat use mod-eq_of_lt
+from std.List use List, [], map, zip_with, ◌∷◌
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {A : Type 0} (masked : A → A → A) (mask : A) where
+  are_amounts : (bits : ℕ) (to_number : A → ℤ)
+      → ((a : A)
+          → let n = to_number (masked a mask) in
+            (n ≡ pos (positive_part n)) × positive_part n < bits)
+      → (count : ℕ) (amounts : List A)
+      → AreAmounts bits (map to_number (zip_with masked amounts (replicate count mask)))
+  unfolding zip_with replicate
+  are_amounts _ _ _ _ [] = tt
+  are_amounts _ _ _ zero (_ ∷ _) = tt
+  are_amounts bits to_number each (suc count) (a ∷ more) =
+      (each a, are_amounts bits to_number each count more)
+
+  same_shifts : (shifted : A → A → A)
+      → ((x a : A) → shifted x (masked a mask) ≡ shifted x a)
+      → (count : ℕ) (lanes amounts : List A) → length amounts ≡ count
+      → zip_with shifted lanes (zip_with masked amounts (replicate count mask))
+        ≡ zip_with shifted lanes amounts
+  unfolding zip_with replicate
+  same_shifts _ _ _ [] _ _ = refl
+  same_shifts _ _ _ (_ ∷ _) [] _ = refl
+  same_shifts _ _ zero (_ ∷ _) (_ ∷ _) never = absurd (omega only never)
+  same_shifts shifted each (suc count) (x ∷ lanes) (a ∷ amounts) is =
+      ap₂ ◌∷◌ (each x a) (same_shifts shifted each count lanes amounts (omega only is))
+
+-- ---- One lane
+
+low_u8 : (a : ℕ) → bit_and a 7 ≡ a % 8
+low_u8 a = bit_and-two-pow-sub-one 3 a
+
+small_u8 : (a : ℕ) → let n = pos (bit_and a 7) in (n ≡ pos (positive_part n)) × positive_part n < 8
+small_u8 a = (refl, omega only (low_u8 a))
+
+same_u8 : (x a : ℕ) → (unsigned 8).rounding_shr x (bit_and a 7) ≡ (unsigned 8).rounding_shr x a
+same_u8 x a =
+    let same : bit_and a 7 % 8 ≡ a % 8 = omega only (low_u8 a) in
+    ap (λ n. (x + 2 ^ n / 2) / 2 ^ n) same
+
+low_u16 : (a : ℕ) → bit_and a 15 ≡ a % 16
+low_u16 a = bit_and-two-pow-sub-one 4 a
+
+small_u16 :
+    (a : ℕ) → let n = pos (bit_and a 15) in (n ≡ pos (positive_part n)) × positive_part n < 16
+small_u16 a = (refl, omega only (low_u16 a))
+
+same_u16 : (x a : ℕ) → (unsigned 16).rounding_shr x (bit_and a 15) ≡ (unsigned 16).rounding_shr x a
+same_u16 x a =
+    let same : bit_and a 15 % 16 ≡ a % 16 = omega only (low_u16 a) in
+    ap (λ n. (x + 2 ^ n / 2) / 2 ^ n) same
+
+low_u32 : (a : ℕ) → bit_and a 31 ≡ a % 32
+low_u32 a = bit_and-two-pow-sub-one 5 a
+
+small_u32 :
+    (a : ℕ) → let n = pos (bit_and a 31) in (n ≡ pos (positive_part n)) × positive_part n < 32
+small_u32 a = (refl, omega only (low_u32 a))
+
+same_u32 : (x a : ℕ) → (unsigned 32).rounding_shr x (bit_and a 31) ≡ (unsigned 32).rounding_shr x a
+same_u32 x a =
+    let same : bit_and a 31 % 32 ≡ a % 32 = omega only (low_u32 a) in
+    ap (λ n. (x + 2 ^ n / 2) / 2 ^ n) same
+
+low_i8 : (a : ℤ) → bitwise bit_and i8 a (pos 7) ≡ pos (modulo a 8)
+low_i8 a =
+    let bits = to_bits i8 a in
+    let low : bit_and bits 7 ≡ bits % 8 = bit_and-two-pow-sub-one 3 bits in
+    let same : bits % 8 ≡ modulo a 8 = elim a as (λ n. to_bits i8 n % 8 ≡ modulo n 8) [
+      | pos n ↦ omega only
+      | negsuc n ↦ omega only
+    ] in
+    let small : modulo a 8 < 8 = modulo-lt 8 (omega only) a in
+    ap (from_bits i8) (low ∙ same) ∙ kept_i8 (modulo a 8) small
+  where
+    kept_i8 : (n : ℕ) → n < 8 → from_bits i8 n ≡ pos n
+    kept_i8 n small = grind_qf
+
+small_i8 : (a : ℤ)
+    → let n = bitwise bit_and i8 a (pos 7) in (n ≡ pos (positive_part n)) × positive_part n < 8
+small_i8 a =
+    subst (λ n. (n ≡ pos (positive_part n)) × positive_part n < 8) (sym (low_i8 a))
+      (refl, modulo-lt 8 (omega only) a)
+
+same_i8 : (x a : ℤ)
+    → (signed i8).rounding_shr x (bitwise bit_and i8 a (pos 7)) ≡ (signed i8).rounding_shr x a
+same_i8 x a =
+    let small = modulo-lt 8 (omega only) a in
+    ap (λ n. floor_div (x +ℤ pos (2 ^ n / 2)) (2 ^ n))
+      (ap (λ n. modulo n 8) (low_i8 a) ∙ mod-eq_of_lt small)
+
+low_i16 : (a : ℤ) → bitwise bit_and i16 a (pos 15) ≡ pos (modulo a 16)
+low_i16 a =
+    let bits = to_bits i16 a in
+    let low : bit_and bits 15 ≡ bits % 16 = bit_and-two-pow-sub-one 4 bits in
+    let same : bits % 16 ≡ modulo a 16 = elim a as (λ n. to_bits i16 n % 16 ≡ modulo n 16) [
+      | pos n ↦ omega only
+      | negsuc n ↦ omega only
+    ] in
+    let small : modulo a 16 < 16 = modulo-lt 16 (omega only) a in
+    ap (from_bits i16) (low ∙ same) ∙ kept_i16 (modulo a 16) small
+  where
+    kept_i16 : (n : ℕ) → n < 16 → from_bits i16 n ≡ pos n
+    kept_i16 n small = grind_qf
+
+small_i16 : (a : ℤ)
+    → let n = bitwise bit_and i16 a (pos 15) in (n ≡ pos (positive_part n)) × positive_part n < 16
+small_i16 a =
+    subst (λ n. (n ≡ pos (positive_part n)) × positive_part n < 16) (sym (low_i16 a))
+      (refl, modulo-lt 16 (omega only) a)
+
+same_i16 : (x a : ℤ)
+    → (signed i16).rounding_shr x (bitwise bit_and i16 a (pos 15)) ≡ (signed i16).rounding_shr x a
+same_i16 x a =
+    let small = modulo-lt 16 (omega only) a in
+    ap (λ n. floor_div (x +ℤ pos (2 ^ n / 2)) (2 ^ n))
+      (ap (λ n. modulo n 16) (low_i16 a) ∙ mod-eq_of_lt small)
+
+low_i32 : (a : ℤ) → bitwise bit_and i32 a (pos 31) ≡ pos (modulo a 32)
+low_i32 a =
+    let bits = to_bits i32 a in
+    let low : bit_and bits 31 ≡ bits % 32 = bit_and-two-pow-sub-one 5 bits in
+    let same : bits % 32 ≡ modulo a 32 = elim a as (λ n. to_bits i32 n % 32 ≡ modulo n 32) [
+      | pos n ↦ omega only
+      | negsuc n ↦ omega only
+    ] in
+    let small : modulo a 32 < 32 = modulo-lt 32 (omega only) a in
+    ap (from_bits i32) (low ∙ same) ∙ kept_i32 (modulo a 32) small
+  where
+    kept_i32 : (n : ℕ) → n < 32 → from_bits i32 n ≡ pos n
+    kept_i32 n small = grind_qf
+
+small_i32 : (a : ℤ)
+    → let n = bitwise bit_and i32 a (pos 31) in (n ≡ pos (positive_part n)) × positive_part n < 32
+small_i32 a =
+    subst (λ n. (n ≡ pos (positive_part n)) × positive_part n < 32) (sym (low_i32 a))
+      (refl, modulo-lt 32 (omega only) a)
+
+same_i32 : (x a : ℤ)
+    → (signed i32).rounding_shr x (bitwise bit_and i32 a (pos 31)) ≡ (signed i32).rounding_shr x a
+same_i32 x a =
+    let small = modulo-lt 32 (omega only) a in
+    ap (λ n. floor_div (x +ℤ pos (2 ^ n / 2)) (2 ^ n))
+      (ap (λ n. modulo n 32) (low_i32 a) ∙ mod-eq_of_lt small)
+
+-- ---- The goals
+
+pub simd-codecs-impl-Simd-u8-N-2-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-u8-N-2-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-u8-N-2-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 8 (map pos all)) (sym masked)
+      (are_amounts bit_and 7 8 pos small_u8 generics.N known.args.amounts!)
+
+pub simd-codecs-impl-Simd-u8-N-2-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-u8-N-2-rounding_shr-returns-goal
+simd-codecs-impl-Simd-u8-N-2-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (unsigned 8).rounding_shr known.args.self!) masked
+    ∙ same_shifts bit_and 7 (unsigned 8).rounding_shr same_u8 generics.N known.args.self!
+        known.args.amounts! known.ranges.amounts!-length
+
+pub simd-codecs-impl-Simd-u16-N-2-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-u16-N-2-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-u16-N-2-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 16 (map pos all)) (sym masked)
+      (are_amounts bit_and 15 16 pos small_u16 generics.N known.args.amounts!)
+
+pub simd-codecs-impl-Simd-u16-N-2-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-u16-N-2-rounding_shr-returns-goal
+simd-codecs-impl-Simd-u16-N-2-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (unsigned 16).rounding_shr known.args.self!) masked
+    ∙ same_shifts bit_and 15 (unsigned 16).rounding_shr same_u16 generics.N known.args.self!
+        known.args.amounts! known.ranges.amounts!-length
+
+pub simd-codecs-impl-Simd-u32-N-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-u32-N-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-u32-N-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 32 (map pos all)) (sym masked)
+      (are_amounts bit_and 31 32 pos small_u32 generics.N known.args.amounts!)
+
+pub simd-codecs-impl-Simd-u32-N-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-u32-N-rounding_shr-returns-goal
+simd-codecs-impl-Simd-u32-N-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with bit_and known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (unsigned 32).rounding_shr known.args.self!) masked
+    ∙ same_shifts bit_and 31 (unsigned 32).rounding_shr same_u32 generics.N known.args.self!
+        known.args.amounts! known.ranges.amounts!-length
+
+pub simd-codecs-impl-Simd-i8-N-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-i8-N-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-i8-N-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i8) known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 8 (map (λ n. n) all)) (sym masked)
+      (are_amounts (bitwise bit_and i8) (pos 7) 8 (λ n. n) small_i8 generics.N known.args.amounts!)
+
+pub simd-codecs-impl-Simd-i8-N-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-i8-N-rounding_shr-returns-goal
+simd-codecs-impl-Simd-i8-N-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i8) known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (signed i8).rounding_shr known.args.self!) masked
+    ∙ same_shifts (bitwise bit_and i8) (pos 7) (signed i8).rounding_shr same_i8 generics.N
+        known.args.self! known.args.amounts! known.ranges.amounts!-length
+
+pub simd-codecs-impl-Simd-i16-N-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-i16-N-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-i16-N-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i16) known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 16 (map (λ n. n) all)) (sym masked)
+      (are_amounts (bitwise bit_and i16) (pos 15) 16 (λ n. n) small_i16 generics.N
+        known.args.amounts!)
+
+pub simd-codecs-impl-Simd-i16-N-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-i16-N-rounding_shr-returns-goal
+simd-codecs-impl-Simd-i16-N-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i16) known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (signed i16).rounding_shr known.args.self!) masked
+    ∙ same_shifts (bitwise bit_and i16) (pos 15) (signed i16).rounding_shr same_i16 generics.N
+        known.args.self! known.args.amounts! known.ranges.amounts!-length
+
+pub simd-codecs-impl-Simd-i32-N-rounding_shr-rounding_shr_by-requires :
+    needs.simd-codecs-impl-Simd-i32-N-rounding_shr-rounding_shr_by-requires-goal
+simd-codecs-impl-Simd-i32-N-rounding_shr-rounding_shr_by-requires generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i32) known.args.amounts!) known.splat.ensures.value in
+    subst (λ all. AreAmounts 32 (map (λ n. n) all)) (sym masked)
+      (are_amounts (bitwise bit_and i32) (pos 31) 32 (λ n. n) small_i32 generics.N
+        known.args.amounts!)
+
+pub simd-codecs-impl-Simd-i32-N-rounding_shr-returns :
+    needs.simd-codecs-impl-Simd-i32-N-rounding_shr-returns-goal
+simd-codecs-impl-Simd-i32-N-rounding_shr-returns generics known =
+    let masked =
+      known.bitand.ensures.value
+      ∙ ap (zip_with (bitwise bit_and i32) known.args.amounts!) known.splat.ensures.value in
+    known.rounding_shr_by.ensures.value
+    ∙ ap (zip_with (signed i32).rounding_shr known.args.self!) masked
+    ∙ same_shifts (bitwise bit_and i32) (pos 31) (signed i32).rounding_shr same_i32 generics.N
+        known.args.self! known.args.amounts! known.ranges.amounts!-length

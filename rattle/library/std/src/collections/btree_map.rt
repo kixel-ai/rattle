@@ -42,10 +42,10 @@ pub use key_range::{Ends, KeyRange};
 pub(crate) use leaves::{FIRST, LAST};
 pub(crate) use node::MOST;
 pub(crate) use position::Position;
+
 pub(crate) use raw::RawMap;
 pub(crate) use sorted::Sorted;
 pub(crate) use walks::IntoEntries;
-
 use crate::collections::halves::{Firsts, Seconds};
 use crate::collections::ord_key::ByOrd;
 use crate::collections::{OrdKey, OrdQuery};
@@ -62,6 +62,8 @@ pub type IntoKeys<K, V> = Firsts<IntoIter<K, V>>;
 pub type IntoValues<K, V> = Seconds<IntoIter<K, V>>;
 
 /// A B-tree.
+///
+/// Its values needn't be `Drop`. Such a map gives each value back, and ends with `destroy_empty` once it has none.
 #[keyed_by(Ord)]
 pub struct BTreeMap<K: Ord, V> {
     pub(super) sorted: Sorted<K, V>,
@@ -324,18 +326,40 @@ impl<K: Ord, V> BTreeMap<K, V> {
         let (start, end) = self.sorted.raw.gaps_of(&range);
         self.sorted.raw.range_mut_between(start, end)
     }
-}
 
-impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
-    #[partial]
-    #[never_panics]
-    pub(crate) fn from_entries(entries: Vec<(K, V)>) -> BTreeMap<K, V>
-        ensures holds { specs.built.HoldsLasts K-Ord.cmp entries (specs.btree.entries result) }
-        ensures valid { specs.btree.IsValid K-Ord.cmp result }
+    #[inline]
+    pub fn remove_entry<Q: OrdQuery>(&mut self, key: Q) -> Option<(K, V)>
+    where
+        K: OrdKey<Q>,
+        ensures key {
+            elim result [ Some it ↦ Some it.0 | None ↦ None ]
+            ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.old)
+        }
+        ensures removes {
+            let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
+            (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.btree.lookup query (specs.btree.entries self.old))
+            × specs.btree.Alters K-Ord.cmp self.old self.new query None None
+        }
     {
-        BTreeMap { sorted: Sorted { raw: RawMap::from_entries(entries) } }
+        self.sorted.raw.remove_entry(key)
     }
 
+    #[inline]
+    pub fn pop_first(&mut self) -> Option<(K, V)>
+        ensures { specs.iter.YieldsFirst (specs.btree.entries self.old) result (specs.btree.entries self.new) }
+    {
+        self.sorted.raw.pop_first()
+    }
+
+    #[inline]
+    pub fn pop_last(&mut self) -> Option<(K, V)>
+        ensures { specs.iter.YieldsLast (specs.btree.entries self.old) result (specs.btree.entries self.new) }
+    {
+        self.sorted.raw.pop_last()
+    }
+}
+
+impl<K: Ord + Drop, V> BTreeMap<K, V> {
     /// If the key is present, this keeps the stored key and returns the old value.
     #[inline]
     pub fn insert(&mut self, key: K, value: V) -> Option<V>
@@ -381,36 +405,16 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
     {
         self.sorted.raw.remove(key)
     }
+}
 
-    #[inline]
-    pub fn remove_entry<Q: OrdQuery>(&mut self, key: Q) -> Option<(K, V)>
-    where
-        K: OrdKey<Q>,
-        ensures key {
-            elim result [ Some it ↦ Some it.0 | None ↦ None ]
-            ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.old)
-        }
-        ensures removes {
-            let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
-            (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.btree.lookup query (specs.btree.entries self.old))
-            × specs.btree.Alters K-Ord.cmp self.old self.new query None None
-        }
+impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
+    #[partial]
+    #[never_panics]
+    pub(crate) fn from_entries(entries: Vec<(K, V)>) -> BTreeMap<K, V>
+        ensures holds { specs.built.HoldsLasts K-Ord.cmp entries (specs.btree.entries result) }
+        ensures valid { specs.btree.IsValid K-Ord.cmp result }
     {
-        self.sorted.raw.remove_entry(key)
-    }
-
-    #[inline]
-    pub fn pop_first(&mut self) -> Option<(K, V)>
-        ensures { specs.iter.YieldsFirst (specs.btree.entries self.old) result (specs.btree.entries self.new) }
-    {
-        self.sorted.raw.pop_first()
-    }
-
-    #[inline]
-    pub fn pop_last(&mut self) -> Option<(K, V)>
-        ensures { specs.iter.YieldsLast (specs.btree.entries self.old) result (specs.btree.entries self.new) }
-    {
-        self.sorted.raw.pop_last()
+        BTreeMap { sorted: Sorted { raw: RawMap::from_entries(entries) } }
     }
 
     #[inline]

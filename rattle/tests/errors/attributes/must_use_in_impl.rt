@@ -1,0 +1,27 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A call through the trait would never see the mark.
+
+trait Counts {
+    #[must_use]
+    fn count(&self) -> u8;
+}
+
+struct Counter;
+
+impl Counts for Counter {
+    #[must_use]
+    fn count(&self) -> u8 {
+        1
+    }
+}
+
+impl Counter {
+    #[must_use]
+    fn accepted(&self) -> u8 {
+        1
+    }
+}
+
+fn main() {}

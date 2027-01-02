@@ -1,0 +1,78 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What the optimizer is told of a closure's `inline` and `cold`.
+
+use driver::Session;
+use engine::Mode;
+use files::Memory;
+use limits::{CompilationConfig, EffortConfig};
+use mir_library::Hint;
+use pool::Pool;
+
+const ROOT: &str = "src/lib.rt";
+
+const TRAITS: &str = "
+#[lang = \"owns\"] pub trait Owns {}
+#[lang = \"copy\"] pub trait Copy {}
+#[lang = \"drop\"] pub trait Drop { fn drop(&mut self); }
+#[lang = \"fn_once\"] pub trait FnOnce<level m, A> {
+    type Output; fn call_once(self, arguments: A) -> Self::Output;
+}
+#[lang = \"fn_mut\"] pub trait FnMut<level m, A> {
+    type Output; fn call_mut(&mut self, arguments: A) -> Self::Output;
+}
+#[lang = \"fn\"] pub trait Fn<level m, A> {
+    type Output; fn call(&self, arguments: A) -> Self::Output;
+}
+";
+
+const MACROS: &str = "
+macro_rules! hinted { ($hint:meta) => { #[$hint] || 1 }; }
+";
+
+/// The hints of the functions made from the closure in `#[inline(never)] fn f`.
+fn hints_of(ty: &str, closure: &str) -> Vec<Hint> {
+    let (mut files, pool) = (Memory::new(), Pool::new(1));
+    let text = format!(
+        "{TRAITS} {MACROS} #[inline(never)] pub fn f() -> u8 {{ let it{ty} = {closure}; it() }}"
+    );
+    files.insert(ROOT, text.as_bytes().to_vec());
+
+    let (limits, effort) = (CompilationConfig::default(), EffortConfig::default());
+    let mut session = Session::new(Mode::OneShot, "std", limits, effort, Vec::new(), &[]);
+    session.load(&files, ROOT, &pool).expect("it loads");
+    let mut hints = Vec::new();
+    for function in session.bodies(&pool).expect("it compiles").functions() {
+        let source = function.source.as_ref().expect("it has a body");
+        if function.header.is_none() {
+            hints.push(source.summary.hint);
+        }
+    }
+    hints
+}
+
+#[test]
+fn a_closure_keeps_its_own_hints() {
+    let cases = [
+        ("|| 1", Hint::UNMARKED),
+        ("#[inline] || 1", Hint::INLINE),
+        ("#[inline(always)] || 1", Hint::ALWAYS),
+        ("#[inline(never)] || 1", Hint::NEVER),
+        ("#[cold] || 1", Hint::UNMARKED.with_cold(true)),
+        (
+            "#[cold] #[inline(never)] move || 1",
+            Hint::NEVER.with_cold(true),
+        ),
+        ("#[doc = \"#[cold]\"] /* #[cold] */ || 1", Hint::UNMARKED),
+        ("hinted!(cold)", Hint::UNMARKED.with_cold(true)),
+        ("hinted!(inline(never))", Hint::NEVER),
+    ];
+    for (closure, expected) in cases {
+        let found = hints_of("", closure);
+        assert!(found.len() == 1 && found[0] == expected, "{closure}");
+
+        let found = hints_of(": fn() -> u8", closure);
+        assert!(found.contains(&expected), "{closure} as a function pointer");
+    }
+}

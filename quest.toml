@@ -212,3 +212,12 @@ exclude = [
   "x86-model/x86-examples/**",
 ]
 run = "scripts/with-fhs scripts/rattle-proofs.sh"
+
+[tests.antt-lanes]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux"]
+cache = false
+paths = ["antt/devloop.sh", "antt/tools/lanes/**"]
+run = "bash -n antt/devloop.sh && scripts/with-fhs bash antt/tools/lanes/self-test.sh"

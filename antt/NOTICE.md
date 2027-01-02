@@ -6,6 +6,7 @@ Each license file under `third_party/` is kept as we received it: do not edit it
 
 | upstream | license | version | where in AnTT | file |
 |---|---|---|---|---|
+| [rattle-foundation/rattle](https://github.com/rattle-foundation/rattle/commit/f89c3f3f0bc3ce8df9f37cebbbabb66023a542da) by AlxcBTW | Apache-2.0 | f89c3f3f | C104 whole-module export helper and two regression cases in `antt-elab/src/{scope/exports,tests/interfaces}.rs`, adapted for this fork | `LICENSE` |
 | Agda's cubical library | MIT; one file, `Cubical/Tactics/Reflection.agda`, is BSD-3-Clause and is not ported | 0.9 | `third_party/cubical` (`src`, translated by `tools/agda2antt`, is `port/cubical`); statements of `lib/src`, `bench` and the fixtures | `third_party/cubical/LICENSE` |
 | Agda's built-in modules | MIT | 2.8.0 | `third_party/agda`, `third_party/cubical/src/Agda`; the helpers for `%` and `/` in `lib/src` | `third_party/agda/LICENSE` |
 | mathlib | Apache-2.0 | 51e6992e | `third_party/mathlib`, for `port/collections`, two files of `port/seplogic` and files of `lib/src`: statements transcribed | `third_party/mathlib/LICENSE`, `COPYRIGHT` |

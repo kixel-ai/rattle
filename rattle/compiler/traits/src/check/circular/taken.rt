@@ -9,7 +9,7 @@
 use crate::check::circular::{is_family, part_count, trait_of};
 use base::{ItemId, SmallVec, checked};
 use std::collections::HashSet;
-use types::{Head, Item, ItemKind, Items, Table, Ty};
+use types::{Head, Item, ItemKind, Items, Parameter, Ty};
 use walk::Preorder;
 
 /// Each impl on a chain is read again only when another argument was found.
@@ -18,33 +18,46 @@ const MAX_READS: u32 = 1 << 16;
 /// An argument is taken if a chain may follow it: if a term that the impl stores is that parameter, takes
 /// a part of it, or hands it to another impl that takes it. This is the least such set, so an impl that
 /// only hands an argument to itself doesn't take it.
+///
+/// Some impl may give a witness to a family, as with `T::Of<X>` for `X: Bound`. Then an unknown impl could
+/// use it, so what is inside an argument counts too, even if no impl that is known takes that argument.
 #[derive(Drop)]
 pub(super) struct Taken {
     /// Every impl that a chain may get to, in the order that they were found.
     impls: SmallVec<ItemId>,
     met: HashSet<ItemId>,
     arguments: HashSet<(ItemId, u32)>,
+    gives_witnesses: bool,
 }
 
 impl Taken {
     /// For the chains from a term that `item` stores, whose own parameters aren't known.
     pub(super) fn from(items: &Items, item: &Item, term: Ty) -> Option<Self> {
+        let taken = Taken::with_arguments(items, item, term, true)?;
+        if taken.gives_witnesses {
+            return Some(taken);
+        }
+        Taken::with_arguments(items, item, term, false)
+    }
+
+    fn with_arguments(items: &Items, item: &Item, term: Ty, reads_all: bool) -> Option<Self> {
         let mut taken = Taken {
             impls: SmallVec::new(),
             met: HashSet::new(),
             arguments: HashSet::new(),
+            gives_witnesses: false,
         };
         let mut reads_left = MAX_READS;
         loop {
             let before = taken.arguments.len();
-            taken.read(item.table(), term, None)?;
+            taken.read(item, term, None, reads_all)?;
             let mut next = 0usize;
             while let Some(&id) = taken.impls.as_slice().get(next) {
                 if reads_left == 0 {
                     return None;
                 }
                 reads_left = reads_left.saturating_sub(1);
-                taken.read_impl(items, id)?;
+                taken.read_impl(items, id, reads_all)?;
                 next = next.saturating_add(1);
             }
             // Then every impl was read with all of the arguments known.
@@ -58,19 +71,24 @@ impl Taken {
         self.arguments.contains(&(id, argument))
     }
 
+    /// Whether an impl on a chain may give a witness to a family.
+    pub(super) fn gives_witnesses(&self) -> bool {
+        self.gives_witnesses
+    }
+
     fn meet(&mut self, id: ItemId) {
         if self.met.insert(id) {
             self.impls.push(id);
         }
     }
 
-    fn read_impl(&mut self, items: &Items, id: ItemId) -> Option<()> {
+    fn read_impl(&mut self, items: &Items, id: ItemId, reads_all: bool) -> Option<()> {
         let item = items.find(id)?;
         let ItemKind::Impl(it) = item.kind() else {
             return None;
         };
         for &(_, term) in it.witnesses() {
-            self.read(item.table(), term, Some(id))?;
+            self.read(item, term, Some(id), reads_all)?;
         }
         if items.is_returned_impl(id) {
             return Some(());
@@ -93,7 +111,14 @@ impl Taken {
     }
 
     /// Reads one term that `owner` stores.
-    fn read(&mut self, table: &Table, term: Ty, owner: Option<ItemId>) -> Option<()> {
+    fn read(
+        &mut self,
+        item: &Item,
+        term: Ty,
+        owner: Option<ItemId>,
+        reads_all: bool,
+    ) -> Option<()> {
+        let table = item.table();
         let mut walk = Preorder::new(term);
         while let Some(at) = walk.next() {
             if !table.has(at) {
@@ -106,11 +131,19 @@ impl Taken {
                     }
                 }
                 // A family's own arguments all count, as the impl that it is taken from isn't known here.
-                Head::Part(_) | Head::Apply(_) => walk.enter(table.children_at(at)),
+                Head::Part(_) => walk.enter(table.children_at(at)),
+                Head::Apply(_) => {
+                    for &argument in table.children_at(at).get(1..)? {
+                        self.gives_witnesses |= may_be_witness(item, argument);
+                    }
+                    walk.enter(table.children_at(at));
+                }
                 Head::Impl(id) => {
                     self.meet(id);
                     for (index, &argument) in table.children_at(at).iter().enumerate() {
-                        if self.has(id, checked::to_u32(index)) {
+                        if self.has(id, checked::to_u32(index))
+                            || (reads_all && !is_parameter(item, argument))
+                        {
                             walk.push(argument);
                         }
                     }
@@ -119,5 +152,24 @@ impl Taken {
             }
         }
         Some(())
+    }
+}
+
+fn is_parameter(item: &Item, term: Ty) -> bool {
+    item.table().has(term) && matches!(item.table().head_at(term), Head::Parameter(_))
+}
+
+/// Whether it isn't surely a type.
+fn may_be_witness(item: &Item, term: Ty) -> bool {
+    if !item.table().has(term) {
+        return true;
+    }
+    match item.table().head_at(term) {
+        Head::Parameter(index) => matches!(
+            item.generics().parameters().get(index as usize),
+            Some(Parameter::Witness(_))
+        ),
+        Head::Part(_) | Head::Apply(_) | Head::Impl(_) => true,
+        _ => false,
     }
 }

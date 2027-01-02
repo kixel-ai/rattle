@@ -1,0 +1,49 @@
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:20:37
+   |
+20 | impl<T: Fam> Indirect for Wrap<T> { type Target<Z> = T::Of<Q<Wrap<T>>>; }
+   |                                     ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:33:45
+   |
+33 | impl<T: GoesFam> GoesIndirect for Wrap<T> { type Target<Z> = T::Of<G<Wrap<T>>>; }
+   |                                             ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:43:47
+   |
+43 | impl<T: NamedFam> NamedIndirect for Wrap<T> { type Target<Z> = T::Of<N<Wrap<T>>>; }
+   |                                               ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:57:39
+   |
+57 | impl<T: Fam> Indirect for Nested<T> { type Target<Z> = T::Of<Two<Fixed, Q<Nested<T>>>>; }
+   |                                       ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:61:41
+   |
+61 | impl<T: Pairs> Indirect for Second<T> { type Target<Z> = T::Of<Fixed, Q<Second<T>>>; }
+   |                                         ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:65:37
+   |
+65 | impl<T: Fam> Indirect for Left<T> { type Target<Z> = T::Of<Q<Right<T>>>; }
+   |                                     ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:66:38
+   |
+66 | impl<T: Fam> Indirect for Right<T> { type Target<Z> = T::Of<Q<Left<T>>>; }
+   |                                      ^
+
+error: this impl may get a supertrait from itself, by way of one of its bounds
+  --> circular_families.rt:70:49
+   |
+70 | impl<T: Deep, U: Fam> Indirect for Both<T, U> { type Target<Z> = U::Of<T::Of<Q<Both<T, U>>>>; }
+   |                                                 ^
+
+found 8 errors

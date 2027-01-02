@@ -179,6 +179,7 @@ Besides [what both dialects lack](../../docs/REFERENCE.md#what-is-missing), it r
 - **`Peekable<Wrapper<I>>` in a method of a `trait A<I: Iterator>`.** The wrapper's impl has `I::Item: Drop`, and the trait doesn't.
 - **A lasting borrow of a generic value or a closure,** as in returning `&None::<T>`. No static can hold one, so it is a temporary. `&[]` lasts if it is used as a slice.
 - **An impl whose associated types hold ever larger arguments, or swap theirs,** if the trait has a bound on them, as in `impl<X: Stack> Stack for Top<X> { type Push = Top<Top<X>>; type Pop = X; }` with `type Push: Stack`. The check that no impl needs itself gives up on them.
+- **An impl that gives an unknown impl's family a witness which leads back to it,** as in `impl<T: Fam> Uses for Node<T> { type Kid<Z> = T::Of<Loop<Node<T>>>; }` under `type Kid<Z>: Shows`, if `Loop<W>` is `Shows` only where `W::Kid<u8>` is. With `type Of<X: Shows> = X;` it would need itself, so it is refused even if no impl has such a family.
 - **An inner bound for a supertrait's type, where a trait names itself,** as in `trait Node: Base { type Next: Node<OfBase: Copy>; }`.
 - **A slice of `*p` after `let p = &array as *const _`,** since that `_` is settled last. Write the pointer's type.
 - **`r[i] += value` for a reference whose expression both awaits and assigns `r`.**

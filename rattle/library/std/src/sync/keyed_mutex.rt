@@ -6,7 +6,11 @@ use core::marker::{Model, Owns, PhantomData};
 use core::ops::Deref;
 use crate::intrinsics;
 use os::lock::{self, RawLock};
-use super::{Leveled, Unleveled};
+use super::Leveled;
+
+/// The default level parameter of a `KeyedMutex`. It has no level, and its value stays `⊤` so
+/// equality on a default `KeyedMutex<T>` still compares `.first`.
+pub enum Plain {}
 
 /// A `Mutex` whose values all have the same key, as a `KeyedCell`'s do. By default it has no level, and may
 /// deadlock. A `KeyedMutex<T, Leveled>` is to it what a `Mutex<T, Leveled>` is to a `Mutex`, so it has a guard.
@@ -14,7 +18,7 @@ use super::{Leveled, Unleveled};
 /// A contract sees `.first`, the value that it was made with, so a struct's ghost field can tie the key to
 /// its other fields. `tests/programs/keyed/channel` does that. It also sees the `.level` of a `Leveled` one.
 #[keyed_by(HasKey)]
-pub struct KeyedMutex<T: HasKey, L = Unleveled>(EntryMutex<Entry<T>, L>);
+pub struct KeyedMutex<T: HasKey, L = Plain>(EntryMutex<Entry<T>, L>);
 
 impl<T: HasKey, L> Model for KeyedMutex<T, L> {
     ghost Value = { specs.keyed_mutex.FirstValue T L };
@@ -160,7 +164,7 @@ impl<T: HasKey> Entry<T> {
 }
 
 /// A contract sees the entry that it was made of, and its level.
-pub struct EntryMutex<E, L = Unleveled> {
+pub struct EntryMutex<E, L = Plain> {
     lock: UnsafeCell<RawLock>,
     value: UnsafeCell<E>,
     /// `os`'s lemmas are about three fields.

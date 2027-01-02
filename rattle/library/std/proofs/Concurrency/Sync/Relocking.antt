@@ -20,7 +20,7 @@ use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
     callee_needs, may_acquire, never_true, the_mutex
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use
-    Mutex, NoLevel, guard_type, is_guard, look_mutex, value_is_reference
+    Mutex, Unleveled, guard_type, is_guard, look_mutex, value_is_reference
 use Rattle.std.crate.src
 from Rattle.std.specs.Concurrency.Mutex use guard_value
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -75,7 +75,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.T.name
-          let L = NoLevel
+          let L = Unleveled
           let κ = a.ghost.0 0
           let p = pointer_of (first_value a.values)
           let lasts = ⊑_trans during (meet_left κ B.witnesses.during)

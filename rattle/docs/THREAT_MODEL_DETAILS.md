@@ -208,7 +208,7 @@ A contract cannot use `≡` or `≢` on a value whose mathematical type contains
 
 - A clause sees neither the contents nor the identity of a `Cell`, `RefCell`, `OnceCell`, atomic, unleveled `Mutex` or `RwLock`, `OnceLock`, `LazyCell`, `LazyLock` or `TakeOnce`. A leveled lock still exposes its level, and a `KeyedMutex` still exposes `.first`.
 - A `Weak`, a `Waker`, a C function pointer and a guard of a `dyn` such as a `Ref` or `MutexGuard` also have opaque values. The check adds no notion of address or identity.
-- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, including sealed helpers, partly applied nominal relations, recursive helpers on a single sort, and relations taken from a record, as in `(by_copy A).is_clone a b`. So a clause can still compare opaque values only by way of these:
+- The check also covers a definition that is given such a type, as `specs.clone.Equal a b` is, whichever library has it, including sealed helpers, partly applied nominal relations, recursive helpers on a single sort, and relations taken from a record, as in `(by_copy A).is_clone a b`. This check guards against clauses that mislead a reader rather than serving as a soundness boundary; an author who wants to compare opaque values can still do so by way of these:
   - A whole record of relations that it passes to another definition.
   - A mutually recursive, infinitary, or higher-inductive eliminator that permutes type parameters across recursive calls.
   - A trait's own generic claim, at the type that a clause or a bound such as `where Cell<u8>: Clone` uses it with.

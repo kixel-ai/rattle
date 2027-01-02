@@ -12,7 +12,7 @@ use crate::fmt::{self, Absent, Debug, Display, Formatter};
 use crate::intrinsics;
 use os::lock::{self, RawLock};
 use os::semaphore;
-use super::{Leveled, NoLevel};
+use super::{Leveled, Unleveled};
 
 // The holders' weights.
 const READER: u32 = 1;
@@ -25,7 +25,7 @@ const MAX_READERS: u32 = WRITER - 2;
 ///
 /// A reader also waits while a writer does, so a thread that reads twice may deadlock. A level rules that out.
 #[tail_ref_form(RefRwLock)]
-pub struct RwLock<T, L = NoLevel> {
+pub struct RwLock<T, L = Unleveled> {
     lock: UnsafeCell<RawLock>,
     value: UnsafeCell<T>,
     kind: PhantomData<UnsafeCell<L>>,

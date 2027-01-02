@@ -32,7 +32,7 @@ from Rattle.std.crate.proofs.Concurrency.Allocating {𝓁} use allocating_by
 from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use lend_value
 from Rattle.std.crate.proofs.Concurrency.Sync.Releasing {𝓁} use after_paying, releasing_lock
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use
-    HasMutex, Leveled, Mutex, MutexGuard, NoLevel, guard_arguments, guard_head, guard_type,
+    HasMutex, Leveled, Mutex, MutexGuard, Unleveled, guard_arguments, guard_head, guard_type,
     is_guard, lock_of_guard, look_guard, look_mutex, made, mutex_head, mutex_meaning, taken_apart,
     value_is_reference, value_of_guard
 use Rattle.std.crate.src
@@ -312,7 +312,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               choosing _ m (
                 first _
                 ⨾ first _
-                ⨾ made it g.T.name NoLevel m (left_of a.models) (first_value a.values)
+                ⨾ made it g.T.name Unleveled m (left_of a.models) (first_value a.values)
                 ⨾ with_plain λ _. tt))
 
   pub sync-mutex-impl-Mutex-T-lock-by_hand : goals.sync-mutex-impl-Mutex-T-lock
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.T.name
-          let L = NoLevel
+          let L = Unleveled
           let κ = a.ghost.0 0
           let p = pointer_of (first_value a.values)
           let lasts = ⊑_trans during (meet_left κ B.witnesses.during)

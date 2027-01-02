@@ -27,7 +27,7 @@ from Rattle.std.crate.proofs.Concurrency.Sync.AtOnce {𝓁} use value_mut
 from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
     calls_into_inner, calls_new, level_back, model_for
 from Rattle.std.crate.proofs.Concurrency.Sync.MutexDrop {𝓁} use RawLock, any_lock, lock_type
-from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Leveled, NoLevel
+from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Leveled, Unleveled
 use Rattle.std.crate.src
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Shares use whole
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               choosing _ m (
                 first _
                 ⨾ first _
-                ⨾ made it g.T.name NoLevel m (left_of a.models) (first_value a.values)
+                ⨾ made it g.T.name Unleveled m (left_of a.models) (first_value a.values)
                 ⨾ with_plain λ _. tt))
 
   pub sync-rw_lock-impl-RwLock-T-Leveled-with_level-by_hand :

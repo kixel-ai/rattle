@@ -22,7 +22,7 @@ The final `rattle` executable is not verified, since it statically links AnTT an
 
 ## Limitations
 
-Rattle only supports x86-64 Linux. The language and standard library are [incomplete](docs/GUIDE.md#what-is-missing).
+Rattle's built-in verified machine-code backend (`x86-model`), 5-stage bootstrap, `std`'s OS syscall layer, and whole-program verdicts currently support x86-64 Linux only. For multi-platform proving (x86-64 Linux, ARM64 Linux, ARM64 macOS) and compilation of portable 64-bit MIR via `mir2llvm` (native libraries across 64-bit Linux, Apple, Android, and Windows; hosted executables; and `wasm32`, where 32-bit targets rely on runtime overflow checks rather than the 64-bit verdict) and `mir2rs` (Rust crates), see [`kixel-ai/snek`](https://github.com/kixel-ai/snek). The language and standard library are [incomplete](docs/GUIDE.md#what-is-missing).
 
 A verified program can still abort by running out of stack or heap, and the backend's theorem allows a stack overflow at any call. [The threat model](docs/THREAT_MODEL.md) enumerates the trusted base and lists known holes.
 

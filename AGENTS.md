@@ -9,6 +9,10 @@ Rattle is a Rust-like language whose contracts and proofs are written in AnTT. N
 | Rattle code, contracts or proofs (`.rt` files, `specs/`, `proofs/`) | [skills/rattle/SKILL.md](skills/rattle/SKILL.md), then the one below |
 | AnTT definitions or proofs (`.antt` files) | [skills/antt/SKILL.md](skills/antt/SKILL.md) |
 
+## Platforms (proving vs. x86-64 backend)
+
+Rattle is **not** x86-64-only for users: [`kixel-ai/snek`](https://github.com/kixel-ai/snek) runs Rattle proving natively on x86-64 Linux, ARM64 Linux, and ARM64 macOS and compiles portable 64-bit MIR via `mir2llvm` (+ `mir2llvm-tv`) to 64-bit Linux, Apple, Android, and Windows libraries/hosted binaries, to `wasm32` (not covered by the 64-bit verdict; 32-bit arithmetic relies on runtime checks), or via `mir2rs` to Rust crates. In this repo, the built-in verified machine-code backend (`x86-model`), `asm fn`, 5-stage Bazel bootstrap, `std`'s Linux syscall layer, and the whole-program verdict/MIR attestation (`x86_64-linux`/`sysv`) remain tied to the 64-bit Linux model (multi-OS `#![targets(...)]` is tracked in `#241`, Windows hosted runtime in `#236`).
+
 ## Fast loop & bootstrapping
 
 - **Avoid unseeded `./bootstrap.sh` from scratch (4–6 h) unless testing stage-1/reference bootstrap or no cache entry or seed exists.** In a fresh worktree where `rattle/build/rattle` is absent, set `RATTLE_COMPILER_CACHE` and run `./bootstrap.sh --from-cache` (or let `scripts/rattle-proofs.sh` reuse a verified entry; `--from-cache` never verifies a seed migration or stage 4/5 equivalence). To run a full 5-stage `stage4 == stage5` bootstrap, seed from an existing verified binary: `cd rattle && ./bootstrap.sh /abs/path/to/seed-rattle` (~45 min).
@@ -27,7 +31,7 @@ The author proves what a PR touches, the batched `quest-land` merge queue compil
 - **When `main` isn't proved** (`nightly.yml` opens an issue with the failing run): Fix it within 45 minutes or revert the PR that broke it. Revert at once if it broke a soundness check, the proof kernel or the bootstrap. Once `main` is over 20 commits or 4 hours ahead of `proved`, `scripts/check-proved-lag.sh` lets only fixes, reverts and documentation land.
 - **AnTT changes:** Run `antt/devloop.sh --landing` (or full `antt/devloop.sh` for cache, concurrency, kernel, or limit edits) plus `rattle/bootstrap/check-static.sh` on Linux and macOS. Keep `overflow-checks = true` and `package.antt-appendvec.debug-assertions = true` in every AnTT Cargo profile.
 - **Bootstrap migrations:** Any PR touching `rattle/bootstrap.sh`, `rattle/bootstrap/**`, `rattle/reference/**`, `rattle/compiler/cli/**`, `rattle/compiler/lower/src/built_in.rt`, `rattle/compiler/lower/src/emitter*`, `rattle/library/core/src/intrinsics*`, or `rattle/third_party/*/{bootstrap,reference,compiler/cli}/**` runs a pre-change seeded 5-stage `./bootstrap.sh <seed>` confirming byte-identical stages 4 and 5 on `x86_64-linux` (enforced by `scripts/rattle-proofs.sh`) and must document any migration steps in [rattle/bootstrap/README.md](rattle/bootstrap/README.md).
-- **Off-x86-64 host builds:** Keep `rattle/bootstrap/export-compiler-mir.sh`, `build-static.sh`, and `check-static.sh` green across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` for `rattle2`'s `mir2llvm` pipeline.
+- **Off-x86-64 host builds:** Keep `rattle/bootstrap/export-compiler-mir.sh`, `build-static.sh`, and `check-static.sh` green across `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` for `kixel-ai/snek`'s `mir2llvm` pipeline.
 - **Prefer mechanical checks and ruthless pruning:** Turn recurring invariants into compiler errors, kernel assertions, or `quest.toml` gates instead of adding prose here; delete dead layers rather than adding compatibility shims.
 
 Quests: before any work, run `quest context` and follow it, or read https://github.com/kixel-ai/quest/blob/main/docs/context.md where `quest` is not installed, unless this session already holds its rules.

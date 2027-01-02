@@ -33,7 +33,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library")
 rattle_library(name = "sift", deps = ["@rattle//library/std"])
 ```
 
-`src/lib.rt`. Without the first line, each goal also has to hold for a 32-bit `usize`.
+`src/lib.rt`. `#![targets("x86_64-linux")]` is currently the only target name Rattle's built-in verified backend accepts (portable 64-bit MIR is compiled across 64-bit Linux, macOS, mobile, Windows, Rust, and—with runtime 32-bit overflow checks rather than a 32-bit verdict—`wasm32` via `kixel-ai/snek`). Without the first line, each goal also has to hold for a 32-bit `usize`.
 
 ```rattle
 #![targets("x86_64-linux")]

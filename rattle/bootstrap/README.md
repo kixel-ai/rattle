@@ -71,7 +71,9 @@ Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `obj
 
 AnTT is most of the time of a proof, and that time is spread over thousands of functions, none of which takes 5%. So `image/antt.profdata.gz` tells LLVM which of them run often, and it lays out and inlines the image's code by that. The profile changes neither what AnTT checks nor its integer overflow checks.
 
-LLVM ignores the counts of a function that has changed since, and those of every function if the toolchain, the image's Cargo profile or the path of a crate changes. That costs speed, and nothing else. After such a change, remake the profile, which takes about 20 minutes:
+LLVM ignores the counts of a function that has changed since, and those of every function if the toolchain, the image's Cargo profile or the path of a crate changes. That costs speed, and nothing else.
+
+**Policy:** Do **not** regenerate or commit `image/antt.profdata.gz` in ordinary feature or performance PRs. Updating the 1.6 MB binary blob bloats git history, forces a full 5-stage bootstrap on the PR, and goes stale as soon as concurrent AnTT PRs merge. Remake it only in a dedicated profile-refresh PR after major toolchain, Cargo-profile, crate-path, or hot-path changes (about 20 minutes):
 
 ```sh
 (cd ../antt && rustup component add llvm-tools)

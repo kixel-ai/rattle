@@ -40,7 +40,7 @@ pub fn workers(
     pool: &Pool,
 ) -> Result<Vec<Worker>, String> {
     if config.optimizes_library() {
-        return workers_for_library(pool);
+        return workers_for_library(arguments.allows_fallback, pool);
     }
     let Generator::Optimizing = config.generator() else {
         return Ok(Vec::new());
@@ -70,12 +70,17 @@ pub fn workers(
     Ok(workers)
 }
 
-/// The build can do without them.
+/// A dev verdict optimizes its library unless the caller permits a fallback.
 #[never_panics]
 #[unconfined]
-fn workers_for_library(pool: &Pool) -> Result<Vec<Worker>, String> {
+fn workers_for_library(allows_fallback: bool, pool: &Pool) -> Result<Vec<Worker>, String> {
     let workers = Worker::several(pool.threads().min(MAX_LIBRARY_WORKERS));
     if workers.is_empty() {
+        if !allows_fallback {
+            return Err(String::from(
+                "error: no address space for O3 library workers; raise ulimit -v or give `--allow-fallback`",
+            ));
+        }
         disk::note(
             "the address space has no room for O3's tables, so the library isn't optimized, and the \
              executable differs from one built with more room",

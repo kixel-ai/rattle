@@ -10,7 +10,8 @@ use base::{IdVec, Name};
 use cli::arguments::Arguments;
 use cli::disk::Summed;
 use cli::steps;
-use driver::Session;
+use cli::{disk, render};
+use driver::{Session, Tests};
 use encoding::stored_checksum;
 use pool::Pool;
 use std::collections::HashMap;
@@ -19,12 +20,12 @@ type Checksums = IdVec<(), (Name, u64)>;
 
 type Pair = (Checksums, Checksums);
 
-/// Record the actual options even for --untracked. Only tracked steps compare later flags.
-type Options = (bool, (Name, Name));
+/// A crate and its non-default options.
+pub type Options = (Name, Name);
 
 pub type StoredInputs = (((Checksums, Options), Pair), (Pair, IdVec<(), Name>));
 
-/// A step that is `--untracked` records no source checksums.
+/// Crate options and interface identities survive even when Bazel tracks source files.
 #[derive(Drop)]
 pub struct Inputs {
     /// These two are by path.
@@ -35,18 +36,19 @@ pub struct Inputs {
     beside: Checksums,
     /// The paths at which a file would make the crate fail to load.
     missing: IdVec<(), Name>,
-    /// This and the next two are by crate.
     options: Options,
+    /// These two are by crate, and only a theorem has them. In contracts, a dependency's codegen interface would
+    /// carry each edit of a `const fn`'s body to every crate above.
     read_interfaces: Checksums,
-    /// What the crate's source gives. Only a theorem has them.
+    /// What the crate's source gives.
     own_interfaces: Checksums,
     /// The files that this step read. It isn't stored.
     by_path: HashMap<String, u64>,
 }
 
 impl Inputs {
-    /// The crate's own files and options, and its dependencies' interfaces. The checksums are of what the
-    /// step read, since a file may have changed by now.
+    /// The crate's options, and the files that it was made from. The checksums are of what the step read, since a
+    /// file may have changed by now.
     #[never_panics]
     pub fn new(
         arguments: &Arguments<'_>,
@@ -60,12 +62,12 @@ impl Inputs {
             antt_files: Checksums::new(),
             beside: Checksums::new(),
             missing: IdVec::new(),
-            options: (!arguments.is_untracked, (Name::new(krate), options_of(arguments, krate))),
+            options: (Name::new(krate), options_of(arguments, krate)),
             read_interfaces: Checksums::new(),
             own_interfaces: Checksums::new(),
             by_path: HashMap::new(),
         };
-        if arguments.is_untracked {
+        if arguments.no_source_hashes {
             return Ok(inputs);
         }
 
@@ -79,11 +81,6 @@ impl Inputs {
             for path in &module.rival_paths() {
                 inputs.missing.push(Name::new(path));
             }
-        }
-        for it in interfaces {
-            inputs
-                .read_interfaces
-                .push((it.krate.clone(), it.of_contents));
         }
         Ok(inputs)
     }
@@ -131,34 +128,39 @@ impl Inputs {
     }
 
     #[never_panics]
-    pub fn add_beside(&mut self, arguments: &Arguments<'_>, extension: &str, contents: &[u8]) {
-        if !arguments.is_untracked {
-            self.beside.push((Name::new(extension), checksum(contents)));
-        }
+    pub fn add_beside(&mut self, extension: &str, contents: &[u8]) {
+        self.beside.push((Name::new(extension), checksum(contents)));
     }
 
     /// Whether this may be the file that was written beside these contracts.
     #[never_panics]
     pub fn had_beside(&self, extension: &str, contents: &[u8]) -> bool {
-        self.beside.is_empty() || has(&self.beside, &Name::new(extension), checksum(contents))
+        has(&self.beside, &Name::new(extension), checksum(contents))
     }
 
-    /// An interface doesn't list its sources, so this makes both again for a verdict to compare.
+    /// The interfaces that a theorem read, and the crate's own, for a verdict to compare. An interface doesn't list
+    /// its sources, so this makes both of the crate's again.
+    /// The layouts take every dependency's. A build that tracks its sources can leave those out, so that no
+    /// edit to a dependency's body proves this crate again. Then there are no layouts to compare.
     #[never_panics]
     #[unconfined]
-    pub fn add_own_interfaces(
+    pub fn add_interfaces(
         &mut self,
         arguments: &Arguments<'_>,
+        read: &[Summed],
         pool: &Pool,
     ) -> Result<(), String> {
-        if arguments.is_untracked {
-            return Ok(());
+        for it in read {
+            self.read_interfaces
+                .push((name_of(&it.krate, it.has_layouts), it.of_contents));
         }
 
         // A session that is resolved for proofs has no interface.
         let (mut session, interfaces) = steps::open_summed(arguments, pool)?;
         let (interface, layouts) = steps::both_interfaces(&mut session, pool)?;
-        self.add_session(&session, &interfaces)?;
+        if !arguments.no_source_hashes {
+            self.add_session(&session, &interfaces)?;
+        }
 
         let krate = Name::new(arguments.crate_name);
         let (types, code) = (
@@ -166,8 +168,12 @@ impl Inputs {
             steps::file_of_layouts(arguments, &layouts),
         );
         self.own_interfaces
-            .push((krate.clone(), stored_checksum(&types)));
-        self.own_interfaces.push((krate, stored_checksum(&code)));
+            .push((name_of(&krate, false), stored_checksum(&types)));
+        let has_all = arguments.codegen_interfaces.len() == arguments.interfaces.len();
+        if has_all || !arguments.no_source_hashes {
+            self.own_interfaces
+                .push((name_of(&krate, true), stored_checksum(&code)));
+        }
         Ok(())
     }
 
@@ -195,19 +201,49 @@ impl Inputs {
             }
         }
 
-        let (tracked, (krate, recorded)) = &self.options;
-        let krate = krate.as_str();
-        if *tracked && options_of(arguments, krate) != *recorded {
+        let krate = self.krate();
+        if options_of(arguments, krate) != self.options.1 {
             return Err(format!(
-                "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition` or `--env` for `{krate}` than this step has"
+                "error: {proof} was made with another `--feature`, `--no-debug-assertions`, `--edition`, `--env` or `--tests` for `{krate}` than this step has"
             ));
         }
         Ok(())
     }
 
     #[never_panics]
-    pub fn options(&self) -> &(Name, Name) {
-        &self.options.1
+    pub fn krate(&self) -> &str {
+        self.options.0.as_str()
+    }
+
+    #[never_panics]
+    #[unconfined]
+    pub fn note_options(&self, arguments: &Arguments<'_>) -> Result<(), String> {
+        let name = self.krate();
+        let mut text = String::new();
+        if arguments.keeps_tests(name) {
+            text.push_str(" --tests");
+        }
+        if !arguments.has_debug_assertions(name) {
+            text.push_str(" --no-debug-assertions");
+        }
+        if let Some(year) = arguments.edition_of(name) {
+            text.push_str(&format!(" --edition {year}"));
+        }
+        for feature in arguments.features_of(name) {
+            text.push_str(&format!(" --feature {}", render::printable(&feature)));
+        }
+        for (key, _) in arguments.variables_of(name) {
+            text.push_str(&format!(" --env {}=<set>", render::printable(&key)));
+        }
+        if !text.is_empty() {
+            disk::note(&format!("this verdict uses `{name}` with{text}"))?;
+        }
+        Ok(())
+    }
+
+    #[never_panics]
+    pub fn options(&self) -> &Options {
+        &self.options
     }
 
     /// Fails if a theorem read an interface that its dependency's proved source doesn't give.
@@ -268,6 +304,15 @@ fn has(all: &Checksums, name: &Name, sum: u64) -> bool {
     all.as_slice().iter().any(|it| it.1 == sum && it.0 == *name)
 }
 
+/// What stands for a crate's interface, or for its codegen interface. No crate's name has a space.
+#[never_panics]
+fn name_of(krate: &Name, has_layouts: bool) -> Name {
+    if !has_layouts {
+        return krate.clone();
+    }
+    Name::from_string(format!("{} (code)", krate.as_str()))
+}
+
 /// The options that change what a crate's source means, in whichever order they come.
 #[never_panics]
 fn options_of(arguments: &Arguments<'_>, krate: &str) -> Name {
@@ -291,6 +336,9 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> Name {
     }
     for (name, value) in &variables {
         words.push_str(&format!("\0--env {name}={value}"));
+    }
+    if arguments.keeps_tests(krate) {
+        words.push_str("\0--tests");
     }
     Name::from_string(words)
 }

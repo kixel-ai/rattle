@@ -35,6 +35,10 @@ link() {
   "$RATTLE" link --unproved --crate-name app --output "$work/app" "$work"/{core,a,b,app}.rto
 }
 
+imports() {
+  "$RATTLE" imports --crate-name app --output "$work/app.o" "$work"/{core,a,b,app}.rto
+}
+
 # Takes the library, the body of `main`, and an edit of the library as two strings.
 edit() {
   build_libraries "$1"
@@ -56,6 +60,7 @@ fails() {
 refused() {
   edit "$@"
   fails '`app` was compiled against another version of `b`' link
+  fails '`app` was compiled against another version of `b`' imports
   build_program
   link
 }

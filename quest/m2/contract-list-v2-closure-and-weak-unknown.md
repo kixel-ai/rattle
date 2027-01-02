@@ -48,7 +48,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import` for [`#207`](https://github.co
 ## Related
 
 - [#207](https://github.com/kixel-ai/rattle/issues/207) - parent tracking issue (closed by [`/quest/m2/compiler-contract-refinement-check.md`](/quest/m2/compiler-contract-refinement-check.md))
-- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - open [PR `#133`](https://github.com/kixel-ai/rattle/pull/133) adds the exhaustive per-step option allowlist in `arguments.rt` (coordinate if landed first; this quest remains implementable either way)
+- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](https://github.com/kixel-ai/rattle/pull/133) - open [PR `#133`](https://github.com/kixel-ai/rattle/pull/133) adds the exhaustive per-step option allowlist in `arguments.rt` (coordinate if landed first; this quest remains implementable either way)
 - [PR #205](https://github.com/kixel-ai/rattle/pull/205) - plans `quest/m2/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md`, which fixes `--weak-contracts` under `--sliced` and stops `weak.rt` from swallowing `Undefined` errors
 - [Add 32-bit BuildTarget and Host model for proven 32-bit MIR verdicts](/quest/m1/add-32bit-mir-target-and-host.md) - replaces hardcoded `BuildTarget::X64Linux` so `contract-list` v2 reports real targets
 - [Add compiler-owned cross-revision contract refinement check (rattle contract-refine)](/quest/m2/compiler-contract-refinement-check.md) - consumes v2 closure provenance and `.contracts` inputs for two-revision refinement

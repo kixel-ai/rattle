@@ -17,9 +17,9 @@ use object::{Object, Rope};
 use pool::Pool;
 use resolve::Interface;
 use sparse_file::write_rope;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::{FileExt, OpenOptionsExt};
+use std::os::unix::fs::{FileExt, FileTypeExt, OpenOptionsExt};
 use std::sync::Arc;
 
 const BUFFER_BYTES: usize = 64 << 10;
@@ -126,6 +126,8 @@ pub(crate) fn interface_in(path: &str, file: Vec<u8>) -> Result<(Versions, Inter
 pub struct Summed {
     pub path: String,
     pub krate: Name,
+    /// Whether it is a codegen interface.
+    pub has_layouts: bool,
     pub of_file: u64,
     /// The one that the file ends with.
     pub of_contents: u64,
@@ -137,6 +139,7 @@ impl Summed {
         Ok(Summed {
             path: String::from(path),
             krate: versions.krate(),
+            has_layouts: matches!(kind, Kind::CodegenInterface),
             of_file: u64::from_le_bytes(encoding::checksum_of(file)),
             of_contents: encoding::stored_checksum(contents),
         })
@@ -286,7 +289,7 @@ pub fn write_object(
 
 #[unconfined]
 pub fn write_chunks(path: &str, chunks: &[Vec<u8>]) -> Result<(), String> {
-    write_each(path, chunks).map_err(|error| cannot("write", path, &error))
+    write_parts(path, chunks, None)
 }
 
 const TAIL_LENGTH_BYTES: usize = 8;
@@ -294,7 +297,7 @@ const TAIL_LENGTH_BYTES: usize = 8;
 /// Ends the file with bytes that another reader is to find there, and their length.
 #[unconfined]
 pub fn write_with_tail(path: &str, head: &[Vec<u8>], tail: &[u8]) -> Result<(), String> {
-    write_each_and_tail(path, head, tail).map_err(|error| cannot("write", path, &error))
+    write_parts(path, head, Some(tail))
 }
 
 /// Returns what is before the tail, and the tail's length. A file of another kind gives some bytes from
@@ -335,13 +338,15 @@ fn append_from(path: &str, start: u64, bytes: &mut Vec<u8>) -> io::Result<usize>
 
 #[unconfined]
 pub fn write(path: &str, bytes: &[u8]) -> Result<(), String> {
-    fs::write(path, bytes).map_err(|error| cannot("write", path, &error))
+    let (mut file, partial) = begin_output(path)?;
+    let outcome = file.write_all(bytes).map_err(|error| cannot("write", path, &error));
+    end_output(path, file, partial, outcome)
 }
 
 /// Removes an earlier run's output, so that it can't outlive a step that fails or crashes.
 #[unconfined]
 pub fn remove_old(path: &str) -> Result<(), String> {
-    if !fs::metadata(path).is_ok_and(|old| old.is_file()) {
+    if is_own_stream(path) || !fs::metadata(path).is_ok_and(|old| old.is_file()) {
         return Ok(());
     }
 
@@ -381,13 +386,70 @@ pub fn write_executable(path: &str, bytes: &Rope) -> Result<(), String> {
 /// whole, since an executable has no checksum.
 #[unconfined]
 pub fn begin_executable(path: &str) -> Result<(File, String), String> {
-    if fs::metadata(path).is_ok_and(|old| !old.is_file()) {
+    begin_file(path, 0o777)
+}
+
+/// Gives what to write to, and the name that it has until it is whole. A stream has no such name.
+#[unconfined]
+fn begin_output(path: &str) -> Result<(File, Option<String>), String> {
+    if let Some(stream) = open_stream(path).map_err(|error| cannot("write", path, &error))? {
+        return Ok((stream, None));
+    }
+    let (file, partial) = begin_file(path, 0o666)?;
+    Ok((file, Some(partial)))
+}
+
+#[unconfined]
+fn end_output(
+    path: &str,
+    file: File,
+    partial: Option<String>,
+    outcome: Result<(), String>,
+) -> Result<(), String> {
+    match partial {
+        Some(partial) => end_executable(path, file, &partial, outcome),
+        None => outcome,
+    }
+}
+
+/// Whether this names an open file of the process, such as a shell's `> file`. No other file may take its name.
+pub fn is_own_stream(path: &str) -> bool {
+    path == "/dev/stdout"
+        || path == "/dev/stderr"
+        || path.starts_with("/dev/fd/")
+        || path.starts_with("/proc/self/fd/")
+}
+
+/// Gives `None` for a path that a new file is to take. This never truncates a file or makes one, even if the
+/// path leads elsewhere by the time that it is opened.
+#[unconfined]
+fn open_stream(path: &str) -> io::Result<Option<File>> {
+    let is_own = is_own_stream(path);
+    if !is_own && !fs::metadata(path).is_ok_and(|old| takes_a_stream(&old)) {
+        return Ok(None);
+    }
+    let file = OpenOptions::new().append(true).open(path)?;
+    let opened = file.metadata()?;
+    if takes_a_stream(&opened) || is_own && opened.is_file() {
+        return Ok(Some(file));
+    }
+    Ok(None)
+}
+
+/// Whether it is a pipe or a device like `/dev/null`, and not a disk.
+fn takes_a_stream(it: &Metadata) -> bool {
+    it.file_type().is_char_device() || it.file_type().is_fifo()
+}
+
+#[unconfined]
+fn begin_file(path: &str, mode: u32) -> Result<(File, String), String> {
+    if is_own_stream(path) || fs::metadata(path).is_ok_and(|old| !old.is_file()) {
         return Err(format!("error: {path} isn't a regular file"));
     }
 
     for number in 0..u32::MAX {
         let partial = format!("{path}.{number}.partial");
-        match create_executable(&partial) {
+        match create(&partial, mode) {
             Ok(file) => return Ok((file, partial)),
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(cannot("create", &partial, &error)),
@@ -397,11 +459,11 @@ pub fn begin_executable(path: &str) -> Result<(File, String), String> {
 }
 
 #[unconfined]
-fn create_executable(path: &str) -> io::Result<File> {
+fn create(path: &str, mode: u32) -> io::Result<File> {
     OpenOptions::new()
         .write(true)
         .create_new(true)
-        .mode(0o777)
+        .mode(mode)
         .open(path)
 }
 
@@ -429,8 +491,15 @@ pub fn partial_path(path: &str) -> String {
 }
 
 #[unconfined]
-fn write_each(path: &str, chunks: &[Vec<u8>]) -> io::Result<()> {
-    let (mut file, mut short) = (create(path)?, Vec::new());
+fn write_parts(path: &str, chunks: &[Vec<u8>], tail: Option<&[u8]>) -> Result<(), String> {
+    let (mut file, partial) = begin_output(path)?;
+    let outcome = write_each(&mut file, chunks, tail).map_err(|error| cannot("write", path, &error));
+    end_output(path, file, partial, outcome)
+}
+
+#[unconfined]
+fn write_each(file: &mut File, chunks: &[Vec<u8>], tail: Option<&[u8]>) -> io::Result<()> {
+    let mut short = Vec::new();
     for chunk in chunks {
         if short.len().saturating_add(chunk.len()) > BUFFER_BYTES {
             file.write_all(&short)?;
@@ -442,26 +511,12 @@ fn write_each(path: &str, chunks: &[Vec<u8>]) -> io::Result<()> {
             file.write_all(chunk)?;
         }
     }
-    file.write_all(&short)
-}
-
-#[unconfined]
-fn write_each_and_tail(path: &str, head: &[Vec<u8>], tail: &[u8]) -> io::Result<()> {
-    let mut file = create(path)?;
-    for chunk in head {
-        file.write_all(chunk)?;
+    file.write_all(&short)?;
+    if let Some(bytes) = tail {
+        file.write_all(bytes)?;
+        file.write_all(&(bytes.len() as u64).to_le_bytes())?;
     }
-    file.write_all(tail)?;
-    file.write_all(&(tail.len() as u64).to_le_bytes())
-}
-
-#[unconfined]
-fn create(path: &str) -> io::Result<File> {
-    OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(path)
+    Ok(())
 }
 
 #[unconfined]

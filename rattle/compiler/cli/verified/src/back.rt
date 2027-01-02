@@ -15,7 +15,14 @@ use object::Rope;
 use pool::Pool;
 use runtime::RuntimeConfig;
 
-pub fn run<level l>(config: Config, input: &[u8], allows_unproved: bool, pool: &Pool) -> Result<Vec<u8>, String>
+pub fn run<level l>(
+    config: Config,
+    allows_fallback: bool,
+    input: &[u8],
+    allows_unproved: bool,
+    pool: &Pool,
+    notes: &mut String,
+) -> Result<Vec<u8>, String>
 where
     l >= 1,
     logic l
@@ -39,9 +46,23 @@ where
         runtime: usual(),
     };
     match backend::build(program, config, &mut workers, pool) {
-        Ok(built) => return Ok(built.bytes.to_vec()),
+        Ok(built) => {
+            retries(&built.retries, allows_fallback, notes)?;
+            return Ok(built.bytes.to_vec());
+        }
         Err(error) => return Err(front::build_error(&error)),
     }
+}
+
+fn retries(retries: &[backend::Retry], allowed: bool, notes: &mut String) -> Result<(), String> {
+    for retry in retries {
+        let cause = cli::messages::build_error(&retry.error, "main");
+        if !allowed {
+            return Err(format!("error: retry requires `--allow-fallback`: {cause}"));
+        }
+        notes.push_str(&format!("note: retried with fewer optimizations: {cause}\n"));
+    }
+    Ok(())
 }
 
 fn usual<level l>() -> RuntimeConfig

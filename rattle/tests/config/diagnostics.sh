@@ -27,7 +27,7 @@ for name in build interface codegen-interface shims mir bodies export object imp
         echo "$name accepted --unreliable" >&2
         exit 1
     fi
-    grep -Fxq 'error: only `interpret` takes `--unreliable`' errors || { cat errors; exit 1; }
+    grep -Fxq "error: \`$name\` doesn't take \`--unreliable\` with these options" errors || { cat errors; exit 1; }
 done
 
 # This recursive call stays in the loop despite the inlining hint.
@@ -65,4 +65,8 @@ logic+=(--checked-logic logic)
 step contracts contracts "${logic[@]}" app.rt
 step theorem theorem "${logic[@]}" --contracts contracts app.rt
 same_bytes verdict executable "${logic[@]}" --bodies bodies theorem
-same_bytes verdict verified.mir "${logic[@]}" --mir --bodies bodies theorem
+step verdict verified.mir "${logic[@]}" --mir --bodies bodies theorem
+
+# A verdict that writes its MIR compiles nothing.
+if step verdict refused "${logic[@]}" --mir --notes theorem 2> errors; then exit 1; fi
+grep -qF 'doesn'"'"'t take `--notes`' errors

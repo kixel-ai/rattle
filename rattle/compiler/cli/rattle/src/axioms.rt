@@ -27,11 +27,12 @@ pub fn check(paths: &[&str], imports: &[Import]) -> Result<(), String> {
             ));
         }
     }
-
-    if errors.is_empty() {
-        return Ok(());
+    for path in paths {
+        if !imports.iter().any(|import| allows(path, name_of(import))) {
+            errors.push_str(&format!("error: `--axiom {path}` doesn't match a foreign function\n"));
+        }
     }
-    Err(String::from(errors.trim_end()))
+    if errors.is_empty() { Ok(()) } else { Err(String::from(errors.trim_end())) }
 }
 
 #[never_panics]
@@ -39,13 +40,12 @@ fn name_of(import: &Import) -> &str {
     import.function().name().as_str()
 }
 
-/// A function and a module can share a name, so a module's path ends in `::*`.
+/// A function and a module can share a name, so a module's path ends in `::*`. A proof refuses each import that a
+/// body declares, so all that comes before an import's own name is modules.
 #[never_panics]
 fn allows(path: &str, name: &str) -> bool {
-    let parent = match path.strip_suffix("::*") {
-        Some(module) => module,
-        None if path.contains("::") => return name == path,
-        None => path,
+    let Some(parent) = path.strip_suffix("::*") else {
+        return name == path;
     };
     matches!(name.strip_prefix(parent), Some(rest) if rest.starts_with("::"))
 }
@@ -69,7 +69,10 @@ pub fn list_of_logic(descriptions: &[String]) -> String {
     let mut text = format!("{LOGIC_HEADING}\n");
     for description in descriptions {
         text.push('\n');
-        text.push_str(description.as_str());
+        for line in description.lines() {
+            text.push_str(&printable(line));
+            text.push('\n');
+        }
     }
     text
 }

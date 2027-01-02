@@ -3,19 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # The tactic isn't given the law of a type that neither its goal nor proofs/ mentions.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
+source "$(dirname "$0")/steps.sh"
 
 step() {
-  "$RATTLE" "$1" --crate-name lib --library-crates lib --threads 8 --output "$work/$1" "${logic[@]}" "${@:2}"
+  local options
+  choose_options "$1" lib
+  "$RATTLE" "$1" --crate-name lib "${options[@]}" --output "$work/$1" "${logic[@]}" "${@:2}"
 }
 
 cat > "$work/lib.rt" << 'END'
@@ -79,7 +72,7 @@ by_its_law = refl
 pub ruleset default_tactic = (lengths, by_its_law)
 END
 "$RATTLE" theorem --crate-name app --library-crates lib --threads 8 --output "$work/app.theorem" "${logic[@]}" \
-  --checked-logic "$work/logic" --untracked "$work/app.rt" --interface "$work/interface" \
+  --checked-logic "$work/logic" --no-source-hashes "$work/app.rt" --interface "$work/interface" \
   --contracts "$work/contracts" --antt "Lib.antt=$work/AppProofs.antt" --spec "Lib.antt=$work/AppSpecs.antt"
 
 # The lemma may be among the invariants, so that no other file names the law.
@@ -93,6 +86,6 @@ from native.List use lengths
 pub ruleset default_tactic = (lengths, by_its_law)
 END
 "$RATTLE" theorem --crate-name app --library-crates lib --threads 8 --output "$work/app.theorem" "${logic[@]}" \
-  --checked-logic "$work/logic" --untracked "$work/app.rt" --interface "$work/interface" \
+  --checked-logic "$work/logic" --no-source-hashes "$work/app.rt" --interface "$work/interface" \
   --contracts "$work/contracts" --antt "Lib.antt=$work/AppProofs.antt" --spec "Lib.antt=$work/AppSpecs.antt" \
   --antt "Invariants.antt=$work/AppInvariants.antt"

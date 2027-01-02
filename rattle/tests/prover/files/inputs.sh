@@ -107,9 +107,35 @@ prove_lib --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=2
 prove_app --env lib/B=2 --env lib/A=1 --feature lib/b --feature lib/a
 refused 'another value' 'made with another' prove_app --feature lib/a --feature lib/b --env lib/A=1 --env lib/B=3
 
-# A build that keeps the library current is trusted for both.
-prove_lib --feature lib/fast --untracked
+# So does whether a dependency has its tests.
+library 'pub fn status() -> u8 { 2 } #[test] fn holds() {}'
+make_interfaces --tests
+prove_lib --tests
+refused 'a library with tests' 'made with another .* for .lib.' prove_app
+prove_app --test-crate lib
+verdict --test-crate lib
+
+# With no tests, `--tests` has nothing of its own to prove, so it writes a file that says so. The ordinary step checks
+# the crate's own specs and proofs, and only the typing step takes that file in place of a theorem.
+library 'pub fn status() -> u8 { 2 }'
+make_interfaces
+printf 'mod proofs {𝓁} where\nfrom Prim.Native.Nat use ◌≤◌\nwrong : 2 ≤ 1\nwrong = omega\n' > "$work/Wrong.antt"
+proving_step contracts lib "$work/lib.rt"
+proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --tests --antt "Lib.antt=$work/Wrong.antt"
+grep -qa 'no tests$' "$work/lib.theorem"
+proving_step typing lib --tests "$work/lib.theorem"
+[[ ! -s $work/lib.typing ]]
 prove_app
-verdict
+refused 'a theorem of no tests' 'lib.theorem' verdict
+refused 'wrong proofs of a crate without tests' 'Wrong.antt' \
+  proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --antt "Lib.antt=$work/Wrong.antt"
+
+# A build that keeps the library current is trusted for its sources, but not for its options.
+make_interfaces --feature lib/fast
+prove_lib --feature lib/fast --no-source-hashes
+refused 'options of a build' 'made with another .* for .lib.' prove_app
+prove_app --feature lib/fast
+library 'pub fn status() -> u8 { 3 }'
+verdict --feature lib/fast
 
 exit $failed

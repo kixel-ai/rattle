@@ -7,7 +7,7 @@ source "$(dirname "$0")/../steps.sh"
 library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 # prove CRATE SOURCE DEPENDENCY...
@@ -64,7 +64,8 @@ for library in code gathered items link private proofs src; do
   refused 'not found' prove_app --spec "Lib.antt=$work/specs.antt"
 done
 
-# A theorem that leaves out `main` gives no verdict, and the error says why.
+# Only a trial may leave out `main`, and that writes no theorem.
 echo 'fn other() {} fn main() -> u8 ensures { result ≡ 8 } { high::status() }' > "$work/app.rt"
-prove_app --only other
-refused 'in `Program`' proving_step verdict app "$work"/{lib,low,high,app}.theorem
+refused 'needs `--trial`' prove_app --only other
+prove_app --trial --only other
+[[ ! -e $work/app.theorem ]]

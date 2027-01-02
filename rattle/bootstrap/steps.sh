@@ -635,15 +635,21 @@ unproved_options() {
 # step COMPILER FOLDER CRATE STEP ARGUMENT..
 step() {
   local options=()
-  if [[ $3 == */* ]]; then
-    local index start count
-    index=$(crate_index "$3") || { echo "unknown bootstrap crate: $3" >&2; return 1; }
-    start=${crate_flag_starts[$index]}
-    count=${crate_flag_counts[$index]}
-    options=("${crate_flag_values[@]:start:count}")
-  fi
+  case "$4" in
+    link|imports|export) ;;
+    *)
+      if [[ $3 == */* ]]; then
+        local index start count
+        index=$(crate_index "$3") || { echo "unknown bootstrap crate: $3" >&2; return 1; }
+        start=${crate_flag_starts[$index]}
+        count=${crate_flag_counts[$index]}
+        options=("${crate_flag_values[@]:start:count}")
+      fi
+      options+=(--library-crates core,os,access,heap,global,alloc,std)
+      ;;
+  esac
   case "$4" in mir|object) options+=("${unproved[@]}") ;; esac
-  ${RUN_UNDER:-} "$1" "$4" "${options[@]}" --library-crates core,os,access,heap,global,alloc,std \
+  ${RUN_UNDER:-} "$1" "$4" "${options[@]}" \
     --crate-name "$(name "$3")" --output "$2/$(name "$3").$4" "${@:5}"
 }
 

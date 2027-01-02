@@ -6,11 +6,13 @@
 source "$(dirname "$0")/steps.sh"
 
 step() {
-  "$RATTLE" "$1" --crate-name lib --library-crates lib --threads 8 --output "$work/lib.$1" "${@:2}"
+  local options
+  choose_options "$1" lib
+  "$RATTLE" "$1" --crate-name lib "${options[@]}" --output "$work/lib.$1" "${@:2}"
 }
 
 proving_step() {
-  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 # prove FACT ANSWERS, for two types that hold each other and that nothing uses.

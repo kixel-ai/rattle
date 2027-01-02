@@ -44,7 +44,6 @@ Decided 2026-12-30 (triage, `/quest-import`): ✅ plan standalone `[S]` quest `q
 ## Related
 
 - [kixel-ai/snek#670](https://github.com/kixel-ai/snek/pull/670) - dual-root `Guarantee.antt` checkpoint blocked on this quest (optional future follow-up in `snek_standing` cache-digest coverage for `proofs/ForMain*`)
-- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - sibling CLI/tracking hardening quest touching `proofs.rt` and `inputs.rt`
 
 ## Hosts
 

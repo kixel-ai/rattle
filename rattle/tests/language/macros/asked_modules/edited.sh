@@ -16,7 +16,9 @@ mkdir -p "$work/top"
 
 # step STEP ARGUMENT...
 step() {
-  "$RATTLE" "$1" --crate-name app --library-crates app --threads 8 --output "$work/app.$1" "${@:2}"
+  local options=()
+  [[ $1 == logic ]] || options=(--library-crates app)
+  "$RATTLE" "$1" --crate-name app "${options[@]}" --threads 8 --output "$work/app.$1" "${@:2}"
 }
 
 proving_step() {
@@ -33,12 +35,12 @@ echo 'pub const SEVEN: u8 = 7;' > "$work/there.rs"
 step logic "${logic[@]}"
 proving_step contracts "$work/app.rt"
 proving_step theorem "$work/app.rt" --contracts "$work/app.contracts"
-proving_step verdict --fuel 0 --no-fallback "$work/app.theorem"
+proving_step verdict --fuel 0 "$work/app.theorem"
 
 for file in top/named.rs there.rs; do
   cp "$work/$file" "$work/kept"
   echo '// edited' >> "$work/$file"
-  if proving_step verdict --fuel 0 --no-fallback "$work/app.theorem" 2> "$work/errors" ||
+  if proving_step verdict --fuel 0 "$work/app.theorem" 2> "$work/errors" ||
     ! grep -qF "$file has changed" "$work/errors"; then
     echo "an edit of $file went unseen"
     cat "$work/errors"

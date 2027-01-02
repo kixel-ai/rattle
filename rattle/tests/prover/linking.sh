@@ -28,7 +28,7 @@ prove() {
 
 # verdict DEPENDENCY...
 verdict() {
-  proving_step verdict app --fuel 0 --no-fallback $(printf "$work/%s.typing " "$@" app)
+  proving_step verdict app --fuel 0 $(printf "$work/%s.typing " "$@" app)
 }
 
 # refused DEPENDENCIES WORDS...

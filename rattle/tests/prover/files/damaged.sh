@@ -10,11 +10,13 @@ failed=0
 
 # step BUILD STEP CRATE ARGUMENT...
 step() {
-  "$RATTLE" "$2" --crate-name "$3" --library-crates lib --threads 8 --output "$work/$1/$3.$2" "${@:4}"
+  local options
+  choose_options "$2" lib
+  "$RATTLE" "$2" --crate-name "$3" "${options[@]}" --output "$work/$1/$3.$2" "${@:4}"
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" $(unhashed "$2")
 }
 
 echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"

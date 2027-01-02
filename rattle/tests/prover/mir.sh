@@ -6,7 +6,7 @@ source "$(dirname "$0")/steps.sh"
 verified=compiler/cli/verified/verified
 library=app
 step logic app "${logic[@]}"
-logic+=(--checked-logic "$work/app.logic" --untracked)
+logic+=(--checked-logic "$work/app.logic")
 
 reject() {
   local reason=$1 input=$2
@@ -31,10 +31,15 @@ reject 'requires `--unproved`' "$work/raw"
 "$verified" compile --unproved --baseline < "$work/raw" > "$work/code"
 [[ -s $work/code ]]
 
-# --untracked may skip comparing options but the theorem must still carry them.
+# The verdict's options have to match the theorem's, and the file carries them.
 options=(--feature app/green --env app/SAMPLE=two=words --edition app/2021 --no-debug-assertions app)
-step theorem app "${logic[@]}" "${options[@]}" "$work/main.rt"
-step verdict app --mir "${logic[@]}" "$work/app.theorem"
+step theorem app --no-source-hashes "${logic[@]}" "${options[@]}" "$work/main.rt"
+if ! fails step verdict app --mir "${logic[@]}" "$work/app.theorem" ||
+    ! grep -qF 'was made with another' "$work/errors"; then
+  cat "$work/errors"
+  exit 1
+fi
+step verdict app --mir "${logic[@]}" "${options[@]}" "$work/app.theorem"
 file=$work/app.verdict
 head -n1 "$file" | grep -Ex 'rattle [0-9a-f]{16} proved-mir'
 for text in x86_64-linux sysv '--feature green' '--env SAMPLE=two=words' '--edition 2021' '--no-debug-assertions'; do
@@ -54,8 +59,8 @@ reject "isn't a file of MIR" "$work/truncated"
 library=lib
 echo '#[lang = "prelude"] pub mod prelude {} #[lang = "option"] pub enum Option<T> { None, Some(T) }' > "$work/lib.rt"
 step interface lib "$work/lib.rt"
-step contracts lib "${logic[@]}" "$work/lib.rt"
-step theorem lib "${logic[@]}" --contracts "$work/lib.contracts" "$work/lib.rt"
+step contracts lib --no-source-hashes "${logic[@]}" "$work/lib.rt"
+step theorem lib --no-source-hashes "${logic[@]}" --contracts "$work/lib.contracts" "$work/lib.rt"
 cat > "$work/main.rt" <<'END'
 unsafe extern "C" {
     #[total]
@@ -64,7 +69,7 @@ unsafe extern "C" {
 }
 fn main() -> u8 { read() }
 END
-step theorem app "${logic[@]}" --interface "$work/lib.interface" --contracts "$work/lib.contracts" "$work/main.rt"
+step theorem app --no-source-hashes "${logic[@]}" --interface "$work/lib.interface" --contracts "$work/lib.contracts" "$work/main.rt"
 theorems=("$work/lib.theorem" "$work/app.theorem")
 if ! fails step verdict app --mir --axiom app::other "${logic[@]}" "${theorems[@]}" ||
     ! grep -qF 'no `--axiom` allows' "$work/errors" || [[ -e $file || -e $file.axioms ]]; then

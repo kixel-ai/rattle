@@ -23,12 +23,12 @@ prove() {
   local source=("${interfaces[@]}" "$work/$1.rt")
   step interface "$1" "${source[@]}" &&
     proving_step contracts "$1" "${source[@]}" "${contracts[@]}" &&
-    proving_step theorem "$1" "${source[@]}" "${contracts[@]}" --contracts "$work/$1.contracts" ${only:-}
+    proving_step theorem "$1" "${source[@]}" "${contracts[@]}" --contracts "$work/$1.contracts" ${options:-}
 }
 
 # verdict DEPENDENCY...
 verdict() {
-  proving_step verdict app --fuel 0 --no-fallback $(printf "$work/%s.theorem " "$@" app)
+  proving_step verdict app --fuel 0 $(printf "$work/%s.theorem " "$@" app)
 }
 
 refused() {
@@ -62,7 +62,7 @@ main='fn main() -> u8 { 7 }'
 prove lib 'struct za7oL9xkKJhlU(u8);'
 refused prove app "$main" lib
 
-only='--only f' prove lib 'pub fn f() {} mod m { fn zkr2x_2sk25R15() {} }'
+options='--unproved-module m' prove lib 'pub fn f() {} mod m { fn zkr2x_2sk25R15() {} }'
 prove app "$main" lib
 refused verdict lib
 

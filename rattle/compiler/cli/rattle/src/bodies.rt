@@ -4,7 +4,7 @@
 //! The steps that write a crate's bodies, and an optimized object from those. Only `link` takes such an
 //! object, so it gets no verdict.
 
-use crate::proved::worded;
+use crate::proved::{check_optimized, worded};
 use crate::{config, notes};
 use base::ItemId;
 use cli::arguments::{Arguments, Level};
@@ -125,10 +125,8 @@ fn accepted(
     outcome: Result<objects::Compiled, BuildError>,
 ) -> Result<Object, String> {
     let compiled = worded(arguments, outcome)?;
-    if arguments.refuses_fallback
-        && let Some(retry) = compiled.retries.first()
-    {
-        return Err(format!("error: {}", messages::build_error(&retry.error, "main")));
+    if matches!(arguments.level(), Level::O3) && !arguments.allows_fallback {
+        check_optimized(&compiled.retries)?;
     }
     noted(compiled, arguments.wants_notes())
 }

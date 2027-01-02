@@ -17,7 +17,9 @@ library=(core os access global alloc heap std)
 
 # words STEP CRATE OUTPUT ARGUMENT..
 words() {
-  command=("$compiler" "$1" --library-crates core,os,access,heap,global,alloc,std --crate-name "$2"
+  local options=()
+  case $1 in link | imports | export) ;; *) options=(--library-crates core,os,access,heap,global,alloc,std) ;; esac
+  command=("$compiler" "$1" "${options[@]}" --crate-name "$2"
     --output "$shared/$3" "${@:4}" --counts "$shared/all")
   case "$1" in object) command+=(--unproved) ;; esac
 }

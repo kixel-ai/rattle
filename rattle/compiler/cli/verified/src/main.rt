@@ -38,8 +38,9 @@ fn main<level l>() -> u8
     };
     let input = input.as_slice();
 
-    match run(&options, input) {
-        Ok(output) => return streams::write_output(input, output.as_slice()),
+    let mut notes = String::new();
+    match run(&options, input, &mut notes) {
+        Ok(output) => return streams::write_output(input, output.as_slice(), notes.as_bytes()),
         Err(mut message) => {
             message.push('\n');
             streams::report(message.as_bytes());
@@ -48,7 +49,7 @@ fn main<level l>() -> u8
     }
 }
 
-fn run<level l>(options: &Options, input: &[u8]) -> Result<Vec<u8>, String>
+fn run<level l>(options: &Options, input: &[u8], notes: &mut String) -> Result<Vec<u8>, String>
     logic l
     ensures { (output : _) → result ≡ Ok output → (options.now.is_mir ≡ true) ⊎ Compiles {l} input.now output }
 {
@@ -56,5 +57,5 @@ fn run<level l>(options: &Options, input: &[u8]) -> Result<Vec<u8>, String>
     if options.is_mir {
         return front::run(options, input, &pool);
     }
-    back::run(options.config, input, options.allows_unproved, &pool)
+    back::run(options.config, options.allows_fallback, input, options.allows_unproved, &pool, notes)
 }

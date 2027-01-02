@@ -94,10 +94,6 @@ fn perform(arguments: &Arguments<'_>) -> Result<Vec<String>, Failure>
     if let Some(path) = arguments.mir_metadata {
         disk::remove_old(path)?;
     }
-    if !arguments.if_io_tests.is_empty() && !testing::has_io_test(&arguments.if_io_tests)? {
-        disk::write(arguments.output, &[])?;
-        return Ok(Vec::new());
-    }
 
     // The other steps run side by side, so they don't assume that they have the machine.
     let mut threads = 1;

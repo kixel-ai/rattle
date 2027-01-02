@@ -94,7 +94,7 @@ Our backend only makes x86-64 code. Another one, such as rattle2's `mir2llvm` fo
 bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 ```
 
-For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
+For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom 'antt::*'`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
 
 It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the checked-in `bootstrap/crates.sh` manifest, which `bootstrap/check-crate-graph.sh` validates against Bazel. Generated sources and caches stay in a private temporary workspace, so parallel runs do not clobber `build/`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 

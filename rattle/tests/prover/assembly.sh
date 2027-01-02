@@ -4,10 +4,8 @@
 
 # Checks that an `asm fn` has a theorem only if its machine code is proved, and what its author is told.
 source "$(dirname "$0")/steps.sh"
-logic+=(--untracked)
-
 step() {
-  "$RATTLE" "$1" --crate-name app --threads 8 --output "$work/$1" "${logic[@]}" "${@:2}" "$work/main.rt"
+  "$RATTLE" "$1" --crate-name app --threads 8 --output "$work/$1" "${logic[@]}" $(unhashed "$1") "${@:2}" "$work/main.rt"
 }
 
 # Takes the instructions, what they claim, and the file of proofs.
@@ -85,7 +83,7 @@ refused 'has to use AVX-512' 'mov rax (reg rdi), ret' Unit proof.antt
 sed -i 's/x86-64-v4[^"]*/x86-64-v3/' "$work/main.rt"
 
 if ! fails step contracts --processor x86-64-v4+vbmi2+vnni+vpopcntdq ||
-  ! grep -q 'take this `--processor`' "$work/errors"; then
+  ! grep -qF "doesn't take \`--processor\`" "$work/errors"; then
   echo "a step that has no use for the processor has to refuse it"
   exit 1
 fi

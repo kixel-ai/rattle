@@ -17,7 +17,7 @@ mkdir -p "$work"
 proofs=()
 theorem() {
   "$RATTLE" theorem --crate-name app --library-crates app --threads 8 --output "$work/theorem" "${logic[@]}" \
-    --logic-hashes "$LOGIC_HASHES" --untracked "${proofs[@]}" "$work/main.rt" 2> "$work/errors"
+    --logic-hashes "$LOGIC_HASHES" --no-source-hashes "${proofs[@]}" "$work/main.rt" 2> "$work/errors"
 }
 
 # Takes a crate's source, and then words that its theorem's errors have.

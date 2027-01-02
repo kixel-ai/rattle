@@ -1,0 +1,29 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:rules.bzl", "rattle_library")
+load("//tests:defs.bzl", "program_test")
+
+cc_library(
+    name = "start",
+    srcs = ["start.c"],
+    alwayslink = True,
+)
+
+rattle_library(
+    name = "starts",
+    cc_deps = [":start"],
+)
+
+# `starts` imports nothing, so no axiom could name what its C runs before `main`.
+program_test(
+    name = "constructor",
+    axioms = ["constructor::*"],
+    cc_deps = [],
+    foreign_crates = ["starts"],
+    interpret = False,
+    output = "expected.txt",
+    status = 7,
+    deps = [":starts"],
+)

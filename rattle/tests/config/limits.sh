@@ -21,9 +21,10 @@ cd "$work"
 
 # step DEPTH STEP OUTPUT ARGUMENT...
 step() {
-  local flags=()
-  case "$2" in mir|object) flags=(--unproved) ;; esac
-  "$rattle" "$2" "${flags[@]}" --crate-name app --threads 8 --max-type-depth "$1" --output "$3" "${@:4}"
+  local options=()
+  case $2 in mir | object) options+=(--unproved) ;; esac
+  case $2 in export | interpret) ;; *) options+=(--threads 8) ;; esac
+  "$rattle" "$2" --crate-name app "${options[@]}" --max-type-depth "$1" --output "$3" "${@:4}"
 }
 
 # refuses MESSAGE DEPTH STEP ARGUMENT...
@@ -87,7 +88,7 @@ for depth in 12 160; do
   step $depth theorem theorem "${logic[@]}" --contracts contracts app.rt
   step $depth typing typing "${logic[@]}" theorem
   step $depth verdict proved-baseline.exe "${logic[@]}" --baseline typing
-  step $depth verdict proved-dev.exe "${logic[@]}" --no-fallback --bodies bodies typing
+  step $depth verdict proved-dev.exe "${logic[@]}" --bodies bodies typing
   step $depth verdict proved-o3.exe "${logic[@]}" -O3 --whole-program --bodies bodies typing
 
   step $depth codegen-interface layouts app.rt

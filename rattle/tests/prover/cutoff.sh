@@ -9,11 +9,13 @@ mkdir -p "$work"/{first,second,third}
 
 # step BUILD STEP CRATE ARGUMENT...
 step() {
-  "$RATTLE" "$2" --crate-name "$3" --library-crates lib --threads 8 --output "$work/$1/$3.$2" "${@:4}"
+  local options
+  choose_options "$2" lib
+  "$RATTLE" "$2" --crate-name "$3" "${options[@]}" --output "$work/$1/$3.$2" "${@:4}"
 }
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/first/lib.logic" $(unhashed "$2")
 }
 
 # An antt file with this name, and this text after the usual imports.
@@ -55,7 +57,7 @@ prove() {
 
 # Takes theorems, each as BUILD/CRATE.
 verdict() {
-  proving_step first verdict app --fuel 0 --no-fallback $(printf "$work/%s.theorem " "$@")
+  proving_step first verdict app --fuel 0 $(printf "$work/%s.theorem " "$@")
 }
 
 # refused MESSAGE COMMAND...
@@ -88,6 +90,40 @@ for file in contracts{,.below,.layouts}; do
   cmp "$work"/{first,second}/"lib.$file"
 done
 verdict second/lib first/app
+
+# So does a new body, even one that a constant can call, though the codegen interface has it.
+body() { printf '%s pub const fn two() -> u8 { %s }' "$library" "$1"; }
+prove first lib "$(body 2)" "$(lemma omega)" "$(law omega)"
+prove first app "$program" '' '' lib
+prove second lib "$(body '1 + 1')" "$(lemma omega)" "$(law omega)"
+for build in first second; do
+  step $build codegen-interface lib "$work/$build/lib.rt"
+done
+if cmp -s "$work"/{first,second}/lib.codegen-interface; then exit 1; fi
+for file in interface contracts{,.below,.layouts}; do
+  cmp "$work"/{first,second}/"lib.$file"
+done
+verdict second/lib first/app
+
+# Nor do the contracts of a crate that takes that codegen interface for its constants change. Its theorem does.
+above='const TWO: u8 = lib::two(); pub fn get() -> u8 { TWO }'
+for build in first second; do
+  echo "$above" > "$work/$build/above.rt"
+  name_inputs $build above lib
+  source+=(--codegen-interface "$work/$build/lib.codegen-interface")
+  step $build interface above "${source[@]}"
+  proving_step $build contracts above "${source[@]}" "${below[@]}"
+  proving_step $build theorem above "${source[@]}" "${below[@]}" --contracts "$work/$build/above.contracts" \
+    --antt "Lib.antt=$(antt proofs "$tactic")"
+done
+for file in interface contracts{,.below,.layouts}; do
+  cmp "$work"/{first,second}/"above.$file"
+done
+if cmp -s "$work"/{first,second}/above.theorem; then exit 1; fi
+
+prove first lib "$library" "$(lemma omega)" "$(law omega)"
+prove first app "$program" '' '' lib
+prove second lib "$library" "$(lemma omega)" "$(law omega)"
 
 # Neither proof may rest on an axiom of its own.
 refused axiom proving_step third contracts lib "$work/first/lib.rt" \

@@ -3,24 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A function proves whose cuts are small, but too many for one definition.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
-
-# step STEP CRATE ARGUMENT...
-step() {
-  "$RATTLE" "$1" --crate-name "$2" --library-crates lib --threads 8 --output "$work/$2.$1" "${@:3}"
-}
+source "$(dirname "$0")/../steps.sh"
+library=lib
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 echo '#[lang = "prelude"] pub mod prelude {}' > "$work/lib.rt"

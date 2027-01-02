@@ -3,23 +3,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A crate is proved for both widths, and no proof can pick one.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
+source "$(dirname "$0")/../../steps.sh"
 
 step() {
-  "$RATTLE" "$1" --crate-name lib --library-crates lib --threads 8 --output "$work/lib.$1" "${@:2}"
+  local options
+  choose_options "$1" lib
+  "$RATTLE" "$1" --crate-name lib "${options[@]}" --output "$work/lib.$1" "${@:2}"
 }
 
 proving_step() {
-  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "$work/lib.rt" "${logic[@]}" --checked-logic "$work/lib.logic" $(unhashed "$1")
 }
 
 header='from RattleGenerated.Prelude use ThisTarget

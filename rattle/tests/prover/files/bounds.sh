@@ -3,24 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Contracts that have one bound cite one definition of what it says of a method, and still say the same.
-set -euo pipefail
-
-work=$1
-shift
-logic=(--logic-hashes "$LOGIC_HASHES")
-while (($#)); do
-  logic+=(--logic "$1=$2")
-  shift 2
-done
-mkdir -p "$work"
-
-# step STEP CRATE ARGUMENT...
-step() {
-  "$RATTLE" "$1" --crate-name "$2" --library-crates core --threads 8 --output "$work/$2.$1" "${@:3}"
-}
+source "$(dirname "$0")/../steps.sh"
+library=core
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/core.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/core.logic" $(unhashed "$1")
 }
 
 core=$(dirname "$0")/../../../library/core

@@ -41,7 +41,7 @@ impl Executable {
     #[never_panics]
     #[unconfined]
     pub fn set_aside(&self) -> Result<(), String> {
-        if !fs::metadata(&self.path).is_ok_and(|old| old.is_file()) {
+        if disk::is_own_stream(&self.path) || !fs::metadata(&self.path).is_ok_and(|old| old.is_file()) {
             return Ok(());
         }
         fs::rename(&self.path, &self.partial).map_err(|error| disk::cannot(

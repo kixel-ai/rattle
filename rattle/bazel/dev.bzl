@@ -6,10 +6,10 @@
 A build proves a crate afresh after any edit. This keeps antt's cache between runs, so antt skips most of
 what hasn't changed. No build reads what it writes, so no verdict rests on that cache.
 It is a trial, so it doesn't link the proofs, check the starts of statics or assemble machine code.
-Its arguments go to the theorem step, such as `--only PREFIX`.
+Its arguments go to the theorem step, such as `--only PREFIX`, or `--threads COUNT` in place of every processor.
 """
 
-load(":proofs.bzl", "ProofInfo", "antt_name", "axiom_words", "contracts_below", "crate_name", "crate_words", "limits_for", "logic_for", "read_by_contracts", "selection")
+load(":proofs.bzl", "ProofInfo", "antt_name", "axiom_words", "checked_words", "contracts_below", "crate_name", "crate_words", "limits_for", "logic_for", "proof_settings", "read_by_contracts", "selection")
 
 # The state lies beside the script, so `bazel clean` removes it. Only one check may use a cache at a time.
 _SCRIPT = """#!/bin/bash
@@ -35,7 +35,12 @@ if [ ! -e "$state/stamp" ] || [ "$(cat "$state/stamp")" != "$stamp" ]; then
   printf '%s' "$stamp" > "$state/stamp"
 fi
 
-./{rattle} theorem --threads "$(nproc)" --untracked {common} {specs} {proofs} {root} "$@" --output "$state/theorem"
+threads="--threads $(nproc)"
+for word in "$@"; do
+  if [ "$word" = --threads ]; then threads=; fi
+done
+
+./{rattle} theorem $threads --no-source-hashes {common} {specs} {proofs} {root} "$@" --output "$state/theorem"
 
 # A trial writes nothing, unless it ends before it begins.
 [ ! -e "$state/theorem" ] || exec echo "{name} has no tests to prove."
@@ -59,6 +64,7 @@ def dev_script(ctx, interfaces, codegen_interfaces):
     logic = logic_for(ctx, "theorem")
 
     common = ["--trial"] + crate_words(ctx) + limits_for(ctx, "theorem") + axiom_words(ctx)
+    common += checked_words(logic) + proof_settings(ctx)
     common += _each("--logic-hashes", [logic.hashes]) + _each("--checked-logic", [logic.checked])
     for name, root in logic.roots.items():
         common += ["--logic", "%s=%s" % (name, root.short_path.rpartition("/")[0])]

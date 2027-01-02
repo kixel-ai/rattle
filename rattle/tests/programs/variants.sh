@@ -8,7 +8,7 @@ set -euo pipefail
 
 work=$1
 shift
-logic=(--untracked --logic-hashes "$LOGIC_HASHES")
+logic=(--logic-hashes "$LOGIC_HASHES")
 while (($#)); do
     logic+=(--logic "$1=$2")
     shift 2
@@ -82,8 +82,11 @@ antt_files() {
 
 # step STEP FOLDER ARGUMENT...
 step() {
-    "$RATTLE" $1 --library-crates $standard \
-        --crate-name ${2##*/} --threads 8 --output "$out/${2##*/}.$1" ${unproved[$2]:-} "${@:3}"
+    local options=()
+    [[ $1 == logic ]] || options+=(--library-crates $standard)
+    [[ $1 != theorem ]] || options+=(${unproved[$2]:-})
+    [[ $1 != theorem && $1 != contracts ]] || options+=(--no-source-hashes)
+    "$RATTLE" $1 "${options[@]}" --crate-name ${2##*/} --threads 8 --output "$out/${2##*/}.$1" "${@:3}"
 }
 
 proving_step() {
@@ -561,7 +564,12 @@ check_set() {
     edit $source 'λ key left' 'λ key _ left'
     edit $source '(k : ℕ) → (specs.keys left).has k ≡ true → k < key' '(j : ℕ) → (specs.keys left).has j ≡ true → j < key'
     proves set/app 'a new private field, and another spelling of the invariant'
-    cmp "$out/tree.contracts" "$work/tree.contracts"
+
+    # Only the layouts show that field. The contracts have their checksum, so that and the file's own differ.
+    if cmp -s "$out/tree.contracts" "$work/tree.contracts"; then return 1; fi
+    [[ $(stat -c %s "$out/tree.contracts") == $(stat -c %s "$work/tree.contracts") ]]
+    local differing=$(cmp -l "$out/tree.contracts" "$work/tree.contracts" | wc -l)
+    ((differing <= 16)) || { echo "$differing bytes of the contracts differ"; return 1; }
 }
 
 check_lending() {

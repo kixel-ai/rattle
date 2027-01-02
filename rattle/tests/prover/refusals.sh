@@ -7,11 +7,15 @@
 source "$(dirname "$0")/steps.sh"
 hash_library=$(dirname "$0")/../../bazel/hash_library.sh
 hashes=$LOGIC_HASHES
-tracking=(--untracked)
+is_hashed=
 logic=("${libraries[@]}")
 
 run() {
-  "$RATTLE" "$1" --crate-name app --library-crates app --threads 8 --output "$work/$1" "${logic[@]}" --logic-hashes "$hashes" "${tracking[@]}" "${@:2}"
+  local options
+  choose_options "$1" app
+  [[ $is_hashed ]] || options+=($(unhashed "$1"))
+  case $1 in expand | link) ;; *) options+=("${logic[@]}" --logic-hashes "$hashes") ;; esac
+  "$RATTLE" "$1" --crate-name app "${options[@]}" --output "$work/$1" "${@:2}"
 }
 
 step() {
@@ -29,14 +33,14 @@ refused() {
 
 echo 'fn main() -> u8 ensures { result ≡ result } { 7 }' > "$work/main.rt"
 step contracts
-refused "no function's name starts with" --only nothing
+refused "no function's name starts with" --trial --only nothing
 
 echo 'fn main() -> u8 ensures { result ≡ 3 } { 7 }' > "$work/main.rt"
 refused "out of date"
 
 echo 'fn main() -> u8 requires { ⊥ } { 7 } fn other() {}' > "$work/main.rt"
 step contracts
-refused "may have only" --only other
+refused "may have only" --trial --only other
 
 # However a crate imports its own variant from its types, a clause spells the fields in order. A comment imports nothing.
 for spelling in 'Rattle.app.types use '{'Oblong }; Oblong','Shape }; Shape.Oblong','Other, Shape as S }; S.Oblong'} \
@@ -293,7 +297,7 @@ echo 'pub from native.List use lengths as m-default_tactic' > "$work/Lib.antt"
 told 'mod m { fn f(a: u8) -> u8 { a / 2 + 1 } } fn g(a: u8) -> u8 { a / 2 + 1 }' \
   '`g` has goals that proofs/' "found 1 error"
 
-# proofs/ may answer a function that `--only` skips. That answer is checked, but no other is asked for.
+# proofs/ may answer a function that `--trial --only` skips. That answer is checked, but no other is asked for.
 answer_g() {
   printf 'from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\nuse Rattle.app.crate.needs as needs\n%s\n' \
     "pub g-$1 {𝓁} : needs.g-$1-goal {𝓁}"$'\n'"g-$1 = λ known. omega" > "$work/Lib.antt"
@@ -301,10 +305,10 @@ answer_g() {
 
 answer_g overflow_add-half
 told 'fn f() {} fn g(a: u8) -> u8 { let half = a / 2 + 1; half + a }' "goal overflow_add-result"
-step theorem --contracts "$work/contracts" "${proofs[@]}" --only f
+step theorem --contracts "$work/contracts" "${proofs[@]}" --trial --only f
 
 answer_g overflow_add-result
-refused "omega" "${proofs[@]}" --only f
+refused "omega" "${proofs[@]}" --trial --only f
 proofs=()
 
 # It may also answer the goal of a type that only skipped functions use.
@@ -319,7 +323,7 @@ pub Pair-is_parametric {𝓁} : Pair-is_parametric-goal {𝓁}
 Pair-is_parametric _ _ _ _ _ = (λ it. it, λ it. it)
 END
 step contracts
-step theorem --contracts "$work/contracts" --antt "Invariants.antt=$work/Invariants.antt" --only f
+step theorem --contracts "$work/contracts" --antt "Invariants.antt=$work/Invariants.antt" --trial --only f
 
 told 'struct Twins<T> { one: T, other: T, n: u8, ghost same: { one ≡ other } }
 fn g<T>(twins: &Twins<T>) -> u8 { twins.n }' "Twins-is_parametric"
@@ -526,8 +530,10 @@ refuses() {
 # Takes a step of a dependency, its source, and any options.
 dependency() {
   echo "$2" > "$work/lib.rt"
-  "$RATTLE" "$1" --crate-name lib --output "$work/lib.$1" "${logic[@]}" --logic-hashes "$hashes" \
-    --checked-logic "$work/logic" "${tracking[@]}" "${@:3}" "$work/lib.rt"
+  local proving=("${logic[@]}" --logic-hashes "$hashes" --checked-logic "$work/logic")
+  [[ $1 != interface ]] || proving=()
+  [[ $is_hashed ]] || proving+=($(unhashed "$1"))
+  "$RATTLE" "$1" --crate-name lib --output "$work/lib.$1" "${proving[@]}" "${@:3}" "$work/lib.rt"
 }
 
 run logic
@@ -871,7 +877,7 @@ fails step contracts --antt "ForTests.antt=$work/ForTests.antt"
 grep -q "^error.*ForTests" "$work/errors"
 
 # By hand, a step refuses a file whose sources have changed, even if the MIR hasn't.
-tracking=()
+is_hashed=true
 echo 'before' > "$work/note.txt"
 echo 'macro_rules! include_str { ($path:literal) => { builtin # include_str }; }
 macro_rules! note { () => { include_str!("note.txt") }; }

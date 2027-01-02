@@ -4,7 +4,7 @@
 
 Close three high-severity fail-open defects in the compiler, FFI boundary, and weak-contract linter—all verified on `main` in our repo-wide audit: (1) prevent `verified compile` from silently stripping `--accept-axiom` logic axioms off `Kind::ProvedMir`, (2) reject unvalidated nested `bool` across `extern "C"` FFI boundaries (and unknown entry tags in hosted FFI tables), and (3) fix `--weak-contracts` (PR `#52`) silently reporting zero warnings under `--sliced` and private-item references while swallowing AnTT `Undefined` errors.
 
-Non-goals: duplicating [`/quest/m2/fail-closed-rattle-cli-and-tracking.md`](/quest/m2/fail-closed-rattle-cli-and-tracking.md) (PR `#133`'s general CLI flag allowlist, `--no-source-hashes`, and optimization fallback), [`/quest/m2/compiler-contract-and-tcb-soundness.md`](/quest/m2/compiler-contract-and-tcb-soundness.md) (PR `#46`), or [`/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md`](/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md) (hosted `asm fn` red-zone hazard).
+Non-goals: duplicating [`/quest/m2/fail-closed-rattle-cli-and-tracking.md`](https://github.com/kixel-ai/rattle/pull/133) (PR `#133`'s general CLI flag allowlist, `--no-source-hashes`, and optimization fallback), [`/quest/m2/compiler-contract-and-tcb-soundness.md`](/quest/m2/compiler-contract-and-tcb-soundness.md) (PR `#46`), or [`/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md`](/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md) (hosted `asm fn` red-zone hazard).
 
 ## Plan
 
@@ -30,7 +30,7 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` review): ✅ reject `Scalar::Boo
 
 ## Related
 
-- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - sibling `m2` CLI fail-closed quest (PR `#133`)
+- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](https://github.com/kixel-ai/rattle/pull/133) - sibling `m2` CLI fail-closed quest (PR `#133`)
 - [Fix PR #23/#51/#96 stamp determinism, interpreter static limits, hosted asm fn threat model, and doc errors](/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md) - sibling `m2` FFI/hosted threat-model quest
 - [Close compiler contract-pattern, lifetime, and AnTT reading soundness holes](/quest/m2/compiler-contract-and-tcb-soundness.md) - sibling `m2` compiler soundness quest (PR `#46`)
 

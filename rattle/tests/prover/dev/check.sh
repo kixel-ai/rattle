@@ -39,3 +39,7 @@ fails 'a body that breaks its contract' 's/^    1$/    2/' '`one` has goals'
 passes 'that edit undone' ''
 fails "a contract that breaks its caller's proof" '5s/≡ 1/≡ 2/; s/^    1$/    2/' '`same` has goals'
 passes 'a new function' '$a pub fn added() {}'
+
+# The script's own number of threads gives way to the author's.
+"./$script" --threads 1 > "$TEST_TMPDIR/log" 2>&1 || { cat "$TEST_TMPDIR/log"; echo 'refused: --threads'; exit 1; }
+grep -q 'passes its trial, given --threads 1' "$TEST_TMPDIR/log"

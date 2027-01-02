@@ -182,7 +182,8 @@ pub fn shims(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
 
 #[unconfined]
 pub fn imports(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let (_, objects) = read_objects(arguments, pool)?;
+    let (versions, objects) = read_objects(arguments, pool)?;
+    check_versions(&versions)?;
     let boundary = boundary_of(arguments, &objects)?;
     disk::write(arguments.output, &hosted::imports(&boundary))
 }
@@ -369,18 +370,13 @@ pub fn open_with(arguments: &Arguments<'_>, tests: Tests, pool: &Pool) -> Result
     Ok(session)
 }
 
-/// Also gives the checksums of the interfaces that it read, unless the step is `--untracked`.
+/// Also gives the checksums of the interfaces that it read.
 #[unconfined]
 pub fn open_summed(
     arguments: &Arguments<'_>,
     pool: &Pool,
 ) -> Result<(Session, Vec<Summed>), String> {
-    let decoding = if arguments.is_untracked {
-        Decoding::AtOnce
-    } else {
-        Decoding::Summed
-    };
-    let (session, _, sums) = load(arguments, arguments.tests, decoding, pool)?;
+    let (session, _, sums) = load(arguments, arguments.tests, Decoding::Summed, pool)?;
     Ok((session, sums))
 }
 

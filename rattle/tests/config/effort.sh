@@ -34,9 +34,18 @@ theorem() {
     "$rattle" contracts --crate-name app --threads 8 --output contracts "${@:2}" "${logic[@]}" app.rt &&
         "$rattle" theorem --crate-name app --threads 8 --output "$@" "${logic[@]}" --contracts contracts app.rt
 }
+# Only the MIR takes the library's crates, and only the interpreter takes a limit on its own steps.
 interpret() {
-    mir app.rtm "${@:2}" && "$rattle" interpret --crate-name "$crate" --output "$@" core.rtm app.rtm &&
-        grep -qx 'returned 7' "$1" || { cat "$1" >&2; return 1; }
+    local output=$1 for_mir=() for_run=()
+    shift
+    while (($#)); do
+        [[ $1 == --max-interpreted-steps ]] || for_mir+=("$1" "$2")
+        [[ $1 == --library-crates ]] || for_run+=("$1" "$2")
+        shift 2
+    done
+    mir app.rtm "${for_mir[@]}" &&
+        "$rattle" interpret --crate-name "$crate" --output "$output" "${for_run[@]}" core.rtm app.rtm &&
+        grep -qx 'returned 7' "$output" || { cat "$output" >&2; return 1; }
 }
 
 # refuses STEP NAMED OPTION...

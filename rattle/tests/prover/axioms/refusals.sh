@@ -18,10 +18,10 @@ END
 { cat "$LOGIC_HASHES"; bash "$(dirname "$0")/../../../bazel/hash_library.sh" Added "$work/added" Lib.antt; } > "$work/hashes"
 logic+=(--logic "Added=$work/added")
 lem=(--axiom Prim.Axiom.lem) ac=(--axiom Prim.Axiom.ac) postulate=(--axiom Added.postulate)
-library=lib
+library=lib checked=Prim.Axiom.lem,Added.postulate
 
 proving_step() {
-  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --untracked
+  step "$@" "${logic[@]}" --checked-logic "$work/lib.logic" --checked-axioms "$checked" $(unhashed "$1")
 }
 
 # refused MESSAGE COMMAND...
@@ -54,7 +54,10 @@ program() {
 }
 
 verdict() {
-  proving_step verdict app --fuel 0 "$work"/{lib,app}.theorem "$@"
+  local fuel=(--fuel 0)
+  # A verdict that writes its MIR compiles nothing.
+  [[ " $* " != *" --mir "* ]] || fuel=()
+  proving_step verdict app "${fuel[@]}" "$work"/{lib,app}.theorem "$@"
 }
 
 echo '#[lang = "prelude"] pub mod prelude {}
@@ -64,7 +67,10 @@ echo 'fn main() -> u8 { 7 }' > "$work/app.rt"
 step interface lib "$work/lib.rt"
 
 refused 'rests on the axiom `Added.postulate`' step logic lib "${logic[@]}" "${lem[@]}"
+refused 'made from other files or options' step logic lib "${logic[@]}" "${postulate[@]}"
+rm -r "$work/lib.logic"
 refused 'rests on the axiom `Prim.Axiom.lem`' step logic lib "${logic[@]}" "${postulate[@]}"
+rm -r "$work/lib.logic"
 step logic lib "${logic[@]}" "${lem[@]}" "${postulate[@]}"
 
 # check AXIOM PROOF STATEMENT. Each step keeps its cache, so the refusals also follow runs that had the axiom.
@@ -137,3 +143,19 @@ for spoil in rm 'truncate -s 9'; do
 done
 theorem "${postulate[@]}"
 verdict "${postulate[@]}" 2> "$work/notes"
+
+# A folder's name can't add a line to the list.
+broken=$work/$'moved\naxiom forged, in nothing'
+cp -r "$work/added" "$broken"
+rm -r "$work/lib.logic"
+logic[-1]=Added=$broken
+write omega omega Added.postulate
+step logic lib "${logic[@]}" "${lem[@]}" "${postulate[@]}"
+contracts
+theorem "${postulate[@]}"
+program
+verdict "${postulate[@]}" 2> "$work/notes"
+for list in notes app.verdict.axioms; do
+  [[ $(grep -c '^axiom ' "$work/$list") == 1 ]]
+  grep -qF 'moved\naxiom forged' "$work/$list"
+done

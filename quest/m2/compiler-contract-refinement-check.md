@@ -64,7 +64,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import` for [`#207`](https://github.co
 ## Related
 
 - [Add opt-in functional and partial contract uniqueness checks (--tight / --keep)](/quest/m2/opt-in-contract-uniqueness-check.md) - parallel single-crate uniqueness check over elaborated AnTT contracts (kept parallel so `snek#839` refinement does not wait on optional `--tight`/`--keep`)
-- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](/quest/m2/fail-closed-rattle-cli-and-tracking.md) - [PR `#133`](https://github.com/kixel-ai/rattle/pull/133) establishes the exhaustive per-step option allowlist in `arguments.rt` (coordinate if landed first; this quest remains implementable either way)
+- [Make rattle CLI flags, sidecar tracking, logic stamps, and optimization fallback fail closed](https://github.com/kixel-ai/rattle/pull/133) - [PR `#133`](https://github.com/kixel-ai/rattle/pull/133) establishes the exhaustive per-step option allowlist in `arguments.rt` (coordinate if landed first; this quest remains implementable either way)
 - https://github.com/kixel-ai/snek/issues/838 - `snek audit --against <ref> --prove` consumer
 - https://github.com/kixel-ai/snek/issues/839 - contract-aware `snek-semver` consumer
 

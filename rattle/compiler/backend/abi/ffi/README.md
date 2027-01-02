@@ -93,13 +93,13 @@ The program gets a copy of the arguments and the environment that libc passes to
 
 ### With a verdict
 
-A proved binary says whose foreign contracts it takes as axioms. Each path is a crate, a function, or a module with `::*` for all that is below it, as in [this example](../../../../tests/programs/assuming).
+A proved binary says whose foreign contracts it takes as axioms. Each path is a function, or a crate or module with `::*` for all that is below it, as in [this example](../../../../tests/programs/assuming).
 
 ```starlark
-rattle_binary(name = "app", axioms = ["app::strlen", "app::ffi::*", "zlib"], cc_deps = [])
+rattle_binary(name = "app", axioms = ["app::strlen", "app::ffi::*", "zlib::*"], cc_deps = [])
 ```
 
-Each dependency with `cc_deps` or `rust_deps` needs a path even if it has no import, since a constructor runs without one. Only Bazel checks that.
+Each path has to match an import. A dependency with `cc_deps` or `rust_deps` that has none goes in `foreign_crates` too, as in `foreign_crates = ["zlib"]`, since a constructor runs without one. Only Bazel checks that. A program with no import at all has no such verdict.
 
 By hand, that is `rattle verdict --image image --axiom PATH..`, with core's theorem made by `--sliced`. It refuses any other import, even a dependency's private one. It prints each axiom, with its type and the definitions that it relies on as the compiler resolved them, and writes that list beside the executable, with `.axioms` after its name. It compiles the program as any verdict does, but never makes its atomic operations plain, since foreign code may start threads.
 

@@ -65,7 +65,8 @@ def _notes_test_impl(ctx):
     found = set()
     for action in analysistest.target_actions(env):
         if action.mnemonic.startswith("Rattle"):
-            expected = ctx.attr.enabled and action.mnemonic in ctx.attr.steps
+            # The baseline generator optimizes nothing, so it has no notes and refuses the option.
+            expected = ctx.attr.enabled and action.mnemonic in ctx.attr.steps and "--baseline" not in action.argv
             asserts.equals(env, expected, "--notes" in action.argv, action.mnemonic)
             found.add(action.mnemonic)
     for step in ctx.attr.steps:
@@ -81,6 +82,18 @@ def _notes_test(enabled):
 
 with_notes_test = _notes_test(True)
 without_notes_test = _notes_test(False)
+
+def _option_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    found = [ctx.attr.option in it.argv for it in analysistest.target_actions(env) if it.mnemonic == ctx.attr.step]
+    asserts.equals(env, [True], found)
+    return analysistest.end(env)
+
+# Checks that the target's one action of this kind gets the option.
+option_test = analysistest.make(
+    _option_test_impl,
+    attrs = {"option": attr.string(), "step": attr.string()},
+)
 
 def _runs_test_impl(ctx):
     env = analysistest.begin(ctx)

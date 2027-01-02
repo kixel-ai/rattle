@@ -35,7 +35,7 @@ unproved='fn main() -> u8 ensures { result ≡ 3 } { 9 }'
 # With the same text, all is well.
 echo 'fn main() -> u8 { 7 }' > "$work/app.rt"
 during app.rt 'fn main() -> u8 { 7 }' theorem app "$work/app.rt"
-prove verdict app --fuel 0 --no-fallback "$work/app.theorem"
+prove verdict app --fuel 0 "$work/app.theorem"
 
 # A file's checksum is of its own text, and not of what was parsed.
 main='fn main() -> u8 { 0 }'
@@ -43,7 +43,7 @@ for text in 'fn main() -> u8 { let r#gen = 1; r#gen }' "$main // "$'\xe2\x80\x8b
   "#[cfg(test)] fn left_out() {} $main" $'#!/bin/sh\n'"$main"; do
   echo "$text" > "$work/other.rs"
   prove theorem other "$work/other.rs"
-  prove verdict other --fuel 0 --no-fallback "$work/other.theorem"
+  prove verdict other --fuel 0 "$work/other.theorem"
 done
 
 # A theorem reads its crate twice.

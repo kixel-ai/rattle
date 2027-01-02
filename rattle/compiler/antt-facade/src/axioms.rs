@@ -40,6 +40,9 @@ impl Project {
     pub fn describe_axioms(&self, cache: &str, threads: usize) -> Report {
         let (project, cache) = (self.folders_alone(), PathBuf::from(cache));
         report_of(move |stack| {
+            if !project.problems.is_empty() {
+                return Err(project.problems.into_iter().map(Error::without_location).collect());
+            }
             let described = describe(project, cache, threads, stack);
             Ok(Accepted {
                 axioms: described.map_err(|message| vec![Error::without_location(message)])?,
@@ -65,9 +68,6 @@ fn describe(
     threads: usize,
     stack: StackBudget,
 ) -> Result<Vec<String>, String> {
-    if let Some(problem) = project.problems.first() {
-        return Err(problem.clone());
-    }
     if project.axioms.is_empty() {
         return Ok(Vec::new());
     }

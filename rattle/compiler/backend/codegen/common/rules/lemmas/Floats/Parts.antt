@@ -216,7 +216,6 @@ converts : (s : Size) (x : Float) (junk : ℕ) (n : ℤ)
         junk
         (of_ℤ w (X-to_signed (sign_place w) x))
       ≡ modulo n (2 ^ bits w)
-unfolding is_nan X-to_signed
 converts _ (nan _ _ _) _ _ has _ = absurd (cc only has.is_number)
 converts s (inf true) _ n has bounds =
     absurd (omega only (ap negative_part has.is, bounds, at_most_63 s))

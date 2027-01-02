@@ -285,6 +285,8 @@ pub(crate) struct Unseen {
     pub home: usize,
     /// the row, with no global yet
     pub row: Import,
+    /// the fixity that the file with this row states its module to give the operator ([`antt_formats::rows::Use::declared`]), and that file
+    pub declared: Option<(Option<crate::ast::Fixity>, FileId)>,
     /// the row with its global, and whether that has members
     pub found: std::sync::OnceLock<(Import, bool)>,
 }

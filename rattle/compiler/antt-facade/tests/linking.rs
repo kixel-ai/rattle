@@ -8,14 +8,14 @@ use std::sync::atomic::Ordering;
 
 use antt_facade::Error;
 use antt_facade::Files;
-use antt_facade::NO_LOCATION;
+
 use antt_facade::Path;
 use antt_facade::Project;
 use antt_facade::records_length;
 
 /// Checks a library of one file, and exports it unless it is `Last`.
 fn step(library: &str, below: &[&[u8]], text: &str) -> Result<Vec<u8>, Error> {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     below.iter().for_each(|it| project.add_interface(it));
     step_over(library, project, text)
 }
@@ -24,7 +24,7 @@ fn step_over(library: &str, mut project: Project, text: &str) -> Result<Vec<u8>,
     let (mut path, mut files) = (Path::default(), Files::default());
     path.push(library);
     let text = format!("from Prim.Native.Nat use ℕ, ◌≤◌\n{text}\npub unused : ℕ\nunused = 0\n");
-    files.add("Lib.antt", &text, NO_LOCATION);
+    files.add("Lib.antt", &text, None);
     project.add_files(&path, files);
     if library != "Last" {
         project.export(&path);
@@ -124,7 +124,7 @@ fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) -> st
 }
 
 fn step_over_stored(library: &str, below: &[(&[u8], bool)], text: &str) -> Result<Vec<u8>, Error> {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     for (interface, is_passed_on) in below {
         add_stored(&mut project, interface, *is_passed_on);
     }
@@ -182,7 +182,7 @@ fn rejects_damage_to_a_stored_interface() {
 fn checks_unused_interfaces_beyond_the_first_batch() {
     let below = ["A", "B", "C", "D", "E"].map(|name| step(name, &[], &lemma("omega")).unwrap());
     let run = |truncate| {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         let files = below
             .iter()
             .map(|it| add_stored(&mut project, it, false))
@@ -210,7 +210,7 @@ fn rejects_a_file_with_another_interface() {
     let file = std::env::temp_dir().join(format!("antt-facade-{}.other", std::process::id()));
     std::fs::write(&file, without_records(&other)).unwrap();
 
-    let (mut project, length) = (Project::default(), without_records(&other).len() as u64);
+    let (mut project, length) = (Project::for_rattle(), without_records(&other).len() as u64);
     let (path, expected) = (file.to_str().unwrap(), &without_records(&a)[..16]);
     project.add_stored_interface(&[], path, 0, length, expected, true, false);
     let error = step_over("B", project, &lemma("omega")).unwrap_err();

@@ -1,0 +1,21 @@
+-- expect: reject [Scope] g
+-- message: `f` is an axiom, which has no body, so nothing unfolds it: take the name away here
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- also: [Scope] h
+-- code: unfolding-of-an-axiom g
+-- code: unfolding-of-an-axiom h
+-- An axiom has no body, so its name on an `unfolding` line or in an `unfold … in` would unfold nothing, and it is refused there
+-- (docs/surface-syntax.md §2.2).
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+axiom f : ℕ → ℕ
+
+abbrev g : ℕ
+unfolding f
+g = f zero
+
+abbrev h : unfold f in ℕ
+h = f zero

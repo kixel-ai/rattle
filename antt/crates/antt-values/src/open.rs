@@ -19,6 +19,10 @@ impl Val {
 
 impl Machine<'_> {
     pub fn is_op(&mut self, d: DefId) -> bool {
-        self.def_row(d).op != 0
+        let is = self.def_row(d).op != 0;
+        if is {
+            self.shows_native_code(d.0);
+        }
+        is
     }
 }

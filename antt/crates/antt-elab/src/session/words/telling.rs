@@ -550,7 +550,6 @@ fn with_the_unworded(
                 (NoteKind::VariableLikeAConstructor, "")
             }
             Of::NeverHolds(..) => (NoteKind::NeverHolds, "this text is not checked"),
-            Of::UnfoldsNothing => (NoteKind::UnfoldsNothing, "this name unfolds nothing"),
             Of::SignatureNotAdmitted => (
                 NoteKind::SignatureNotAdmitted,
                 "this signature does not stand by itself",

@@ -367,6 +367,8 @@ pub struct Machine<'h> {
     pub(crate) need: crate::need::Need,
     pub(crate) aside: Option<Box<Machine<'h>>>,
     pub of_items: crate::kept::Kept,
+    /// [`Machine::notes_all_that_it_shows`]
+    pub(crate) notes_all: bool,
 }
 
 impl Drop for Machine<'_> {
@@ -515,6 +517,7 @@ impl<'h> Machine<'h> {
             lazily: false,
             leaves_matches: false,
             by_identity: false,
+            notes_all: false,
             forgets_late: false,
             computes_at_length: false,
             by_turns: false,
@@ -682,6 +685,7 @@ impl<'h> Machine<'h> {
         (self.leaves_matches, self.by_identity, self.comparisons_nest) = (false, false, false);
         (self.names_atoms, self.given_up_met, self.forgets_late) = (false, None, false);
         (self.reads_empty_types, self.computes_at_length) = (false, false);
+        self.notes_all = false;
         if self.epoch == u32::MAX {
             (self.shapes, self.epoch) = (Shapes::new(), 0);
         }

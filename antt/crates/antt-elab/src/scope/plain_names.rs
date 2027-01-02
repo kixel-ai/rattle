@@ -534,7 +534,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let GlobalKind::Tactic(shapes, besides) = entry.kind else {
             return Ok(None);
         };
-        if self.tactics_refused.contains(&g) {
+        if self.restricted_rows.contains(&g) {
             let tactic = self.named_by(entry.name, &[]);
             let found = crate::matter::scope::Finding::TacticThatTheFrontEndRefuses { tactic };
             return self.finds(span, found);

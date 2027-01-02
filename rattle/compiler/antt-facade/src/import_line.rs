@@ -25,7 +25,6 @@ use crate::outline::Names;
 use crate::outline::unescaped;
 use crate::project::JOINER;
 use crate::project::Path;
-use crate::report::NO_LOCATION;
 use crate::stacks::on_large_stack;
 use crate::term::Snippet;
 
@@ -204,7 +203,7 @@ fn application(before: &str, arguments: &str) -> Snippet {
     Snippet {
         text: blank + APPLIED + arguments,
         column: 0,
-        location_id: NO_LOCATION,
+        location_id: None,
         level: String::new(),
     }
 }

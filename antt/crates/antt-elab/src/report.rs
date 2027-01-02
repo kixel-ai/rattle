@@ -2664,8 +2664,6 @@ pub enum NoteKind {
     PatternRead,
     /// Text under a cofibration that can never hold: it is neither checked nor used.
     NeverHolds,
-    /// A name on an `unfolding` line, or in an `unfold … in`, that unfolds nothing there.
-    UnfoldsNothing,
     /// An `elim` is on a term and not a variable, so that no pattern takes the term's place in the cases' goals.
     ElimOnATerm,
     /// antt ran the declaration more than once: which run's refusal or result is told, and what became of the other, such as the term that a trial run took for a blank. Or a limit cut a run short after its refusal was written.
@@ -2689,7 +2687,7 @@ pub enum NoteKind {
 }
 
 impl NoteKind {
-    pub const ALL: [NoteKind; 23] = [
+    pub const ALL: [NoteKind; 22] = [
         NoteKind::Internal,
         NoteKind::LargeSolution,
         NoteKind::SolvedLate,
@@ -2702,7 +2700,6 @@ impl NoteKind {
         NoteKind::NotChecked,
         NoteKind::PatternRead,
         NoteKind::NeverHolds,
-        NoteKind::UnfoldsNothing,
         NoteKind::ElimOnATerm,
         NoteKind::WhichRunIsTold,
         NoteKind::NoTypesRecorded,
@@ -2730,7 +2727,6 @@ impl NoteKind {
             NoteKind::NotChecked => "not-checked",
             NoteKind::PatternRead => "pattern-read",
             NoteKind::NeverHolds => "never-holds",
-            NoteKind::UnfoldsNothing => "unfolds-nothing",
             NoteKind::ElimOnATerm => "elim-on-a-term",
             NoteKind::WhichRunIsTold => "which-run-is-told",
             NoteKind::NoTypesRecorded => "no-types-recorded",
@@ -2767,7 +2763,6 @@ impl NoteKind {
             | NoteKind::NotChecked
             | NoteKind::PatternRead
             | NoteKind::NeverHolds
-            | NoteKind::UnfoldsNothing
             | NoteKind::ElimOnATerm
             | NoteKind::WhichRunIsTold
             | NoteKind::NoTypesRecorded

@@ -5016,6 +5016,7 @@ impl<'a> Pen<'a> {
             Tm::InS(e) => self.former(ast, "in_s", &[*e], from),
             Tm::OutS(e) => self.former(ast, "out_s", &[*e], from),
             Tm::Tactic {
+                caps: _,
                 tactic,
                 shape,
                 name_at,

@@ -164,7 +164,6 @@ not_past_infinity binary64 _ _ is_short at_most = omega only (is_short, at_most)
 
 overflows :
     (f : Format) (n : ℕ) → overflow f ≤ grid f n 1 → round f false n 1 ≡ of_bits f (infinity f)
-unfolding units
 overflows f n is_large =
     (round_is f false n 1 ∙ too_many _ _ is_large)
     ∙ (elim f as (λ it. inf false ≡ of_bits it (infinity it)) [ binary32 ↦ refl | binary64 ↦ refl ])

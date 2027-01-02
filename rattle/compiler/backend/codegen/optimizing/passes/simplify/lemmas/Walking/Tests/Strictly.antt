@@ -87,7 +87,7 @@ equal_same : (g : Format) (x y : Ieee-Float)
     → ¬ IsZero y
     → Ieee-eq x y ≡ true
     → x ≡ y
-unfolding Ieee-eq fits
+unfolding fits
 equal_same g (nan _ _ _) y p q other e = absurd (true≢false (sym e))
 equal_same g (inf s) (nan _ _ _) p q other e = absurd (true≢false (sym e))
 equal_same g (inf s) (inf t) p q other e = let same : s ≡ t = grind_qf only e in ap inf same
@@ -107,7 +107,6 @@ equal_same g (fin s (suc m) c) (fin t (suc n) d) p q other e =
 -- a zero has no bit but the sign
 zero_bits :
     (g : Format) (x : Ieee-Float) → Passes (fits g x) → IsZero x → to_bits g x % Ieee-top g ≡ 0
-unfolding to_bits Ieee-size span
 zero_bits g (nan _ _ _) p z = absurd z
 zero_bits g (inf _) p z = absurd z
 zero_bits g (fin s (suc m) e) p z = absurd z
@@ -144,7 +143,6 @@ one_word f x a small fine other e =
 beside_nan : (a x : Ieee-Float)
     → is_nan x ≡ true
     → ((ne x x || Ieee-lt x a) ≡ not (Ieee-le a x)) × ((ne x x || Ieee-lt a x) ≡ not (Ieee-le x a))
-unfolding Ieee-le Ieee-lt Ieee-eq ne is_nan
 beside_nan (nan _ _ _) (nan _ _ _) q = (refl, refl)
 beside_nan (inf s) (nan _ _ _) q = (refl, refl)
 beside_nan (fin s m e) (nan _ _ _) q = (refl, refl)
@@ -165,7 +163,6 @@ below_turned a x p = by (is_nan x) refl
     by true q = beside_nan a x q
 
 eq_turned : (x y : Ieee-Float) → Ieee-eq x y ≡ true → Ieee-eq y x ≡ true
-unfolding Ieee-eq
 eq_turned (nan _ _ _) y e = absurd (true≢false (sym e))
 eq_turned (inf s) (nan _ _ _) e = absurd (true≢false (sym e))
 eq_turned (inf s) (inf t) e = grind_qf only e
@@ -188,7 +185,6 @@ turns true both x a h = rw h refl
 turns false both x a h = rw h refl
 
 is_le : (x y : Ieee-Float) → Ieee-le x y ≡ (Ieee-lt x y || Ieee-eq x y)
-unfolding Ieee-le
 is_le x y = refl
 
 mod _ (out : Func) (v : Values) (f : Float) (x low high : Reg) (a : Operand) (c : Choice)

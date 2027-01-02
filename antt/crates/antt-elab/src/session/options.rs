@@ -187,8 +187,8 @@ pub struct CheckOptions {
     /// With two or more, modules and bodies are checked side by side on threads (docs/parallelism.md). What is said and written is what one thread says and writes, but for the
     /// exceptions listed there. `None` (the default): on the thread that calls.
     pub places: Option<std::sync::Arc<dyn Places>>,
-    /// The kernel that decides. `None` (the default): the judge, whose word alone [`kernel::is_clean`] takes. The cache serves a check with what was made under the same name, but
-    /// for parts and interfaces, which are taken whoever checked them.
+    /// The kernel that decides. `None` (the default): the judge, whose word alone [`kernel::is_clean`] takes. The cache, parts and interfaces serve a check only
+    /// with what was made under the same name (`--@ session`).
     pub kernel: Option<kernel::Given>,
 }
 

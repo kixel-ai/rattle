@@ -1,0 +1,18 @@
+-- expect: accept-with-axioms
+-- message: g -> f
+-- message: h -> f
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- The report golden beside this file pins what a report says of an axiom and of what rests on it: the status `axiom`, `assumed`,
+-- `depends_on_axioms`, the list `axioms`, the verdict, and a `trust` that is not clean (docs/surface-syntax.md §2.2).
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+axiom f : ℕ → ℕ
+
+abbrev g : ℕ
+g = f zero
+
+abbrev h : ℕ
+h = f g

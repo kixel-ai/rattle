@@ -1704,6 +1704,7 @@ impl<'a, 't> GroupKey<'a, 't> {
             }
             // (where the name stands is a place, and places stay out of a key)
             Tm::Tactic {
+                caps,
                 tactic,
                 shape,
                 name_at,
@@ -1716,6 +1717,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                     self.hidden_from_its_reach(false);
                 }
                 self.tag(0x23);
+                self.tag(caps.bits());
                 self.global(*tactic);
                 self.u32(*shape);
                 self.tms(ast, args);

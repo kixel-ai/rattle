@@ -97,7 +97,7 @@ pub struct Opened {
 
 impl<'a> Tc<'a, '_> {
     pub fn row(&self, head: &Head) -> &'a Row {
-        self.looks.row(head.item)
+        self.looks.0.row(head.item)
     }
 
     /// The definition that it names, and whether that is sealed.
@@ -119,7 +119,7 @@ impl<'a> Tc<'a, '_> {
     /// The row that has its levels: of a constructor, its sort's.
     fn levels_row(&self, head: &Head) -> &'a Row {
         match self.row(head).kind {
-            Kind::Con { sort } => self.looks.row(sort),
+            Kind::Con { sort } => self.looks.0.row(sort),
             _ => self.row(head),
         }
     }
@@ -285,8 +285,8 @@ impl<'a> Tc<'a, '_> {
             false
         });
         for (it, ls) in named.into_iter().filter(|it| self.m.terms.hole(Tm(it.1.0))) {
-            let (ls, row) = (self.m.terms.levels(ls), self.looks.row_of(it));
-            for (p, bound) in row.map_or(&[][..], |it| &self.looks.row(it).level_bounds) {
+            let (ls, row) = (self.m.terms.levels(ls), self.looks.0.row_of(it));
+            for (p, bound) in row.map_or(&[][..], |it| &self.looks.0.row(it).level_bounds) {
                 let least = self.least(bound, ls);
                 let joined = own
                     .iter()
@@ -334,9 +334,9 @@ impl<'a> Tc<'a, '_> {
     }
 
     fn at_new_blanks(&mut self, it: &Read) -> Opened {
-        let at = self.tree.at(it.text);
+        let at = self.tree.0.at(it.text);
         let levels =
-            Vec::from_iter((0..it.levels).map(|_| self.solver.level(self.m, self.looks, at)));
+            Vec::from_iter((0..it.levels).map(|_| self.solver.level(self.m, self.looks.0, at)));
         let (mut blanks, mut terms) = (Vec::new(), Vec::new());
         let put = |tc: &mut Self, t: Tm, terms: &[Tm]| {
             let t = tc.at_levels(t, &levels);
@@ -349,7 +349,7 @@ impl<'a> Tc<'a, '_> {
                 stands,
                 For::Argument | For::Inner | For::Beneath | For::Instance
             );
-            let (b, t, _) = (self.solver).blank(self.m, self.looks, (self.cx, ty), at, solvable);
+            let (b, t, _) = (self.solver).blank(self.m, self.looks.0, (self.cx, ty), at, solvable);
             blanks.push((b, stands));
             terms.push(t);
         }
@@ -388,9 +388,9 @@ impl<'a> Tc<'a, '_> {
     /// An instance whose type is known is looked up.
     /// None: it names no definition, or the core refuses it.
     pub fn named_opened(&mut self, text: TmId, head: &Head) -> Option<Opened> {
-        let (d, at) = (self.definition(head)?.0, self.tree.at(text));
+        let (d, at) = (self.definition(head)?.0, self.tree.0.at(text));
         let levels = Vec::from_iter(
-            (0..self.own_levels(head)).map(|_| self.solver.level(self.m, self.looks, at)),
+            (0..self.own_levels(head)).map(|_| self.solver.level(self.m, self.looks.0, at)),
         );
         for (&l, k) in levels.iter().zip(head.levels.len() as u32..) {
             let p = self.m.terms.atom(l).expect("a new level").0;
@@ -472,25 +472,25 @@ impl<'a> Tc<'a, '_> {
     /// explicit fields it lacks. It is so read if it is given all its explicit fields, or none, with no implicit field after an explicit
     /// one and none in `⦃ ⦄`.
     pub fn a_plain_point(&mut self, mut text: TmId, mut term: Tm) -> Option<(TmId, Item, usize)> {
-        while let syntax::Tm::Let { body, .. } = self.tree[text] {
+        while let syntax::Tm::Let { body, .. } = self.tree.0[text] {
             text = body;
         }
         let mut given = 0;
-        while let syntax::Tm::App(head, args) = self.tree[text] {
+        while let syntax::Tm::App(head, args) = self.tree.0[text] {
             let explicit = |it: &&syntax::Arg| matches!(it.kind, syntax::ArgKind::Explicit(_));
             (text, given) = (
                 head,
-                given + self.tree[args].iter().filter(explicit).count(),
+                given + self.tree.0[args].iter().filter(explicit).count(),
             );
         }
         while let Node::Let(.., it) | Node::The(_, it) | Node::App(it, _) = self.m.node(term) {
             term = it;
         }
         let end = self.m.node(self.m.terms.lams(term).1);
-        let (syntax::Tm::Con(all), Node::Con(c, _)) = (self.tree[text], end) else {
+        let (syntax::Tm::Con(all), Node::Con(c, _)) = (self.tree.0[text], end) else {
             return None;
         };
-        let mut rows = self.tree[all].iter().map(|&it| self.looks.row(it));
+        let mut rows = self.tree.0[all].iter().map(|&it| self.looks.0.row(it));
         let row = rows
             .find(|it| matches!(it.kernel, Kernel::Con(k) if self.m.con_id(k.data, k.con) == c))?;
         let (Kind::Con { sort }, fields) = (row.kind, &row.telescope) else {
@@ -509,8 +509,8 @@ impl<'a> Tc<'a, '_> {
         let Some((name, sort, lacks)) = self.a_plain_point(it.text, it.term) else {
             return true;
         };
-        let whole = lacks > 0 && self.tree.marks(name).has(syntax::Marks::WHOLE_PATH);
-        let shared = (self.looks.row(sort)).shared_with(&self.looks.around().blocks);
+        let whole = lacks > 0 && self.tree.0.marks(name).has(syntax::Marks::WHOLE_PATH);
+        let shared = (self.looks.0.row(sort)).shared_with(&self.looks.0.around().blocks);
         let (levels, params) = shared.filter(|_| whole).unwrap_or_default();
         let (under, end) = self.under_its_arguments(self.cx, f.ty, &[]);
         let end = self.m.force(end);
@@ -540,9 +540,9 @@ impl<'a> Tc<'a, '_> {
             levels: Vec::new(),
             args: Vec::new(),
         };
-        match &self.tree[text] {
+        match &self.tree.0[text] {
             syntax::Tm::Global(item, _) | syntax::Tm::FromOutside(item) => vec![plain(item)],
-            syntax::Tm::Con(all) => self.tree[*all].iter().map(plain).collect(),
+            syntax::Tm::Con(all) => self.tree.0[*all].iter().map(plain).collect(),
             _ => Vec::new(),
         }
     }

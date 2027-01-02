@@ -4,7 +4,7 @@
 
 Close five untracked open bugs in `antt/docs/soundness-record.md` across `antt/crates/antt-{elab,tactics,matches,values}/`: lexical `..` traversal across symlinks in `antt-project.json` mounts (`E289`), stale negative matcher cache hits (`R74`), pattern-match outer-variable capture over path-field coercions (`R129`), non-deterministic `Val` pointer-identity branching past generational eviction (`R73`), and missed checks on module files created after initial folder listing (`C127`).
 
-Non-goals: duplicating [`/quest/m2/antt-facade-and-host-isolation.md`](/quest/m2/antt-facade-and-host-isolation.md) (PR `#129`, which already owns `N4`, `C128`, and `C112`), `/quest/m2/antt-cache-soundness.md` (`C93`/`C104`/`C117`/`C125`), [`/quest/m2/antt-elaborator-axiom-soundness.md`](/quest/m2/antt-elaborator-axiom-soundness.md) (`E291`/`E280`/`C116`/`E273`), [`/quest/m2/antt-fail-closed-tactics-and-patterns.md`](/quest/m2/antt-fail-closed-tactics-and-patterns.md) (`grind`/`search` data witnesses, catch-all typos, axiom smuggling), or [`/quest/m2/harden-antt-judge-proved-values-and-meter.md`](/quest/m2/harden-antt-judge-proved-values-and-meter.md) (kernel/raw/wire/meter).
+Non-goals: duplicating [#129](https://github.com/kixel-ai/rattle/pull/129) (which already owns `N4`, `C128`, and `C112`), `/quest/m2/antt-cache-soundness.md` (`C93`/`C104`/`C117`/`C125`), [#48](https://github.com/kixel-ai/rattle/pull/48) (`E291`/`E280`/`C116`/`E273`), [#127](https://github.com/kixel-ai/rattle/pull/127) (`grind`/`search` data witnesses, catch-all typos, axiom smuggling), or [`/quest/m2/harden-antt-judge-proved-values-and-meter.md`](/quest/m2/harden-antt-judge-proved-values-and-meter.md) (kernel/raw/wire/meter).
 
 ## Plan
 
@@ -29,8 +29,8 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ close A
 ## Related
 
 - [Fix AnTT kernel races, antt-values safe-Rust UB, antt-proved wire panics, and antt-meter fail-open](/quest/m2/harden-antt-judge-proved-values-and-meter.md) - companion `m2` AnTT kernel/wire/meter audit quest
-- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](/quest/m2/antt-facade-and-host-isolation.md) - PR `#129` owns `N4`, `C128`, and `C112` (including host native-extension cache identity)
-- [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - sibling `m2` AnTT elaborator soundness quest (PR `#48`)
+- [Harden antt-facade error handling, tactic capability guards, and host TCB isolation](https://github.com/kixel-ai/rattle/pull/129) - PR `#129` owns `N4`, `C128`, and `C112` (including host native-extension cache identity)
+- [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](https://github.com/kixel-ai/rattle/pull/48) - sibling `m2` AnTT elaborator soundness quest (PR `#48`)
 
 ## Hosts
 

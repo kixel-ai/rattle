@@ -178,7 +178,6 @@ kept_nan g n q =
 
 -- the second operand, or 0 in place of one that is no NaN
 zero_is_no_nan : (g : Format) → nan_bits g 0 ≡ false
-unfolding nan_bits
 zero_is_no_nan binary32 = refl
 zero_is_no_nan binary64 = refl
 
@@ -205,7 +204,7 @@ power g x = minus (x + (prec g - 1)) (low g)
 
 odd_power :
     (g : Format) (x : ℕ) → odd (prec g) false (hid g + 0) x (low g) ≡ fin false 1 (power g x)
-unfolding odd count_trailing_zeros
+unfolding count_trailing_zeros
 odd_power binary32 x = refl
 odd_power binary64 x = refl
 
@@ -219,7 +218,6 @@ power_fields binary64 j l =
 
 power_bits :
     (g : Format) (x : ℕ) → suc x < ones g → of_bits g (suc x * hid g) ≡ fin false 1 (power g x)
-unfolding of_bits of_fields
 power_bits g x l =
     let p = power_fields g (suc x) l in
     let other : eqb (suc x) (ones g) ≡ false =
@@ -227,7 +225,6 @@ power_bits g x l =
     rw (p.0, p.1, p.2, other) (odd_power g x)
 
 power_is_no_nan : (g : Format) (x : ℕ) → suc x < ones g → nan_bits g (suc x * hid g) ≡ false
-unfolding is_nan
 power_is_no_nan g x l = nan_bits_is g _ ∙ ap is_nan (power_bits g x l)
 
 opposite : (a b n : ℕ)
@@ -256,7 +253,6 @@ div_is_mul : (g : Format) (x : Float) (d d' : ℤ)
     → up d' ≡ down d
     → down d' ≡ up d
     → div g x (fin false 1 d) ≡ mul g x (fin false 1 d')
-unfolding div mul
 div_is_mul g (nan _ _ _) d d' p q = refl
 div_is_mul g (inf s) d d' p q = refl
 div_is_mul g (fin s m e) d d' p q =
@@ -297,7 +293,6 @@ half_lt w64 = lt_of_numerals tt
 half_lt w128 = lt_of_numerals tt
 
 pub signed_lt : (w : Width) (x : Float) → of_ℤ w (to_signed (sign_place w) x) < 2 ^ bits w
-unfolding to_signed
 signed_lt w (nan _ _ _) = two-pow-pos (bits w)
 signed_lt w (inf true) = neg-lt w (2 ^ sign_place w)
 signed_lt w (inf false) = let h = half_lt w in omega

@@ -22,7 +22,6 @@ at_most : (x y : Ieee-Float) → eq x x ≡ true → eq y y ≡ true → lt y x 
 at_most x y p q above = le_not y x (eq_numbers y y q).0 (eq_numbers x x p).0 ∙ ap not above
 
 level : (x y : Ieee-Float) → le x y ≡ true → lt x y ≡ false → eq x y ≡ true
-unfolding le
 level x y most below = sym (ap (λ b. b || eq x y) below) ∙ most
 
 pub Decides-at_most : (fs : List Fact) (f : Float) (a b : Reg)

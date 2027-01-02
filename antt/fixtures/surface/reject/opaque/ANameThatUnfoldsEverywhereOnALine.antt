@@ -1,8 +1,10 @@
--- expect: accept
+-- expect: reject [Scope] one
+-- message: `plain` is an `abbrev` with no `unfolding` line of its own, so it unfolds everywhere already: take the name away here
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- docs/elaborator/s4 §4.14, "What a name on the line must be": a definition that unfolds everywhere already is idle on an `unfolding` line, and no
--- error: to make a definition more transparent breaks no line that names it. A note on `one` says that the name can go.
+-- code: unfolding-of-what-unfolds-anyway one
+-- docs/elaborator/s4 §4.14, "What a name on the line must be": a definition that unfolds everywhere already has no place on an
+-- `unfolding` line, which says what a body needs beyond that.
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ

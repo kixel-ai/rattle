@@ -787,7 +787,7 @@ fn a_run_over(
     (outs, packs)
 }
 
-/// The rule on private names holds texts alone: a front end's public function may have a private type.
+/// The rule on private types holds texts alone: a front end's public function may have a private type.
 #[test]
 fn what_is_built_may_show_a_private_type() {
     front_end(|mut entry, mut names| {
@@ -807,6 +807,151 @@ fn what_is_built_may_show_a_private_type() {
         let built = g.function(f, ty).expect("well shaped");
         assert_eq!(status(&entry.submit(&names, &built)), Status::Admitted);
     });
+}
+
+/// How a group of [`an_unfold_in_what_is_built_needs_its_names_on_the_line`] is marked.
+#[derive(Clone, Copy)]
+enum Marked {
+    /// `abbrev`
+    Unfolds,
+    Abstract,
+    Unfoldable,
+}
+
+/// `name : Type 1`, and as its body what `body` makes.
+fn submit_a_type<'t>(
+    entry: &mut Entry<'t>,
+    names: &mut NameTable<'_, 't>,
+    name: &str,
+    (marked, private, line): (Marked, bool, &[GlobalId]),
+    body: impl FnOnce(&mut Group<'t>) -> Node,
+) -> Submitted<'t> {
+    let name = names.given(&nm(name), BY, anchor()).expect("a name");
+    let mut g = entry.builder().group(&[], &[]);
+    let ty = g.universe(Level::num(1), whole());
+    let body = body(&mut g);
+    g.clause(Lhs::Alias, body, Vec::new(), whole());
+    match marked {
+        Marked::Unfolds => {}
+        Marked::Abstract => g.set_abstract(),
+        Marked::Unfoldable => {
+            g.set_abstract();
+            g.set_unfoldable();
+        }
+    }
+    if private {
+        g.set_private();
+    }
+    line.iter().for_each(|it| g.unfold(*it, whole()));
+    let built = g.function(name, ty).expect("well shaped");
+    entry.submit(names, &built)
+}
+
+/// An `unfold … in` that other modules come to see opens no more than the line, in what a host builds as in a text (`tests/shown.rs`): one in the body itself, one in
+/// the body of a private definition that unfolds there, and one in a `mutual` block. The refusal is the text's own, and not the front end's fault.
+#[test]
+fn an_unfold_in_what_is_built_needs_its_names_on_the_line() {
+    use Marked::{Abstract, Unfoldable, Unfolds};
+    const CODE: &str = "unfold-in-a-body-that-other-modules-can-unfold-opens-more-than-its-line";
+    fn held(out: &Submitted<'_>, refused: bool, what: &str) {
+        assert_eq!(
+            status(out),
+            if refused {
+                Status::Rejected
+            } else {
+                Status::Admitted
+            },
+            "{what}: {:?}",
+            out.reports
+        );
+        assert_eq!(out.minted.len(), 1, "{what}");
+        let errors = &out.reports[0].errors;
+        assert_eq!(errors.len(), usize::from(refused), "{what}: {errors:?}");
+        if let Some(it) = errors.first() {
+            let code = it.message.matter().expect("data").code();
+            assert_eq!(code, CODE, "{what}: {}", it.words());
+        }
+    }
+    front_end(|mut entry, mut names| {
+        let (e, n) = (&mut entry, &mut names);
+        let opens = |p: GlobalId| {
+            move |g: &mut Group<'_>| {
+                let it = g.global(p, whole());
+                g.unfold_in(vec![(whole(), p)], it, whole())
+            }
+        };
+        let p = submit_a_type(e, n, "p", (Abstract, false, &[]), type0);
+        held(&p, false, "p");
+        let p = p.minted[0].1;
+        for (name, marks, refused) in [
+            ("direct", (Unfolds, false, &[][..]), true),
+            ("marked", (Unfoldable, false, &[]), true),
+            ("lined", (Unfoldable, false, &[p]), false),
+            ("lined_abbrev", (Unfolds, false, &[p]), false),
+            ("shut", (Abstract, false, &[]), false),
+            ("via", (Unfolds, true, &[]), false),
+        ] {
+            let out = submit_a_type(e, n, name, marks, opens(p));
+            held(&out, refused, name);
+            if name != "via" {
+                continue;
+            }
+            // (other modules see its body through a shown one)
+            let via = out.minted[0].1;
+            for (name, marks, refused) in [
+                ("through", (Unfolds, false, &[][..]), true),
+                ("through_lined", (Unfoldable, false, &[p]), false),
+                ("through_shut", (Abstract, false, &[]), false),
+            ] {
+                let out = submit_a_type(e, n, name, marks, |g| g.global(via, whole()));
+                held(&out, refused, name);
+            }
+        }
+    });
+}
+
+/// The same of a `mutual` block, whose marks and line stand on the block.
+#[test]
+fn an_unfold_in_a_built_block_needs_its_names_on_the_blocks_line() {
+    use antt_elab::scope::Sealing;
+    for (private, lined, refused) in [
+        (false, false, true),
+        (false, true, false),
+        (true, false, false),
+    ] {
+        front_end(|mut entry, mut names| {
+            let p = submit_a_type(
+                &mut entry,
+                &mut names,
+                "p",
+                (Marked::Abstract, false, &[]),
+                type0,
+            );
+            let p = p.minted[0].1;
+            let mut builder = entry.builder();
+            let members = ["f", "g"].map(|name| {
+                let name = names.given(&nm(name), BY, anchor()).expect("a name");
+                let mut g = builder.group(&[], &[]);
+                let ty = g.universe(Level::num(1), whole());
+                let it = g.global(p, whole());
+                let body = g.unfold_in(vec![(whole(), p)], it, whole());
+                g.clause(Lhs::Alias, body, Vec::new(), whole());
+                g.function(name, ty).expect("well shaped")
+            });
+            let sealing = Sealing {
+                opaque: true,
+                unfoldable: true,
+                unfolding: Vec::from_iter(lined.then(|| (whole(), p))),
+                ..Default::default()
+            };
+            let block = antt_elab::build::mutual_with(&[], members.into(), private, sealing)
+                .expect("a block");
+            let out = entry.submit(&names, &block);
+            assert!(out.refused.is_none(), "{:?}", out.refused);
+            let rejected = out.reports.iter().any(|it| it.status.is_rejected());
+            assert_eq!(rejected, refused, "{private} {lined}: {:?}", out.reports);
+        });
+    }
 }
 
 /// A second run installs the first run's records and reports the same, goals and all. And a

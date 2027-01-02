@@ -94,7 +94,6 @@ scaled : (g : Format) (x : Ieee-Float) (n : ℕ)
     → to_bits g x
       ≡ (Ieee-size (n * 2 ^ low g) - prec g) * hid g
         + n * 2 ^ low g / 2 ^ (Ieee-size (n * 2 ^ low g) - prec g)
-unfolding to_bits
 scaled g (nan _ _ _) n v = elim v [ ]
 scaled g (inf s) n v = elim v [ ]
 scaled g (fin true m e) n v = absurd (true≢false v.0)
@@ -125,7 +124,6 @@ whole_word : (g : Format) (n j : ℕ)
     → suc j ≤ prec g
     → prec g ≤ low g
     → to_bits g (of_int g (pos n)) ≡ (suc j + low g - prec g) * hid g + n * 2 ^ (prec g - suc j)
-unfolding of_int
 whole_word g n j lo hi kept room =
     let l = low g in
     let p = prec g in
@@ -160,7 +158,6 @@ made_whole g s c n small e =
 
 -- the rule for 0
 pub Whole-zero : (f : Float) → Whole f 0 (Std-Option.some 0)
-unfolding of_int
 Whole-zero f = (by f, λ s. made_whole (format f) s 0 0 omega (at (format f)))
   where
     by : (x : Float) → 0 < 2 ^ bits (width_of (format x))

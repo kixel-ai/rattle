@@ -26,6 +26,7 @@ use antt_terms::store::FixedState;
 use antt_text::hash::Sha256;
 
 use crate::floors::Floor;
+use crate::handles::{UNPLACED, handle};
 use crate::imports::Imports;
 use crate::levels::Levels;
 use crate::levels::Signature;
@@ -34,7 +35,7 @@ use crate::packed::Packed;
 use crate::packed::Shared;
 use crate::packer::Packer;
 use crate::project::Path;
-use crate::report::NO_LOCATION;
+use crate::report::LocationId;
 use crate::term::Snippet;
 use crate::term::Term;
 use crate::threads;
@@ -46,7 +47,7 @@ pub(crate) struct Definition {
     pub ty: Packed,
     pub body: Packed,
     pub opaque: bool,
-    pub location_id: u32,
+    pub location_id: Option<LocationId>,
     pub signature: Signature,
     /// The further levels whose numbers it mentions, and those whose numbers it takes.
     pub numbered: BTreeSet<u32>,
@@ -146,11 +147,13 @@ impl Definition {
     }
 
     pub fn snippet_ids(&self) -> impl Iterator<Item = u32> {
-        self.snippets.iter().map(|it| it.location_id)
+        self.snippets
+            .iter()
+            .filter_map(|it| it.location_id.map(|id| id.0))
     }
 
     /// Gives each snippet another location id.
-    pub fn relocate_snippets(&mut self, mut relocate: impl FnMut(u32) -> u32) {
+    pub fn relocate_snippets(&mut self, mut relocate: impl FnMut(LocationId) -> LocationId) {
         if self.snippets.is_empty() {
             return;
         }
@@ -161,19 +164,24 @@ impl Definition {
     }
 
     /// It keeps their order, which a fingerprint sees.
-    fn shift_locations(&mut self, offset: u32) {
-        if self.location_id != NO_LOCATION {
-            self.location_id += offset;
+    fn shift_locations(&mut self, offset: u32) -> Result<(), String> {
+        let shift = |id: LocationId| id.0.checked_add(offset).map(LocationId);
+        if self
+            .location_id
+            .into_iter()
+            .chain(self.snippets.iter().filter_map(|s| s.location_id))
+            .any(|id| shift(id).is_none())
+        {
+            return Err(format!("location overflow in `{}`", self.name));
         }
-        if self.snippets.is_empty() {
-            return;
-        }
+        self.location_id = self.location_id.and_then(shift);
         for snippet in &mut self.snippets {
-            snippet.location_id += offset;
+            snippet.location_id = snippet.location_id.and_then(shift);
         }
         for term in [&mut self.ty, &mut self.body] {
-            term.relocate_snippets(|location_id| location_id + offset);
+            term.relocate_snippets(|id| shift(id).expect("checked snippet offset"));
         }
+        Ok(())
     }
 
     pub fn cited_in(&self, module: &Path) -> impl Iterator<Item = &String> {
@@ -223,6 +231,7 @@ pub struct Module {
     pub(crate) definitions: Vec<Definition>,
     /// Whether one of the parts that it was built from was repeated or missing.
     pub(crate) has_wrong_parts: bool,
+    pub(crate) problems: Vec<String>,
     pub(crate) nodes: Shared<Term>,
     pub(crate) citations: Shared<Citation>,
 }
@@ -284,16 +293,47 @@ impl Module {
         self.signature = signature;
     }
 
-    pub fn define(&mut self, name: &str, ty: Term, body: Term, opaque: bool, location_id: u32) {
+    pub fn define(
+        &mut self,
+        name: &str,
+        ty: Term,
+        body: Term,
+        opaque: bool,
+        location_id: Option<LocationId>,
+    ) {
         let mut terms = Packer::of(self);
         terms.push_whole(ty);
         terms.push_whole(body);
         self.define_sent(name, &mut terms, opaque, location_id);
     }
 
+    pub fn define_for_host(
+        &mut self,
+        name: &str,
+        terms: &mut Packer,
+        opaque: bool,
+        located: bool,
+        id: u32,
+    ) {
+        self.define_sent(name, terms, opaque, located.then_some(LocationId(id)));
+    }
+
     /// The same, with the two terms that were sent.
-    pub fn define_sent(&mut self, name: &str, terms: &mut Packer, opaque: bool, location_id: u32) {
-        let (ty, body, cited) = terms.take_pair();
+    pub fn define_sent(
+        &mut self,
+        name: &str,
+        terms: &mut Packer,
+        opaque: bool,
+        location_id: Option<LocationId>,
+    ) {
+        let (ty, body, cited) = match terms.take_pair() {
+            Ok(pair) => pair,
+            Err(error) => {
+                self.problems
+                    .push(format!("invalid terms for `{name}`: {error:?}"));
+                return;
+            }
+        };
         let (mut snippets, mut numbered, mut names_levels) = (Vec::new(), BTreeSet::new(), false);
         for term in [&body, &ty] {
             self.collect(term, (&mut snippets, &mut numbered, &mut names_levels));
@@ -302,7 +342,9 @@ impl Module {
             self.import(&same_module[0].0);
         }
         for snippet in &snippets {
-            Arc::make_mut(&mut self.authors_imports).add_snippet(snippet.location_id);
+            if let Some(id) = snippet.location_id {
+                Arc::make_mut(&mut self.authors_imports).add_snippet(id.0);
+            }
         }
         self.definitions.push(Definition {
             name: name.to_string(),
@@ -338,13 +380,19 @@ impl Module {
 
     /// As if it had been given the part's signatures and definitions, with `offset` added to their location ids.
     pub(crate) fn add_part(&mut self, part: Module, offset: u32) {
+        self.problems.extend(part.problems);
         for import in part.imports.into_keys() {
             self.imports.entry(import).or_default();
         }
         for mut definition in part.definitions {
-            definition.shift_locations(offset);
+            if let Err(error) = definition.shift_locations(offset) {
+                self.problems.push(error);
+                continue;
+            }
             for snippet in &definition.snippets {
-                Arc::make_mut(&mut self.authors_imports).add_snippet(snippet.location_id);
+                if let Some(id) = snippet.location_id {
+                    Arc::make_mut(&mut self.authors_imports).add_snippet(id.0);
+                }
             }
             self.signature = definition.signature.clone();
             self.definitions.push(definition);
@@ -457,6 +505,7 @@ impl Module {
             authors_imports: Arc::default(),
             definitions: Vec::new(),
             has_wrong_parts: false,
+            problems: Vec::new(),
             nodes: Shared::default(),
             citations: Shared::default(),
         }
@@ -544,12 +593,12 @@ impl Module {
         let stretch = |snippet: &Snippet| Stretch {
             bytes: snippet.text.clone(),
             column: snippet.column,
-            handle: Handle(snippet.location_id),
+            handle: handle(snippet.location_id),
         };
         let import = |name: &String| {
             let mut paths = self.imports.iter().filter(|(_, it)| *it == name);
             let written = paths.find_map(|(path, _)| self.authors_imports.location_id(path));
-            BuiltImport::new(name, Handle(written.unwrap_or(NO_LOCATION)))
+            BuiltImport::new(name, written.map_or(UNPLACED, Handle))
         };
 
         let pass_on = |(module, item): &(Path, String)| {
@@ -582,7 +631,7 @@ pub(crate) fn level_of_the_line() -> Passes {
 /// `module` is antt's own name for one.
 pub(crate) fn pub_use(module: &str, item: &str) -> BuiltUse {
     let path = format!("{module}.«{item}»");
-    BuiltUse::new(path, None, true, false, Handle(NO_LOCATION)).of_form(LeafForm::Item)
+    BuiltUse::new(path, None, true, false, UNPLACED).of_form(LeafForm::Item)
 }
 
 pub(crate) fn numbers_module() -> Path {

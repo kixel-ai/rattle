@@ -104,7 +104,7 @@ fn let_number(name: &str, value: u128, body: Term) -> Term {
 }
 
 fn snippet(text: &str) -> Term {
-    Term::snippet(text, 0, SNIPPET, "")
+    Term::snippet(text, 0, Some(antt_facade::LocationId(SNIPPET)), "")
 }
 
 fn fields<const N: usize>(list: [(&str, Term); N]) -> Fields {
@@ -118,12 +118,12 @@ fn fields<const N: usize>(list: [(&str, Term); N]) -> Fields {
 fn check(mut module: Module, file: &str) -> Result<(), Error> {
     let library = |text: &str, location_id| {
         let mut files = Files::default();
-        files.add("Lib.antt", text, location_id);
+        files.add("Lib.antt", text, Some(antt_facade::LocationId(location_id)));
         files
     };
     module.open(path("Prelude"));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path("Prelude"), library(PRELUDE, 1));
     project.add_files(&path("Helpers"), library(HELPERS, 2));
     project.add_module(&path("Own"), module);
@@ -142,7 +142,7 @@ fn check(mut module: Module, file: &str) -> Result<(), Error> {
 fn check_value(term: Term, value: u128) -> Result<(), Error> {
     let mut module = Module::default();
     let ty = Term::pi("given", natural(), natural());
-    module.define("it", ty, Term::lambda("given", term), false, 0);
+    module.define("it", ty, Term::lambda("given", term), false, Some(antt_facade::LocationId(0)));
 
     let claim = format!("holds : Id ℕ (it {GIVEN}) {value}\nholds = refl\n");
     check(module, &format!("from Own use it\nfrom Prelude use ℕ\n{claim}"))
@@ -157,13 +157,13 @@ fn assert_value(term: Term, value: u128) {
 fn assert_refused(result: Result<(), Error>, at: u32, words: &str) {
     let error = result.unwrap_err();
     assert!(error.message().contains(words), "{error:?}");
-    assert_eq!(error.location_id(), at, "{error:?}");
+    assert_eq!(error.location_id().unwrap().0, at, "{error:?}");
 }
 
 #[test]
 fn a_wrong_value_is_refused() {
-    assert_value(Term::Local(0), GIVEN);
-    let result = check_value(Term::Local(0), GIVEN + 1);
+    assert_value(Term::Local(antt_facade::LevelIdx(0)), GIVEN);
+    let result = check_value(Term::Local(antt_facade::LevelIdx(0)), GIVEN + 1);
     assert_refused(result, USER_FILE, "expected type");
 }
 
@@ -207,6 +207,7 @@ fn a_fallback_stands_only_for_a_missing_item() {
     assert_value(or_two(call("same", [Term::Number(1)])), 1);
     assert_value(or_two(Term::Number(1)), 1);
 
+    assert!(check_value(or_two(helper("bad name")), 2).is_err());
     assert_value(or_two(helper("missing")), 2);
     assert_value(or_two(helper("hidden")), 2);
     assert_value(or_two(call("missing", [Term::Number(1)])), 2);
@@ -217,13 +218,14 @@ fn a_variable_is_found_by_either_number_or_by_its_name() {
     let nested = |term| let_number("x", 1, let_number("_", 2, let_number("x", 3, term)));
 
     for (number, value) in [GIVEN, 1, 2, 3].into_iter().enumerate() {
-        assert_value(nested(Term::Local(number)), value);
-        assert_value(nested(Term::Innermost(3 - number)), value);
+        let number = u32::try_from(number).unwrap();
+        assert_value(nested(Term::Local(antt_facade::LevelIdx(number))), value);
+        assert_value(nested(Term::Innermost(antt_facade::DeBruijnIdx(3 - number))), value);
     }
     assert_value(nested(Term::variable("x")), 3);
     assert_value(nested(snippet("x + given")), 3 + GIVEN);
 
-    for unbound in [Term::Local(4), Term::Innermost(4), Term::variable("y")] {
+    for unbound in [Term::Local(antt_facade::LevelIdx(4)), Term::Innermost(antt_facade::DeBruijnIdx(4)), Term::variable("y")] {
         assert_refused(check_value(nested(unbound), 0), 0, "isn't bound");
     }
 }
@@ -233,7 +235,7 @@ fn an_instance_is_found_in_the_body_of_its_let() {
     let setting = |limit| call("setting", [Term::Number(limit)]);
     assert_value(Term::let_instance(setting(5), helper("limit")), 5);
 
-    let limit = Term::project(Term::Innermost(0), "limit");
+    let limit = Term::project(Term::Innermost(antt_facade::DeBruijnIdx(0)), "limit");
     assert_value(Term::let_instance(setting(6), limit), 6);
 }
 
@@ -245,7 +247,7 @@ fn by_cases(point: Term, sides: Term) -> Term {
 
 #[test]
 fn a_case_binds_only_its_own_variables() {
-    let cases = || by_cases(Term::Innermost(0), Term::Innermost(1));
+    let cases = || by_cases(Term::Innermost(antt_facade::DeBruijnIdx(0)), Term::Innermost(antt_facade::DeBruijnIdx(1)));
 
     let (a, b) = (Term::Number(1), Term::Number(2));
     assert_value(call("at_sides", [cases(), a, b]), 1);
@@ -255,8 +257,8 @@ fn a_case_binds_only_its_own_variables() {
 #[test]
 fn a_later_type_sees_the_binders_of_a_function_type_and_a_telescope() {
     let shape = || helper("Shape");
-    let of_shape = || call("OfShape", [Term::Innermost(0)]);
-    let of_number = || call("OfNumber", [Term::Innermost(0)]);
+    let of_shape = || call("OfShape", [Term::Innermost(antt_facade::DeBruijnIdx(0))]);
+    let of_number = || call("OfNumber", [Term::Innermost(antt_facade::DeBruijnIdx(0))]);
     let is_a_type = |ty| check_value(call("after", [ty, Term::Number(0)]), 0);
 
     is_a_type(Term::pi("a", shape(), of_shape())).unwrap();
@@ -271,13 +273,13 @@ fn a_binder_ends_with_its_term() {
     let one = || Term::Number(1);
     let setting = call("setting", [one()]);
     let numbers = [
-        let_number("x", 1, Term::Innermost(0)),
+        let_number("x", 1, Term::Innermost(antt_facade::DeBruijnIdx(0))),
         Term::let_instance(setting, helper("limit")),
-        call("at", [Term::lambda("x", Term::Innermost(0)), one()]),
+        call("at", [Term::lambda("x", Term::Innermost(antt_facade::DeBruijnIdx(0))), one()]),
         call("at_point", [by_cases(one(), one())]),
     ];
     for number in numbers {
-        assert_value(plus(number, Term::Innermost(0)), 1 + GIVEN);
+        assert_value(plus(number, Term::Innermost(antt_facade::DeBruijnIdx(0))), 1 + GIVEN);
     }
 
     let two_fields = || fields([("a", natural()), ("b", natural())]);
@@ -287,24 +289,24 @@ fn a_binder_ends_with_its_term() {
         Term::RecordType(two_fields()),
     ];
     for ty in types {
-        assert_value(call("after", [ty, Term::Innermost(0)]), GIVEN);
+        assert_value(call("after", [ty, Term::Innermost(antt_facade::DeBruijnIdx(0))]), GIVEN);
     }
 }
 
 /// A module with two definitions of this type. The second cites the first, so it is read later.
 fn in_turn(ty: fn() -> Term, first: Term, second: Term) -> Module {
     let mut module = Module::default();
-    module.define("first", ty(), first, false, 0);
+    module.define("first", ty(), first, false, Some(antt_facade::LocationId(0)));
 
     let cited = Term::global(path("Own"), "first");
-    module.define("second", ty(), Term::let_in("_", cited, second), false, 0);
+    module.define("second", ty(), Term::let_in("_", cited, second), false, Some(antt_facade::LocationId(0)));
     module
 }
 
 #[test]
 fn an_import_serves_only_its_snippet() {
     let check_twice = |text, served: &[u32], import: fn(&mut Module, u32)| {
-        let later = Term::snippet(text, 0, LATER_SNIPPET, "");
+        let later = Term::snippet(text, 0, Some(antt_facade::LocationId(LATER_SNIPPET)), "");
         let mut module = in_turn(natural, snippet(text), later);
         served.iter().for_each(|id| import(&mut module, *id));
         check(module, "")
@@ -325,7 +327,7 @@ fn an_import_serves_only_its_snippet() {
 fn neither_a_private_item_nor_a_renamed_tactic_is_imported() {
     for item in ["hidden", "find"] {
         let mut module = Module::default();
-        module.define("it", natural(), snippet(item), false, 0);
+        module.define("it", natural(), snippet(item), false, Some(antt_facade::LocationId(0)));
         module.import_line(SNIPPET, &format!("from Helpers use {item}"), "", IMPORT);
         assert_refused(check(module, ""), IMPORT, "doesn't export");
     }
@@ -334,8 +336,8 @@ fn neither_a_private_item_nor_a_renamed_tactic_is_imported() {
 #[test]
 fn a_name_for_the_level_serves_only_its_snippet() {
     let with_name = |later| {
-        let first = Term::snippet("Type l", 0, SNIPPET, "l");
-        let second = Term::snippet("Type l", 0, LATER_SNIPPET, later);
+        let first = Term::snippet("Type l", 0, Some(antt_facade::LocationId(SNIPPET)), "l");
+        let second = Term::snippet("Type l", 0, Some(antt_facade::LocationId(LATER_SNIPPET)), later);
         let mut module = in_turn(|| Term::UniverseAboveLevel(1), first, second);
         module.take_level();
         check(module, "")
@@ -352,7 +354,7 @@ fn a_macros_variable_is_refused_in_a_pattern() {
         let mut module = Module::default();
         module.use_module(path("Prim.Native.Nat"));
         let body = let_number("$n", 1, snippet(&text));
-        module.define("it", natural(), body, false, 0);
+        module.define("it", natural(), body, false, Some(antt_facade::LocationId(0)));
         check(module, "")
     };
 
@@ -366,6 +368,6 @@ fn a_snippets_lines_line_up_with_its_column() {
         // The second statement is below the first, in the author's file.
         let indent = " ".repeat(column + "do ".len());
         let text = format!("do let a = given\n{indent}a + a");
-        assert_value(Term::snippet(&text, column, SNIPPET, ""), 2 * GIVEN);
+        assert_value(Term::snippet(&text, column, Some(antt_facade::LocationId(SNIPPET)), ""), 2 * GIVEN);
     }
 }

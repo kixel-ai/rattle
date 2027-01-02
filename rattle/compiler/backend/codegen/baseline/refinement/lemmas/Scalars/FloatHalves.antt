@@ -195,7 +195,7 @@ RoundsAway f s steps =
 
 -- Here the sum is a tie, which rounds up to one.
 half_rounds_away : (f : Format) (s : Bool) → RoundsAway f s (2 ^ prec f * 2 ^ short_by f)
-unfolding round round_with size span climb units odd count_trailing_zeros
+unfolding count_trailing_zeros
 half_rounds_away binary32 true = refl
 half_rounds_away binary64 true = refl
 half_rounds_away _ _ = refl
@@ -242,7 +242,6 @@ pub truncating_rounds_away : (f : Format) (x : Float)
     → Passes (fits f x)
     → round_with ratio_floor ratio_floor f (add f x (nearly_half f (is_sign_negative x)))
       ≡ round_with ratio_round_half_up ratio_round_half_up f x
-unfolding add round_with is_sign_negative
 truncating_rounds_away f (fin s m e) is_held =
     let (q, k, is_short, is_finite, in_steps) = in_units f s m e is_held in
     ap (round_with ratio_floor ratio_floor f) (

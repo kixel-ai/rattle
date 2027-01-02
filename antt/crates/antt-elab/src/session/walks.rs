@@ -1460,6 +1460,7 @@ pub(super) struct ToWrite {
     pub asked: Vec<AskedOutside>,
     pub unadmitted: Option<(Vec<DeclReport>, Vec<String>)>,
     pub made_under: Vec<crate::artifact::MadeUnder>,
+    pub made_in: crate::artifact::MadeIn,
     pub paths: Vec<crate::scope::PathRead>,
     pub unused: Vec<Span>,
     pub natives: Vec<String>,
@@ -1483,7 +1484,11 @@ pub(super) fn write(
     if it.in_name_only {
         let lines = it.imports.iter().chain(&it.saw);
         let of = (&*it.name, &*of.turn.library, &*of.turn.source_hash);
-        return crate::artifact::in_name_only(of, lines, &it.made_under, &it.natives);
+        return crate::artifact::in_name_only(
+            of,
+            lines,
+            (&it.made_under, &it.made_in, &it.natives),
+        );
     }
     let (skipped, refused) = it.unadmitted.unwrap_or_default();
     crate::artifact::write(
@@ -1531,6 +1536,7 @@ pub(super) fn write(
             skipped: crate::incr::reuse::encode_skipped(&skipped, Default::default()),
             refused,
             made_under: it.made_under,
+            made_in: it.made_in,
             walked: &admit.walked,
             paths: &it.paths,
             unused: &it.unused,

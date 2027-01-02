@@ -1608,6 +1608,10 @@ impl<'t> Group<'t> {
         self.ast.len() as u32
     }
 
+    pub(crate) fn restrict_calls(&mut self, from: u32, caps: crate::tactic::TacticCaps) {
+        self.ast.restrict_calls(from, caps);
+    }
+
     pub(crate) fn made(&mut self, from: u32, by: crate::ast::Maker) {
         self.ast.made(from, by);
     }
@@ -2585,6 +2589,7 @@ impl<'t> Group<'t> {
         self.node(
             at,
             Tm::Tactic {
+                caps: crate::tactic::TacticCaps::ALL,
                 tactic,
                 shape,
                 name_at,
@@ -2604,6 +2609,7 @@ impl<'t> Group<'t> {
         self.made_for_no_text(from);
         match self.ast.get(call.at).clone() {
             Tm::Tactic {
+                caps,
                 tactic,
                 shape,
                 name_at,
@@ -2613,6 +2619,7 @@ impl<'t> Group<'t> {
             } => {
                 let own = Some(set);
                 let with = Tm::Tactic {
+                    caps,
                     tactic,
                     shape,
                     name_at,
@@ -3337,7 +3344,7 @@ impl<'t> Group<'t> {
     }
 
     /// `unfolding g` under the signature: the body of the function that this group declares, and not its type, is
-    /// elaborated with `g` unfolded. `g` is a definition (one that unfolds everywhere already is idle here, and no error; so is an axiom, even another module's, which a text may not name here) that a text
+    /// elaborated with `g` unfolded. `g` is a definition (neither an axiom nor one that unfolds everywhere already) that a text
     /// in this group's place might unfold: one of the same module or of a module above it, or one that is marked
     /// `unfoldable` where it is declared. ([`crate::scope::Import::unfold`] can be false on a row even where a host may unfold
     /// `g`: a `pub use` without `unfoldable` clears it, and that rule binds only texts.) The session

@@ -107,7 +107,6 @@ order_finite _ _ a b = grind_qf
 
 are_ordered :
     (x y : Float) → IsOrder (is_nan x || is_nan y) (lt x y) (eq x y) (lt y x) × (eq y x ≡ eq x y)
-unfolding lt eq is_nan
 are_ordered (fin s m e) (fin t n d) =
     order_finite s t (m * X-up e * X-down d) (n * X-up d * X-down e)
 are_ordered (nan _ _ _) (nan _ _ _) = (refl, refl)
@@ -115,7 +114,7 @@ are_ordered (inf _) (nan _ _ _) = (refl, refl)
 are_ordered _ _ = grind_qf
 
 mod _ (g : Format) (a b : ℕ) where
-  unfolding compare_floats le ne
+  unfolding compare_floats
 
   abbrev pub unordered : Bool
   unordered = nan_bits g a || nan_bits g b
@@ -144,18 +143,17 @@ mod _ (g : Format) (a b : ℕ) where
         (grind_qf only (are_ordered (of_bits g a) (of_bits g b)))
 
 equals_itself : (x : Float) → eq x x ≡ not (is_nan x)
-unfolding eq is_nan
 equals_itself (nan _ _ _) = refl
 equals_itself _ = grind_qf
 
 pub tests_nan :
     (g : Format) (a : ℕ) → floats_test 10 g a a ≡ some (compare_floats FloatCond.Ne g a a)
-unfolding compare_floats ne
+unfolding compare_floats
 tests_nan g a = rw (nan_bits_is g a, equals_itself (of_bits g a)) (ap some (grind_qf only))
 
 pub nan_or_ordered : (g : Format) (a : ℕ)
     → compare_floats FloatCond.Ne g a a ≡ not (compare_floats FloatCond.Le g a a)
-unfolding compare_floats le ne
+unfolding compare_floats
 nan_or_ordered g a =
     grind_qf only (are_ordered (of_bits g a) (of_bits g a), equals_itself (of_bits g a))
 
@@ -243,7 +241,7 @@ same_pattern own p q small same is_number =
 one_and_two : (f : Kind)
     → (of_bits (format_for f) (signed_to_float f Size.S64 1) ≡ fin false 1 (pos 0))
       × (of_bits (format_for f) (signed_to_float f Size.S64 2) ≡ fin false 1 (pos 1))
-unfolding from_int of_int to_bits round
+unfolding from_int
 one_and_two Kind.F32 = (refl, refl)
 one_and_two Kind.F64 = (refl, refl)
 
@@ -338,7 +336,6 @@ overflows : (x : Float) (n within : ℕ)
     → 2 ^ 63 ≤ n
     → cond (is_nan x || leb_by_signs (IntN-pos (2 ^ 63)) (X-to_signed 64 x)) (2 ^ 63) within
       ≡ 2 ^ 63
-unfolding is_nan X-to_signed
 overflows (nan _ _ _) _ _ _ _ = refl
 overflows (inf false) _ _ _ _ = refl
 overflows (inf true) _ _ has _ = absurd (cc only has.is)
@@ -428,7 +425,6 @@ all_below zero = refl
 all_below (suc _) = refl
 
 underflows : (x : Float) (n : ℕ) → HasWholePart x (negsuc n) → 2 ^ 63 ≤ n → converted x ≡ 2 ^ 63
-unfolding is_nan X-to_signed
 underflows (nan _ _ _) _ _ _ = refl
 underflows (inf true) _ _ _ = refl
 underflows (inf false) _ has _ = absurd (cc only has.is)
@@ -439,7 +435,6 @@ underflows (fin true m e) _ has large =
     rw capped (either_way _ _)
 
 has_no_value : (x : Float) → is_nan x ≡ true → converted x ≡ 2 ^ 63
-unfolding is_nan
 has_no_value (nan _ _ _) _ = refl
 has_no_value _ never = absurd (cc only never)
 

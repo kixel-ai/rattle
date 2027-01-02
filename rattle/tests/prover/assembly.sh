@@ -119,6 +119,20 @@ if ! fails compiler/cli/verified/verified compile < "$work/mir" > "$work/code" |
 fi
 cp "$work/one.rt" "$work/main.rt"
 
+# Code that never runs can be proved with no instructions, but it has no bytes to link.
+sed -i 's/u64)/& requires { _x < 0 }/' "$work/main.rt"
+cat > "$work/never.antt" <<'END'
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+use Rattle.app.crate.assembly as assembly
+
+pub idle-asm-by_hand {𝓁} : assembly.idle {𝓁}
+idle-asm-by_hand _ _ _ never = absurd omega
+END
+prove 'mov rax (reg rdi), ret' Unit never.antt
+refused 'machine code has no instructions' 'label 1' Unit never.antt
+cp "$work/one.rt" "$work/main.rt"
+
 # A macro's arguments can be in its clauses and its code.
 cat > "$work/main.rt" <<'END'
 macro_rules! idle {

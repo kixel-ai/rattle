@@ -60,5 +60,7 @@ pub struct Code<'a> {
     pub unread: bool,
     /// It is the prelude's, and its no is not passed over by the run: it may make a last attempt.
     pub tries_again: bool,
+    /// It is the prelude's: at each look it says itself why it lists no read ([`antt_values::Machine::notes_all_that_it_shows`]).
+    pub of_the_prelude: bool,
     pub run: &'a dyn Fn(&mut Tc, Given) -> Res<Made>,
 }

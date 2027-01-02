@@ -2124,7 +2124,7 @@ new : Request → Bool
 new r = (r.force && not r.dry && r.hard) || (r.mirror && not r.dry) || r.unread || r.skip || (r.amend && r.pushed)
 
 same : (r : Request) → new r ≡ false → old r ≡ false
-unfolding old new ◌||◌
+unfolding old new
 same r h = grind_qf\n",
     );
     let words = &said["same"].2;

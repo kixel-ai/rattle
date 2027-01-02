@@ -34,10 +34,10 @@ struct Fit<'x> {
 
 impl Tc<'_, '_> {
     /// The definition that holds the written clauses of a function; of a sealed one, by the definition that holds its body.
-    pub fn clauses_of(&mut self, d: DefId) -> Option<DefId> {
+    pub(crate) fn clauses_of(&mut self, d: DefId) -> Option<DefId> {
         (!self.locals.contains(&d)).then_some(())?;
         let holder = self.holder(d).unwrap_or(d);
-        let kept = self.looks.clauses_of(self.m.outer_id(holder.0).1)?;
+        let kept = self.looks.0.clauses_of(self.m.outer_id(holder.0).1)?;
         Some(self.m.def_id(kept))
     }
 

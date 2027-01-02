@@ -23,6 +23,10 @@ pub struct Locations {
     all: Vec<Location>,
 }
 
+/// Kept for the generated proof interface. The Rust facade uses `Option<LocationId>`
+/// and never interprets this value as a location.
+const NO_LOCATION: u32 = u32::MAX;
+
 impl Locations {
     pub fn new(first: usize) -> Self {
         Locations {
@@ -44,9 +48,6 @@ impl Locations {
         checked::to_u32(self.first.saturating_add(index))
     }
 }
-
-/// The facade's location id for what has no location.
-const NO_LOCATION: u32 = u32::MAX;
 
 pub fn raw_module(locations: &mut Locations, module: &Module) -> facade::Module
     total_if { bounds-end }
@@ -283,7 +284,7 @@ fn add_definition(
     send_term(terms, locations, &definition.body);
     let location_id = match definition.location {
         Some(location) => add_location(locations, location),
-        None => NO_LOCATION,
+        None => 0,
     };
     facade::set_signature(module, raw_signature(&definition.signature));
     facade::define(
@@ -291,6 +292,7 @@ fn add_definition(
         definition.name.as_str(),
         terms,
         definition.is_opaque,
+        definition.location.is_some(),
         location_id,
     );
 }

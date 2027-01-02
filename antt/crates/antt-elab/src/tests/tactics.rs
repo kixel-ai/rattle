@@ -708,6 +708,46 @@ pub(super) mod of_a_plugin {
         }
     }
 
+    /// `founded e`: `e`, if each definition that the type of `e` names has a body, and it names no type of numerals; else a refusal. What it
+    /// asks of its machine shows only in whether it refuses.
+    struct Founded;
+
+    impl Tactic for Founded {
+        fn runs(&self) -> Option<Runs> {
+            Runs::asking(&[&[true]])
+        }
+        fn answer(&self, tc: &mut v::Tc<'_, '_>, given: v::Given) -> v::Res<v::Made> {
+            use antt_values::Node;
+            use antt_values::globals::Extension;
+            let (term, mut todo) = (given.subjects[0].term, vec![given.subjects[0].ty]);
+            while let Some(t) = todo.pop() {
+                let why = match tc.m.node(t) {
+                    Node::Def(d, _) if tc.m.is_an_axiom(d) => Some("it rests on an axiom"),
+                    Node::Data(d, ..) if tc.m.literal_sort(Extension::Nat) == Some(d) => {
+                        Some("it is about numerals")
+                    }
+                    _ => None,
+                };
+                if let Some(why) = why {
+                    return Err(No::in_words(tc.at, why));
+                }
+                todo.extend(tc.m.terms.kids(t).map(|it| it.0));
+            }
+            let ty = tc.m.eval_in(tc.cx.env, given.subjects[0].ty);
+            Ok(Made { term, ty: Some(ty) })
+        }
+        fn shapes(&self) -> &'static [Shape] {
+            &[Shape {
+                places: &[Place::Term],
+                mode: Mode::Synth,
+                shown: "e",
+            }]
+        }
+        fn summary(&self) -> &'static str {
+            "`e`, if its type rests on no axiom"
+        }
+    }
+
     /// `burn a b c`: it computes `a`, elaborates `b`, and computes `c`: two stretches of its own work, with a text of the user's between them.
     /// It gives `a`.
     struct Burn;
@@ -1769,6 +1809,7 @@ pub(super) mod of_a_plugin {
                     named("pick", Arc::new(Pick)),
                     named("←", Arc::new(Pick)),
                     named("same", Arc::new(Same)),
+                    named("founded", Arc::new(Founded)),
                     named("burn", Arc::new(Burn)),
                     named("warm", Arc::new(Warm)),
                     named("maybe", Arc::new(Maybe)),
@@ -2918,6 +2959,55 @@ pub(super) mod of_a_plugin {
             after,
             ((Rejected, false), (Admitted, true), (Admitted, true))
         );
+    }
+
+    /// So is what it asks of its machine beside: that a definition has a body, which nothing in the text that calls it shows.
+    #[test]
+    fn that_a_definition_has_a_body_is_recorded_where_a_plug_ins_tactic_asks() {
+        let dir = std::env::temp_dir().join(format!("antt-plugin-founded-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let run = |two: &'static str| {
+            let cache = dir.clone();
+            antt_terms::with_large_stack(move |stack| {
+                let plugins = Plugins::new(vec![std::sync::Arc::new(Host)]).expect("one plug-in");
+                let defs = format!(
+                    "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\n{two}\n\nabbrev pub same_two : Path ℕ two two\nsame_two = λ i. two\n"
+                );
+                let user = "from Host.Tactics use founded\nfrom Defs use ℕ, same_two\n\nx : Unit {0}\nx = let p = founded same_two in tt\n\ny : Unit {0}\ny = let p = same_two in tt\n";
+                let lib: Map<String, String> = [
+                    ("Defs".to_string(), defs),
+                    ("L".to_string(), user.to_string()),
+                ]
+                .into_iter()
+                .collect();
+                let mut resolve =
+                    WithPlugins::new(behind(lib), plugins).expect("each root is a library");
+                let opts = CheckOptions {
+                    cache: Some(crate::session::Cache {
+                        dir: cache,
+                        threads: 0,
+                    }),
+                    ..CheckOptions::on(stack)
+                };
+                let c = check_with("use L\n", "M", &mut resolve, opts);
+                let l = (c.modules.iter().find(|m| m.name == "L")).expect("L is checked");
+                let whole = matches!(l.origin, ModuleOrigin::Artifact { .. });
+                let of = |n: &str| match l.decls.iter().find(|d| d.name == n) {
+                    Some(d) => (d.status, d.reused),
+                    None if whole => (crate::session::Status::Admitted, true),
+                    None => panic!("{n} is not reported"),
+                };
+                (of("x"), of("y"))
+            })
+        };
+        use crate::session::Status::{Admitted, Rejected};
+        let with_a_body = "abbrev pub two : ℕ\ntwo = suc (suc zero)";
+        let all = |reused| ((Admitted, reused), (Admitted, reused));
+        assert_eq!(run(with_a_body), all(false));
+        assert_eq!(run(with_a_body), all(true));
+        let after = run("axiom pub two : ℕ");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(after.0, (Rejected, false), "{after:?}");
     }
 
     /// A tactic that has a shape with no place is called by its bare name. Of its shapes the longest that the items fill is

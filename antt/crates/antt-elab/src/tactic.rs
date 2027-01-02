@@ -239,13 +239,22 @@ pub fn shapes_shown(shapes: &[Shape], written: &str) -> String {
     }
 }
 
+pub use antt_tree::call::TacticCaps;
+
 /// A tactic: Rust code that stands behind an item of a module.
 ///
 /// THE CONTRACT. What a run gives must be a function of its task. So a tactic keeps no state between runs; reads no clock, file or environment; uses only the
 /// arguments and ids that this run was handed, and makes up none; decides nothing by the numbers of this run (an id's number or order, an address, a place in the
-/// text); hands on every refusal that its handle gave it; catches no limit's unwinding; and does work for words alone only where `tc.stands.seeks` is set. If a tactic
+/// text); hands on every refusal that its handle gave it; catches no limit's unwinding; does not go by a native extension's being off; and does work for words alone only where `tc.stands.seeks` is set. If a tactic
 /// breaks this, the kernel's yes is still right, since the kernel checks the finished term; but a check over the cache may then differ from a fresh one.
+/// What it learns of the session through its handle is recorded, and a kept file is held to it.
 pub trait Tactic: Send + Sync {
+    /// Includes the requirements of every internal sub-call. In particular, rewriting
+    /// and simplification can search for proofs of their side conditions.
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::ALL
+    }
+
     /// The ways to write a call. They satisfy [`ill_shaped`], which is asked where the tactic's row is entered.
     fn shapes(&self) -> &'static [Shape];
 
@@ -592,6 +601,10 @@ impl Former {
 }
 
 impl Tactic for Former {
+    fn required_caps(&self) -> TacticCaps {
+        TacticCaps::NONE
+    }
+
     fn runs(&self) -> Option<Runs> {
         None
     }

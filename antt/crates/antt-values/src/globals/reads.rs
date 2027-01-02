@@ -3,7 +3,7 @@
 
 //! Reads: the facts about items on which a task rests, for the cache. Outside `globals` an item is seen through the getters
 //! below, through the rows of shape.rs and through need.rs, and each of them notes what it shows. Left unnoted are:
-//! - `def_id`, `outer_id`, `con_place`, `greatest`, `is_loaded`: ids, and where they lie; no fact about an item.
+//! - `def_id`, `outer_id`, `con_place`, `greatest`: ids, and where they lie; no fact about an item.
 //! - that a definition has a body or is to get one (`is_an_axiom`, which notes the interface): a call stays folded whether a
 //!   body is there or not. To be told that there is none is a read of the body.
 //! - `reference`: the node is built, not looked into; whoever is given the term reads what it names.
@@ -11,6 +11,10 @@
 //!   (A literal in a text that is read, and an operation that answers, are noted.)
 //! - `includes`, `symbol_holds`: a set that holds was made by `held_of`, which read the bounds below it.
 //! - loading, and what is derived from a declaration: functions of the item's own text.
+//!
+//! That is for code that says at each use why it needs no more (`disallowed-methods` in clippy.toml). For any other, as a plug-in's tactic,
+//! [`Machine::notes_all_that_it_shows`]: then `is_an_axiom` notes the body whatever it answers, `bound_of` the bound, and the getters for native
+//! code that they have shown some. That an extension is off is noted by nothing: there is no item to note it of.
 //!
 //! What shape.rs and kept.rs keep from task to task is noted again by each task that uses it.
 //!
@@ -158,7 +162,7 @@ impl Marks {
 pub struct Reads(RefCell<Marks>);
 
 impl Reads {
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.0.get_mut().reset();
     }
 
@@ -281,12 +285,32 @@ impl<'h> Machine<'h> {
     }
 
     pub fn is_an_axiom(&mut self, d: DefId) -> bool {
+        if self.notes_all {
+            self.opened(d);
+        }
+        self.has_no_body(d)
+    }
+
+    /// The same for evaluation, for which a call stays folded whether a body is there or not.
+    pub(crate) fn has_no_body(&mut self, d: DefId) -> bool {
         self.reads.note(Read::Interface, d.0);
         let is = self.def(d).body == Body::Axiom;
         if is {
             self.opened(d);
         }
         is
+    }
+
+    /// Whether what is asked from now on in this task is noted whatever the answer, for whoever cannot be held to say why it need not be.
+    pub fn notes_all_that_it_shows(&mut self, all: bool) {
+        self.notes_all = all;
+    }
+
+    /// Someone is told that native code stands behind this item.
+    pub(crate) fn shows_native_code(&self, item: u32) {
+        if self.notes_all {
+            self.reads.note(Read::Native, item);
+        }
     }
 
     /// The higher unfolds first.
@@ -299,10 +323,6 @@ impl<'h> Machine<'h> {
         self.reads.note(Read::Body, d.0);
     }
 
-    pub fn is_loaded(&self, d: DefId) -> bool {
-        self.g.loaded(d.0).is_some()
-    }
-
     /// The flag that a value of this item takes.
     #[inline]
     pub(crate) fn sym(&self, item: u32) -> u8 {
@@ -312,7 +332,8 @@ impl<'h> Machine<'h> {
 
     /// The data type that the literals of an extension inhabit.
     pub fn literal_sort(&self, x: Extension) -> Option<DataId> {
-        self.g.sort_of(x)
+        let sort = self.g.sort_of(x);
+        sort.inspect(|sort| self.shows_native_code(sort.0))
     }
 
     /// Its first constructor.
@@ -323,7 +344,12 @@ impl<'h> Machine<'h> {
     /// A value that it heads may be read back as a literal.
     pub fn may_be_a_literal(&self, c: ConId) -> bool {
         let all = [Extension::Nat, Extension::Char, Extension::String];
-        (all.into_iter().filter_map(|x| self.g.sort_of(x))).any(|d| d == self.g.con(c).data)
+        let of = self.g.con(c).data;
+        let is = (all.into_iter().filter_map(|x| self.g.sort_of(x))).any(|d| d == of);
+        if is {
+            self.shows_native_code(of.0);
+        }
+        is
     }
 
     pub fn greatest(&self, held: Held) -> impl Iterator<Item = SymId> + use<'h> {

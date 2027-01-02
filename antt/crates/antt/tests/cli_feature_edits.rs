@@ -1056,21 +1056,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "a name on an unfolding line is idle while it is an abbreviation, and the mark goes",
-        files: &[
-            ("B", &[NAT, PATH, "abbrev pub ab : ℕ → ℕ\nab n = n\n"]),
-            (
-                "D",
-                &[
-                    "from t.B use ℕ, ◌≡◌, rfl, ab\n\npub thm : (n : ℕ) → ab n ≡ n\nunfolding ab\nthm n = rfl\n",
-                ],
-            ),
-        ],
-        edit: ("B", &["abbrev pub ab"], &["unfoldable pub ab"]),
-        two_libraries: false,
-    },
-    Case {
-        name: "turned round: the mark comes",
+        name: "a name on an unfolding line comes to unfold everywhere, which refuses the line",
         files: &[
             ("B", &[NAT, PATH, "unfoldable pub ab : ℕ → ℕ\nab n = n\n"]),
             (
@@ -1674,14 +1660,12 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "control: places move under a note on an idle name",
+        name: "control: places move under a note on an idle entry",
         files: &[
             ("B", &[NAT, PATH, "abbrev pub ab : ℕ → ℕ\nab n = n\n"]),
             (
                 "D",
-                &[
-                    "from t.B use ℕ, ◌≡◌, rfl, ab\n\npub thm : (n : ℕ) → ab n ≡ n\nunfolding ab\nthm n = rfl\n",
-                ],
+                &["from t.B use ℕ, ab\n\npub thm : IsSet ℕ → IsSet ℕ\nthm = search ab\n"],
             ),
         ],
         edit: ("B", &["pub data ℕ"], &["-- a comment\n\n\npub data ℕ"]),

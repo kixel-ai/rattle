@@ -171,7 +171,6 @@ level_flip s t a b = elim (dec_eq a b) [
 ]
 
 pub Float-eq_flip : (x y : Ieee-Float) → eq x y ≡ eq y x
-unfolding eq
 Float-eq_flip (nan _ _ _) (nan _ _ _) = refl
 Float-eq_flip (nan _ _ _) (inf t) = refl
 Float-eq_flip (nan _ _ _) (fin t n d) = refl
@@ -188,7 +187,7 @@ pub floats_order : (f : Float) (a b x y : Reg)
         (Test.Float FloatCond.Lt f a b)
         (Test.Float FloatCond.Eq f x y)
         (Test.Float FloatCond.Le f a b)
-unfolding compare_floats le
+unfolding compare_floats
 floats_order f a b x y p = record { either = λ ρ. by ρ p; regs = refl; words = λ u. u }
   where
     unreg : Operand → Reg

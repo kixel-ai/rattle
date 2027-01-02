@@ -740,19 +740,6 @@ fn a_private_axiom_is_never_allowed() {
                 "`ax` is private and `x` is `unfoldable pub`, {MEET}: mark `ax` `pub`, or take `unfoldable` off `x`"
             ),
         ),
-        // (named on the `unfolding` line, or in an `unfold … in`, which does not help)
-        (
-            "unfoldable pub x : N\nunfolding ax\nx = s ax\n",
-            format!(
-                "`ax` is private and `x` is `unfoldable pub`, {MEET}: mark `ax` `pub`, or take `unfoldable` off `x`"
-            ),
-        ),
-        (
-            "abbrev pub x : N\nx = unfold ax in s ax\n",
-            format!(
-                "`ax` is private and `x` is `abbrev pub`, {MEET}: mark `ax` `pub`, or take `abbrev` off `x`"
-            ),
-        ),
         // (behind a private `abbrev`, which a print unfolds)
         (
             "abbrev via : N\nvia = s ax\n\nabbrev pub x : N\nx = via\n",
@@ -790,7 +777,7 @@ fn a_private_axiom_is_never_allowed() {
         assert_eq!(said(&c, "x"), (false, vec![words]), "{rest}");
     }
     // What is accepted. A `pub` axiom anywhere. A private one in a body that stays shut, in a private definition, and in a private axiom's signature. A private `abbrev` with
-    // no line in a `pub` axiom's signature. And an axiom that is only named on a line or in an `unfold … in`, where it seals nothing: the `abbrev` still unfolds everywhere.
+    // no line in a `pub` axiom's signature.
     for (rest, status) in [
         (
             "axiom pub px : N\n\nabbrev pub x : N\nx = s px\n",
@@ -800,11 +787,6 @@ fn a_private_axiom_is_never_allowed() {
         ("abbrev x : N\nx = s ax\n", Status::Admitted),
         ("axiom x : Vc ax\n", Status::Axiom),
         ("axiom pub x : Vc a\n", Status::Axiom),
-        ("abbrev pub x : N\nx = unfold ax in z\n", Status::Admitted),
-        (
-            "abbrev via : N\nunfolding ax\nvia = z\n\nabbrev pub x : N\nx = s via\n",
-            Status::Admitted,
-        ),
     ] {
         let c = checked(&format!("{AX}{VC}{rest}"));
         assert!(c.stopped.is_none(), "{rest}: {:?}", c.stopped);
@@ -896,9 +878,8 @@ fn an_unfold_in_a_shown_body_needs_its_names_on_the_line() {
         assert_eq!(said(&c, "x"), (false, vec![words]), "{rest}");
     }
     for rest in [
-        // (the line names it; it is an `abbrev`, which unfolds anyway; nobody else sees the body)
+        // (the line names it; nobody else sees the body)
         "unfoldable pub x : N\nunfolding p\nx = unfold p in s p\n",
-        "abbrev pub x : N\nx = unfold a in s a\n",
         "pub x : N\nx = unfold p in s p\n",
         "pub y : N\ny = unfold q in s q\n\nabbrev pub x : N\nx = s y\n",
     ] {

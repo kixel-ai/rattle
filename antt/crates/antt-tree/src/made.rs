@@ -449,8 +449,6 @@ pub enum NoteKind {
     VariableAtADearType(Var),
     /// this text stands under this face, which can never hold, and is neither checked nor used
     NeverHolds(Shown, TmId, Dead),
-    /// a name on an `unfolding` line or in `unfold … in` that unfolds nothing
-    UnfoldsNothing,
     SignatureNotAdmitted,
     /// the cases of this `elim` were not put to the kernel, since too many others nest in it (s6 §6.8)
     NestNotChecked,

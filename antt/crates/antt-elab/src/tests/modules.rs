@@ -2665,9 +2665,14 @@ fn a_file_is_held_to_the_module_that_it_mentions() {
 fn a_name_that_a_line_brings_and_nobody_uses_holds_the_file_to_its_row_alone() {
     const LOW: &str = "pub data Two : Type 0 where\n  ff : Two\n  tt : Two\n\nabbrev pub x : Type 1\nx = Type 0\n\n\
                        pub record R : Type 1 where\n  pub f : Type 0\n\n\
-                       infixl 5 ◌⊕◌\nabbrev pub ◌⊕◌ : Two → Two → Two\na ⊕ b = a\n";
+                       infixl 5 ◌⊕◌\nabbrev pub ◌⊕◌ : Two → Two → Two\na ⊕ b = a\n\n\
+                       unfoldable pub shut : Type 1\nshut = Type 0\n";
     const IDLE: &str = "abbrev pub t : Type 1\nt = Type 0\n";
     let other_type = LOW.replace("x : Type 1\nx = Type 0", "x : Type 2\nx = Type 1");
+    let other_shut = LOW.replace(
+        "shut : Type 1\nshut = Type 0",
+        "shut : Type 2\nshut = Type 1",
+    );
     let other_constructor = LOW.replace("tt : Two", "tt : Two → Two");
     let other_field = LOW.replace("pub f : Type 0", "pub f : Type 0 → Type 0");
     // (the file's header and what follows it; the lower module's next text; whether the file is accepted, and taken from its checked file)
@@ -2725,9 +2730,9 @@ fn a_name_that_a_line_brings_and_nobody_uses_holds_the_file_to_its_row_alone() {
         ),
         (
             "a definition that only an unfolding line names",
-            "x",
-            "pub t : Type 1\nunfolding x\nt = Type 0\n".into(),
-            &other_type,
+            "shut",
+            "pub t : Type 1\nunfolding shut\nt = Type 0\n".into(),
+            &other_shut,
             (true, false),
         ),
         (
@@ -16375,6 +16380,59 @@ fn the_unfolding_help_goes_through_a_module_of_a_declared_library_that_passes_th
     }
 }
 
+/// A module of a library that is mounted may pass on the root of one that is not. It is in reach behind that module, or under another name, and never by its own:
+/// so no line makes the paths of later lines lead into it.
+#[test]
+fn no_line_brings_a_library_that_is_not_declared_by_its_name() {
+    const MODS: &str = "mod M0\nmod M1\nmod M2\nmod M3\nmod M4\nmod M5\nmod M6\n";
+    let tree = Tree::new(
+        "brings-undeclared",
+        &[
+            ("base/antt-project.json", r#"{"name": "base"}"#),
+            ("base/src/Lib.antt", "pub mod Deep\n"),
+            ("base/src/Deep.antt", "abbrev pub d : Type 1\nd = Type 0\n"),
+            (
+                "mid/antt-project.json",
+                r#"{"name": "mid", "mounts": {"base": "../base"}}"#,
+            ),
+            ("mid/src/Lib.antt", "pub use base\n"),
+            (
+                "app/antt-project.json",
+                r#"{"name": "app", "mounts": {"mid": "../mid"}}"#,
+            ),
+            (
+                "both/antt-project.json",
+                r#"{"name": "both", "mounts": {"mid": "../mid", "base": "../base"}}"#,
+            ),
+            ("app/src/Lib.antt", MODS),
+            ("both/src/Lib.antt", MODS),
+        ],
+    );
+    let lines = [
+        ("use mid.base\nfrom base.Deep use d", "d", false),
+        ("use mid.base", "base.Deep.d", false),
+        ("use mid.base", "mid.base.Deep.d", false),
+        ("use mid", "mid.base.Deep.d", true),
+        ("from mid.base.Deep use d", "d", true),
+        ("use mid.base as q\nfrom q.Deep use d", "d", true),
+    ];
+    for (at, (header, name, accepted)) in lines.into_iter().enumerate() {
+        let text = format!("{header}\n\nabbrev pub a : Type 1\na = {name}\n");
+        let says = |library: &str| {
+            let file = format!("{library}/src/M{at}.antt");
+            std::fs::write(tree.path(&file), &text).expect("written");
+            let it = check_file(&tree, &file);
+            let why = it.stopped.as_ref().map(|e| e.message.finding());
+            (it.accepted(), why.unwrap_or_default())
+        };
+        let (yes, why) = says("app");
+        assert_eq!(yes, accepted, "{text}\n{why}");
+        assert!(accepted || why.contains("add \"base\""), "{text}\n{why}");
+        let (yes, why) = says("both");
+        assert!(yes, "declared: {text}\n{why}");
+    }
+}
+
 /// `app` declares `base` as a dependency and imports its modules as `base.…`; `base`'s own
 /// import of its module and `app`'s meet at ONE module of the session; qualified
 /// names, kernel names and the signature notes carry the prefix; a dependency module's own
@@ -16910,7 +16968,7 @@ fn one_artifact_per_module_across_library_sessions() {
     use crate::session::ModuleOrigin;
     // (a record sits beside Two: a record and a projection function must cross both ways like the rest —
     // every kind of name: definition, sort, constructor, record, projection function)
-    let two = "abbrev pub Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n\npub record Pair : Type 0 where\n  pub fst : Two\n  pub snd : Two\n";
+    let two = "abbrev pub Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n\npub record Pair : Type 0 where\n  pub fst : Two\n  pub snd : Two\n";
     let flip = "from base.Data.Two use Two, ff, tt, Pair\n\nabbrev pub flip : Two → Two\nflip ff = tt\nflip tt = ff\n\nabbrev pub pr : Pair\npr = record { fst = ff; snd = flip ff }\n\nabbrev pub y : Two\ny = flip pr.fst\n";
     let main = "from base.Data.Flip use flip\nfrom base.Data.Two use Two, tt\n\nabbrev pub x : Two\nx = flip tt\n";
     let files: Vec<(&str, &str)> = vec![
@@ -17001,7 +17059,7 @@ fn one_artifact_per_module_across_library_sessions() {
         origin(&app1, "base.Data.Flip")
     );
     assert_eq!(origin(&app1, "app.Main"), ModuleOrigin::SourceCached);
-    // Two's idle `unfolding` line left a note when base's session elaborated it; app's session, which
+    // Two's idle entry left a note when base's session elaborated it; app's session, which
     // only loads the module, still has it, as base's session reported it: the artifact keeps its
     // module's notes (format 14)
     let notes_of = |o: &ModuleOrigin| match o {
@@ -17015,7 +17073,7 @@ fn one_artifact_per_module_across_library_sessions() {
     );
     assert!(
         matches!(&two_notes[..], [d] if d.name == "Two-set"
-            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`idle` is an"))),
+            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`search` made no use of `idle`"))),
         "{two_notes:?}"
     );
     assert!(notes_of(&origin(&app1, "base.Data.Flip")).is_empty());
@@ -20679,7 +20737,7 @@ fn a_cache_file_with_a_forged_import_list_is_not_obeyed() {
 fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source() {
     use crate::session::ModuleOrigin;
     // (`ℓ` stands at bytes 13..16 of A: an offset of 14 is inside it)
-    let a = "abbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n";
+    let a = "abbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\npub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n";
     let b = "from A use Two, ff\n\nabbrev pub x : Two\nx = ff\n";
     assert!(!a.is_char_boundary(14));
     let dir = std::env::temp_dir().join(format!("antt-forged-notes-{}", std::process::id()));
@@ -20746,12 +20804,12 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
             .map(|h| assert!(h.intact(&file).is_ok(), "the forgery passes as intact"))
     };
     let forge = |f: &dyn Fn(&str) -> String| forged_to(f).expect("the forged header parses");
-    // cold: A elaborated, its idle `unfolding` line's note reported; warm: A loaded, the note still there
+    // cold: A elaborated, the note on its idle entry reported; warm: A loaded, the note still there
     let (origin, reported) = a_of(&run());
     assert_eq!(origin, ModuleOrigin::SourceCached);
     assert!(
         matches!(&reported[..], [d] if d.name == "Two-set"
-            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`idle` is an"))),
+            && matches!(&d.notes[..], [(_, n)] if n.starts_with("`search` made no use of `idle`"))),
         "{reported:?}"
     );
     let (origin, loaded) = a_of(&run());
@@ -20761,7 +20819,7 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
     );
     assert_eq!(loaded, reported);
     // another message: believed, as the line is
-    forge(&|l| l.replace("\"`idle` is", "\"internal: forged; `idle` is"));
+    forge(&|l| l.replace("\"`search` made", "\"internal: forged; `search` made"));
     let (origin, forged) = a_of(&run());
     assert!(
         matches!(origin, ModuleOrigin::Artifact { .. }),
@@ -20770,17 +20828,17 @@ fn a_cache_files_notes_are_shown_as_written_unless_they_point_outside_the_source
     assert!(
         forged[0].notes[0]
             .1
-            .starts_with("internal: forged; `idle` is"),
+            .starts_with("internal: forged; `search` made"),
         "{forged:?}"
     );
     // (the kind is the line's own, and is not read off the words)
     assert_eq!(
         forged[0].noted[0].kind,
-        crate::report::NoteKind::UnfoldsNothing
+        crate::report::NoteKind::TacticIdleEntry
     );
     assert_eq!(forged[0].noted[0].spelled(), forged[0].notes[0]);
     // another kind: believed too
-    forge(&|l| l.replace("\"unfolds-nothing\"", "\"internal\""));
+    forge(&|l| l.replace("\"tactic-idle-entry\"", "\"internal\""));
     let (origin, forged) = a_of(&run());
     assert!(
         matches!(origin, ModuleOrigin::Artifact { .. }),
@@ -24036,7 +24094,7 @@ fn limits_lines_serve_the_runs_that_reach_one_of_them() {
 fn a_natives_line_serves_the_runs_that_have_what_it_names() {
     let with = |lines: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n{lines}--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n{lines}--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes())
@@ -24080,7 +24138,7 @@ fn a_natives_line_serves_the_runs_that_have_what_it_names() {
 fn a_holes_line_serves_the_runs_under_the_flag() {
     let with_both = |lines: &str, axioms: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n{lines}{axioms}--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n{lines}{axioms}--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes())
@@ -24168,7 +24226,7 @@ fn a_missing_or_malformed_limits_line_is_refused() {
     use crate::artifact::MadeUnder;
     let with = |lines: &str| {
         let text = format!(
-            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ imports-written \n--@ declarations 0\n{lines}--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
+            "--@ antt-checked {}\n--@ kernel k\n--@ module M\n--@ library \n--@ source sha256:00\n--@ content sha256:00\n--@ exports sha256:00 sha256:00\n--@ session [null,null]\n--@ imports-written \n--@ declarations 0\n{lines}--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ head sha256:ff\n--@ digest sha256:ff\n--@ body 0\n",
             crate::artifact::FORMAT
         );
         crate::artifact::Header::parse(text.as_bytes()).map(|h| h.stated.made_under)

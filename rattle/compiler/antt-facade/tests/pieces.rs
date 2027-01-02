@@ -45,21 +45,21 @@ fn large_above(least: u32, other: impl Fn(u32) -> Option<Term>) -> Module {
     for index in 0..COUNT {
         let (name, ty) = (format!("n{index}"), format!("N{index}"));
         let body = other(index).unwrap_or(Term::Number(index.into()));
-        module.define(&name, own(&ty), body, false, index);
-        module.define(&ty, Term::Universe(0), natural(), false, index);
+        module.define(&name, own(&ty), body, false, Some(antt_facade::LocationId(index)));
+        module.define(&ty, Term::Universe(0), natural(), false, Some(antt_facade::LocationId(index)));
     }
     module
 }
 
 fn project_of(module: Module) -> Project {
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&path(&["Own"]), module);
     project
 }
 
 fn with_file(mut project: Project, text: &str) -> Project {
     let mut files = Files::default();
-    files.add("Lib.antt", &format!("mod User {{𝓁}} where\n{text}\n"), FILE);
+    files.add("Lib.antt", &format!("mod User {{𝓁}} where\n{text}\n"), Some(antt_facade::LocationId(FILE)));
     project.add_files(&path(&["User"]), files);
     project
 }
@@ -84,9 +84,9 @@ fn each_item_is_found_in_the_module_itself() {
     let mut generated = Module::default();
     generated.take_level();
     generated.open(path(&["Own"]));
-    generated.define("cited", own("N7"), own("n7"), false, 0);
-    let named = Term::snippet("n8 {l}", 0, 1, "l");
-    generated.define("named", own("N8"), named, false, 1);
+    generated.define("cited", own("N7"), own("n7"), false, Some(antt_facade::LocationId(0)));
+    let named = Term::snippet("n8 {l}", 0, Some(antt_facade::LocationId(1)), "l");
+    generated.define("named", own("N8"), named, false, Some(antt_facade::LocationId(1)));
 
     let mut project = project_of(large(|_| None));
     project.add_module(&path(&["Generated"]), generated);
@@ -118,14 +118,14 @@ fn an_error_or_a_hole_in_any_piece_fails_the_check() {
     for wrong in 0..8 {
         let mistakes: [(&dyn Fn() -> Term, &str); 3] = [
             (&|| Term::Universe(0), "Type"),
-            (&|| Term::snippet("?", 0, wrong, ""), "this hole needs"),
+            (&|| Term::snippet("?", 0, Some(antt_facade::LocationId(wrong)), ""), "this hole needs"),
             (&|| own("missing"), "`Own` doesn't export `missing`"),
         ];
         for (mistake, expected) in mistakes {
             let module = large(|index| (index == wrong).then(mistake));
             let error = check(project_of(module), "mistakes").unwrap_err();
 
-            assert_eq!(error.location_id(), wrong, "{error:?}");
+            assert_eq!(error.location_id().unwrap().0, wrong, "{error:?}");
             assert!(error.message().contains(expected), "{error:?}");
             assert!(!error.message().contains("piece"), "{error:?}");
         }
@@ -138,12 +138,12 @@ fn a_piece_never_takes_the_place_of_another() {
     let with = |wrong: u32| {
         let mut module = large_above(100, |index| (index == wrong).then_some(Term::Universe(0)));
         module.set_signature(Signature::above(Level::number(1000)));
-        module.define("higher", natural(), Term::Number(0), false, FILE);
+        module.define("higher", natural(), Term::Number(0), false, Some(antt_facade::LocationId(FILE)));
         check(project_of(module), "digits")
     };
 
     for wrong in 0..8 {
-        assert_eq!(with(wrong).unwrap_err().location_id(), wrong);
+        assert_eq!(with(wrong).unwrap_err().location_id().unwrap().0, wrong);
     }
     with(COUNT).unwrap();
 }
@@ -151,7 +151,7 @@ fn a_piece_never_takes_the_place_of_another() {
 #[test]
 fn a_module_never_takes_the_place_of_another() {
     for wrong in 0..2 {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         for which in 0..2 {
             let module = large(|_| (which == wrong).then_some(Term::Universe(0)));
             project.add_module(&path(&["Own"]), module);
@@ -163,7 +163,7 @@ fn a_module_never_takes_the_place_of_another() {
 #[test]
 fn a_name_is_defined_only_once() {
     let mut module = large(|_| None);
-    module.define("n9", own("N1"), own("n1"), false, 0);
+    module.define("n9", own("N1"), own("n1"), false, Some(antt_facade::LocationId(0)));
     check(project_of(module), "twice").unwrap_err();
 }
 
@@ -173,7 +173,7 @@ fn constructors_may_share_a_name() {
     for name in ["A", "B", "C"] {
         let mut constructors = Fields::default();
         constructors.push("only", own(name));
-        module.define(name, Term::Universe(0), Term::Data(constructors), false, 0);
+        module.define(name, Term::Universe(0), Term::Data(constructors), false, Some(antt_facade::LocationId(0)));
     }
 
     let text = "from Own {𝓁} use A, C, only\na : A\na = only\nc : C\nc = only";
@@ -188,18 +188,18 @@ fn an_author_neither_sees_nor_names_a_piece() {
     assert!(error.message().contains("N3"), "{error:?}");
     assert!(!error.message().contains("piece"), "{error:?}");
 
-    assert_eq!(refusal("from Own.piece'0 use Number").location_id(), FILE);
+    assert_eq!(refusal("from Own.piece'0 use Number").location_id().unwrap().0, FILE);
 }
 
 #[test]
 fn a_bound_on_the_level_reaches_only_what_cites_it() {
     let sort = || Term::UniverseAboveLevel(0);
-    let text = |text: &str, id| Term::snippet(text, 0, id, "l");
+    let text = |text: &str, id| Term::snippet(text, 0, Some(antt_facade::LocationId(id)), "l");
     let mut lower = Module::default();
     lower.take_level();
-    lower.define("Free", sort(), text("Unit {l}", 1), false, 1);
+    lower.define("Free", sort(), text("Unit {l}", 1), false, Some(antt_facade::LocationId(1)));
     lower.set_signature(Signature::above(Level::number(1)));
-    lower.define("Bound", sort(), text("Type 0 × Unit {l}", 2), false, 2);
+    lower.define("Bound", sort(), text("Type 0 × Unit {l}", 2), false, Some(antt_facade::LocationId(2)));
     let mut project = project_of(lower);
     project.export(&path(&["Own"]));
     let interface = check(project, "bound").unwrap();
@@ -212,9 +212,9 @@ fn a_bound_on_the_level_reaches_only_what_cites_it() {
 
     let mut upper = Module::default();
     upper.take_level();
-    upper.define("AlsoFree", sort(), own("Free"), false, 3);
-    upper.define("AlsoBound", sort(), own("Bound"), false, 4);
-    let mut project = Project::default();
+    upper.define("AlsoFree", sort(), own("Free"), false, Some(antt_facade::LocationId(3)));
+    upper.define("AlsoBound", sort(), own("Bound"), false, Some(antt_facade::LocationId(4)));
+    let mut project = Project::for_rattle();
     project.add_interface(&interface);
     project.add_module(&path(&["Upper"]), upper);
     let file = "from Upper {0} use AlsoBound, AlsoFree\na : Type 0\na = AlsoFree\nb : Type 1\nb = AlsoBound";
@@ -238,17 +238,11 @@ fn a_citation_passes_further_levels() {
     };
 
     let mut module = large(|_| None);
-    module.define("Two", sort(), at(Level::number(2)), false, 101);
+    module.define("Two", sort(), at(Level::number(2)), false, Some(antt_facade::LocationId(101)));
     module.set_signature(above(7));
-    let both = Term::snippet("Type m × Unit {l}", 0, 102, "l");
-    module.define("Both", sort(), both, false, 102);
-    module.define(
-        "Same",
-        sort(),
-        Term::pi("_", own("N1"), own("Both")),
-        false,
-        103,
-    );
+    let both = Term::snippet("Type m × Unit {l}", 0, Some(antt_facade::LocationId(102)), "l");
+    module.define("Both", sort(), both, false, Some(antt_facade::LocationId(102)));
+    module.define("Same", sort(), Term::pi("_", own("N1"), own("Both")), false, Some(antt_facade::LocationId(103)));
 
     let file =
         "from Own {0} use Same, Two\na : Type 3\na = Two\nb {m} : Type (m + 1)\nb = Same {m, 0}";
@@ -274,7 +268,7 @@ fn a_type_of_values_takes_no_level_wherever_it_ends_up() {
                 _ => (own("Values"), Term::Record(Fields::default())),
             };
             module.set_signature(Signature::above(least));
-            module.define(name, ty, body, false, 0);
+            module.define(name, ty, body, false, Some(antt_facade::LocationId(0)));
         }
 
         let mut signature = Signature::default();
@@ -282,12 +276,12 @@ fn a_type_of_values_takes_no_level_wherever_it_ends_up() {
         module.set_signature(signature);
         for name in ["Values", "Others"] {
             let record = Term::Declared(Fields::default());
-            module.define(name, Term::Universe(0), record, false, 0);
+            module.define(name, Term::Universe(0), record, false, Some(antt_facade::LocationId(0)));
         }
 
         let mut passing = Module::default();
         passing.take_level();
-        passing.define("leveled", natural(), Term::Number(0), false, 0);
+        passing.define("leveled", natural(), Term::Number(0), false, Some(antt_facade::LocationId(0)));
         passing.pass_on(path(&["Own"]), "Values");
 
         let mut project = project_of(module);
@@ -310,20 +304,20 @@ fn a_function_by_cases_takes_a_level_only_if_its_constructor_may() {
     let with = |namesakes: &[&str], file: &str| {
         let mut module = Module::default();
         module.take_level();
-        module.define("leveled", natural(), Term::Number(0), false, 0);
+        module.define("leveled", natural(), Term::Number(0), false, Some(antt_facade::LocationId(0)));
         for &name in namesakes {
             let data = Term::Data(only(own(name)));
-            module.define(name, Term::Universe(0), data, false, 0);
+            module.define(name, Term::Universe(0), data, false, Some(antt_facade::LocationId(0)));
         }
 
         let mut signature = Signature::default();
         signature.allow_empty();
         module.set_signature(signature);
         let data = Term::Data(only(own("Chain")));
-        module.define("Chain", Term::Universe(0), data, false, 0);
+        module.define("Chain", Term::Universe(0), data, false, Some(antt_facade::LocationId(0)));
         let ty = Term::pi("_", own("Chain"), own("Chain"));
         let cases = Term::cases(path(&["Own"]), only(own("End")));
-        module.define("last", ty, cases, false, 0);
+        module.define("last", ty, cases, false, Some(antt_facade::LocationId(0)));
         check(with_file(project_of(module), file), "cases")
     };
 
@@ -338,20 +332,20 @@ fn a_function_by_cases_takes_a_level_only_if_its_constructor_may() {
 #[test]
 fn a_piece_withholds_what_its_module_does() {
     let with = |withheld: &str| {
-        let mut module = large(|index| Some(Term::snippet("seven", 0, COUNT + index, "")));
+        let mut module = large(|index| Some(Term::snippet("seven", 0, Some(antt_facade::LocationId(COUNT + index)), "")));
         module.open(path(&["Lower"]));
         module.withhold(COUNT + 9, withheld);
 
         let mut lower = Module::default();
-        lower.define("seven", natural(), Term::Number(7), false, FILE);
-        let mut project = Project::default();
+        lower.define("seven", natural(), Term::Number(7), false, Some(antt_facade::LocationId(FILE)));
+        let mut project = Project::for_rattle();
         project.add_module(&path(&["Lower"]), lower);
         project.add_module(&path(&["Own"]), module);
         check(project, "withheld")
     };
 
     with("other").unwrap();
-    assert_eq!(with("seven").unwrap_err().location_id(), COUNT + 9);
+    assert_eq!(with("seven").unwrap_err().location_id().unwrap().0, COUNT + 9);
 }
 
 /// With plain numbers, the piece for the bound 1000 would have the name of the first for the bound 100.
@@ -366,10 +360,10 @@ fn no_piece_takes_the_place_of_another() {
                 true => Term::Universe(0),
                 false => Term::Number(0),
             };
-            module.define(&format!("n{index}"), natural(), body, false, index);
+            module.define(&format!("n{index}"), natural(), body, false, Some(antt_facade::LocationId(index)));
         }
         module.set_signature(Signature::above(Level::number(1000)));
-        module.define("last", natural(), Term::Number(0), false, 2 * COUNT);
+        module.define("last", natural(), Term::Number(0), false, Some(antt_facade::LocationId(2 * COUNT)));
         check(project_of(module), "clash").unwrap_err();
     }
 }
@@ -382,17 +376,17 @@ fn an_error_among_many_that_belong_together_fails_the_check() {
         let cite = |body, index| Term::let_in("it", own(&format!("n{index}")), body);
         let mut constructors = Fields::default();
         constructors.push("next", Term::pi("_", own("Chain"), own("Chain")));
-        module.define("Chain", Term::Universe(0), Term::Data(constructors), false, COUNT);
+        module.define("Chain", Term::Universe(0), Term::Data(constructors), false, Some(antt_facade::LocationId(COUNT)));
         let last = Term::let_in("it", own("Chain"), Term::Number(0));
         let body = (0..COUNT).fold(last, cite);
-        module.define("all", natural(), body, true, COUNT);
-        module.define("lemma", natural(), own("all"), true, COUNT);
+        module.define("all", natural(), body, true, Some(antt_facade::LocationId(COUNT)));
+        module.define("lemma", natural(), own("all"), true, Some(antt_facade::LocationId(COUNT)));
         with_file(project_of(module), "use Own {𝓁} as own\nit : own.N7\nit = own.n7")
     };
     check(joined(None), "together").unwrap();
     for wrong in 0..4 {
         let error = check(joined(Some(wrong)), "together").unwrap_err();
-        assert_eq!(error.location_id(), wrong, "{error:?}");
+        assert_eq!(error.location_id().unwrap().0, wrong, "{error:?}");
         assert!(!error.message().contains("piece"), "{error:?}");
     }
 }
@@ -403,9 +397,9 @@ fn a_namesake_among_many_that_belong_together_fails_the_check() {
     let joined = |extra: &str| {
         let mut module = large(|_| None);
         let cite = |body, index| Term::let_in("it", own(&format!("n{index}")), body);
-        module.define("all", natural(), (0..COUNT).fold(Term::Number(0), cite), true, COUNT);
-        module.define("lemma", natural(), own("all"), true, COUNT);
-        module.define(extra, Term::Universe(0), natural(), false, COUNT);
+        module.define("all", natural(), (0..COUNT).fold(Term::Number(0), cite), true, Some(antt_facade::LocationId(COUNT)));
+        module.define("lemma", natural(), own("all"), true, Some(antt_facade::LocationId(COUNT)));
+        module.define(extra, Term::Universe(0), natural(), false, Some(antt_facade::LocationId(COUNT)));
         project_of(module)
     };
     check(joined("Other"), "namesake").unwrap();
@@ -444,20 +438,20 @@ mod layers {
         module.take_level();
         for index in 0..COUNT {
             let (value, ty) = (format!("value{index}-it"), format!("type{index}-it"));
-            module.define(&value, own(&ty), Term::Number(index.into()), false, index);
+            module.define(&value, own(&ty), Term::Number(index.into()), false, Some(antt_facade::LocationId(index)));
 
             let natural = || Some(Term::global(path("Prim.Native.Nat"), "ℕ"));
             if let Some(body) = other(index).unwrap_or_else(natural) {
-                module.define(&ty, Term::Universe(0), body, false, COUNT + index);
+                module.define(&ty, Term::Universe(0), body, false, Some(antt_facade::LocationId(COUNT + index)));
             }
         }
-        module.define("spare", Term::Universe(1), Term::Universe(0), false, 0);
+        module.define("spare", Term::Universe(1), Term::Universe(0), false, Some(antt_facade::LocationId(0)));
         module
     }
 
     /// A test's checks share a cache.
     fn check(name: &str, module: Module, below: &[u8], test: &str) -> Result<Vec<u8>, Error> {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         if !below.is_empty() {
             project.add_interface(below);
         }
@@ -478,7 +472,7 @@ mod layers {
     fn interface_above(below: &[u8], test: &str) -> Vec<u8> {
         let mut upper = Module::default();
         upper.take_level();
-        upper.define("cited", own("type7-it"), own("value7-it"), false, 0);
+        upper.define("cited", own("type7-it"), own("value7-it"), false, Some(antt_facade::LocationId(0)));
         check("Upper", upper, below, test).unwrap()
     }
 
@@ -489,14 +483,14 @@ mod layers {
         assert!(String::from_utf8_lossy(&interface).contains("'.piece'0_0_0_"));
 
         for edited in 0..2 {
-            let unit = || Term::snippet("Unit", 0, COUNT + edited, "");
+            let unit = || Term::snippet("Unit", 0, Some(antt_facade::LocationId(COUNT + edited)), "");
             let changed = large(|index| (index == edited).then(|| Some(unit())));
             let error = check(OWN, changed, &[], "edit").unwrap_err();
-            assert_eq!(error.location_id(), edited, "{error:?}");
+            assert_eq!(error.location_id().unwrap().0, edited, "{error:?}");
 
             let removed = large(|index| (index == edited).then_some(None));
             let error = check(OWN, removed, &[], "edit").unwrap_err();
-            assert_eq!(error.location_id(), edited, "{error:?}");
+            assert_eq!(error.location_id().unwrap().0, edited, "{error:?}");
             assert!(error.message().contains("doesn't export"), "{error:?}");
 
             check(OWN, large(|_| None), &[], "edit").unwrap();
@@ -507,7 +501,7 @@ mod layers {
     fn a_new_definition_renames_no_other() {
         let before = check(OWN, large(|_| None), &[], "new").unwrap();
         let mut larger = large(|_| None);
-        larger.define("new", own("type7-it"), own("value7-it"), false, 0);
+        larger.define("new", own("type7-it"), own("value7-it"), false, Some(antt_facade::LocationId(0)));
         let after = check(OWN, larger, &[], "new").unwrap();
 
         assert!(before != after);
@@ -527,19 +521,19 @@ mod layers {
         assert!(!String::from_utf8_lossy(&passed).contains("value8-it"));
 
         let mut missing = Module::default();
-        missing.define("cited", own("type7-it"), own("absent"), false, 3);
+        missing.define("cited", own("type7-it"), own("absent"), false, Some(antt_facade::LocationId(3)));
         let error = check("Missing", missing, &below, "later").unwrap_err();
         assert_eq!(error.message(), "`Crate.Own` doesn't export `absent`");
 
         let mut wrong = Module::default();
         wrong.take_level();
-        wrong.define("cited", own("value7-it"), own("value8-it"), false, 4);
+        wrong.define("cited", own("value7-it"), own("value8-it"), false, Some(antt_facade::LocationId(4)));
         let error = check("Wrong", wrong, &below, "later").unwrap_err();
         assert!(error.message().contains("`Crate.Own.value7-it"), "{error:?}");
 
         let written = |text: &str| {
-            let (mut project, mut files) = (Project::default(), Files::default());
-            files.add("Lib.antt", text, 5);
+            let (mut project, mut files) = (Project::for_rattle(), Files::default());
+            files.add("Lib.antt", text, Some(antt_facade::LocationId(5)));
             project.add_interface(&below);
             project.add_files(&path("User"), files);
             project.export(&path("User"));
@@ -583,7 +577,7 @@ Claim = Same red green
 
     fn add_text(project: &mut Project, library: &str, text: &str) {
         let mut files = Files::default();
-        files.add("Lib.antt", text, 1);
+        files.add("Lib.antt", text, Some(antt_facade::LocationId(1)));
         project.add_files(&path(library), files);
     }
 
@@ -595,7 +589,7 @@ Claim = Same red green
     /// The false claim is about a library that its module doesn't import.
     #[test]
     fn a_refusal_names_what_is_not_imported_as_a_check_with_text_does() {
-        let mut below = Project::default();
+        let mut below = Project::for_rattle();
         for (library, text) in [("Deep.Below", DEEP), ("Near.By", NEAR)] {
             add_text(&mut below, library, text);
             below.export(&path(library));
@@ -603,13 +597,13 @@ Claim = Same red green
         let below = check(below, "below");
 
         let message = |has_text: bool, proof: &'static str| {
-            let (mut project, mut own) = (Project::default(), Module::default());
+            let (mut project, mut own) = (Project::for_rattle(), Module::default());
             project.add_interface(below.interface());
             if has_text {
                 add_text(&mut project, "Written", "");
             }
             let near = |item| Term::global(path("Near.By"), item);
-            own.define("it", near("Claim"), near(proof), true, 2);
+            own.define("it", near("Claim"), near(proof), true, Some(antt_facade::LocationId(2)));
             project.add_module(&path("Own"), own);
             project.add_module(&path("Last"), Module::default());
             check(project, "above").error(0).message().to_string()

@@ -7,7 +7,7 @@ use antt_facade::Error;
 use antt_facade::Fields;
 use antt_facade::Files;
 use antt_facade::Module;
-use antt_facade::NO_LOCATION;
+
 use antt_facade::Path;
 use antt_facade::Project;
 use antt_facade::Term;
@@ -44,16 +44,16 @@ fn state(text: &str) -> Result<Vec<u8>, Error> {
 
     let mut files = Files::default();
     let lines = "pub from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌\n";
-    files.add("Lib.antt", lines, NO_LOCATION);
+    files.add("Lib.antt", lines, None);
 
     let mut module = Module::default();
     module.open(names.clone());
-    let ty = Term::snippet("Type 0", 0, NO_LOCATION, "");
+    let ty = Term::snippet("Type 0", 0, None, "");
     let domain = Term::global(names.clone(), "ℕ");
-    let claim = Term::pi("n", domain, Term::snippet(text, 8, CLAIM, ""));
-    module.define("claim", ty, claim, false, NO_LOCATION);
+    let claim = Term::pi("n", domain, Term::snippet(text, 8, Some(antt_facade::LocationId(CLAIM)), ""));
+    module.define("claim", ty, claim, false, None);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&names, files);
     project.add_module(&claims, module);
     project.export(&claims);
@@ -65,18 +65,14 @@ fn prove(library: &str, claims: &[u8], text: &str) -> Result<Vec<u8>, Error> {
     let (proofs, theorems) = (path(&[library, "proofs"]), path(&[library, "theorems"]));
 
     let mut files = Files::default();
-    files.add(
-        "Lib.antt",
-        &format!("from Host.claims use claim\n{text}\n"),
-        PROOF_FILE,
-    );
+    files.add("Lib.antt", &format!("from Host.claims use claim\n{text}\n"), Some(antt_facade::LocationId(PROOF_FILE)));
 
     let mut module = Module::default();
     let claim = Term::global(path(&["Host", "claims"]), "claim");
     let proof = Term::global(proofs.clone(), "proof");
-    module.define("theorem", claim, proof, true, THEOREM);
+    module.define("theorem", claim, proof, true, Some(antt_facade::LocationId(THEOREM)));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_interface(claims);
     project.add_files(&proofs, files);
     project.add_module(&theorems, module);
@@ -89,9 +85,9 @@ fn restate(claims: &[u8], theorem: &[u8]) -> Result<Vec<u8>, Error> {
     let mut module = Module::default();
     let claim = Term::global(path(&["Host", "claims"]), "claim");
     let proof = Term::global(path(&["First", "theorems"]), "theorem");
-    module.define("again", claim, proof, true, NO_LOCATION);
+    module.define("again", claim, proof, true, None);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_interface(claims);
     project.add_interface(theorem);
     project.add_module(&path(&["Last"]), module);
@@ -112,14 +108,14 @@ fn rejects_a_claim_that_became_false() {
     prove("First", &state("n ≤ n + 1").unwrap(), BY_OMEGA).unwrap();
 
     let error = prove("First", &state("n + 1 ≤ n").unwrap(), BY_OMEGA).unwrap_err();
-    assert_eq!(error.location_id(), PROOF_FILE);
+    assert_eq!(error.location_id().unwrap().0, PROOF_FILE);
 }
 
 #[test]
 fn places_an_error_within_its_snippet() {
     let error = state("n + m ≤ n").unwrap_err();
     assert_eq!(
-        (error.location_id(), error.start(), error.end()),
+        (error.location_id().unwrap().0, error.start(), error.end()),
         (CLAIM, 4, 5)
     );
 }
@@ -127,10 +123,10 @@ fn places_an_error_within_its_snippet() {
 #[test]
 fn blames_a_snippet_for_an_open_level() {
     let names = path(&["Host", "names"]);
-    let open = || Term::snippet("Unit", 0, CLAIM, "");
+    let open = || Term::snippet("Unit", 0, Some(antt_facade::LocationId(CLAIM)), "");
     let lowered = Term::apply(Term::global(names.clone(), "Lowered"), open());
     let mut fields = Fields::default();
-    fields.push("first", Term::snippet("Unit {0}", 0, PROOF_FILE, ""));
+    fields.push("first", Term::snippet("Unit {0}", 0, Some(antt_facade::LocationId(PROOF_FILE)), ""));
     fields.push("second", open());
 
     for (body, expected) in [
@@ -140,17 +136,17 @@ fn blames_a_snippet_for_an_open_level() {
     ] {
         let mut files = Files::default();
         let lines = "abbrev pub Lowered {κ} : Type κ → Type 0\nLowered _ = Unit {0}\n";
-        files.add("Lib.antt", lines, NO_LOCATION);
+        files.add("Lib.antt", lines, None);
 
         let mut module = Module::default();
-        module.define("claim", Term::universe_of_body(), body, false, THEOREM);
-        let mut project = Project::default();
+        module.define("claim", Term::universe_of_body(), body, false, Some(antt_facade::LocationId(THEOREM)));
+        let mut project = Project::for_rattle();
         project.add_files(&names, files);
         project.add_module(&path(&["Host", "claims"]), module);
 
         let error = check(project, "levels").unwrap_err();
         assert!(error.message().contains("level open"), "{error:?}");
-        assert_eq!(error.location_id(), expected);
+        assert_eq!(error.location_id().unwrap().0, expected);
     }
 }
 
@@ -158,7 +154,7 @@ fn blames_a_snippet_for_an_open_level() {
 fn reports_a_missing_item_at_the_definition_that_cites_it() {
     let error = prove("First", &state("n ≤ n").unwrap(), "").unwrap_err();
     assert!(error.is_undefined());
-    assert_eq!(error.location_id(), THEOREM);
+    assert_eq!(error.location_id().unwrap().0, THEOREM);
 }
 
 #[test]
@@ -179,7 +175,7 @@ fn rejects_holes_axioms_and_circular_proofs() {
         for _ in 0..2 {
             let error = prove("First", &claims, text).unwrap_err();
             assert!(error.message().contains(expected), "{error:?}");
-            assert_eq!(error.location_id(), PROOF_FILE);
+            assert_eq!(error.location_id().unwrap().0, PROOF_FILE);
         }
     }
 }
@@ -197,25 +193,15 @@ fn rejects_interfaces_from_different_builds() {
 /// Checks `text` as a snippet for a number, in a module that uses a library named `specs`.
 fn check_beside(specs: &str, text: &str) -> Result<Vec<u8>, Error> {
     let mut files = Files::default();
-    files.add(
-        "Lib.antt",
-        &format!("pub from Prim.Native.Nat use ℕ\n{specs}\n"),
-        NO_LOCATION,
-    );
+    files.add("Lib.antt", &format!("pub from Prim.Native.Nat use ℕ\n{specs}\n"), None);
 
     let library = path(&["Example", "specs"]);
     let number = Term::global(library.clone(), "ℕ");
     let mut module = Module::default();
     module.use_module(library.clone());
-    module.define(
-        "it",
-        number,
-        Term::snippet(text, 4, CLAIM, ""),
-        false,
-        NO_LOCATION,
-    );
+    module.define("it", number, Term::snippet(text, 4, Some(antt_facade::LocationId(CLAIM)), ""), false, None);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&library, files);
     project.add_module(&path(&["Last"]), module);
     check(project, "beside")
@@ -231,7 +217,7 @@ fn a_used_module_brings_in_nothing_but_its_name() {
         ("infix 5 ◌⊞◌\npub ◌⊞◌ : ℕ → ℕ → ℕ\na ⊞ _ = a", "1 ⊞ 2"),
     ] {
         let error = check_beside(specs, text).unwrap_err();
-        assert_eq!(error.location_id(), CLAIM, "{error:?}");
+        assert_eq!(error.location_id().unwrap().0, CLAIM, "{error:?}");
     }
 
     // A constructor in scope would stop this pattern from binding a variable.
@@ -287,20 +273,20 @@ fn rejects_such_a_pattern_in_text_that_never_names_the_module() {
     text.extend((0..1000).map(|it| format!("pub item{it} : Type 1\nitem{it} = Type 0\n")));
 
     let (specs, mut files) = (path(&["Host", "specs"]), Files::default());
-    files.add("Lib.antt", &text, NO_LOCATION);
+    files.add("Lib.antt", &text, None);
     let (names, mut opened) = (path(&["Host", "names"]), Files::default());
-    opened.add("Lib.antt", "pub from Host.specs use flip", NO_LOCATION);
+    opened.add("Lib.antt", "pub from Host.specs use flip", None);
 
-    let snippet = |text| Term::snippet(text, 0, CLAIM, "");
+    let snippet = |text| Term::snippet(text, 0, Some(antt_facade::LocationId(CLAIM)), "");
     let side = Term::global(specs.clone(), "Side");
     let ty = Term::pi("side", side, snippet("Type 1"));
     let body = snippet("elim side [ flip upright ↦ Type 0 | _ ↦ Type 0 ]");
     let mut module = Module::default();
     module.open(names.clone());
     module.use_module(specs.clone());
-    module.define("claim", ty, Term::lambda("side", body), false, CLAIM);
+    module.define("claim", ty, Term::lambda("side", body), false, Some(antt_facade::LocationId(CLAIM)));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&specs, files);
     project.add_files(&names, opened);
     project.add_module(&path(&["Host", "claims"]), module);
@@ -318,14 +304,14 @@ fn check_passing_on(library: &str, line: &str) -> Result<Vec<u8>, Error> {
     constructors.push("both", Term::pi("a", shape(), Term::pi("b", shape(), shape())));
 
     let mut module = Module::default();
-    let ty = Term::snippet("Type 0", 0, NO_LOCATION, "");
-    module.define("Shape", ty, Term::Data(constructors), false, NO_LOCATION);
+    let ty = Term::snippet("Type 0", 0, None, "");
+    module.define("Shape", ty, Term::Data(constructors), false, None);
 
     let mut files = Files::default();
-    files.add("Lib.antt", "pub mod Inner", NO_LOCATION);
-    files.add("Inner.antt", line, PROOF_FILE);
+    files.add("Lib.antt", "pub mod Inner", None);
+    files.add("Inner.antt", line, Some(antt_facade::LocationId(PROOF_FILE)));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_module(&types, module);
     project.add_files(&path(&["Host", library]), files);
     if library == "specs" {
@@ -353,7 +339,7 @@ fn rejects_a_constructor_that_is_passed_on_under_another_name() {
     ] {
         let error = check_passing_on("specs", line).unwrap_err();
         assert!(error.message().contains("declared name"), "{error:?}");
-        assert_eq!(error.location_id(), PROOF_FILE, "{error:?}");
+        assert_eq!(error.location_id().unwrap().0, PROOF_FILE, "{error:?}");
     }
 }
 
@@ -375,7 +361,7 @@ fn rejects_a_module_that_is_written_in_place() {
         ] {
             let error = check_passing_on(library, lines).unwrap_err();
             assert!(error.message().contains("a file of its own"), "{error:?}");
-            assert_eq!(error.location_id(), PROOF_FILE, "{error:?}");
+            assert_eq!(error.location_id().unwrap().0, PROOF_FILE, "{error:?}");
         }
     }
 }
@@ -383,14 +369,14 @@ fn rejects_a_module_that_is_written_in_place() {
 #[test]
 fn rejects_a_module_that_hides_a_library() {
     let mut files = Files::default();
-    files.add("Lib.antt", "pub mod Host", NO_LOCATION);
-    files.add("Host.antt", "", PROOF_FILE);
+    files.add("Lib.antt", "pub mod Host", None);
+    files.add("Host.antt", "", Some(antt_facade::LocationId(PROOF_FILE)));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["Host", "specs"]), files);
     let error = check(project, "hiding").unwrap_err();
     assert!(error.message().contains("begins a library's path"), "{error:?}");
-    assert_eq!(error.location_id(), PROOF_FILE, "{error:?}");
+    assert_eq!(error.location_id().unwrap().0, PROOF_FILE, "{error:?}");
 }
 
 #[test]
@@ -419,10 +405,10 @@ pub data Holder : Type 0 where
 #[test]
 fn rejects_two_files_for_one_module() {
     let mut files = Files::default();
-    files.add("A.antt", "", 0);
-    files.add("A/Lib.antt", "", 1);
+    files.add("A.antt", "", Some(antt_facade::LocationId(0)));
+    files.add("A/Lib.antt", "", Some(antt_facade::LocationId(1)));
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&path(&["First"]), files);
 
     let error = check(project, "first").unwrap_err();
@@ -618,11 +604,11 @@ fn an_interface_has_just_the_items_that_are_passed_on() {
         let mut passing = Module::default();
         passing.pass_on(path(&["Bottom"]), "Kept");
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         let text =
             format!("pub Kept : Type 0\nKept = Unit\n\npub {other} : Type 0\n{other} = Unit");
         let mut files = Files::default();
-        files.add("Lib.antt", &text, NO_LOCATION);
+        files.add("Lib.antt", &text, None);
         project.add_files(&path(&["Bottom"]), files);
         project.add_module(&path(&["Middle"]), passing);
         project.export(&path(&["Middle"]));
@@ -632,15 +618,9 @@ fn an_interface_has_just_the_items_that_are_passed_on() {
 
     let cite = |item| {
         let mut top = Module::default();
-        top.define(
-            "It",
-            Term::Universe(0),
-            Term::global(path(&["Bottom"]), item),
-            false,
-            NO_LOCATION,
-        );
+        top.define("It", Term::Universe(0), Term::global(path(&["Bottom"]), item), false, None);
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_interface(&interface("Left"));
         project.redirect(path(&["Bottom"]), path(&["Middle"]));
         project.add_module(&path(&["Top"]), top);
@@ -687,7 +667,7 @@ fn checks_every_file_of_a_whole_folder() {
             .unwrap();
         }
 
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_folder("Whole", folder.to_str().unwrap());
         project.check_whole("Whole");
 
@@ -703,11 +683,11 @@ fn checks_every_file_of_a_whole_folder() {
 #[test]
 fn refuses_a_library_that_is_given_twice() {
     let project = |below: &[u8]| {
-        let (mut project, mut files) = (Project::default(), Files::default());
+        let (mut project, mut files) = (Project::for_rattle(), Files::default());
         if !below.is_empty() {
             project.add_interface(below);
         }
-        files.add("Lib.antt", "pub it : Unit {0}\nit = tt\n", NO_LOCATION);
+        files.add("Lib.antt", "pub it : Unit {0}\nit = tt\n", None);
         project.add_files(&path(&["Twice"]), files);
         project.export(&path(&["Twice"]));
         project
@@ -733,19 +713,19 @@ pub r : R
 r = record { x = 1 }
 ";
     let mut files = Files::default();
-    files.add("Lib.antt", specs, NO_LOCATION);
+    files.add("Lib.antt", specs, None);
     let library = path(&["Example", "specs"]);
     let cite = |item| Term::global(library.clone(), item);
 
     let (mut lower, mut upper) = (Module::default(), Module::default());
     lower.use_module(library.clone());
-    let body = Term::let_in("v", cite("r"), Term::snippet(text, 4, CLAIM, ""));
-    lower.define("it", cite("ℕ"), body, false, NO_LOCATION);
+    let body = Term::let_in("v", cite("r"), Term::snippet(text, 4, Some(antt_facade::LocationId(CLAIM)), ""));
+    lower.define("it", cite("ℕ"), body, false, None);
     let same = Term::global(path(&["Low"]), "it");
-    upper.define("same", cite("ℕ"), same, false, NO_LOCATION);
-    upper.define("other", cite("ℕ"), Term::Number(number), false, NO_LOCATION);
+    upper.define("same", cite("ℕ"), same, false, None);
+    upper.define("other", cite("ℕ"), Term::Number(number), false, None);
 
-    let mut project = Project::default();
+    let mut project = Project::for_rattle();
     project.add_files(&library, files);
     project.add_module(&path(&["Low"]), lower);
     project.add_module(&path(&["High"]), upper);
@@ -775,12 +755,15 @@ fn a_kept_cache_sees_each_edit_of_a_snippet() {
 fn refuses_a_cache_that_saw_a_fault() {
     let cache = std::env::temp_dir().join(format!("antt-facade-fault-{}", std::process::id()));
     let is_accepted = || {
-        let mut project = Project::default();
+        let mut project = Project::for_rattle();
         project.add_module(&path(&["Own"]), Module::default());
         antt_facade::check(project, cache.to_str().unwrap(), 1).is_accepted()
     };
 
     assert!(is_accepted());
     std::fs::write(cache.join("fault"), []).unwrap();
+    assert!(Project::default().add_cache(cache.to_str().unwrap()).unwrap_err().contains("quarantined"));
     assert!(!is_accepted());
+    assert!(is_accepted());
+    assert!(cache.join("fault").exists());
 }

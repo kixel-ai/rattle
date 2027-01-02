@@ -152,7 +152,6 @@ dropped_digits p n is_long =
 
 signed_value :
     (x : Float) (s : Bool) (a c : ℕ) → HasValue x false a c → HasValue (with_sign s x) s a c
-unfolding with_sign
 signed_value (fin _ _ _) _ _ _ has = (refl, has.1)
 signed_value _ _ _ _ has = has
 
@@ -202,7 +201,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   round_of_value _ _ _ has = absurd has
 
   same_signs : (s : Bool) (a b d : ℕ) → sum f s a s b d ≡ round f s (a + b) d
-  unfolding sum
   same_signs true _ _ _ = refl
   same_signs false _ _ _ = refl
 
@@ -210,7 +208,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
       → HasValue x s a c
       → HasValue y s b c
       → add f x y ≡ round f s (a + b) c
-  unfolding add
   add_values (fin t m e) (fin u n d) s a b (x_sign, x_is) (y_sign, y_is) =
       ap (λ it. sum f it (m * up e * down d) u (n * up d * down e) (down e * down d)) x_sign
       ∙ ap (λ it. sum f s (m * up e * down d) it (n * up d * down e) (down e * down d)) y_sign
@@ -221,7 +218,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   add_values _ _ _ _ _ has _ = absurd has
 
   other_signs : (a b d : ℕ) → b ≤ a → sum f false a true b d ≡ round f false (a - b) d
-  unfolding sum
   other_signs a b d at_most =
       let not_less : ltb a b ≡ false = grind_qf only at_most in
       ap (λ test. cond test (round f true (b - a) d) (round f false (a - b) d)) not_less
@@ -230,7 +226,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
       → HasValue x false (a + b) c
       → HasValue y false b c
       → sub f x y ≡ round f false a c
-  unfolding sub add neg
   sub_values (fin t m e) (fin u n d) a b (x_sign, x_is) (y_sign, y_is) =
       let left = m * up e * down d in
       let right = n * up d * down e in
@@ -255,7 +250,6 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
       → ((a c b d : ℕ) → 0 < c → 0 < d → a * d ≤ b * c → p a c ≤ p b d)
       → HasValue x s a c
       → round_with p p f x ≡ round f s (p a c) 1
-  unfolding round_with
   whole_of_value (fin t m e) p s a keeps (has_sign, is) =
       let same : p (m * up e) (down e) ≡ p a c =
         omega only (keeps (m * up e) (down e) a c (down_pos e) is_positive (omega only is),

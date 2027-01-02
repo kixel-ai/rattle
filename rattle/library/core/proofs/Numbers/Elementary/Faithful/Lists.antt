@@ -50,14 +50,14 @@ zipped : (g : Float → Float → Float)
     → KeepsNans g
     → (a b : List Float) (i : ℕ)
     → get_or (zip_with g a b) i F.canonical_nan ≡ g (number a i) (number b i)
-unfolding get_or zip_with number
+unfolding zip_with number
 zipped _ _ keeps [] b i = sym (keeps (number b i)).0
 zipped _ _ keeps (x ∷ a) [] i = sym (keeps (number (x ∷ a) i)).1
 zipped _ blind _ (x ∷ _) (y ∷ _) zero = blind x y
 zipped g blind keeps (_ ∷ a) (_ ∷ b) (suc i) = zipped g blind keeps a b i
 
 number-floats : (v : List Float) (i : ℕ) → number v i ≡ get_or (floats v) i F.canonical_nan
-unfolding get_or number
+unfolding number
 number-floats [] _ = refl
 number-floats (_ ∷ _) zero = refl
 number-floats (_ ∷ v) (suc i) = number-floats v i

@@ -57,7 +57,7 @@ fn registry(parent: Option<NativeModule>, children: &[NativeModule]) -> NativeRe
     NativeRegistry::new(vec![ships].leak())
 }
 
-fn on() -> NativeSet {
+pub(super) fn on() -> NativeSet {
     (registry(Some(BIT), &CHILDREN).select("bit")).expect("the one extension")
 }
 

@@ -1589,17 +1589,18 @@ fn an_edit_unseats_what_read_it_and_nothing_else() {
 /// `f` gets its kept clauses, and its type and body stay. `rw` then reads the call otherwise, in a module beside `f`'s and in its parent.
 #[test]
 fn kept_clauses_that_come_unseat_who_asked_for_them() {
-    let f = |last: &str| {
+    // (a clause that is an `elim` with no subject is not kept)
+    let f = |elim: &str| {
         format!(
-            "pub data N : Type 0 where\n  z : N\n  s : N → N\n\nabbrev idle : N\nidle = z\n\nabbrev pub f : N → N → N\nf z m = m\nf (s n) z = n\nf (s n) (s k) = s ({last})\n"
+            "pub data N : Type 0 where\n  z : N\n  s : N → N\n\nabbrev pub f : N → N → N\nf z = λ m. m\nf (s n) = {elim} [ z ↦ n | s k ↦ s (f n k) ]\n"
         )
     };
     let h = "from R.A use N, s, f\n\nh : (Q : N → N → Type 0) (a m b : N) (e : Prim.Path N (s a) b) (t : Q b (f (s (s a)) (s m))) → Q (s a) (f (s (s a)) (s m))\nh Q a m b e t = rw e t\n";
-    let (parent, before) = (format!("pub mod A\n{h}"), f("unfold idle in f n k"));
+    let (parent, before) = (format!("pub mod A\n{h}"), f("elim"));
     let texts = [("R", &*parent), ("R.A", &*before), ("B", h)];
     let mut w = World::memory("kept-clauses", &texts);
     w.settle(&["R", "B"]);
-    w.set("R.A", &f("f n k"));
+    w.set("R.A", &f("λ m. elim m"));
     let said = w.run(&["R", "B"]);
     assert_eq!((of(&said, "R"), of(&said, "B")), (Refused, Refused));
 }
@@ -2330,7 +2331,7 @@ fn a_root_whose_line_cannot_be_read_is_visited() {
 /// record. This test sees to it that there is something to hold.
 #[test]
 fn a_standing_module_has_its_notes_its_unused_leaves_and_its_warnings() {
-    let noted = "pub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n";
+    let noted = "pub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n";
     let covers = "pub data U : Type 0 where\n  u : U\n\npub record R : Type 0 where\n  pub f : U\n  pub g : U\n\nabbrev pub f : Type 1\nf = Type 0\n";
     let warned = "use lib.R\nfrom lib.R use R\n\nabbrev pub t : Type 1\nt = Type 0\n";
     let idle = "from lib.Two use Two, ff, tt\n\nabbrev pub one : Two\none = ff\n";
@@ -2363,7 +2364,7 @@ fn a_standing_module_has_its_notes_its_unused_leaves_and_its_warnings() {
         unreachable!("it stands")
     };
     assert!(
-        matches!(&notes[..], [d] if d.name == "Two-set" && d.notes[0].1.starts_with("`idle` is an")),
+        matches!(&notes[..], [d] if d.name == "Two-set" && d.notes[0].1.starts_with("`search` made no use of `idle`")),
         "{notes:?}"
     );
     assert_eq!(&*of("lib.Two").src, noted);
@@ -3445,7 +3446,7 @@ fn walk(start: u64, steps: usize) -> (usize, usize, usize, [usize; 2]) {
     let whole = "from l.Rests use fine\n\nabbrev pub whole : Type 1\nwhole = fine\n";
     let globbed = reader_of("l.P.a");
     let inside = "from l.T use N\nfrom l.P.Two use a\n\nabbrev pub i : N\ni = a\n";
-    let noted = "pub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two\nunfolding idle\nTwo-set = hlevel\n";
+    let noted = "pub data Two : Type 0 where\n  ff tt : Two\n\nabbrev idle : Type 1\nidle = Type 0\n\npub Two-set : IsSet Two → IsSet Two\nTwo-set = search idle\n";
     let covers = "mod C\nfrom l.Covers.C use *\nfrom l.T use N\n\nabbrev pub c : N\nc = l.Base.a\n";
     let axiom = AXIOM;
     let user = USES_THE_AXIOM.replace("from Ax ", "from l.Ax ");

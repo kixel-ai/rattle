@@ -507,10 +507,6 @@ impl Looks for Host<'_> {
         Some((0, opened.iter().map(|g| Item(g.0)).collect(), tried))
     }
 
-    fn is_built(&self) -> bool {
-        matches!(&self.on, On::Group(el) if el.borrow().group_is_built)
-    }
-
     fn sealed_by(&self, symbol: u32) -> Vec<Item> {
         let all = antt_text::names::names_for_a_symbol(self.name_of(Ref(Of::Def, symbol)));
         let met = |it: &String| self.seen(|seen| seen.definition_met(it));

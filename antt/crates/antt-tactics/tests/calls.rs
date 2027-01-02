@@ -40,6 +40,7 @@ impl call::Tactics for Known<'_> {
             always_ends: !search,
             unread: false,
             tries_again: false,
+            of_the_prelude: true,
             run: if search {
                 &ours::search
             } else {
@@ -59,6 +60,7 @@ fn rows() -> [Tactic; 2] {
     };
     let list = &[call::Takes::List][..];
     NAMES.map(|it| Tactic {
+        required: call::TacticCaps::ALL,
         name: it.into(),
         shapes: [(list, false), (&[], false), (list, true), (&[], true)]
             .map(shape)
@@ -188,6 +190,7 @@ impl call::Tactics for Replaces<'_> {
             always_ends,
             unread,
             tries_again: false,
+            of_the_prelude: true,
             run: &run,
         };
         let row = self.tactic(tree[call].tactic).expect("a tactic");
@@ -326,6 +329,7 @@ mod common {
                 T::Call(tactic, only, list) => {
                     let args = Vec::from_iter(list.iter().map(|it| self.term(it)));
                     let call = s::Call {
+                        caps: antt_tree::call::TacticCaps::ALL,
                         tactic: self.item(tactic),
                         shape: 2 * u32::from(*only) + u32::from(list.is_none()),
                         name_at: Place::default(),

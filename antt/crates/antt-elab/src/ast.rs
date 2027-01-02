@@ -717,6 +717,16 @@ impl Ast {
         }
     }
 
+    /// Include calls constructed by plug-in syntax and nested arguments, even in
+    /// branches the refiner may only visit on a later attempt.
+    pub(crate) fn restrict_calls(&mut self, from: u32, allowed: crate::tactic::TacticCaps) {
+        for (_, term) in &mut self.nodes[from as usize..] {
+            if let Tm::Tactic { caps, .. } = term {
+                *caps = caps.intersect(allowed);
+            }
+        }
+    }
+
     /// Overwrite node `r`'s term, keeping its span: for a pass that must hand out a node before
     /// its contents are complete (mixfix resolution assembles `×` chains after its climb).
     pub(crate) fn replace(&mut self, r: TmRef, tm: Tm) {
@@ -2058,6 +2068,7 @@ pub enum Tm {
     OutS(TmRef),
     /// a call of a tactic (spec §4.13; [`crate::tactic`])
     Tactic {
+        caps: crate::tactic::TacticCaps,
         /// the tactic's row
         tactic: GlobalId,
         /// which of the tactic's shapes the call was read by

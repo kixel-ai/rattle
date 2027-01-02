@@ -17,6 +17,7 @@ use antt_elab::session::Status;
 use antt_elab::span::Handle;
 use antt_elab::span::Span;
 
+use crate::compute::ComputeError;
 use crate::explain::explain;
 use crate::explain::explain_hole;
 use crate::handles::Handles;
@@ -24,8 +25,9 @@ use crate::outline::Names;
 use crate::pieces::without_pieces;
 use crate::project::JOINER;
 
-/// The location id of an error that isn't in a file, a snippet or a definition.
-pub const NO_LOCATION: u32 = u32::MAX;
+/// A host location. Every value, including u32::MAX, is a valid id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LocationId(pub u32);
 
 /// Marks the error for a generated term that cites a missing item.
 pub(crate) const UNDEFINED: Handle = Handle(0);
@@ -38,7 +40,7 @@ pub struct Report(pub(crate) Result<Accepted, Vec<Error>>);
 #[derive(Default)]
 pub(crate) struct Accepted {
     pub(crate) interface: Vec<u8>,
-    pub(crate) computed: Vec<Vec<u8>>,
+    pub(crate) computed: Vec<Result<Vec<u8>, ComputeError>>,
     pub(crate) axioms: Vec<String>,
 }
 
@@ -56,10 +58,48 @@ impl Report {
         self.0.as_ref().map_or(0, |it| it.computed.len())
     }
 
-    /// It is empty if the definition doesn't compute to some bytes.
-    pub fn computed(&self, index: usize) -> &[u8] {
-        let bytes = self.0.as_ref().ok().and_then(|it| it.computed.get(index));
-        bytes.map_or(&[], Vec::as_slice)
+    /// A successful computation can itself be the empty list.
+    pub fn computed(&self, index: usize) -> Result<Vec<u8>, ComputeError> {
+        self.0
+            .as_ref()
+            .map_err(|_| ComputeError::Rejected)?
+            .computed
+            .get(index)
+            .ok_or(ComputeError::OutOfBounds(index))?
+            .clone()
+    }
+
+    /// Whether this computation met a limit. The host has to ask before it borrows the bytes.
+    pub fn met_a_limit(&self, index: usize) -> bool {
+        matches!(self.computed(index), Err(ComputeError::Limit(_)))
+    }
+
+    /// Rattle can borrow the bytes of each computation that met no limit.
+    pub fn computed_bytes(&self, index: usize) -> &[u8] {
+        self.0.as_ref().expect("accepted report").computed[index]
+            .as_deref()
+            .expect("computed bytes")
+    }
+
+    /// Refuses every failure of a computation but a limit, which the host tells of itself ([`Report::met_a_limit`]).
+    pub(crate) fn require_bytes(self) -> Self {
+        let Ok(accepted) = &self.0 else { return self };
+        let errors = accepted
+            .computed
+            .iter()
+            .enumerate()
+            .filter_map(|(index, value)| {
+                let error = value.as_ref().err().filter(|it| !matches!(it, ComputeError::Limit(_)))?;
+                Some(Error::without_location(format!(
+                    "computation {index} failed: {error}"
+                )))
+            })
+            .collect::<Vec<_>>();
+        if errors.is_empty() {
+            self
+        } else {
+            Report(Err(errors))
+        }
     }
 
     /// Each accepted axiom's name, where its library is, and its statement. A check gives none.
@@ -82,7 +122,7 @@ impl Report {
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct Error {
-    location_id: u32,
+    location_id: Option<LocationId>,
     /// The bytes at fault, if the error is in a file or a snippet.
     range: Option<Range<u32>>,
     is_undefined: bool,
@@ -91,7 +131,7 @@ pub struct Error {
 }
 
 impl Error {
-    pub fn location_id(&self) -> u32 {
+    pub fn location_id(&self) -> Option<LocationId> {
         self.location_id
     }
 
@@ -120,11 +160,20 @@ impl Error {
         &self.message
     }
 
-    pub(crate) fn has_location(&self) -> bool {
-        self.location_id != NO_LOCATION
+    pub fn has_location(&self) -> bool {
+        self.location_id.is_some()
     }
 
-    pub(crate) fn in_file(location_id: u32, range: Range<u32>, message: &str) -> Error {
+    /// Paired with has_location at the scalar Rattle boundary.
+    pub fn location_number(&self) -> u32 {
+        self.location_id.map_or(0, |id| id.0)
+    }
+
+    pub(crate) fn in_file(
+        location_id: Option<LocationId>,
+        range: Range<u32>,
+        message: &str,
+    ) -> Error {
         Error {
             location_id,
             range: Some(range),
@@ -134,7 +183,7 @@ impl Error {
 
     pub(crate) fn without_location(message: String) -> Error {
         Error {
-            location_id: NO_LOCATION,
+            location_id: None,
             range: None,
             is_undefined: false,
             declaration: String::new(),
@@ -182,11 +231,11 @@ impl Paths {
 /// module's location id, if it is a file.
 pub(crate) fn errors_in(
     module: &ModuleReport,
-    file: Option<u32>,
+    file: Option<Option<LocationId>>,
     libraries: &Paths,
     handles: &Handles,
 ) -> Vec<Error> {
-    let (is_own, file) = (file.is_some(), file.unwrap_or(NO_LOCATION));
+    let (is_own, file) = (file.is_some(), file.flatten());
     let error_at = |span: Span, message: String| {
         let (location_id, range) = match module.placed(span) {
             Placed::Host(handle) => (handles.location_id(handle.0), None),
@@ -195,7 +244,7 @@ pub(crate) fn errors_in(
             Placed::Nowhere => (file, Some(0..0)),
         };
         let message = match location_id {
-            NO_LOCATION => format!("in `{}`: {message}", module.name),
+            None => format!("in `{}`: {message}", module.name),
             _ => message,
         };
         let message = libraries.put_in(without_pieces(&message));
@@ -239,7 +288,7 @@ pub(crate) fn errors_in(
             };
             errors.push(match written {
                 Some(location_id) => Error {
-                    location_id,
+                    location_id: Some(location_id),
                     ..Error::without_location(OPEN_LEVEL.to_string())
                 },
                 None => Error {

@@ -4,7 +4,7 @@
 
 Support `{folder}/mod.rt` as an equivalent out-of-line native Rattle module layout alongside `{folder}.rt` in [`rattle/compiler/driver/src/modules.rt`](/rattle/compiler/driver/src/modules.rt), refuse every ambiguous sibling combination deterministically with accurate `LoadError::TwoFiles` diagnostics in [`rattle/compiler/cli/src/messages.rt`](/rattle/compiler/cli/src/messages.rt), and track `{folder}/mod.rt` in `Module::rival_paths()` for incremental and Bazel input invalidation — passing a pre-change seeded 5-stage bootstrap (`rattle/compiler/cli/**` modified) with zero new axioms.
 
-Non-goals: adding new `.rs` Rust-dialect module layouts (slated for deletion in [`/quest/m4/delete-rust-dialect-and-lang-rust.md`](/quest/m4/delete-rust-dialect-and-lang-rust.md)), modifying `crate_loader` in `rattle/compiler/resolve/tests/loader/src/lib.rt` (owned by [`/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md`](/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md)), or running external `kixel-ai/snek#923` `mirtext`-reader fixtures inside `kixel-ai/rattle`.
+Non-goals: adding new `.rs` Rust-dialect module layouts (slated for deletion in [`/quest/m3/delete-rust-dialect-and-lang-rust.md`](/quest/m3/delete-rust-dialect-and-lang-rust.md)), modifying `crate_loader` in `rattle/compiler/resolve/tests/loader/src/lib.rt` (owned by [`/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md`](/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md)), or running external `kixel-ai/snek#923` `mirtext`-reader fixtures inside `kixel-ai/rattle`.
 
 ## Plan
 
@@ -31,7 +31,7 @@ Decided 2027-01-01 (triage, `/quest-import` `#234`): ✅ plan as a standalone `[
 
 ## Related
 
-- [Delete Rust dialect and lang/rust](/quest/m4/delete-rust-dialect-and-lang-rust.md) - removes `.rs` / `mod.rs` long-term, leaving `.rt` / `mod.rt` as the sole module layouts
+- [Delete Rust dialect and lang/rust](/quest/m3/delete-rust-dialect-and-lang-rust.md) - removes `.rs` / `mod.rs` long-term, leaving `.rt` / `mod.rt` as the sole module layouts
 - [Run cfg erasure in crate_loader and gate compiler cases_test targets](/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md) - owns `rattle/compiler/resolve/tests/loader/src/lib.rt` (kept disjoint)
 - [PR #233](https://github.com/kixel-ai/rattle/pull/233) - may narrow `rattle/compiler/cli/*` bootstrap triggers in `scripts/rattle-proofs.sh`
 

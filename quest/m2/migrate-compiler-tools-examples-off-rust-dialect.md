@@ -4,7 +4,7 @@
 
 Mechanically migrate all non-`lang/rust` `#![dialect(Rust)]` and `.rs` files in `rattle/compiler/**/tests/**`, `rattle/compiler/test-harness/`, [`rattle/bazel/harness/plain.rt`](/rattle/bazel/harness/plain.rt), [`rattle/bazel/harness/with_io.rt`](/rattle/bazel/harness/with_io.rt), `rattle/tools/{tracer,frames,stack-depth,format,float-constants}`, `rattle/examples/{ray_tracer,zlib}`, and non-`lang/rust` tests under `rattle/library/` off `#![dialect(Rust)]` and `.rs` into native Rattle `.rt`, unblocking full deletion of `#![dialect(Rust)]` from the compiler and standard library.
 
-Non-goals: migrating the 5 production interpreter/stdlib modules (owned by open PR `#85`, `/quest/m4/migrate-off-rust-dialect.md`), migrating `rattle/tests/` or `rattle/reference/tests/` (owned in parallel by [`/quest/m2/migrate-tests-off-rust-dialect.md`](/quest/m2/migrate-tests-off-rust-dialect.md)), touching genuine Rust `rustc` crates (`rattle/compiler/antt-facade`, `rattle/bootstrap/image`), or deleting `Dialect::Rust` and `lang/rust` (owned by [`/quest/m4/delete-rust-dialect-and-lang-rust.md`](/quest/m4/delete-rust-dialect-and-lang-rust.md)).
+Non-goals: migrating the 5 production interpreter/stdlib modules (already landed in [PR `#85`](https://github.com/kixel-ai/rattle/pull/85)), migrating `rattle/tests/` or `rattle/reference/tests/` (owned in parallel by [`/quest/m2/migrate-tests-off-rust-dialect.md`](/quest/m2/migrate-tests-off-rust-dialect.md)), touching genuine Rust `rustc` crates (`rattle/compiler/antt-facade`, `rattle/bootstrap/image`), or deleting `Dialect::Rust` and `lang/rust` (owned by [`/quest/m3/delete-rust-dialect-and-lang-rust.md`](/quest/m3/delete-rust-dialect-and-lang-rust.md)).
 
 ## Plan
 
@@ -25,7 +25,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ split remaining Rust-dialect
 ## Related
 
 - [Migrate test suites off Rust dialect and .rs files to native .rt](/quest/m2/migrate-tests-off-rust-dialect.md) - parallel sibling migration quest covering `rattle/tests/` and `rattle/reference/tests/`
-- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m4/delete-rust-dialect-and-lang-rust.md) - downstream deletion quest blocked on this migration
+- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m3/delete-rust-dialect-and-lang-rust.md) - downstream deletion quest blocked on this migration
 - [Retire codegen/quick and passes/quick-specialize (~610k lines)](/quest/m2/retire-quick-backend.md) - deletes `codegen/quick/tests` if it lands first
 
 ## Hosts

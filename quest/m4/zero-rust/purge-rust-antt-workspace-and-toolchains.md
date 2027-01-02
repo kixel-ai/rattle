@@ -33,7 +33,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; scoped embedded
 
 ## Required
 
-- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m4/delete-rust-dialect-and-lang-rust.md) - removes all `#![dialect(Rust)]` and `.rs` test/stdlib files
+- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m3/delete-rust-dialect-and-lang-rust.md) - removes all `#![dialect(Rust)]` and `.rs` test/stdlib files
 - [Delete dead Rust tools: agda2antt, antt-export, and zlib miniz_oxide benchmark](/quest/m4/zero-rust/delete-agda2antt-antt-export-and-miniz-bench.md) - removes dead standalone Rust tools/benchmarks
 - [Build native-Rattle antt-lsp: thin JSON-RPC stdio server over antt-diagnostics Analysis](/quest/m4/zero-rust/native-antt-lsp.md) - ensures advertised `antt lsp` is ported before deleting Rust `antt-lsp`
 - [Delete extern "Rust", rattle shims, rust_deps, and tests/ffi/rust](/quest/m4/zero-rust/delete-extern-rust-and-rust-ffi-tests.md) - removes `extern "Rust"`, `rust_deps`, and `rattle/tests/ffi/rust/`

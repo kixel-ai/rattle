@@ -24,7 +24,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; upgraded cache 
 ## Required
 
 - [Build native-Rattle antt-base: safe doubling-slab arena, bytes/SHA-256, BigNat, JSON, and memory meter](/quest/m4/zero-rust/native-antt-base-arena-and-meter.md) - provides `AppendArena`, SHA-256, `BigNat`, and `LimitError`
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - provides canonical core wire, term, level, and cofibration types shared with the kernel
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - provides canonical core wire, term, level, and cofibration types shared with the kernel
 
 ## Related
 

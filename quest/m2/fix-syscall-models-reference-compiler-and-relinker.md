@@ -37,7 +37,7 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ fix the
 - [Add frontend/backend and x86-model differential oracles plus automated recheck.sh KERNEL=both](/quest/m2/frontend-backend-differential-oracles-and-recheck.md) - sibling `m2` differential-oracle quest
 - [Fix attach_reuseport_cbpf by-value footgun, restore pure Resolver::parse, and migrate #38/#118 tests off Rust dialect](/quest/m1/fix-cbpf-api-resolver-purity-and-dialect-tests.md) - companion `m1` stdlib fixup quest (fixes `attach_reuseport_cbpf(&S)`)
 - [Add 32-bit BuildTarget and Host model for proven 32-bit MIR verdicts](/quest/m1/add-32bit-mir-target-and-host.md) - owns 32-bit `AttributeHeader`/`FilterHeader` layout alignment with `rattle/logic/linux/calls/`
-- [Fix stdlib net/DNS, fs/env, and fmt::Printer/TLS/panic_any bugs](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - companion `m4` stdlib audit quest
+- [Fix stdlib net/DNS, fs/env, and fmt::Printer/TLS/panic_any bugs, and tighten Condvar and extend contracts](/quest/m4/fix-std-net-fs-fmt-env-and-cbpf-bugs.md) - companion `m4` stdlib audit quest
 
 ## Hosts
 

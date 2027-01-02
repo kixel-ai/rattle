@@ -50,7 +50,7 @@ Decided 2027-01-01 (agent, review): ✅ reuse [`/quest/m2/conditional-verdict-ex
 - [Support narrow synchronous extern "C" fn callbacks in conditional verdict --mir](/quest/m2/conditional-verdict-extern-c-callbacks.md) - sibling `#239` quest sharing `LangItem::ExternFn` contract representation, `is_never_null`, `#[repr(C)]` struct policy, and `mir_file::Imports` `symbol: None` crossing encoding
 - [Allow sliced crates to call extern "C" imports in conditional verdicts](/quest/m2/sliced-crate-extern-c-imports.md) - sibling `#239` quest enabling `--sliced` crates to reach foreign imports and indirect calls
 - [Reject vacuous equality on opaque interior-mutable and identityless types](/quest/m2/opaque-contract-values.md) - keeps `ExternFn`'s `Owns::Value` nominal `Opaque`; contract attachment stays at the type/spec/crossing layer
-- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m2/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed quest
+- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m1/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed quest
 
 ## Hosts
 

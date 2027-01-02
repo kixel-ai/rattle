@@ -4,7 +4,7 @@
 
 Prove (or replace/remove unprovable Rust-only escape hatches in) all 5 non-`Any` `unproved` stdlib modules — [`rattle/library/core/src/mem/unproved.rt`](/rattle/library/core/src/mem/unproved.rt), [`rattle/library/core/src/slice/disjoint/unproved.rt`](/rattle/library/core/src/slice/disjoint/unproved.rt), [`rattle/library/alloc/src/alloc/unproved.rt`](/rattle/library/alloc/src/alloc/unproved.rt), [`rattle/library/alloc/src/vec/unproved.rt`](/rattle/library/alloc/src/vec/unproved.rt), and [`rattle/library/std/src/string/unproved.rt`](/rattle/library/std/src/string/unproved.rt) — removing `mem-unproved`, `slice-disjoint-unproved`, `alloc-unproved`, `vec-unproved`, and `string-unproved` from `rattle/library/{core,alloc,std}/BUILD.bazel` with zero new axioms.
 
-Non-goals: proving the 7 dynamic-object `Any`/`Outline`/`Downcast` `unproved` modules or adding the final `//library/...` `unproved` ban (owned by [`/quest/m4/prove-stdlib-any-downcast-and-ban-unproved.md`](/quest/m4/prove-stdlib-any-downcast-and-ban-unproved.md)), or duplicating PR `#139`'s work on `MaybeUninit::zeroed` / `Box::{new_uninit,new_zeroed,write}` / `Vec::spare_capacity_mut` (build cleanly on top of PR `#139` once merged or absorb cleanly if it lands first).
+Non-goals: proving the 7 dynamic-object `Any`/`Outline`/`Downcast` `unproved` modules or adding the final `//library/...` `unproved` ban (owned by [`/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md`](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md)), or duplicating PR `#139`'s work on `MaybeUninit::zeroed` / `Box::{new_uninit,new_zeroed,write}` / `Vec::spare_capacity_mut` (build cleanly on top of PR `#139` once merged or absorb cleanly if it lands first).
 
 ## Plan
 
@@ -24,7 +24,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ burn down all 12 stdlib `unp
 ## Related
 
 - [Reject non-literal invalid atomic orderings and fix transmute, drain, RandomState, and unproved stdlib traps](/quest/m4/harden-stdlib-atomics-drain-transmute-and-unproved.md) - open PR `#139` proves `MaybeUninit::zeroed`, `Box::{new_uninit,new_zeroed,write}`, and `Vec::spare_capacity_mut`
-- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m4/prove-stdlib-any-downcast-and-ban-unproved.md) - finishes the remaining 7 `Any`/downcast modules and adds the mechanical ban
+- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md) - finishes the remaining 7 `Any`/downcast modules and adds the mechanical ban
 
 ## Hosts
 

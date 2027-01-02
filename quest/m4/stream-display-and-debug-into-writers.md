@@ -49,6 +49,10 @@ Decided 2026-12-30 (maintainer, `/quest-import`): ✅ sequence this atomic `[L]`
   - Because `debugs.rt` and `std` change, rebuild `rattle/build/rattle` via seeded `./bootstrap.sh <seed>` confirming byte-identical stages 4 and 5 on `x86_64-linux`.
   - Run `quest test --tier gate` (proving `//library/{core,os,access,heap,global,alloc,std}`, `//compiler:proved`, and `//compiler:verdicts`) plus `//library/std/tests/text/...`, `//tests/library/formatting/...`, `//tests/programs/showing/...`, and `//tests/programs:variants_test` (covering `library_variants.sh` and `text_variants.sh`) with zero new axioms or `unproved` modules.
 
+## Waiting
+
+- kixel-ai/rattle: [#224](https://github.com/kixel-ai/rattle/issues/224) (writer-dependent `#[total]`/`#[never_panics]`/`Allows.antt` marks behind `&mut dyn`, proven necessary by [PR `#219`](https://github.com/kixel-ai/rattle/pull/219) and split into three sequential `m2` quests in [PR `#229`](https://github.com/kixel-ai/rattle/pull/229)) closed on `main` (verify via `gh issue view -R kixel-ai/rattle 224 --json state --jq .state` returning `CLOSED`)
+
 ## Required
 
 - [Make LeveledMutexGuard linear, fix Barrier wraparound, and harden Display/Debug contracts](/quest/m4/linear-leveled-locks-and-nonvacuous-fmt.md) - lands unconditional `Passes` and linear leveled guards first (open PR `#135`, which deletes that quest file on merge; its streaming half moved here via `#183`), avoiding merge conflicts across `std::fmt`

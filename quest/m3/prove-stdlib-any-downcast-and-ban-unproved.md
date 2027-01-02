@@ -4,7 +4,7 @@
 
 Prove the remaining 7 `Any`/dynamic-object `unproved` modules across `core`, `alloc`, and `std` — [`rattle/library/core/src/any/outline.rt`](/rattle/library/core/src/any/outline.rt#L36), [`rattle/library/core/src/object.rt`](/rattle/library/core/src/object.rt#L220), [`rattle/library/alloc/src/object/unproved.rt`](/rattle/library/alloc/src/object/unproved.rt), [`rattle/library/std/src/object/unproved.rt`](/rattle/library/std/src/object/unproved.rt), [`rattle/library/std/src/error/unproved.rt`](/rattle/library/std/src/error/unproved.rt), [`rattle/library/std/src/rc/object/counts/unproved.rt`](/rattle/library/std/src/rc/object/counts/unproved.rt), and [`rattle/library/std/src/sync/arc/object/counts/unproved.rt`](/rattle/library/std/src/sync/arc/object/counts/unproved.rt) — remove all remaining `unproved = [...]` entries from `rattle/library/{core,alloc,std}/BUILD.bazel`, and add a mechanical Bazel analysis check forbidding non-empty `unproved` on any `//library/...` crate.
 
-Non-goals: duplicating the 5 non-`Any` `unproved` modules owned by [`/quest/m4/prove-stdlib-mem-slice-string-unproved.md`](/quest/m4/prove-stdlib-mem-slice-string-unproved.md), or adding new axioms to prove type identity.
+Non-goals: duplicating the 5 non-`Any` `unproved` modules owned by [`/quest/m3/prove-stdlib-mem-slice-string-unproved.md`](/quest/m3/prove-stdlib-mem-slice-string-unproved.md), or adding new axioms to prove type identity.
 
 ## Plan
 
@@ -30,7 +30,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ prove the shared `Outline::i
 
 ## Required
 
-- [Eliminate non-Any unproved modules in library/core, alloc, and std](/quest/m4/prove-stdlib-mem-slice-string-unproved.md) - removes the first 5 stdlib `unproved` entries so this quest brings the count to 0 and activates the mechanical `//library/...` ban
+- [Eliminate non-Any unproved modules in library/core, alloc, and std](/quest/m3/prove-stdlib-mem-slice-string-unproved.md) - removes the first 5 stdlib `unproved` entries so this quest brings the count to 0 and activates the mechanical `//library/...` ban
 
 ## Related
 

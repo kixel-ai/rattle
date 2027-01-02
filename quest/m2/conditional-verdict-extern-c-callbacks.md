@@ -70,7 +70,7 @@ Decided 2027-01-01 (agent, review): ✅ keep `mir_file::Imports = IdVec<(), Name
 
 - [Support axiomatized indirect extern "C" fn pointer calls in conditional verdict --mir](/quest/m2/conditional-verdict-indirect-c-fn-ptrs.md) - sibling `#240` quest sharing `LangItem::ExternFn` contract representation, `is_never_null`, `#[repr(C)]` struct policy, and `mir_file::Imports` `symbol: None` crossing encoding
 - [Reject vacuous equality on opaque interior-mutable and identityless types](/quest/m2/opaque-contract-values.md) - keeps `ExternFn`'s `Owns::Value` nominal `Opaque`; contract attachment stays at the type/spec/crossing layer
-- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m2/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed quest
+- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m1/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed quest
 - [Fix PR #23/#51/#96 stamp determinism, interpreter static limits, hosted asm fn threat model, and doc errors](/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md) - sibling `m2` `THREAT_MODEL_DETAILS.md` and hosted FFI quest
 
 ## Hosts

@@ -4,11 +4,11 @@
 
 Extend Rattle's logic `Any` predicate to cover parameterized types at their default type arguments (`String<Global>` stays `Any` in proofs so `downcast_ref::<String>()`, `std::panic::panic_any`, `std::rt::panic`, and [`dyns/texts`](/rattle/compiler/proving/proof-terms/tests/examples/dyns/texts) preserve their contracts), and parameterize `String<A: Allocator = Global>` with `new_in`, `with_capacity_in`, and `try_with_capacity_in` while keeping unparameterized callers source-compatible and `size_of::<String>()` unchanged.
 
-Non-goals: parameterizing `HashMap`, `HashSet`, `BTreeMap`, and `BTreeSet` by `A: Allocator` (split into independent sibling [`/quest/m4/allocator-generic-maps-and-sets.md`](/quest/m4/allocator-generic-maps-and-sets.md)), changing `HashMap`'s two-allocation layout (owned by [`/quest/m4/hashmap-single-alloc.md`](/quest/m4/hashmap-single-alloc.md)), or adding unproved Rust-dialect shims.
+Non-goals: parameterizing `HashMap`, `HashSet`, `BTreeMap`, and `BTreeSet` by `A: Allocator` (split into independent sibling [`/quest/m5/allocator-generic-maps-and-sets.md`](/quest/m5/allocator-generic-maps-and-sets.md)), changing `HashMap`'s two-allocation layout (owned by [`/quest/m5/hashmap-single-alloc.md`](/quest/m5/hashmap-single-alloc.md)), or adding unproved Rust-dialect shims.
 
 ## Plan
 
-Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ split PR `#34`'s remaining `[L]` rollover (`seeded-build-hasher-and-fallible-collections.md`) into two independently landable `[M]` `m4` quests — this logic + `String<A>` quest and [`/quest/m4/allocator-generic-maps-and-sets.md`](/quest/m4/allocator-generic-maps-and-sets.md) — since PR `#34` already landed all urgent `m1` seeded-hasher and fallible `try_*` unblocks (rejected: keeping an unsplit `[L]` rollover at the top of `m1`; keeping both in `m1`).
+Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ split PR `#34`'s remaining `[L]` rollover (`seeded-build-hasher-and-fallible-collections.md`) into two independently landable `[M]` `m4` quests — this logic + `String<A>` quest and [`/quest/m5/allocator-generic-maps-and-sets.md`](/quest/m5/allocator-generic-maps-and-sets.md) — since PR `#34` already landed all urgent `m1` seeded-hasher and fallible `try_*` unblocks (rejected: keeping an unsplit `[L]` rollover at the top of `m1`; keeping both in `m1`).
 
 - **Extend `Any` in logic and `core` for types at default type arguments:**
   - Today a proof has `T: Any` only for a scalar other than `char`, `&'static str`, and a type with no parameters. Equal `TypeId`s show only that the MIR types match, so `plain_name` in [`rattle/logic/descriptions/src/Generics/Any.antt`](/rattle/logic/descriptions/src/Generics/Any.antt) must give the unique name for each `Any` type; `String<Global>`'s name carries `Global`'s `Allocator` evidence, which its MIR type omits.
@@ -23,8 +23,8 @@ Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ split PR `#34`'s r
 
 ## Related
 
-- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m4/allocator-generic-maps-and-sets.md) - parallel `[M]` sibling split from PR `#34`'s rollover
-- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m4/prove-stdlib-any-downcast-and-ban-unproved.md) - sibling `Any` / `downcast` proof quest in `m4`
+- [Parameterize HashMap, HashSet, BTreeMap, and BTreeSet by A: Allocator](/quest/m5/allocator-generic-maps-and-sets.md) - parallel `[M]` sibling split from PR `#34`'s rollover
+- [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md) - sibling `Any` / `downcast` proof quest in `m3`
 
 ## Hosts
 

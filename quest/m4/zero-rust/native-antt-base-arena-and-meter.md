@@ -36,7 +36,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; wired `antt/bui
 
 ## Related
 
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - sibling foundation; keep wire/span/limit primitives aligned with `antt-kernel`
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - sibling foundation; keep wire/span/limit primitives aligned with `antt-kernel`
 
 ## Hosts
 

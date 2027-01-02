@@ -43,7 +43,7 @@ Decided 2027-01-01 (maintainer, `/quest-import` `#239`): ✅ split unblocked sli
 - [#239](https://github.com/kixel-ai/rattle/issues/239) - parent issue (part 1: sliced-crate `extern "C"` imports; closed by [`/quest/m2/conditional-verdict-extern-c-callbacks.md`](/quest/m2/conditional-verdict-extern-c-callbacks.md))
 - [Support narrow synchronous extern "C" fn callbacks in conditional verdict --mir](/quest/m2/conditional-verdict-extern-c-callbacks.md) - companion `#239` quest adding narrow synchronous non-escaping C callbacks
 - [Support axiomatized indirect extern "C" fn pointer calls in conditional verdict --mir](/quest/m2/conditional-verdict-indirect-c-fn-ptrs.md) - sibling `#240` quest for `Implementation::Pointed` indirect C function-pointer calls
-- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m2/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed hardening quest
+- [Fail closed on ProvedMir axioms, nested FFI bool, and --weak-contracts errors](/quest/m1/close-verified-mir-axioms-ffi-bool-and-weak-contracts.md) - sibling `m2` FFI and `Kind::ConditionalMir` fail-closed hardening quest
 
 ## Hosts
 

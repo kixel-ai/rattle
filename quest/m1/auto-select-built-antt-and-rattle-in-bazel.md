@@ -41,8 +41,7 @@ Decided 2026-12-31 (maintainer, `/quest-plan`): ✅ plan a standalone `[S]` `m1`
 
 ## Related
 
-- [Streamline AGENTS.md, VISION.md, skill discovery, and stale quest bootstrap instructions](/quest/m1/streamline-agent-context-skills-and-quests.md) - sibling `m1` context audit quest
-- [Enforce mechanical quest.toml ratchet for no new Rust dialect, unproved modules, or axioms](/quest/m1/enforce-no-new-rust-dialect-unproved-or-axioms-gate.md) - sibling `m1` mechanical guard quest
+- [Streamline AGENTS.md/VISION.md, wire skill discovery, and enforce mechanical repo-invariants ratchet](/quest/m1/streamline-agent-context-skills-and-quests.md) - sibling `m1` context audit and mechanical-ratchet quest
 - [Bound ad-hoc and gated Bazel memory to cgroup v2 limits](/quest/m1/bound-adhoc-bazel-cgroup-resources.md) - sibling `#178` ad-hoc Bazel cgroup memory guardrail
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - sibling `#180` shared cache default
 - [PR #188](https://github.com/kixel-ai/rattle/pull/188) - introduced `//:built_antt` and `//bazel:antt`

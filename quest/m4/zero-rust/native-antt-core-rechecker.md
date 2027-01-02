@@ -26,7 +26,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; updated `antt.B
 
 ## Required
 
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - Phase 1 kernel foundation (plus PR `#232` Phases 2–3 via `## Waiting`)
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - Phase 1 kernel foundation (plus PR `#232` Phases 2–3 via `## Waiting`)
 - [Build native-Rattle antt-core-text: .core.antt parser/printer, kernel door, and digests](/quest/m4/zero-rust/native-antt-core-text.md) - provides `.core.antt` parsing/printing, `door`, and content hashes
 
 ## Related

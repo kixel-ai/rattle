@@ -5,8 +5,8 @@
 Eliminate **100% of remaining Rust** (`1,985` `.rs` files, `30` `Cargo.toml` manifests, `@rules_rust`, `rust-overlay`, `extern "Rust"`, `rattle/bootstrap/image`, `rattle/compiler/antt-facade`, and the entire Rust `antt/` Cargo workspace) from `kixel-ai/rattle` via a clean native-Rattle AnTT rewrite and ruthless deletion of dead Rust tools/shims — making `rattle`, `antt`, and `antt-core` pure, zero-axiom, self-verifying native Rattle binaries with a fail-closed `quest.toml` zero-Rust gate.
 
 Already tracked outside this epic (not duplicated here):
-- Legacy `#![dialect(Rust)]` and `.rs` Rattle migration/deletion (`377` `.rs` files): [`/quest/m2/migrate-tests-off-rust-dialect.md`](/quest/m2/migrate-tests-off-rust-dialect.md), [`/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md`](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md), and [`/quest/m4/delete-rust-dialect-and-lang-rust.md`](/quest/m4/delete-rust-dialect-and-lang-rust.md).
-- Native-Rattle AnTT proof kernel (`rattle/compiler/antt-kernel/`, replacing `antt/kernels/{judge,proved}`): Phase 1 in [`/quest/m4/proved-native-rattle-antt-kernel.md`](/quest/m4/proved-native-rattle-antt-kernel.md) (with follow-up Phases 2–4 tracked in open PR `#232`: `proved-native-rattle-antt-kernel-{checker,inductives,soundness-and-ffi}.md`).
+- Legacy `#![dialect(Rust)]` and `.rs` Rattle migration/deletion (`377` `.rs` files): [`/quest/m2/migrate-tests-off-rust-dialect.md`](/quest/m2/migrate-tests-off-rust-dialect.md), [`/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md`](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md), and [`/quest/m3/delete-rust-dialect-and-lang-rust.md`](/quest/m3/delete-rust-dialect-and-lang-rust.md).
+- Native-Rattle AnTT proof kernel (`rattle/compiler/antt-kernel/`, replacing `antt/kernels/{judge,proved}`): Phase 1 in [`/quest/m3/proved-native-rattle-antt-kernel.md`](/quest/m3/proved-native-rattle-antt-kernel.md) (with follow-up Phases 2–4 tracked in open PR `#232`: `proved-native-rattle-antt-kernel-{checker,inductives,soundness-and-ffi}.md`).
 
 Non-goals: porting Rust AnTT 1:1 with its FFI/unsafe/unwinding compromises, keeping `extern "Rust"` or `rattle/bootstrap/image`, or rewriting dead upstream tools (`agda2antt`, `antt-export`, `miniz_oxide.rs`). *(Note: the planning PR creating this epic leaves `VISION.md` and `AGENTS.md` untouched pending maintainer review; the later cutover and purge implementation quests update `AGENTS.md`, `VISION.md`, and `quest/README.md` with maintainer sign-off in the same PRs that delete `build-static.sh`, `check-static.sh`, and `antt/devloop.sh`.)*
 
@@ -37,5 +37,5 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; refined after P
 
 ## Related
 
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - Phase 1 of the proved native-Rattle proof kernel that this epic builds atop
-- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m4/delete-rust-dialect-and-lang-rust.md) - parallel Rust-dialect deletion track
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - Phase 1 of the proved native-Rattle proof kernel that this epic builds atop
+- [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m3/delete-rust-dialect-and-lang-rust.md) - parallel Rust-dialect deletion track

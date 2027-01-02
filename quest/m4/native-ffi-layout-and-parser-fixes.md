@@ -26,7 +26,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ include strictly provable na
 
 ## Related
 
-- [Prove static tables of over 250,000 scalars](/quest/m2/large-static-arrays.md) - proves tables of over 250,000 scalars, the most that an `include_bytes!` can hold in proved code until then
+- [Prove static tables of over 250,000 scalars](/quest/m4/large-static-arrays.md) - proves tables of over 250,000 scalars, the most that an `include_bytes!` can hold in proved code until then
 
 ## Hosts
 

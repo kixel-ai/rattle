@@ -26,7 +26,7 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; added machine-e
 
 ## Required
 
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - provides shared core wire, level, and cofibration primitives (plus PR `#232` Phases 2–3 via `## Waiting`)
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - provides shared core wire, level, and cofibration primitives (plus PR `#232` Phases 2–3 via `## Waiting`)
 - [Build native-Rattle antt-terms and antt-formats: unified session arena, whole-binary cache stamp, and .oantt layouts](/quest/m4/zero-rust/native-antt-terms-and-formats.md) - provides session term/globals tables and `Prim` definitions
 
 ## Related

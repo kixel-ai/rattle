@@ -33,11 +33,10 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; fixed non-circu
 ## Required
 
 - [Build native-Rattle antt-cli binary and pass full AnTT parity and perf gate](/quest/m4/zero-rust/native-antt-cli-and-parity.md) - confirms full native-Rattle `antt` parity and performance before cutover
-- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - Phase 1 kernel foundation (plus PR `#232` Phase 4 via `## Waiting`)
+- [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m3/proved-native-rattle-antt-kernel.md) - Phase 1 kernel foundation (plus PR `#232` Phase 4 via `## Waiting`)
 
 ## Related
 
-- [Build static AnTT library with PGO profile](/quest/m3/static-antt-pgo.md) - superseded/dropped once `build-static.sh` is deleted here (already dropped in queued PR `#232`)
 - [Delete extern "Rust", rattle shims, rust_deps, and tests/ffi/rust](/quest/m4/zero-rust/delete-extern-rust-and-rust-ffi-tests.md) - unblocked once `rattle/compiler/antt` drops `facade.rt` and `snek` clears its callers
 - [Purge remaining Rust antt workspace, rules_rust, rust-overlay, and add zero-Rust gate](/quest/m4/zero-rust/purge-rust-antt-workspace-and-toolchains.md) - final deletion of all remaining Rust
 

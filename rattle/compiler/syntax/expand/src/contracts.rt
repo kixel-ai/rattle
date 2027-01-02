@@ -109,8 +109,8 @@ fn number(spelling: &str) -> Option<u128> {
             },
         },
     };
-    // An underscore may come straight after the prefix, as in `0x_ff`.
-    let digits = digits.trim_start_matches('_');
+    // An underscore may come straight after the prefix, as in `0x_ff`. Without one, `_0` is a name.
+    let digits = if radix == 10 { digits } else { digits.trim_start_matches('_') };
 
     let mut value = None;
     for &byte in digits.as_bytes() {

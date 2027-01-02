@@ -17,3 +17,6 @@ macro_rules! escape {
 fn accepted(total: usize, dialect: [u8; 2]) -> (u8, &'static str) {
     (dialect[total], "#![dialect(Rust)]")
 }
+
+#[r#unconfined]
+fn prints() {}

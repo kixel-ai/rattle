@@ -656,8 +656,13 @@ impl<'a> Ident<'a> {
 
     /// With no `r#`, as a file, a symbol or a printed name has it.
     pub fn bare(self) -> &'a str {
-        self.as_str().strip_prefix("r#").unwrap_or(self.as_str())
+        without_raw(self.node().text())
     }
+}
+
+/// An attribute written with `r#` still takes effect, so a check of a spelling has to drop that first.
+pub fn without_raw(word: &str) -> &str {
+    word.strip_prefix("r#").unwrap_or(word)
 }
 
 /// A piece of antt text, without its braces.

@@ -75,7 +75,7 @@ fn takes_name(word: &str) -> bool {
 }
 
 fn is_mark(attribute: &str) -> bool {
-    matches!(attribute, "never_panics" | "total")
+    matches!(syntax::without_raw(attribute), "never_panics" | "total")
 }
 
 /// Whether the macro may pass on a `#[partial]` that starts its arguments. They can't have a function,
@@ -121,7 +121,7 @@ pub(super) fn has_partial(written: Input<'_>) -> Result<bool, Error> {
 fn is_partial_at(tokens: &Tokens, index: usize) -> bool {
     tokens.spelling(index) == "#"
         && tokens.spelling(index.saturating_add(1)) == "["
-        && tokens.spelling(index.saturating_add(2)) == "partial"
+        && syntax::without_raw(tokens.spelling(index.saturating_add(2))) == "partial"
 }
 
 /// Those are the items in functions' bodies.

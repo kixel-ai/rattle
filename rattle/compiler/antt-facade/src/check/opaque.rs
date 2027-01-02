@@ -281,8 +281,9 @@ impl Check<'_> {
         }
     }
 
-    /// Whether it's a nominal type in `Type 0`, whatever its arguments are. The universes are predicative, so
-    /// the kernel lets none of its fields hold a type.
+    /// Whether it's a nominal type or a named one in `Type 0`, whatever its arguments are. The universes are
+    /// predicative, so the kernel lets none of its values hold a type. An interface may withhold what a name
+    /// stands for, and its type still settles this.
     fn is_in_lowest_universe(&self, mut ty: TmId) -> Option<bool> {
         let ts = self.g.terms();
         while let Tm::App(f, _) = ts.get(ty) {
@@ -294,6 +295,7 @@ impl Check<'_> {
                 let data = self.g.data(s.data)?;
                 data.sorts.get(s.sort as usize)?.formation_ty
             }
+            Tm::Def(id, _) => self.g.def(id)?.ty,
             _ => return Some(false),
         };
         while let Tm::Pi(_, _, body) = ts.get(formation) {
@@ -1129,6 +1131,17 @@ relations = (A : Type 0) → Relations A
                 &mut Vec::new(),
             );
             assert_eq!(found, expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_withheld_type_holds_no_type_only_in_the_lowest_universe() {
+        let mut g = globals();
+        // `held-family : Bool → Type 0` and `held-Kind : Type 1`, which could be `Type 0`.
+        for (name, expected) in [("family", Some(false)), ("Kind", Some(true))] {
+            let held = withhold(&mut g, name);
+            let ty = g.terms().add(Tm::App(held, held));
+            assert_eq!(checking(&g).mentions_universe(ty), expected, "{name}");
         }
     }
 

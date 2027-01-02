@@ -36,5 +36,4 @@ Decided 2026-12-31 (maintainer, `/quest-plan`) and consolidated 2027-01-01 (main
 - [Fix PR #23/#51/#96 stamp determinism, interpreter static limits, hosted asm fn threat model, and doc errors](/quest/m2/fix-pr23-pr51-pr96-stamps-and-threat-model.md) - owns `skills/rattle/references/advanced.md` factual fixes
 - [Delete Rust dialect and lang/rust from compiler, reference, and stdlib](/quest/m3/delete-rust-dialect-and-lang-rust.md) - downstream `m3` quest deleting `#![dialect(Rust)]` completely
 - [Prove stdlib Any/downcast unproved modules and ban unproved in //library](/quest/m3/prove-stdlib-any-downcast-and-ban-unproved.md) - downstream `m3` quest tightening the `library/` `unproved` ratchet to zero
-- [Enforce fresh compiler stamps, complete SOURCE_HASH, and non-skipping Bazel proof rules](/quest/m2/fail-closed-bazel-and-compiler-stamps.md) - open PR `#131` removing `proves_on_build = False`
 - [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - open PR `#201` updating `tier = gate` in `scripts/rattle-proofs.sh`

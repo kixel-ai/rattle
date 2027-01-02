@@ -240,6 +240,11 @@ pub data SysCall : Type 0 where
   sys_setsockopt_user_timeout : SysCall
   sys_setsockopt_rto_max_ms : SysCall
   sys_setsockopt_rto_min_us : SysCall
+  sys_setsockopt_udp_segment : SysCall
+  sys_setsockopt_udp_gro : SysCall
+  sys_setsockopt_ip_recvtos : SysCall
+  sys_setsockopt_ip_pktinfo : SysCall
+  sys_setsockopt_ip_mtu_discover : SysCall
   sys_setsockopt_ip_ttl : SysCall
   sys_setsockopt_ip_multicast_ttl : SysCall
   sys_setsockopt_ip_multicast_loop : SysCall
@@ -273,6 +278,11 @@ pub data SysCall : Type 0 where
   sys_getsockopt_user_timeout : SysCall
   sys_getsockopt_rto_max_ms : SysCall
   sys_getsockopt_rto_min_us : SysCall
+  sys_getsockopt_udp_segment : SysCall
+  sys_getsockopt_udp_gro : SysCall
+  sys_getsockopt_ip_recvtos : SysCall
+  sys_getsockopt_ip_pktinfo : SysCall
+  sys_getsockopt_ip_mtu_discover : SysCall
   sys_getsockopt_ip_ttl : SysCall
   sys_getsockopt_ip_multicast_ttl : SysCall
   sys_getsockopt_ip_multicast_loop : SysCall
@@ -305,6 +315,7 @@ pub data SysCall : Type 0 where
   sys_sendmsg : SysCall
   sys_getxattrat : SysCall
   sys_setxattrat : SysCall
+  sys_setsockopt_attach_reuseport_cbpf : SysCall
   sys_exit_group : SysCall
 
 abbrev pub syscall_name : SysCall → String
@@ -543,6 +554,11 @@ syscall_name sys_setsockopt_quickack = "setsockopt_quickack"
 syscall_name sys_setsockopt_user_timeout = "setsockopt_user_timeout"
 syscall_name sys_setsockopt_rto_max_ms = "setsockopt_rto_max_ms"
 syscall_name sys_setsockopt_rto_min_us = "setsockopt_rto_min_us"
+syscall_name sys_setsockopt_udp_segment = "setsockopt_udp_segment"
+syscall_name sys_setsockopt_udp_gro = "setsockopt_udp_gro"
+syscall_name sys_setsockopt_ip_recvtos = "setsockopt_ip_recvtos"
+syscall_name sys_setsockopt_ip_pktinfo = "setsockopt_ip_pktinfo"
+syscall_name sys_setsockopt_ip_mtu_discover = "setsockopt_ip_mtu_discover"
 syscall_name sys_setsockopt_ip_ttl = "setsockopt_ip_ttl"
 syscall_name sys_setsockopt_ip_multicast_ttl = "setsockopt_ip_multicast_ttl"
 syscall_name sys_setsockopt_ip_multicast_loop = "setsockopt_ip_multicast_loop"
@@ -576,6 +592,11 @@ syscall_name sys_getsockopt_quickack = "getsockopt_quickack"
 syscall_name sys_getsockopt_user_timeout = "getsockopt_user_timeout"
 syscall_name sys_getsockopt_rto_max_ms = "getsockopt_rto_max_ms"
 syscall_name sys_getsockopt_rto_min_us = "getsockopt_rto_min_us"
+syscall_name sys_getsockopt_udp_segment = "getsockopt_udp_segment"
+syscall_name sys_getsockopt_udp_gro = "getsockopt_udp_gro"
+syscall_name sys_getsockopt_ip_recvtos = "getsockopt_ip_recvtos"
+syscall_name sys_getsockopt_ip_pktinfo = "getsockopt_ip_pktinfo"
+syscall_name sys_getsockopt_ip_mtu_discover = "getsockopt_ip_mtu_discover"
 syscall_name sys_getsockopt_ip_ttl = "getsockopt_ip_ttl"
 syscall_name sys_getsockopt_ip_multicast_ttl = "getsockopt_ip_multicast_ttl"
 syscall_name sys_getsockopt_ip_multicast_loop = "getsockopt_ip_multicast_loop"
@@ -608,6 +629,7 @@ syscall_name sys_recvmsg = "recvmsg"
 syscall_name sys_sendmsg = "sendmsg"
 syscall_name sys_getxattrat = "getxattrat"
 syscall_name sys_setxattrat = "setxattrat"
+syscall_name sys_setsockopt_attach_reuseport_cbpf = "setsockopt_attach_reuseport_cbpf"
 syscall_name sys_exit_group = "exit_group"
 
 abbrev pub syscalls : List SysCall
@@ -655,18 +677,21 @@ syscalls = [ sys_read, sys_write, sys_open, sys_openat, sys_openat2, sys_lseek, 
     sys_setsockopt_nodelay, sys_setsockopt_sndbuf, sys_setsockopt_rcvbuf, sys_setsockopt_reuseport,
     sys_setsockopt_keepidle, sys_setsockopt_keepintvl, sys_setsockopt_keepcnt,
     sys_setsockopt_quickack, sys_setsockopt_user_timeout, sys_setsockopt_rto_max_ms,
-    sys_setsockopt_rto_min_us, sys_setsockopt_ip_ttl, sys_setsockopt_ip_multicast_ttl,
-    sys_setsockopt_ip_multicast_loop, sys_setsockopt_ip_add_membership,
-    sys_setsockopt_ip_drop_membership, sys_setsockopt_ipv6_unicast_hops,
-    sys_setsockopt_ipv6_multicast_hops, sys_setsockopt_ipv6_multicast_loop,
-    sys_setsockopt_ipv6_add_membership, sys_setsockopt_ipv6_drop_membership,
-    sys_setsockopt_ipv6_v6only, sys_setsockopt_linger, sys_getsockopt_reuseaddr,
-    sys_getsockopt_type, sys_getsockopt_error, sys_getsockopt_broadcast, sys_getsockopt_keepalive,
-    sys_getsockopt_peercred, sys_getsockopt_rcvtimeo, sys_getsockopt_sndtimeo,
-    sys_getsockopt_nodelay, sys_getsockopt_sndbuf, sys_getsockopt_rcvbuf, sys_getsockopt_linger,
-    sys_getsockopt_reuseport, sys_getsockopt_keepidle, sys_getsockopt_keepintvl,
-    sys_getsockopt_keepcnt, sys_getsockopt_tcp_info, sys_getsockopt_quickack,
-    sys_getsockopt_user_timeout, sys_getsockopt_rto_max_ms, sys_getsockopt_rto_min_us,
+    sys_setsockopt_rto_min_us, sys_setsockopt_udp_segment, sys_setsockopt_udp_gro,
+    sys_setsockopt_ip_recvtos, sys_setsockopt_ip_pktinfo, sys_setsockopt_ip_mtu_discover,
+    sys_setsockopt_ip_ttl, sys_setsockopt_ip_multicast_ttl, sys_setsockopt_ip_multicast_loop,
+    sys_setsockopt_ip_add_membership, sys_setsockopt_ip_drop_membership,
+    sys_setsockopt_ipv6_unicast_hops, sys_setsockopt_ipv6_multicast_hops,
+    sys_setsockopt_ipv6_multicast_loop, sys_setsockopt_ipv6_add_membership,
+    sys_setsockopt_ipv6_drop_membership, sys_setsockopt_ipv6_v6only, sys_setsockopt_linger,
+    sys_getsockopt_reuseaddr, sys_getsockopt_type, sys_getsockopt_error, sys_getsockopt_broadcast,
+    sys_getsockopt_keepalive, sys_getsockopt_peercred, sys_getsockopt_rcvtimeo,
+    sys_getsockopt_sndtimeo, sys_getsockopt_nodelay, sys_getsockopt_sndbuf, sys_getsockopt_rcvbuf,
+    sys_getsockopt_linger, sys_getsockopt_reuseport, sys_getsockopt_keepidle,
+    sys_getsockopt_keepintvl, sys_getsockopt_keepcnt, sys_getsockopt_tcp_info,
+    sys_getsockopt_quickack, sys_getsockopt_user_timeout, sys_getsockopt_rto_max_ms,
+    sys_getsockopt_rto_min_us, sys_getsockopt_udp_segment, sys_getsockopt_udp_gro,
+    sys_getsockopt_ip_recvtos, sys_getsockopt_ip_pktinfo, sys_getsockopt_ip_mtu_discover,
     sys_getsockopt_ip_ttl, sys_getsockopt_ip_multicast_ttl, sys_getsockopt_ip_multicast_loop,
     sys_getsockopt_ipv6_unicast_hops, sys_getsockopt_ipv6_multicast_hops,
     sys_getsockopt_ipv6_multicast_loop, sys_getsockopt_ipv6_v6only, sys_nanosleep,
@@ -674,6 +699,7 @@ syscalls = [ sys_read, sys_write, sys_open, sys_openat, sys_openat2, sys_lseek, 
     sys_epoll_pwait2, sys_prlimit64, sys_prctl_get_dumpable, sys_prctl_set_dumpable,
     sys_prctl_get_name, sys_prctl_set_name, sys_prctl_set_no_new_privs, sys_prctl_get_no_new_privs,
     sys_readv, sys_writev, sys_preadv, sys_pwritev, sys_preadv2, sys_pwritev2, sys_recvmsg,
-    sys_sendmsg, sys_getxattrat, sys_setxattrat, sys_exit_group ]
+    sys_sendmsg, sys_getxattrat, sys_setxattrat, sys_setsockopt_attach_reuseport_cbpf,
+    sys_exit_group ]
 
 -- End of the generated lines.

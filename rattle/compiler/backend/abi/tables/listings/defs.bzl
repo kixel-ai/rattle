@@ -49,5 +49,5 @@ _printed = rule(
 )
 
 def printed_crate(name, deps, logic, large = False, **printing):
-    _printed(name = name + "_source", tags = [], **printing)
-    rattle_library(name = name, srcs = [name + "_source"], const_eval = True, root = name + "_source", large = large, logic = logic, proves_on_build = False, deps = deps)
+    _printed(name = name + "_source", tags = [], visibility = ["//compiler/cli:__pkg__"], **printing)
+    rattle_library(name = name, srcs = [name + "_source"], const_eval = True, root = name + "_source", large = large, logic = logic, deps = deps)

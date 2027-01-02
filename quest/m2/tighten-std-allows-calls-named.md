@@ -28,7 +28,6 @@ Decided 2026-12-29 (triage, `/quest-import` `#158`): ✅ plan as one cohesive ze
 
 ## Related
 
-- [Stabilize specs/Allows.antt parsing and lift limited_to placement and composition restrictions](https://github.com/kixel-ai/rattle/pull/128) - merged PR `#128` added the `only_calls_named` and `fallible_calls_named` budgets
 - [Polish PR #32 Condvar::wait_timeout_while, Allows.antt narrowing, extend totality, dead test, and headers](/quest/m4/polish-pr32-condvar-allows-extend-and-headers.md) - touches `sync::mutex::condvar::timed` in `std/specs/Allows.antt`
 - [Alloc & std collection contracts: try_clone, Box/Vec no_effects & limited_to, and BTree/VecDeque Allows.antt](/quest/m1/alloc-std-fallible-and-no-effects-contracts.md) - disjoint collections/borrow entries in `std/specs/Allows.antt` (`#142`, `#144`, `#148`)
 

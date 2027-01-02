@@ -13,6 +13,7 @@ static START: Once = Once::new();
 static STARTS: AtomicUsize = AtomicUsize::new(0);
 static PAIR: RwLock<(u32, u32)> = RwLock::new((0, 0));
 static TOTAL: Mutex<u32> = Mutex::new(0);
+static BARRIER: Barrier = Barrier::new(3);
 
 fn main() {
     assert!(Barrier::new(1).wait().is_leader());
@@ -30,7 +31,6 @@ fn main() {
     });
     assert_eq!(winners.load(Relaxed), 3);
 
-    let barrier = Barrier::new(3);
     let (arrived, leaders) = (AtomicUsize::new(0), AtomicUsize::new(0));
     thread::scope(|scope| {
         for _ in 0..3 {
@@ -50,14 +50,14 @@ fn main() {
                     *TOTAL.lock() += 1;
 
                     arrived.fetch_add(1, Relaxed);
-                    leaders.fetch_add(barrier.wait().is_leader() as usize, Relaxed);
+                    leaders.fetch_add(BARRIER.wait().is_leader() as usize, Relaxed);
                     assert!(arrived.load(Relaxed) >= 3 * round);
                 }
             });
         }
     });
     println!("{STARTS:?} {:?} {} {leaders:?}", PAIR.read(), TOTAL.lock());
-    println!("{START:?} {barrier:?} {:?}", Barrier::new(0).wait());
+    println!("{START:?} {BARRIER:?} {:?}", Barrier::new(0).wait());
 
     let names: RwLock<Vec<String>> = RwLock::default();
     names.write().push(String::from("a"));

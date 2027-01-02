@@ -8,21 +8,17 @@ use super::{Condvar, Mutex};
 #[derive(Drop)]
 pub struct Barrier {
     threads: usize,
-    round: Mutex<Round>,
+    /// How many threads have arrived in this round, and how many of the last one have yet to leave.
+    /// It is a tuple because a static of another crate can't hold a type that is private to this one.
+    round: Mutex<(usize, usize)>,
     changed: Condvar,
-}
-
-#[derive(Drop)]
-struct Round {
-    arrived: usize,
-    leaving: usize,
 }
 
 impl Barrier {
     pub const fn new(threads: usize) -> Barrier {
         Barrier {
             threads,
-            round: Mutex::new(Round { arrived: 0, leaving: 0 }),
+            round: Mutex::new((0, 0)),
             changed: Condvar::new(),
         }
     }
@@ -38,22 +34,21 @@ impl Barrier {
         // Keep the next group out until every waiter has seen this round end.
         // Neither counter ever exceeds threads - 1, even after arbitrarily many rounds.
         let mut round = self.round.lock();
-        while round.leaving != 0 {
+        while round.1 != 0 {
             round = self.changed.wait(round);
         }
-        if round.arrived == self.threads - 1 {
-            round.leaving = round.arrived;
-            round.arrived = 0;
+        if round.0 == self.threads - 1 {
+            *round = (0, round.0);
             self.changed.notify_all();
             return BarrierWaitResult { is_leader: true };
         }
 
-        round.arrived = round.arrived.wrapping_add(1);
-        while round.leaving == 0 {
+        round.0 = round.0.wrapping_add(1);
+        while round.1 == 0 {
             round = self.changed.wait(round);
         }
-        round.leaving = round.leaving.wrapping_sub(1);
-        if round.leaving == 0 {
+        round.1 = round.1.wrapping_sub(1);
+        if round.1 == 0 {
             self.changed.notify_all();
         }
         BarrierWaitResult { is_leader: false }

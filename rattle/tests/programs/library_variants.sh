@@ -491,7 +491,7 @@ check_streams() {
     edit $io/to_end.rt 'Err(errno) => return Err(errno)' 'Err(_) => return Ok(bytes.len() - start)'
     edit std/src/fmt/formatter.rt 'self.is_at_line_start = character' $'if depth == 0 {\n            return Err(super::Error);\n        }\n        self.is_at_line_start = character'
     edit std/src/fmt/formatter.rt 'unwrap_or(Radix::Decimal)' 'unwrap_or(Radix::Octal)'
-    edit std/src/fmt/formatter.rt 'self.write_any(prefix)?;' 'self.write_any(sign)?;'
+    edit std/src/fmt/formatter.rt 'self.write_piece(prefix)?;' 'self.write_piece(sign)?;'
     edit std/src/fmt/quoted.rt $' & (byte != b\'"\')' ''
     edit std/src/fmt/builders.rt '(false, false) => ", "' '(false, false) => ","'
     edit std/src/fmt/derived.rt 'f.push_str(", ")' 'f.push_str(",")'

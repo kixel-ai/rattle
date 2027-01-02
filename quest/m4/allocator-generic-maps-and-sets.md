@@ -26,7 +26,6 @@ Decided 2026-12-30 (maintainer, `/quest-plan` 24h audit): ✅ split PR `#34`'s r
 - [Extend Any to default type arguments and add String<A: Allocator = Global>](/quest/m4/allocator-generic-string-and-default-any.md) - parallel `[M]` sibling split from PR `#34`'s rollover
 - [Optimize RawMap (HashMap) to a single heap allocation](/quest/m4/hashmap-single-alloc.md) - downstream `m4` layout optimization requiring this quest's `Allocator` parameter
 - [Make BTreeMap and BTreeSet removals OOM-abort-free without infallible refill allocations](/quest/m1/allocation-free-btree-removals.md) - sibling `BTreeMap` quest in `m1`
-- [Support linear values in BTreeMap insert, try_put, remove, remove_entry, pop_first, and pop_last](/quest/m1/btreemap-linear-values.md) - sibling `BTreeMap` quest in `m1`
 
 ## Hosts
 

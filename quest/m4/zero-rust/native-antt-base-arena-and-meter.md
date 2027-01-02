@@ -30,12 +30,13 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` zero-Rust audit; wired `antt/bui
 - **5. Minimal proved JSON codec (`json.rt`, replacing `serde_json`):**
   - Implement a bounded-depth, `#[never_panics]` JSON parser and serializer covering `antt-project.json`, `antt report`, `antt info --json`, `antt tokens`, and `antt lsp` with strict UTF-8 / escape validation.
 - **6. Process memory meter & limits (`meter.rt`, replacing `antt-meter` + `antt-process-sys`):**
-  - Implement `LimitError` (step, memory, arena-node, stack-depth, OOM) and the Linux process-memory watcher reading `/proc/self/status` (`VmRSS`), `/proc/meminfo`, and `/sys/fs/cgroup` via `std::fs` + `std::os::linux::exit_group` (with an explicit platform hook for Darwin memory telemetry tracked in [`kixel-ai/snek#944`](https://github.com/kixel-ai/snek/issues/944)).
+  - Implement `LimitError` (step, memory, arena-node, stack-depth, OOM) and the Linux process-memory watcher reading `/proc/self/status` (`VmRSS`), `/proc/meminfo`, and `/sys/fs/cgroup` via `std::fs` + `std::os::linux::exit_group` (with an explicit platform hook for Darwin memory telemetry from [`/quest/m4/process-liveness-and-darwin-memory.md`](/quest/m4/process-liveness-and-darwin-memory.md), lowered by [`kixel-ai/snek#944`](https://github.com/kixel-ai/snek/issues/944)).
 - **7. Verification:**
   - Prove `//compiler/antt-base/...` via `bazel test` with `0 unproved` modules, `0` new axioms, `#[never_panics]` on core codecs/arena/BigNat, differential parity tests against Rust `antt-bytes`/`antt-native`, verify `antt/builtin/native/` stamp/gate sensitivity, and pass `quest test --tier pr`.
 
 ## Related
 
+- [Add a process liveness check and Darwin memory figures to std](/quest/m4/process-liveness-and-darwin-memory.md) - gives the meter its figures on macOS
 - [Build Phase-1 proved native-Rattle AnTT wire reader, arena, and conformance scaffold](/quest/m4/proved-native-rattle-antt-kernel.md) - sibling foundation; keep wire/span/limit primitives aligned with `antt-kernel`
 
 ## Hosts

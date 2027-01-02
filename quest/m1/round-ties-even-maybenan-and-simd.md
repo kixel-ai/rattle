@@ -39,10 +39,6 @@ Decided 2026-12-31 (maintainer, `/quest-import` `#187`): ✅ fold `#187` (`Simd:
 - **Verification & bootstrap:**
   - Run a real pre-PR seed migration (`pre-PR seed -> Commit 1 -> HEAD`), confirm byte-identical stages 4 and 5 on `x86_64-linux`, and run `quest test --tier gate` (`reference-check`, `rattle-proofs`) plus `bazel test //tests/library/floats/... //tests/library/simd/...` with zero new axioms.
 
-## Required
-
-- [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](/quest/m1/codec-simd-mir-ops.md) - open PR `#35` edits `rattle/compiler/lower/src/emitter/vectors.rt`, `rattle/compiler/lower/proofs/Answers/Emitter/Vectors.antt`, `rattle/reference/src/Encoding/Vectors.antt`, and `rattle/bootstrap/README.md` with its own two-step bootstrap migration; land first to avoid duplicate migration rows and vector-table proof churn
-
 ## Closes
 
 - [#155](https://github.com/kixel-ai/rattle/issues/155)
@@ -50,6 +46,7 @@ Decided 2026-12-31 (maintainer, `/quest-import` `#187`): ✅ fold `#187` (`Simd:
 
 ## Related
 
+- [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](https://github.com/kixel-ai/rattle/pull/35) - finished quest that added its own rows to the vector tables and to the two-step migration in `rattle/bootstrap/README.md`; follow its pattern
 - [Core unblocks: cold_path #[cold], 32-bit faithful::next_one sentinel, and SimdFloat to_bits/from_bits](/quest/m1/core-cold-path-faithful-sentinel-and-simd-bits.md) - consolidated `m1` `library/core` quest owning `core::hint::cold_path` from `#155` and `SimdFloat::{to_bits, from_bits}` from `#160`
 - [kixel-ai/snek#729](https://github.com/kixel-ai/snek/issues/729) - companion `mir2rs` SIMD `EachLane(Unary::ToWhole(..))` lowering (`mir2llvm` scalar+vector and `mir2rs` scalar already exist)
 - [kixel-ai/snek#804](https://github.com/kixel-ai/snek/pull/804) - downstream `EachLane` rounding/saturating cast lowering to packed instructions (e.g. `i8x8` → `f32x8` audio kernels and `f32x4` → `i32x4` PCM)

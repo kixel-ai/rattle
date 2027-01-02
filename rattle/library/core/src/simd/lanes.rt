@@ -6,6 +6,7 @@
 use crate::intrinsics;
 use crate::simd::cmp::{SimdPartialEq, SimdPartialOrd};
 use crate::simd::{LaneCount, Lanes, Mask, Select, Simd, SupportedLaneCount, shuffles};
+use crate::slice::{MutSlice, RefSlice};
 
 macro_rules! select {
     ($T:ident: $($M:ident)*) => {$(
@@ -91,6 +92,20 @@ macro_rules! arrays {
                     $($count => Some(shuffles::alternate::<$T, N, $count>(first, second)),)*
                     _ => None,
                 }
+            }
+
+            #[inline]
+            #[partial]
+            fn load_lanes(slice: &[$T], mask: u64, or: Simd<$T, N>) -> Simd<$T, N> {
+                let RefSlice { start, len: _ } = slice;
+                unsafe { intrinsics::simd_masked_load(mask, intrinsics::retype(start), or) }
+            }
+
+            #[inline]
+            #[partial]
+            fn store_lanes(vector: Simd<$T, N>, slice: &mut [$T], mask: u64) {
+                let MutSlice { start, len: _ } = slice;
+                unsafe { intrinsics::simd_masked_store(mask, intrinsics::retype(start), vector) }
             }
         }
     )*};

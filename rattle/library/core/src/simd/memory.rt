@@ -33,13 +33,7 @@ where
         ensures { specs.simd.Gathers N result slice.now (specs.simd.is_set (M-MaskLanes.bools enable)) (λ i. i) or }
         panics_only_if { 64 < N }
     {
-        let or = or.to_array();
-        let (mut to, mut i) = (or, 0);
-        while i < N {
-            to[i] = element_or(enable.test(i), slice, i, or[i]);
-            i += 1;
-        }
-        Self::from_array(to)
+        T::load_lanes(slice, enable.to_bitmask() & first_bits(slice.len()), or)
     }
 
     #[inline]
@@ -51,13 +45,8 @@ where
         }
         panics_only_if { 64 < N }
     {
-        let (from, mut i) = (self.to_array(), 0);
-        let end = N.min(slice.len());
-        while i < end {
-            let lane = element_or(enable.test(i), from.as_slice(), i, slice[i]);
-            slice[i] = lane;
-            i += 1;
-        }
+        let reached = first_bits(slice.len());
+        T::store_lanes(self, slice, enable.to_bitmask() & reached)
     }
 
     /// The element at each index, or that lane of `or` if it is past the end.
@@ -88,4 +77,12 @@ pub(super) fn element_or<T: Copy>(is_enabled: bool, slice: &[T], index: usize, o
         return or;
     }
     slice[index]
+}
+
+/// The lowest `count` bits.
+#[inline]
+fn first_bits(count: usize) -> u64
+    ensures { (i : ℕ) → i < 64 → specs.simd.has_bit result i ≡ specs.simd.is_below i count }
+{
+    if count < 64 { (1 << count) - 1 } else { u64::MAX }
 }

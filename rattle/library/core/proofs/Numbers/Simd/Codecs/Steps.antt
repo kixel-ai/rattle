@@ -1,0 +1,428 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What each step of a codec gives, in the arithmetic of its contract.
+mod Steps {𝓁} where
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Numbers.Simd use
+    AreAmounts, distance, dot, dot_bytes, dot_words, exact_product, exact_signed_product, mean,
+    signed, unsigned
+from RattleIntegers.Integer use
+    floor_div, magnitude, modulo, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Proofs.Integer use
+    eq_of_parts, integers as by_parts, negative_part-negative, positive_part-negative
+from RattleLanguage.Operators use
+    average, average_lane, byte_distances, clamp, codec_lane, distance_sum, narrow, narrows,
+    pair_sum, product_lane, rounded_shift, shift, widened_product, wrap
+from RattleLanguage.Options use bind, only_if
+from RattleLanguage.Proofs.Value use eqb_IntTy_refl, fits_iff, from_bits-to_bits
+from RattleLanguage.Syntax use IntTy, Ty, i16, i32, i64, i8, strict, u16, u32, u64, u8
+from RattleLanguage.Types use Declarations
+from RattleLanguage.Value use Value, eqb_IntTy, fits, int, is_signed, width
+from RattleOwnership.Model use Model, listed, number_of, unlisted
+from RattleOwnership.References use scalar_model
+from RattleOwnership.Source use decode_signed
+from RattleSep.Statements.Lanes {𝓁} use IsVector, lane_list
+from RattleSep.Statements.Operands {𝓁} use bind_as
+from Rattle.core.crate.proofs.Numbers.Simd.Codecs.Grouped {𝓁} use
+    All, Combines, Fits, Sees, are_integers, integers, seen
+from native.Bits use two-pow-pos
+from native.Bool use ltb
+from native.List use length
+from native.Nat use
+    div-eq_of_lt, div-le_self, div-lt_iff_lt-mul, mod-eq_of_lt, mul-le-mul, mul-le-mul_left, pow-suc
+from std.Bool use false, true, ◌&&◌
+from std.List use List, [], map, ◌∷◌
+from std.Option use Option, some
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+sum_of_two : (x y : ℤ) → x +ℤ y ≡ x +ℤ (y +ℤ pos 0)
+sum_of_two x y = eq_of_parts _ _ (omega by_parts)
+
+wrap_fits : (ty : IntTy) (n : ℤ) → fits ty (wrap ty n) ≡ true
+wrap_fits ty n = grind_qf
+
+-- ---- How a contract sees a number
+
+pub sees_unsigned : (ty : IntTy) → is_signed ty ≡ false → Sees ty positive_part number_of
+sees_unsigned _ _ (pos _) _ = refl
+sees_unsigned _ _ (negsuc _) _ = refl
+
+pub sees_signed : (ty : IntTy) → is_signed ty ≡ true → Sees ty (λ n. n) (decode_signed {𝓁} ty)
+sees_signed _ _ (pos _) _ = refl
+sees_signed ty _ (negsuc n) inside = from_bits-to_bits ty (negsuc n) inside
+
+pub unsigned_back :
+    (ty : IntTy) → is_signed ty ≡ false → (n : ℤ) → Fits ty n → pos (positive_part n) ≡ n
+unsigned_back _ _ (pos _) _ = refl
+unsigned_back ty plain (negsuc _) fit = absurd (grind_qf only (plain, fit))
+
+-- ---- Steps from one lane of each vector
+
+abbrev pub one_of : {A B C : Type 0} (other : C) → (A → B → C) → List A → List B → C
+one_of _ f [ a ] [ b ] = f a b
+one_of other _ _ _ = other
+
+one_each :
+    (own other to : IntTy) (combine : Ty → List Value → List Value → Option Value)
+    (Second : ℤ → Type 0) {A B C : Type 0} (see : ℤ → A) (see_other : ℤ → B) (see_result : ℤ → C)
+    (says : A → B → C) (value : ℤ → ℤ → ℤ) (empty : C)
+    → ((a b : ℤ)
+        → Fits own a
+        → Second b
+        → (combine (Ty.int to) [ int own a ] [ int other b ] ≡ some (int to (value a b)))
+          × (fits to (value a b) ≡ true)
+          × (see_result (value a b) ≡ says (see a) (see_other b)))
+    → Combines 1 own other to combine Second see see_other see_result (one_of empty says)
+one_each own other to combine Second see see_other see_result says value empty it = record {
+  value = one_of (pos 0) value;
+  each = all;
+}
+  where
+    all : (a b : List ℤ)
+        → length a ≡ 1
+        → length b ≡ 1
+        → All (Fits own) a
+        → All Second b
+        → let n = one_of (pos 0) value a b in
+          (combine (Ty.int to) (map (int own) a) (map (int other) b) ≡ some (int to n))
+          × (fits to n ≡ true)
+          × (see_result n ≡ one_of empty says (map see a) (map see_other b))
+    all [ a ] [ b ] _ _ (fit_a, _) (fit_b, _) = it a b fit_a fit_b
+    all [] _ never _ _ _ = absurd (omega only never)
+    all (_ ∷ _ ∷ _) _ never _ _ _ = absurd (omega only never)
+    all [ _ ] [] _ never _ _ = absurd (omega only never)
+    all [ _ ] (_ ∷ _ ∷ _) _ never _ _ = absurd (omega only never)
+
+pub averages : (ty : IntTy)
+    → average_lane ty ≡ true
+    → Combines 1 ty ty ty average
+        (Fits ty)
+        positive_part positive_part positive_part
+        (one_of 0 mean)
+averages u8 _ =
+    one_each _ _ _ _ _ _ _ _ mean (λ a b. floor_div (a +ℤ b +ℤ pos 1) 2) 0
+      λ a b fit_a fit_b. (refl, grind_qf only (fit_a, fit_b), grind_qf only (fit_a, fit_b))
+averages u16 _ =
+    one_each _ _ _ _ _ _ _ _ mean (λ a b. floor_div (a +ℤ b +ℤ pos 1) 2) 0
+      λ a b fit_a fit_b. (refl, grind_qf only (fit_a, fit_b), grind_qf only (fit_a, fit_b))
+averages _ never = absurd (cc only never)
+
+-- ---- Products
+
+abbrev pub Product :
+    (own to : IntTy) {A B : Type 0} (see : ℤ → A) (see_result : ℤ → B) (times : A → A → B)
+    (empty : B)
+    → Type 0
+Product own to see see_result times empty =
+    Combines 1 own own to widened_product (Fits own) see see see_result (one_of empty times)
+
+-- Neither is further from 0 than `most`.
+products_near : (most : ℕ) (a b : ℤ)
+    → magnitude a ≤ most
+    → magnitude b ≤ most
+    → (positive_part (a *ℤ b) ≤ most * most) × (negative_part (a *ℤ b) ≤ most * most)
+products_near most (pos m) (pos n) near_a near_b =
+    let bound : m * n ≤ most * most = mul-le-mul near_a near_b in (bound, omega only)
+products_near most (pos m) (negsuc n) near_a near_b =
+    let bound : m * suc n ≤ most * most = mul-le-mul near_a near_b in
+    omega only (bound, positive_part-negative (m * suc n), negative_part-negative (m * suc n))
+products_near most (negsuc m) (pos n) near_a near_b =
+    let bound : suc m * n ≤ most * most = mul-le-mul near_a near_b in
+    omega only (bound, positive_part-negative (suc m * n), negative_part-negative (suc m * n))
+products_near most (negsuc m) (negsuc n) near_a near_b =
+    let bound : suc m * suc n ≤ most * most = mul-le-mul near_a near_b in (bound, omega only)
+
+pub unsigned_products : (own to : IntTy)
+    → is_signed own ≡ false
+    → product_lane own ≡ some to
+    → Product own to positive_part positive_part exact_product 0
+unsigned_products u8 u16 _ _ = one_each _ _ _ _ _ _ _ _ exact_product (λ a b. a *ℤ b) 0 of_bytes
+  where
+    of_bytes : (a b : ℤ)
+        → Fits u8 a
+        → Fits u8 b
+        → (widened_product (Ty.int u16) [ int u8 a ] [ int u8 b ] ≡ some (int u16 (a *ℤ b)))
+          × (fits u16 (a *ℤ b) ≡ true)
+          × (positive_part (a *ℤ b) ≡ positive_part a * positive_part b)
+    of_bytes (pos a) (pos b) fit_a fit_b =
+        let m : a ≤ 255 = grind_qf only fit_a in
+        let n : b ≤ 255 = grind_qf only fit_b in (refl, grind_qf only (mul-le-mul m n), refl)
+    of_bytes (negsuc _) _ fit_a _ = absurd (grind_qf only fit_a)
+    of_bytes _ (negsuc _) _ fit_b = absurd (grind_qf only fit_b)
+unsigned_products u16 u32 _ _ = one_each _ _ _ _ _ _ _ _ exact_product (λ a b. a *ℤ b) 0 of_words
+  where
+    of_words : (a b : ℤ)
+        → Fits u16 a
+        → Fits u16 b
+        → (widened_product (Ty.int u32) [ int u16 a ] [ int u16 b ] ≡ some (int u32 (a *ℤ b)))
+          × (fits u32 (a *ℤ b) ≡ true)
+          × (positive_part (a *ℤ b) ≡ positive_part a * positive_part b)
+    of_words (pos a) (pos b) fit_a fit_b =
+        let m : a ≤ 65535 = grind_qf only fit_a in
+        let n : b ≤ 65535 = grind_qf only fit_b in (refl, grind_qf only (mul-le-mul m n), refl)
+    of_words (negsuc _) _ fit_a _ = absurd (grind_qf only fit_a)
+    of_words _ (negsuc _) _ fit_b = absurd (grind_qf only fit_b)
+unsigned_products _ _ is_plain has_product = absurd (cc only (is_plain, has_product))
+
+pub signed_products : (own to : IntTy)
+    → is_signed own ≡ true
+    → product_lane own ≡ some to
+    → Product own to (λ n. n) (λ n. n) exact_signed_product (pos 0)
+signed_products i16 i32 _ _ =
+    one_each _ _ _ _ _ _ _ _ exact_signed_product exact_signed_product (pos 0) λ a b fit_a fit_b.
+      let bounds = products_near 32768 a b (grind_qf only fit_a) (grind_qf only fit_b) in
+      (refl, (fits_iff i32 (a *ℤ b)).1 (omega (by_parts, bounds)), refl)
+signed_products i32 i64 _ _ =
+    one_each _ _ _ _ _ _ _ _ exact_signed_product exact_signed_product (pos 0) λ a b fit_a fit_b.
+      let bounds = products_near 2147483648 a b (grind_qf only fit_a) (grind_qf only fit_b) in
+      (refl, (fits_iff i64 (a *ℤ b)).1 (omega (by_parts, bounds)), refl)
+signed_products _ _ is_plain has_product = absurd (cc only (is_plain, has_product))
+
+-- ---- Narrowing
+
+-- The second vector is the first again.
+abbrev pub Narrows :
+    (own to : IntTy) {A B : Type 0} (see : ℤ → A) (see_result : ℤ → B) (says : A → B) (empty : B)
+    → Type 0
+Narrows own to see see_result says empty =
+    Combines 1 own own to (λ ty values _. narrow ty values) (Fits own) see see see_result
+      (one_of empty λ x _. says x)
+
+clamp_fits : (ty : IntTy) (n : ℤ) → Fits ty (clamp ty n)
+clamp_fits ty n = grind_qf
+
+pub narrows_unsigned : (own to : IntTy) {A : Type 0} (see : ℤ → A) (to_number : A → ℤ)
+    → narrows own to ≡ true
+    → is_signed to ≡ false
+    → ((n : ℤ) → Fits own n → to_number (see n) ≡ n)
+    → Narrows own to see positive_part (λ x. (unsigned (width to)).saturated (to_number x)) 0
+narrows_unsigned own to see to_number passes plain back =
+    one_each _ _ _ _ _ _ _ _ (λ x _. (unsigned (width to)).saturated (to_number x))
+      (λ a _. clamp to a) 0
+      λ a b fit_a _. (λ j. only_if (passes j) (int to (clamp to a)), clamp_fits to a,
+        clamped to a plain ∙ ap ((unsigned (width to)).saturated) (sym (back a fit_a)))
+  where
+    clamped : (ty : IntTy) (n : ℤ)
+        → is_signed ty ≡ false
+        → positive_part (clamp ty n) ≡ (unsigned (width ty)).saturated n
+    clamped ty n unsigned = grind_qf
+
+pub narrows_signed : (own to : IntTy) {A : Type 0} (see : ℤ → A) (to_number : A → ℤ)
+    → narrows own to ≡ true
+    → ((n : ℤ) → Fits own n → to_number (see n) ≡ n)
+    → Narrows own to see (λ n. n) (λ x. clamp to (to_number x)) (pos 0)
+narrows_signed own to see to_number passes back =
+    one_each _ _ _ _ _ _ _ _ (λ x _. clamp to (to_number x)) (λ a _. clamp to a) (pos 0)
+      λ a b fit_a _. (λ j. only_if (passes j) (int to (clamp to a)), clamp_fits to a,
+        ap (clamp to) (sym (back a fit_a)))
+
+-- ---- Rounding shifts
+
+abbrev pub IsShift : IntTy → ℤ → Type 0
+IsShift ty n = (n ≡ pos (positive_part n)) × positive_part n < width ty
+
+abbrev pub halved : (half : ℕ) → ℤ → ℤ
+halved k n = floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k)
+
+-- Rounding to a multiple of `2 * h` and dividing by it goes no further from 0.
+half_shrinks : (n : ℤ) (h : ℕ)
+    → 0 < h
+    → let r = floor_div (n +ℤ pos (h * 2 / 2)) (h * 2) in
+      (positive_part r ≤ positive_part n) × (negative_part r ≤ negative_part n)
+half_shrinks (pos a) h positive =
+    let half : h * 2 / 2 ≡ h = omega only in
+    let grows : a * 1 ≤ a * h = mul-le-mul_left a (omega only positive) in
+    let below : a + h < suc a * (h * 2) = grind_qf only (grows, positive) in
+    let less : (a + h) / (h * 2) < suc a = (div-lt_iff_lt-mul (omega only positive)).1 below in
+    rw half (omega only less, omega only)
+half_shrinks (negsuc a) h positive =
+    let half : h * 2 / 2 ≡ h = omega only in
+    let shrinks = div-le_self (a - h) (h * 2) in
+    let nothing : (h - suc a) / (h * 2) ≡ 0 = div-eq_of_lt (omega only positive) in
+    rw half (grind_qf only (shrinks, nothing))
+
+halved_fits : (ty : IntTy) (n : ℤ) (k : ℕ) → Fits ty n → Fits ty (halved k n)
+halved_fits ty n zero inside =
+    subst (Fits ty)
+      (sym (elim n as (λ a. halved 0 a ≡ a) [ pos a ↦ grind_qf | negsuc a ↦ grind_qf ])) inside
+halved_fits ty n (suc k) inside =
+    let was = (fits_iff ty n).0 inside in
+    let r = halved (suc k) n in
+    let shrinks : (positive_part r ≤ positive_part n) × (negative_part r ≤ negative_part n) =
+      subst
+        (λ d.
+          let to = floor_div (n +ℤ pos (d / 2)) d in
+          (positive_part to ≤ positive_part n) × (negative_part to ≤ negative_part n))
+        (sym (pow-suc 2 k)) (half_shrinks n (2 ^ k) (two-pow-pos k)) in
+    (fits_iff ty r).1 (omega only (was, shrinks))
+
+rounds_at : (ty : IntTy) (n : ℤ) (k : ℕ)
+    → codec_lane ty ≡ true
+    → k < width ty
+    → rounded_shift (Ty.int ty) [ int ty n ] [ int ty (pos k) ] ≡ some (int ty (halved k n))
+rounds_at ty n k codec small =
+    let are : (codec_lane ty && eqb_IntTy ty ty && eqb_IntTy ty ty) ≡ true =
+      grind_qf only (codec, eqb_IntTy_refl ty) in
+    let is_small : ltb k (width ty) ≡ true = grind_qf only small in
+    bind_as (λ by. shift strict ty by λ amount. halved amount n) (λ j. only_if (are j) (pos k))
+    ∙ λ j. only_if (is_small j) (int ty (halved k n))
+
+pub rounds_unsigned : (ty : IntTy)
+    → codec_lane ty ≡ true
+    → is_signed ty ≡ false
+    → Combines 1 ty ty ty rounded_shift
+        (IsShift ty)
+        positive_part positive_part positive_part
+        (one_of 0 ((unsigned (width ty)).rounding_shr))
+rounds_unsigned ty codec plain =
+    one_each _ _ _ _ _ _ _ _ ((unsigned (width ty)).rounding_shr)
+      (λ a b. halved (positive_part b) a) 0
+      λ a b fit_a (is_b, small).
+        let k = positive_part b in
+        (ap (λ n. rounded_shift (Ty.int ty) [ int ty a ] [ int ty n ]) is_b
+            ∙ rounds_at ty a k codec small,
+          halved_fits ty a k fit_a,
+          on_naturals a k (sym (unsigned_back ty plain a fit_a))
+            ∙ ap (λ n. (positive_part a + 2 ^ n / 2) / 2 ^ n) (sym (mod-eq_of_lt small)))
+  where
+    on_naturals : (a : ℤ) (k : ℕ)
+        → a ≡ pos (positive_part a)
+        → positive_part (halved k a) ≡ (positive_part a + 2 ^ k / 2) / 2 ^ k
+    on_naturals (pos _) _ _ = refl
+    on_naturals (negsuc _) _ never = absurd (cc only never)
+
+pub rounds_signed : (ty : IntTy)
+    → codec_lane ty ≡ true
+    → Combines 1 ty ty ty rounded_shift
+        (IsShift ty)
+        (λ n. n)
+        (λ n. n)
+        (λ n. n)
+        (one_of (pos 0) ((signed ty).rounding_shr))
+rounds_signed ty codec =
+    one_each _ _ _ _ _ _ _ _ ((signed ty).rounding_shr) (λ a b. halved (positive_part b) a) (pos 0)
+      λ a b fit_a (is_b, small).
+        let k = positive_part b in
+        (ap (λ n. rounded_shift (Ty.int ty) [ int ty a ] [ int ty n ]) is_b
+            ∙ rounds_at ty a k codec small,
+          halved_fits ty a k fit_a,
+          ap (λ n. halved n a)
+            (sym (mod-eq_of_lt small) ∙ ap (λ n. modulo n (width ty)) (sym is_b)))
+
+are_shifts : (ty : IntTy) {A : Type 0} (see : ℤ → A) (to_number : A → ℤ)
+    → ((n : ℤ) → Fits ty n → to_number (see n) ≡ n)
+    → (all : List ℤ) → All (Fits ty) all
+    → AreAmounts (width ty) (map to_number (map see all))
+    → All (IsShift ty) all
+are_shifts _ _ _ _ [] _ _ = tt
+are_shifts ty see to_number back (n ∷ rest) (fit, more) (one, others) =
+    (subst (IsShift ty) (back n fit) one, are_shifts ty see to_number back rest more others)
+
+-- What a contract asks of the amounts, of the vector itself.
+pub shifts :
+    ⦃D : Declarations⦄ (ty : IntTy) {count : ℕ} {w : Value} {A : Type 0} {see : ℤ → A} {m : Model}
+    → IsVector (Ty.int ty) count w
+    → (see_model : Model → A) → Sees ty see see_model
+    → (to_number : A → ℤ) → ((n : ℤ) → Fits ty n → to_number (see n) ≡ n)
+    → listed (map scalar_model (lane_list w)) ≡ m
+    → AreAmounts (width ty) (map to_number (map see_model (unlisted m)))
+    → All (IsShift ty) (integers w)
+shifts ty {w} {see} is_w see_model sees to_number back is_m are =
+    are_shifts ty see to_number back (integers w) (are_integers is_w).fit (
+      subst (λ all. AreAmounts (width ty) (map to_number all)) (sym (seen is_w see_model sees is_m))
+        are)
+
+-- ---- Sums of two products
+
+pub dots_of_words : Combines 2 i16 i16 i32 pair_sum (Fits i16) (λ n. n) (λ n. n) (λ n. n) dot_words
+dots_of_words = record { value = λ a b. wrap i32 (dot a b); each = of_two }
+  where
+    of_two : (a b : List ℤ)
+        → length a ≡ 2
+        → length b ≡ 2
+        → All (Fits i16) a
+        → All (Fits i16) b
+        → (pair_sum (Ty.int i32) (map (int i16) a) (map (int i16) b)
+            ≡ some (int i32 (wrap i32 (dot a b))))
+          × (fits i32 (wrap i32 (dot a b)) ≡ true)
+          × (wrap i32 (dot a b) ≡ wrap i32 (dot (map (λ n. n) a) (map (λ n. n) b)))
+    of_two [ a, c ] [ b, d ] _ _ _ _ =
+        (ap (λ n. some (int i32 (wrap i32 n))) (sum_of_two (a *ℤ b) (c *ℤ d)),
+          wrap_fits i32 (dot [ a, c ] [ b, d ]), refl)
+    of_two [] _ never _ _ _ = absurd (omega only never)
+    of_two [ _ ] _ never _ _ _ = absurd (omega only never)
+    of_two (_ ∷ _ ∷ _ ∷ _) _ never _ _ _ = absurd (omega only never)
+    of_two [ _, _ ] [] _ never _ _ = absurd (omega only never)
+    of_two [ _, _ ] [ _ ] _ never _ _ = absurd (omega only never)
+    of_two [ _, _ ] (_ ∷ _ ∷ _ ∷ _) _ never _ _ = absurd (omega only never)
+
+pub dots_of_bytes :
+    Combines 2 u8 i8 i16 pair_sum (Fits i8) positive_part (λ n. n) (λ n. n) dot_bytes
+dots_of_bytes = record { value = λ a b. clamp i16 (dot a b); each = of_two }
+  where
+    is_byte : (a : ℤ) → Fits u8 a → a ≡ pos (positive_part a)
+    is_byte (pos _) _ = refl
+    is_byte (negsuc _) inside = absurd (grind_qf only inside)
+
+    of_two : (a b : List ℤ)
+        → length a ≡ 2
+        → length b ≡ 2
+        → All (Fits u8) a
+        → All (Fits i8) b
+        → (pair_sum (Ty.int i16) (map (int u8) a) (map (int i8) b)
+            ≡ some (int i16 (clamp i16 (dot a b))))
+          × (fits i16 (clamp i16 (dot a b)) ≡ true)
+          × (clamp i16 (dot a b) ≡ dot_bytes (map positive_part a) (map (λ n. n) b))
+    of_two [ a, c ] [ b, d ] _ _ (fit_a, (fit_c, _)) _ =
+        (ap (λ n. some (int i16 (clamp i16 n))) (sum_of_two (a *ℤ b) (c *ℤ d)),
+          clamp_fits i16 (dot [ a, c ] [ b, d ]),
+          ap₂ (λ x y. clamp i16 (dot [ x, y ] [ b, d ])) (is_byte a fit_a) (is_byte c fit_c))
+    of_two [] _ never _ _ _ = absurd (omega only never)
+    of_two [ _ ] _ never _ _ _ = absurd (omega only never)
+    of_two (_ ∷ _ ∷ _ ∷ _) _ never _ _ _ = absurd (omega only never)
+    of_two [ _, _ ] [] _ never _ _ = absurd (omega only never)
+    of_two [ _, _ ] [ _ ] _ never _ _ = absurd (omega only never)
+    of_two [ _, _ ] (_ ∷ _ ∷ _ ∷ _) _ never _ _ = absurd (omega only never)
+
+-- ---- Sums of distances
+
+pub sums_of_distances :
+    Combines 8 u8 u8 u64 distance_sum (Fits u8) positive_part positive_part positive_part distance
+sums_of_distances = record {
+  value = λ a b. pos (distance (map positive_part a) (map positive_part b));
+  each = of_eight;
+}
+  where
+    added : (size : ℕ) (a b : List ℤ)
+        → length a ≡ size
+        → length b ≡ size
+        → All (Fits u8) a
+        → All (Fits u8) b
+        → let n = distance (map positive_part a) (map positive_part b) in
+          (byte_distances (map (int u8) a) (map (int u8) b) ≡ some n) × n ≤ 255 * size
+    added zero [] [] _ _ _ _ = (refl, omega only)
+    added (suc size) (pos x ∷ a) (pos y ∷ b) is_a is_b (fit_x, fit_a) (fit_y, fit_b) =
+        let more = added size a b (omega only is_a) (omega only is_b) fit_a fit_b in
+        let here : magnitude (pos x -ℤ pos y) ≡ (x - y) + (y - x) = grind_qf only in
+        let small : (x ≤ 255) × (y ≤ 255) = grind_qf only (fit_x, fit_y) in
+        (λ j. bind (more.0 j) λ n. some (here j + n), omega only (small, more.1))
+    added _ (negsuc _ ∷ _) _ _ _ (never, _) _ = absurd (grind_qf only never)
+    added _ _ (negsuc _ ∷ _) _ _ _ (never, _) = absurd (grind_qf only never)
+    added zero (_ ∷ _) _ never _ _ _ = absurd (omega only never)
+    added zero [] (_ ∷ _) _ never _ _ = absurd (omega only never)
+    added (suc _) [] _ never _ _ _ = absurd (omega only never)
+    added (suc _) (pos _ ∷ _) [] _ never _ _ = absurd (omega only never)
+
+    of_eight : (a b : List ℤ)
+        → length a ≡ 8
+        → length b ≡ 8
+        → All (Fits u8) a
+        → All (Fits u8) b
+        → let n = distance (map positive_part a) (map positive_part b) in
+          (distance_sum (Ty.int u64) (map (int u8) a) (map (int u8) b) ≡ some (int u64 (pos n)))
+          × (fits u64 (pos n) ≡ true)
+          × (n ≡ n)
+    of_eight a b is_a is_b fit_a fit_b =
+        let (is, small) = added 8 a b is_a is_b fit_a fit_b in
+        (λ j. bind (is j) λ n. some (int u64 (pos n)), grind_qf only small, refl)

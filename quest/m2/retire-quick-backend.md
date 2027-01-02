@@ -31,7 +31,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`), with its prerequisite spike prom
 ## Related
 
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - `//compiler/cli/rattle` verdict RSS is the tightest cgroup constraint
-- [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](/quest/m1/codec-simd-mir-ops.md) - benefits from removing triple-backend MIR-op duplication
+- [Add codec SIMD MIR ops and lower core::simd load_select/store_select to masked accesses](https://github.com/kixel-ai/rattle/pull/35) - benefits from removing triple-backend MIR-op duplication
 - [Add portable AES, SHA-512, and zeroize_bytes MIR ops and core intrinsics](/quest/m1/crypto-simd-and-zeroize-mir-ops.md) - benefits from removing triple-backend MIR-op duplication
 - [Weaken Ordering::Relaxed to true relaxed semantics and give fences real semantics](/quest/m2/relaxed-atomics-and-direct-rmw.md) - benefits from removing triple-backend MIR-op duplication
 

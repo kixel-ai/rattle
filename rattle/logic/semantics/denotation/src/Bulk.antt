@@ -4,7 +4,7 @@
 -- Copying, filling and comparing runs of bytes, as plain loads and stores at any alignment. A copy
 -- keeps provenance and uninitialized bytes.
 
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use zero, ℕ
 from RattleDenotation.Context use Action, Context, as_number, as_usize, gives, performs
 from RattleDenotation.Operations use on_memory
 from RattleIntegers.Integer use pos
@@ -13,7 +13,7 @@ from RattleLanguage.MemoryOp use store
 from RattleLanguage.Operators use ordering
 from RattleLanguage.Options use bind, only_if, ◌>>=◌
 from RattleLanguage.Syntax use
-    BulkOp, compare_bytes, copy_bytes, copy_nonoverlapping, fill_bytes, i8, u8
+    BulkOp, compare_bytes, copy_bytes, copy_nonoverlapping, fill_bytes, i8, u8, zeroize_bytes
 from RattleLanguage.Target use big_endian
 from RattleLanguage.Value use Pointer, Value, byte, int, no_provenance, ptr, unit
 from std.Bool use not
@@ -42,6 +42,8 @@ transfer_of copy_nonoverlapping to (ptr from) size =
       (loading from size (storing to size))
 transfer_of fill_bytes to value size =
     bind (as_number u8 value) λ n. some (storing to size λ _. byte n no_provenance)
+transfer_of zeroize_bytes to (int u8 (pos zero)) size =
+    some (storing to size λ _. byte 0 no_provenance)
 transfer_of compare_bytes left (ptr right) size =
     some (loading left size λ a. loading right size λ b. finally (comparing size a b))
 transfer_of _ _ _ _ = none

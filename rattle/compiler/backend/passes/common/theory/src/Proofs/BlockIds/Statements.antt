@@ -22,6 +22,7 @@ from RattleDenotation.Operations use
 from RattleDenotation.Program use Program, enter, tree_for
 from RattleDenotation.Tables use builds_tables, late_method
 from RattleDenotation.Vectors use becomes_bytes
+from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.MemoryOp use allocate_stack, find_static, free_stack, load, store
 from RattleLanguage.Options use bind, find, is_some
@@ -178,6 +179,8 @@ mod _ (f : BlockId → BlockId) where
       either_way _ (both_some (copying to from size)) both_none
   transfer_moves fill_bytes to v size =
       via (number_stays f u8 v) >>= λ n. both_some (storing_moves to size λ _. byte n no_provenance)
+  transfer_moves BulkOp.zeroize_bytes to (Value.int u8 (pos zero)) size =
+      both_some (storing_moves to size λ _. byte 0 no_provenance)
   transfer_moves compare_bytes left (ptr right) size = both_some (
       after_loading left size (rest right) (rest (in_pointer f right)) λ a.
         after_loading right size (λ b. finally (comparing size a b))
@@ -521,6 +524,5 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
               (tree_for program found (call callee (map (in_value f) arguments) result))
       go none = renumbers_reserve true for_frame (foreign f apart callee.id arguments result)
       go (some it) = renumbers_reserve true for_frame (
-          renumbers_reserve (builds_tables it)
-            for_tables
+          renumbers_reserve (builds_tables it) for_tables
             (after_prologue_runs program.declarations it callee.generic_args arguments result))

@@ -53,6 +53,8 @@ pub(crate) fn of_vector(target: Local, operation: &VectorOp<'_>) -> Inputs
         | VectorOp::FromArray(a)
         | VectorOp::ToArray(a)
         | VectorOp::Reinterpret(a)
+        | VectorOp::AesImc(a)
+        | VectorOp::Sha512Schedule(a)
         | VectorOp::Sha256Schedule(a) => (*a, *a, *a),
         VectorOp::AvgRound(a, b)
         | VectorOp::RoundingShr(a, b)
@@ -64,6 +66,12 @@ pub(crate) fn of_vector(target: Local, operation: &VectorOp<'_>) -> Inputs
         | VectorOp::GetLane(a, b)
         | VectorOp::Shuffle(a, b, _)
         | VectorOp::Swizzle(_, a, b)
+        | VectorOp::AesEncRound(a, b)
+        | VectorOp::AesEncLast(a, b)
+        | VectorOp::AesDecRound(a, b)
+        | VectorOp::AesDecLast(a, b)
+        | VectorOp::AesKeygenAssist(a, b)
+        | VectorOp::Sha512Rounds(a, b)
         | VectorOp::Sha256Rounds(a, b) => (*a, *b, *a),
         VectorOp::SetLane(a, b, c) | VectorOp::ShuffleBy(a, b, c) => (*a, *b, *c),
         VectorOp::Select(mask, a, b)

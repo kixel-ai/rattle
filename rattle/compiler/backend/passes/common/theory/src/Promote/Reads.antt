@@ -4,15 +4,16 @@
 -- The operands that a statement reads.
 
 from RattleLanguage.Syntax use
-    FunctionRef, GenericArg, Mask, Operand, Place, Rvalue, VectorOp, address_of, align_from,
-    all_ones_if, avg_round, binary, bit_cast, cast, choose_bits, construct, deref, dot_pairs,
-    each_lane, element_of, extract, field_of, first_lanes, fold, from_array, from_table, function,
+    FunctionRef, GenericArg, Mask, Operand, Place, Rvalue, VectorOp, address_of, aes_dec_last,
+    aes_dec_round, aes_enc_last, aes_enc_round, aes_imc, aes_keygen_assist, align_from, all_ones_if,
+    avg_round, binary, bit_cast, cast, choose_bits, construct, deref, dot_pairs, each_lane,
+    element_of, extract, field_of, first_lanes, fold, from_array, from_table, function,
     function_pointer, further, gather, get_lane, indirect, indirect_c, intrinsic, is_same, known,
     lane_indices, load, masked_load, masked_store, method, mul_add, operand, reinterpret,
     rounding_cast, rounding_shr, saturating_cast, saturating_narrow, scatter, set_bits, set_lane,
-    sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd_widening_mul, size_from, sum_abs_diff,
-    swizzle, table_part, to_array, to_bitmask, to_bools, top_bits, true_lanes, truncating_cast,
-    unaligned, unary, variant_at, variant_of
+    sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by,
+    simd_widening_mul, size_from, sum_abs_diff, swizzle, table_part, to_array, to_bitmask, to_bools,
+    top_bits, true_lanes, truncating_cast, unaligned, unary, variant_at, variant_of
 from std.List use List, [], ◌++◌, ◌∷◌
 
 abbrev pub place_operands : Place → List Operand
@@ -91,3 +92,11 @@ vector_operands (rounding_shr a b) = [ a, b ]
 vector_operands (dot_pairs a b) = [ a, b ]
 vector_operands (sum_abs_diff a b) = [ a, b ]
 vector_operands (simd_widening_mul a b) = [ a, b ]
+vector_operands (aes_enc_round a b) = [ a, b ]
+vector_operands (aes_enc_last a b) = [ a, b ]
+vector_operands (aes_dec_round a b) = [ a, b ]
+vector_operands (aes_dec_last a b) = [ a, b ]
+vector_operands (aes_imc a) = [ a ]
+vector_operands (aes_keygen_assist a b) = [ a, b ]
+vector_operands (sha512_rounds a b) = [ a, b ]
+vector_operands (sha512_schedule a) = [ a ]

@@ -10,13 +10,17 @@ from Rattle.mid.specs.Meaning use operand
 from Rattle.mid.types use Inst, Operand as Word, Work
 from Rattle.mir.specs.Meaning use operand_of
 from Rattle.mir.types use rvalue-Operand as Operand
-from Rattle.o3_graph.types use Graph
+from Rattle.o3_graph.types use Graph, Target
 from Rattle.o3_interface.specs.Held use memory_of
 from Rattle.o3_interface.specs.Lowered use MirState
+from Rattle.o3_interface.specs.Names use Callee
 from Rattle.o3_rules.specs.Lemmas.Builtins.Bulk use
-    Copies, bulk_rule, compare_transfers, copy_transfers, fill_transfers, separate_copy_transfers
+    Copies, Fills, bulk_rule, compare_transfers, copy_transfers, fill_transfers, separate_copy_transfers,
+    zeroize_transfers
 use Rattle.o3_rules.specs.Lemmas.Builtins.Memory
 from Rattle.o3_rules.specs.Lemmas.Builtins.Memory use AreShared
+from Rattle.o3_rules.specs.Lemmas.Builtins.Selecting use finds_by_pausing
+from Rattle.o3_rules.specs.Lemmas.Following use knowing, later_again
 from Rattle.o3_rules.specs.Lemmas.Open.Lending use closed_is_apart
 from Rattle.o3_rules.specs.Lemmas.Values.Giving use IsWordHome, sets_by_move
 from Rattle.o3_rules.specs.Lemmas.Values.Numbers use image_of_typed
@@ -29,16 +33,16 @@ from Rattle.o3_tracking.specs.Known use IsSettled, Known, Run, Scope, base, size
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf
 from Rattle.o3_tracking.specs.Statements use Facts, ground_at
 from Rattle.o3_tracking.specs.Within use Sets, Taken
-from Rattle.to_mid.specs.Internal.Builtins.Acting use Acts, Hosts, taken_by
+from Rattle.to_mid.specs.Internal.Builtins.Acting use Acts, CallsPlainly, Hosts, taken_by
 from Rattle.to_mid.specs.Internal.Builtins.Intrinsics use AreWordOperands
 from Rattle.to_mid.specs.Internal.Builtins.Loops use
     ComparesBytes, CopiesBytes, FillsBytes, Transfers
-from Rattle.to_mid.specs.Internal.Code use Fragment, Instructions
+from Rattle.to_mid.specs.Internal.Code use Fragment, Instructions, Writes
 from Rattle.to_mid.specs.Internal.Moves use Allows
 from Rattle.to_mid.specs.Internal.Statements use
     Emits, Fits, IsReady, LowersStatement, register_of, word_for
 from Rattle.to_mid.specs.Lemmas.Building.Acting use
-    acts_alters, acts_by_writing, acts_so, is_more, ◌▸▸◌
+    acts_alters, acts_by_writing, acts_so, is_more, names_callee, ◌▸▸◌
 from Rattle.to_mid.specs.Lemmas.Building.Hosting use acts_achieve
 from Rattle.to_mid.specs.Lemmas.Building.Writing use no_code
 from Rattle.to_mid.specs.Lemmas.Statements.Admitted use lowers_plainly, word_home
@@ -60,7 +64,7 @@ from RattleTables.Proofs.Lists use element_at
 from native.List use get_elem?
 from std.Bool use Bool, false, true
 from std.List use List, [], map, ◌∷◌
-from std.Logic use inl, inr
+from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -132,11 +136,12 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
           (copied known);
   }
 
-  pub fill_is_transfer :
-      FillsBytes old new first second count → Transfers old new fill_bytes words (Word.Imm 0)
-  fill_is_transfer moves = record {
+  pub fill_is_transfer : (op : BulkOp)
+      → (op ≡ fill_bytes) ⊎ (op ≡ Mir.zeroize_bytes)
+      → FillsBytes old new first second count → Transfers old new op words (Word.Imm 0)
+  fill_is_transfer op which moves = record {
     acts = acts_so _ (acts_alters moves) λ it _ from to hosts alters known now values.
-        fill_transfers it _ from to known now first second count words are_first values
+        let writes : Fills it (taken_by old) from to known first second count =
           λ later start n size is_byte may_write shared.
             alters known later _ _ _
               (λ _ bytes (set, are_bytes). (are_bytes,
@@ -144,7 +149,11 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
                     (is_allowed can_write it later bytes start size set.start_fits may_write).0),
                 λ _ inside. rw (set.has_start, set.has_size) at inside))
               (spares_temporaries later start size hosts moves.advances.depth shared)
-              λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave;
+              λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave in
+        elim which [
+          | inl is ↦ rw is (fill_transfers it _ from to known now first second count words are_first values writes)
+          | inr is ↦ rw is (zeroize_transfers it _ from to known now first second count words are_first values writes)
+        ];
   }
 
   pub compare_is_transfer : (result : Word)
@@ -164,6 +173,37 @@ mod _ {old new : Builder} (words : List Word) (first second count : Word)
               λ _ _ _ _ (set, _) _ gave. rw (set.has_start, set.has_other, set.has_size) at gave)
           values;
   }
+
+mod _ {old new : Builder} (words : List Word) (first second count : Word)
+    (are_first : (get_elem? words 0 ≡ some first)
+      × (get_elem? words 1 ≡ some second)
+      × (get_elem? words 2 ≡ some count)) where
+  -- A barrier changes neither the visible bytes nor the result (unit). The compiler
+  -- theorem needs only that fact. The separate backend test checks store retention.
+  pub zeroize_is_transfer : {middle : Builder}
+      → FillsBytes old middle first second count
+      → Writes middle new (CallsPlainly Target.Opaque [ first ] [] [])
+      → Transfers old new Mir.zeroize_bytes words (Word.Imm 0)
+  zeroize_is_transfer fills calls =
+      let wiped = fill_is_transfer words first second count are_first Mir.zeroize_bytes
+            (inr refl) fills in
+      record {
+        acts = acts_so _ (wiped.acts ▸▸ acts_by_writing calls)
+            λ it _ _ to hosts (between, gives, ((number, row, is_line), _)) known now values.
+              let barrier = ap (λ (own : Callee). own.action) (names_callee hosts number ∙ row) in
+              record {
+                finds = λ next hidden points scope Extra fits lasts settled given rest.
+                    (gives known now values).finds next hidden points scope Extra fits lasts
+                      settled given λ value middle later ready is_unit.
+                        rw is_line (
+                          knowing _ (λ _ _ (shows, _). shows)
+                            (finds_by_pausing {taken = taken_by old} number [ first ] to barrier
+                              hidden points scope Extra fits lasts ready (λ _ _ _. tt)
+                              λ _ last again still _.
+                                knowing _ (λ _ _ (shows, _). (shows, rw is_unit refl))
+                                  (rest value last (later_again later again) still is_unit)));
+              };
+      }
 
 -- ## The statement
 

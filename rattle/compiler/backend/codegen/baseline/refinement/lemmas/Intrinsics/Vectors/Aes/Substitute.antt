@@ -1,0 +1,134 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Each path through SubBytes operates on the loaded byte in registers only.
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.assembler.specs.Assembler use Is, Placement
+from Rattle.assembler.specs.Lemmas.Bytes use load-lt
+from Rattle.assembler.specs.Machine use Core, load, set_register
+from Rattle.x64_refinement.specs.Instructions use
+    Address, Bits8, Load, Rax, Rbp, Rcx, Rdi, Rdx, Register, Rsi
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use Affine, Substitute
+from Rattle.x64_refinement.specs.Lemmas.Activation use
+    Activation, Aim, At, CanRead, Heap, at_core, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Circuit use
+    backward_is_inverse, forward_is_affine
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Multiply use run_inverse
+from Rattle.x64_refinement.specs.Lemmas.Operands use can_read_private
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use Place, is_at
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleDenotation.Aes use affine, inv_affine, inv_sub, inverse, power_byte, sub
+from RattleMachine.Thread use Computation
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+
+abbrev pub scratch : List Register
+scratch = [ Rax, Rcx, Rdx, Rsi, Rdi ]
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to : ℕ} {s : Core} where
+  pub load_byte : {address : Address} {base start : ℕ} {r : Register}
+      → Place this h Rbp base address start 1
+      → s.register Rbp ≡ base
+      → Is (Load r Bits8 address) at from to
+      → At aim tree h to (set_register r (load 1 start s.bytes) s)
+      → At aim tree h from s
+  load_byte {start = start} {r = r} place has_base code rest =
+      go code tt
+        (subst⁻¹ (λ a. CanRead this h a 1) (is_at place s has_base)
+          (can_read_private this h start 1 place.is_hidden))
+        refl
+        (at_core (ap (λ a. set_register r (load 1 a s.bytes) s) (sym (is_at place s has_base)))
+          rest)
+
+  run_affine : (decrypt : Bool)
+      → Affine decrypt at from to
+      → s.register Rax < 256
+      → ((t : Core)
+          → Changes scratch s t
+          → t.register Rax ≡ cond decrypt inv_affine affine (s.register Rax)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_affine false code bound rest =
+      let left = code.rest.rest.first in
+      let right = code.rest.rest.rest.first in
+      let last = code.rest.rest.rest.rest in
+      go code.first.first tt tt refl (
+        go code.first.rest tt tt refl (
+          go code.rest.first tt tt refl (
+            go left.first tt tt refl (
+              go left.rest.first tt tt refl (
+                go left.rest.rest tt tt refl (
+                  go right.first tt tt refl (
+                    go right.rest.first tt tt refl (
+                      go right.rest.rest tt tt refl (
+                        go last.first.first.first tt tt refl (
+                          go last.first.first.rest.first tt tt refl (
+                            go last.first.first.rest.rest tt tt refl (
+                              go last.first.rest.first tt tt refl (
+                                go last.first.rest.rest.first tt tt refl (
+                                  go last.first.rest.rest.rest tt tt refl (
+                                    go last.rest.first tt tt refl (
+                                      go last.rest.rest tt tt refl (
+                                        rest _
+                                          (record {
+                                            keeps = refl;
+                                            others = λ r spare. grind_qf only spare;
+                                          })
+                                          (forward_is_affine _ bound))))))))))))))))))
+  run_affine true code bound rest =
+      let left = code.rest.rest.first in
+      let right = code.rest.rest.rest.first in
+      let last = code.rest.rest.rest.rest in
+      go code.first.first tt tt refl (
+        go code.first.rest tt tt refl (
+          go code.rest.first tt tt refl (
+            go left.first tt tt refl (
+              go left.rest.first tt tt refl (
+                go left.rest.rest tt tt refl (
+                  go right.first tt tt refl (
+                    go right.rest.first tt tt refl (
+                      go right.rest.rest tt tt refl (
+                        go last.first.first tt tt refl (
+                          go last.first.rest.first tt tt refl (
+                            go last.first.rest.rest tt tt refl (
+                              go last.rest.first tt tt refl (
+                                go last.rest.rest tt tt refl (
+                                  rest _
+                                    (record {
+                                      keeps = refl;
+                                      others = λ r spare. grind_qf only spare;
+                                    })
+                                    (backward_is_inverse _ bound)))))))))))))))
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to : ℕ} {s : Core} {base start : ℕ} {address : Address}
+    (place : Place this h Rbp base address start 1) (has_base : s.register Rbp ≡ base) where
+  pub run_substitute : (decrypt : Bool)
+      → Substitute address decrypt at from to
+      → ((t : Core)
+          → Changes scratch s t
+          → t.register Rax ≡ cond decrypt inv_sub sub (load 1 start s.bytes)
+          → At aim tree h to t)
+      → At aim tree h from s
+  run_substitute false code rest = load_byte place has_base code.first (
+      run_inverse code.rest.first λ t first result.
+        run_affine false code.rest.rest (rw result (power_byte 7 (load 1 start s.bytes)))
+          λ u second answer.
+            rest u
+              (record {
+                keeps = second.keeps ∙ first.keeps;
+                others =
+                    λ r spare. grind_qf only (spare, second.others r spare, first.others r spare);
+              })
+              (answer ∙ ap affine result))
+  run_substitute true code rest = load_byte place has_base code.first (
+      run_affine true code.rest.first (load-lt 1 start s.bytes) λ t first result.
+        run_inverse code.rest.rest λ u second answer.
+          rest u
+            (record {
+              keeps = second.keeps ∙ first.keeps;
+              others =
+                  λ r spare. grind_qf only (spare, second.others r spare, first.others r spare);
+            })
+            (answer ∙ ap inverse result))

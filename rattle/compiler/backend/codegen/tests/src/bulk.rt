@@ -37,7 +37,7 @@ impl Neighbors for Alone {
 /// The types of the second operand and of the result.
 fn types_of(op: BulkOp) -> (Ty, Ty) {
     match op {
-        BulkOp::FillBytes => (BYTE, Ty::Unit),
+        BulkOp::FillBytes | BulkOp::ZeroizeBytes => (BYTE, Ty::Unit),
         BulkOp::CompareBytes => (Ty::NonNull, ORDERING),
         _ => (Ty::NonNull, Ty::Unit),
     }
@@ -70,7 +70,7 @@ fn compiles_each_way(op: BulkOp) -> bool {
     let locals = [Operand::Copy(0), Operand::Copy(1), Operand::Copy(2)];
     let constants = [
         Operand::Constant(Ty::NonNull, 8),
-        Operand::Constant(second, 8),
+        Operand::Constant(second, if op == BulkOp::ZeroizeBytes { 0 } else { 8 }),
         Operand::Constant(Ty::Usize, 0),
     ];
 
@@ -91,5 +91,6 @@ fn a_proved_build_has_every_bulk_operation() {
     assert!(compiles_each_way(BulkOp::CopyNonoverlapping));
     assert!(compiles_each_way(BulkOp::CopyBytes));
     assert!(compiles_each_way(BulkOp::FillBytes));
+    assert!(compiles_each_way(BulkOp::ZeroizeBytes));
     assert!(compiles_each_way(BulkOp::CompareBytes));
 }

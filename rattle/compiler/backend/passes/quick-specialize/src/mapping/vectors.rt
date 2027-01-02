@@ -83,6 +83,14 @@ pub(super) fn list(op: VectorOp<'_>, out: &mut Mentions)
         | VectorOp::SumAbsDiff(a, b)
         | VectorOp::WideningMul(a, b) => list_two(a, b, out),
         VectorOp::SaturatingNarrow(a) => out.operand(a),
+        VectorOp::AesEncRound(a, b) => list_two(a, b, out),
+        VectorOp::AesEncLast(a, b) => list_two(a, b, out),
+        VectorOp::AesDecRound(a, b) => list_two(a, b, out),
+        VectorOp::AesDecLast(a, b) => list_two(a, b, out),
+        VectorOp::AesImc(a) => out.operand(a),
+        VectorOp::AesKeygenAssist(a, b) => list_two(a, b, out),
+        VectorOp::Sha512Rounds(a, b) => list_two(a, b, out),
+        VectorOp::Sha512Schedule(a) => out.operand(a),
         _ => {}
     }
 }
@@ -223,6 +231,32 @@ pub(super) fn replay<'b>(
             let (a, b) = from.two();
             VectorOp::WideningMul(a, b)
         }
+        VectorOp::AesEncRound(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesEncRound(a, b)
+        }
+        VectorOp::AesEncLast(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesEncLast(a, b)
+        }
+        VectorOp::AesDecRound(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesDecRound(a, b)
+        }
+        VectorOp::AesDecLast(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesDecLast(a, b)
+        }
+        VectorOp::AesImc(_) => VectorOp::AesImc(from.one()),
+        VectorOp::AesKeygenAssist(..) => {
+            let (a, b) = from.two();
+            VectorOp::AesKeygenAssist(a, b)
+        }
+        VectorOp::Sha512Rounds(..) => {
+            let (a, b) = from.two();
+            VectorOp::Sha512Rounds(a, b)
+        }
+        VectorOp::Sha512Schedule(_) => VectorOp::Sha512Schedule(from.one()),
         _ => unreachable!(),
     }
 }

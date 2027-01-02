@@ -65,6 +65,12 @@ rm "$seed"
 
 Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `object --help`. The old seed rejects `--unproved` on `object`, so it builds stage 1 without the flag on that step. The resulting stage 1 compiler requires the flag when it builds stage 2. Every later compiler uses it for `mir` and `object`; `bodies` remains a proof input and accepts the legacy invocation without the flag. The same probe selects `mir` or `mir --unproved` in `export-compiler-mir.sh`. An unknown usage message stops the build. Rebuild old artifacts before mixing steps across this change.
 
+The intrinsics for AES, SHA-512 and wiping memory, from `simd_aes_enc_round` to `simd_sha512_schedule` and `zeroize_bytes`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'"simd_aes_enc_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
+```
+
 ## Remaking AnTT's profile
 
 AnTT is most of the time of a proof, and that time is spread over thousands of functions, none of which takes 5%. So `image/antt.profdata.gz` tells LLVM which of them run often, and it lays out and inlines the image's code by that. The profile changes neither what AnTT checks nor its integer overflow checks.

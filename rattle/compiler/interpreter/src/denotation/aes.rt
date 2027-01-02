@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! FIPS 197. The state and the round key are in column order.
+
+fn mul(mut x: u8, mut y: u8) -> u8 {
+    let mut z = 0u8;
+    for _ in 0..8 {
+        z ^= x & 0u8.wrapping_sub(y & 1);
+        x = (x << 1) ^ (0x1b & 0u8.wrapping_sub(x >> 7));
+        y >>= 1;
+    }
+    z
+}
+
+fn inverse(x: u8) -> u8 {
+    let mut result = 1u8;
+    for _ in 0..7 {
+        let y = mul(result, x);
+        result = mul(y, y);
+    }
+    result
+}
+
+fn substitute(x: u8, decrypt: bool) -> u8 {
+    if decrypt {
+        let y = x ^ 0x63;
+        inverse(y.rotate_left(1) ^ y.rotate_left(3) ^ y.rotate_left(6))
+    } else {
+        let y = inverse(x);
+        0x63 ^ y ^ y.rotate_left(1) ^ y.rotate_left(2) ^ y.rotate_left(3) ^ y.rotate_left(4)
+    }
+}
+
+fn mix(state: [u8; 16], decrypt: bool) -> [u8; 16] {
+    let [a, b, c, d] = if decrypt { [14, 11, 13, 9] } else { [2, 3, 1, 1] };
+    let mut out = [0u8; 16];
+    for i in 0usize..16 {
+        let column = i & 12;
+        out[i] = mul(a, state[i])
+            ^ mul(b, state[column | ((i + 1) & 3)])
+            ^ mul(c, state[column | ((i + 2) & 3)])
+            ^ mul(d, state[column | ((i + 3) & 3)]);
+    }
+    out
+}
+
+pub(crate) fn imc(state: [u8; 16]) -> [u8; 16] {
+    mix(state, true)
+}
+
+pub(crate) fn round(state: [u8; 16], key: [u8; 16], decrypt: bool, last: bool) -> [u8; 16] {
+    let step = if decrypt { 12usize } else { 4usize };
+    let mut out = [0u8; 16];
+    for i in 0usize..16 {
+        out[i] = substitute(state[(i + step * (i & 3)) & 15], decrypt);
+    }
+    if !last {
+        out = mix(out, decrypt);
+    }
+    for i in 0usize..16 {
+        out[i] ^= key[i];
+    }
+    out
+}
+
+pub(crate) fn keygen_assist(state: [u8; 16], rc: u8) -> [u8; 16] {
+    let a = substitute(state[4], false);
+    let b = substitute(state[5], false);
+    let c = substitute(state[6], false);
+    let d = substitute(state[7], false);
+    let e = substitute(state[12], false);
+    let f = substitute(state[13], false);
+    let g = substitute(state[14], false);
+    let h = substitute(state[15], false);
+    [a, b, c, d, b ^ rc, c, d, a, e, f, g, h, f ^ rc, g, h, e]
+}

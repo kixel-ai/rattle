@@ -284,5 +284,27 @@ pub fn quote_vector_op(vector: VectorOp<'_>) -> Term
         VectorOp::WideningMul(a, b) => constructor("simd_widening_mul")
             .apply(quote_operand(a))
             .apply(quote_operand(b)),
+        VectorOp::Sha512Schedule(words) => constructor("sha512_schedule")
+            .apply(quote_operand(words)),
+        VectorOp::Sha512Rounds(state, words) => constructor("sha512_rounds")
+            .apply(quote_operand(state))
+            .apply(quote_operand(words)),
+        VectorOp::AesKeygenAssist(state, rc) => constructor("aes_keygen_assist")
+            .apply(quote_operand(state))
+            .apply(quote_operand(rc)),
+        VectorOp::AesImc(state) => constructor("aes_imc")
+            .apply(quote_operand(state)),
+        VectorOp::AesDecLast(state, key) => constructor("aes_dec_last")
+            .apply(quote_operand(state))
+            .apply(quote_operand(key)),
+        VectorOp::AesDecRound(state, key) => constructor("aes_dec_round")
+            .apply(quote_operand(state))
+            .apply(quote_operand(key)),
+        VectorOp::AesEncLast(state, key) => constructor("aes_enc_last")
+            .apply(quote_operand(state))
+            .apply(quote_operand(key)),
+        VectorOp::AesEncRound(state, key) => constructor("aes_enc_round")
+            .apply(quote_operand(state))
+            .apply(quote_operand(key)),
     }
 }

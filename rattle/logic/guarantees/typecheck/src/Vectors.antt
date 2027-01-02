@@ -8,12 +8,13 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌^◌
 from RattleLanguage.Operators use average_lane, codec_lane, narrows, product_lane
 from RattleLanguage.Options use all, bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
-    IntTy, Local, Mask, Operand, Rvalue, VectorOp, all_ones_if, avg_round, bool, dot_pairs,
-    each_lane, first_lanes, fold, from_array, gather, get_lane, i16, i32, i8, int, lane_indices,
-    masked_load, masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, set_bits,
-    set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd_widening_mul, sum_abs_diff,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, u64, u8, unit, usize,
-    works_on_lanes
+    IntTy, Local, Mask, Operand, Rvalue, VectorOp, aes_dec_last, aes_dec_round, aes_enc_last,
+    aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, bool, dot_pairs, each_lane,
+    first_lanes, fold, from_array, gather, get_lane, i16, i32, i8, int, lane_indices, masked_load,
+    masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, set_bits, set_lane,
+    sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by,
+    simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    u32, u64, u8, unit, usize, works_on_lanes
 from RattleLanguage.Value use is_signed, width
 from RattleTypeCheck.OpenTerms use
     Open, Site, Terms, array_of, holds_of, number, same, scalar, simd_of
@@ -171,4 +172,19 @@ mod _ (site : Site) (terms : Terms) (local_type : Local → Option Open) where
       same wanted (integers u32 8) && has state wanted && has words (integers u32 4)
   vector_has (sha256_schedule words) wanted =
       same wanted (integers u32 4) && has words (integers u32 16)
+  vector_has (aes_enc_round state key) wanted =
+      same wanted (integers u8 16) && has state (integers u8 16) && has key (integers u8 16)
+  vector_has (aes_enc_last state key) wanted =
+      same wanted (integers u8 16) && has state (integers u8 16) && has key (integers u8 16)
+  vector_has (aes_dec_round state key) wanted =
+      same wanted (integers u8 16) && has state (integers u8 16) && has key (integers u8 16)
+  vector_has (aes_dec_last state key) wanted =
+      same wanted (integers u8 16) && has state (integers u8 16) && has key (integers u8 16)
+  vector_has (aes_imc state) wanted = same wanted (integers u8 16) && has state (integers u8 16)
+  vector_has (aes_keygen_assist state rc) wanted =
+      same wanted (integers u8 16) && has state (integers u8 16) && has rc (scalar (int u8))
+  vector_has (sha512_rounds state words) wanted =
+      same wanted (integers u64 8) && has state (integers u64 8) && has words (integers u64 4)
+  vector_has (sha512_schedule words) wanted =
+      same wanted (integers u64 4) && has words (integers u64 16)
   vector_has operation wanted = holds_of (as_vector wanted) λ it. makes_vector it.0 it.1 operation

@@ -535,6 +535,8 @@ full_gate_targets=(
   //library/core //library/os //library/access //library/heap //library/global //library/alloc //library/std
   //library/arena //library/bump
   //compiler:proved //compiler:verdicts
+  # Retention of a wipe on dead storage is outside the compiler theorem.
+  //compiler/backend/tests:zeroize_test
   //compiler/cli/tests/recursion/... //tools/stack-depth/tests/... //tools/format/cli:cli_test
 )
 

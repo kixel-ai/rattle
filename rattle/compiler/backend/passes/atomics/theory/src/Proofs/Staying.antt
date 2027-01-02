@@ -3,7 +3,7 @@
 
 -- With more locals set, an expression does what it did, unless that was to fault.
 
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use zero, ℕ
 from RattleDenotation.Bulk use Transfer, bulk_transfer, finally, loading, transfer_of
 from RattleDenotation.Context use
     Action, Context, as_number, as_pointer, as_usize, concrete, gives, performs, type_layout,
@@ -277,6 +277,8 @@ mod _ (context : Context) where
   transfer_is_shared Mir.fill_bytes _ (int own (pos n)) _ fitting =
       stays_bind _ _ _ _ (a_byte own n fitting)
         λ _ below. is_still _ (is_still _ (refl, λ _. below))
+  transfer_is_shared Mir.zeroize_bytes _ (int Mir.u8 (pos zero)) _ _ =
+      is_still _ (is_still _ (refl, λ _. refl))
   transfer_is_shared Mir.compare_bytes _ (ptr _) size _ =
       is_still _
         λ a _ _ _. after (read_number big_endian size a) _ _ λ _. after _ _ _ λ _. is_still _ tt

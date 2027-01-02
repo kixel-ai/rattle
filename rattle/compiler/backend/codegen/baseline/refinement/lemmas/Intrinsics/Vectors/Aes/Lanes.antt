@@ -1,0 +1,31 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Each AES lane occupies exactly one byte.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.assembler.specs.Lemmas.Bytes use Writes, load-lt, load_unchanged
+from Rattle.assembler.specs.Machine use load
+from native.List use get_or
+from std.List use List
+from std.Logic use ◌⊎◌
+from std.Path use ◌∙◌, ◌≡◌
+
+abbrev pub word : List ℕ → ℕ → ℕ
+word xs i = get_or xs i 0
+
+pub record HasLanes (start count : ℕ) (words bytes : ℕ → ℕ) : Type 0 where
+  pub each : (i : ℕ) → i < count → load 1 (start + i) bytes ≡ words i
+
+mod _ {start count : ℕ} {words bytes : ℕ → ℕ} (has : HasLanes start count words bytes) where
+  pub is_lane : (i : ℕ) → i < count → words i < 256
+  is_lane i is_inside = omega only (has.each i is_inside, load-lt 1 (start + i) bytes)
+
+  pub still_lanes : {address size : ℕ} {new : ℕ → ℕ}
+      → Writes address size bytes new
+      → (start + count ≤ address) ⊎ (address + size ≤ start)
+      → HasLanes start count words new
+  still_lanes writes is_apart = record {
+    each = λ i is_inside.
+        load_unchanged 1 (start + i) writes (omega only (is_apart, is_inside))
+        ∙ has.each i is_inside;
+  }

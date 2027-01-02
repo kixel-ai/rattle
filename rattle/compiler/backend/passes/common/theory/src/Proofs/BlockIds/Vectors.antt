@@ -4,24 +4,29 @@
 -- Vector operations don't look at ids.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌^◌
+use RattleDenotation.Aes
 from RattleDenotation.Context use Action, Context, as_number, concrete
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Operations use on_memory
 from RattleDenotation.Sha256 use next, rounds, schedule
+use RattleDenotation.Sha512
 from RattleDenotation.Vectors use
     Plan, Vector, as_all_ones, as_index, as_vector, build, fold_from, for_lanes, grouped, in_lane,
-    is_active, just, just_words, lane_of, lane_pointer, loads, plan_for, read_group, read_lane,
-    read_lane_as, read_numbers, read_vector, read_words, shuffled, stores, top_bit
+    is_active, just, just_numbers, just_words, lane_of, lane_pointer, loads, plan_for, read_exact,
+    read_group, read_lane, read_lane_as, read_numbers, read_vector, read_words, shuffled, stores,
+    top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.MemoryOp use load, store
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, avg_round, dot_pairs,
+    BinaryOp, IntTy, Local, Mask, Operand, Rvalue, Ty, VectorOp, aes_dec_last, aes_dec_round,
+    aes_enc_last, aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, dot_pairs,
     each_lane, first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load,
     masked_store, reinterpret, rounding_shr, saturating_narrow, scatter, select, set_bits, set_lane,
-    sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd, simd_widening_mul, sum_abs_diff,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32, works_on_lanes
+    sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by, simd,
+    simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    u32, u64, u8, works_on_lanes
 from RattleLanguage.Types use array_of, scalar, simd_of
 from RattleLanguage.Value use
     BlockId, Value, aggregate, bool, from_values, int, next_value, to_values, unit
@@ -80,6 +85,16 @@ mod _ (f : BlockId → BlockId) where
 
   just_moves : {a b : Value} → b ≡ in_value f a → Alike (Plans f) (just a) (just b)
   just_moves e = both_some (record { lanes = no_actions; result = λ _. e })
+
+  numbers_stay_put :
+      (ty : IntTy) (xs : List ℕ) → Alike (Plans f) (just_numbers ty xs) (just_numbers ty xs)
+  numbers_stay_put ty xs =
+      just_moves (ap (aggregate (simd_of (scalar (Ty.int ty)) (length xs)) 0) (go xs))
+    where
+      go : (words : List ℕ)
+          → let it = to_values (map (λ n. int ty (pos n)) words) in it ≡ in_values f it
+      go [] = refl
+      go (n ∷ rest) = ap (next_value (int ty (pos n))) (go rest)
 
   words_stay : (words : List ℕ) → Alike (Plans f) (just_words words) (just_words words)
   words_stay words =
@@ -242,6 +257,10 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
         each_stays (in_value f) {k = as_number ty} (λ v. unmoved_path (number_stays f ty v))
           it.values)
 
+  reading_exact : (ty : IntTy) (count : ℕ) (source : Operand)
+      → Both (Becomes unmoved) λ it. read_exact context it destination nans ty count source
+  reading_exact ty _ source = via (numbers_stay ty source) >>= λ _. same
+
   reading_words : (count : ℕ) (source : Operand)
       → Both (Becomes unmoved) λ it. read_words context it destination nans count source
   reading_words _ source = via (numbers_stay u32 source) >>= λ _. same
@@ -372,3 +391,31 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
   plan_moves (dot_pairs a b) = combining 2 a b (pair_sum_moves f)
   plan_moves (sum_abs_diff a b) = combining 8 a b (distance_moves f)
   plan_moves (simd_widening_mul a b) = combining 1 a b (product_moves f)
+  plan_moves (aes_enc_round a b) = do
+    xs ← via (reading_exact u8 16 a)
+    y ← via (reading_exact u8 16 b)
+    numbers_stay_put f u8 (Aes.enc_round xs y)
+  plan_moves (aes_enc_last a b) = do
+    xs ← via (reading_exact u8 16 a)
+    y ← via (reading_exact u8 16 b)
+    numbers_stay_put f u8 (Aes.enc_last xs y)
+  plan_moves (aes_dec_round a b) = do
+    xs ← via (reading_exact u8 16 a)
+    y ← via (reading_exact u8 16 b)
+    numbers_stay_put f u8 (Aes.dec_round xs y)
+  plan_moves (aes_dec_last a b) = do
+    xs ← via (reading_exact u8 16 a)
+    y ← via (reading_exact u8 16 b)
+    numbers_stay_put f u8 (Aes.dec_last xs y)
+  plan_moves (aes_imc a) = do xs ← via (reading_exact u8 16 a); numbers_stay_put f u8 (Aes.imc xs)
+  plan_moves (aes_keygen_assist a b) = do
+    xs ← via (reading_exact u8 16 a)
+    y ← via (via (operand_moves b) >>= number_stays f u8)
+    numbers_stay_put f u8 (Aes.keygen_assist xs y)
+  plan_moves (sha512_rounds a b) = do
+    xs ← via (reading_exact u64 8 a)
+    y ← via (reading_exact u64 4 b)
+    numbers_stay_put f u64 (Sha512.rounds xs y)
+  plan_moves (sha512_schedule a) = do
+    xs ← via (reading_exact u64 16 a)
+    numbers_stay_put f u64 (Sha512.schedule xs)

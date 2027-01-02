@@ -102,6 +102,27 @@ pub fn orderings() -> Option<Program> {
     Some(program)
 }
 
+/// Exercise AES and SHA-512 once without expanding the random corpus.
+pub fn crypto() -> Option<Program> {
+    let mut generator = Generator::new(0);
+    generator.fixed_items();
+    let byte = generator.scalar(BYTE);
+    generator.begin_item(0, 0);
+    generator.begin_body(&[], byte);
+    generator.crypto_steps();
+    generator.end_body(Fixed::Main.id(), Constant(BYTE, 0));
+
+    let expected = expected_of(&interpret(&generator.program, &Options::new()))?;
+    add_checks(&mut generator.program, expected);
+    Some(std::mem::replace(
+        &mut generator.program,
+        Program {
+            functions: Vec::new(),
+            declarations: Vec::new(),
+        },
+    ))
+}
+
 /// Writes into the folder that the first argument names, and prints whether it did.
 pub fn save(name: &str, file: Result<Vec<u8>, Unbuilt>) {
     let is_written = match (std::env::args().nth(1), file) {

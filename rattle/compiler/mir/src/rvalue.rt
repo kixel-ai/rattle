@@ -155,6 +155,15 @@ pub enum VectorOp<'a> {
     DotPairs(Operand, Operand),
     SumAbsDiff(Operand, Operand),
     WideningMul(Operand, Operand),
+    /// AES blocks and keys are in column order. The round constant is a scalar byte.
+    AesEncRound(Operand, Operand),
+    AesEncLast(Operand, Operand),
+    AesDecRound(Operand, Operand),
+    AesDecLast(Operand, Operand),
+    AesImc(Operand),
+    AesKeygenAssist(Operand, Operand),
+    Sha512Rounds(Operand, Operand),
+    Sha512Schedule(Operand),
 }
 
 copy_elements!(Operand, Projection, GenericArg);

@@ -10,12 +10,13 @@ mod samples;
 mod steps;
 
 use pool::Pool;
+use program_corpus::THREADS;
 use steps::Level;
 
 const LEVELS: [(&str, Level); 2] = [("one pass", Level::OnePass), ("O3", Level::O3)];
 
 fn main() {
-    let pool = Pool::new(1);
+    let pool = Pool::new(THREADS);
     programs::check(&pool);
     extras::check(&pool);
 }

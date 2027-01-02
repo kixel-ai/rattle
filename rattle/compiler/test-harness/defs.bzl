@@ -23,10 +23,11 @@ def unit_tests(name, deps, cc_deps = None, **kwargs):
         tags = ["runs_program"],
     )
 
-def printing_test(name, arguments = [], in_source = False, **kwargs):
+def printing_test(name, arguments = [], in_source = False, threads = 1, **kwargs):
     """Builds the program NAME. NAME_test checks that, given `arguments`, it prints the package's file stdout.
 
     With in_source it runs in the package's folder, and may read any source. So its result isn't cached.
+    Bazel leaves room for the program's `threads`.
     """
     rattle_binary(name = name, **kwargs)
     sh_test(
@@ -35,5 +36,5 @@ def printing_test(name, arguments = [], in_source = False, **kwargs):
         srcs = ["//compiler/test-harness:compare.sh"],
         args = ["$(rootpath %s)" % name, "$(rootpath stdout)", "in-source" if in_source else "here"] + arguments,
         data = [name, "stdout"],
-        tags = ["runs_program"] + (["external"] if in_source else []),
+        tags = ["runs_program", "cpu:%d" % threads] + (["external"] if in_source else []),
     )

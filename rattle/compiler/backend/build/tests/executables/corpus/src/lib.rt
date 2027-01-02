@@ -97,6 +97,16 @@ pub fn budget() -> Budget {
     Budget::large()
 }
 
+/// The threads of a test that builds many programs. Its `threads` in BUILD.bazel say the same.
+pub const THREADS: usize = 8;
+
+/// One for each of the pool's threads. The executables don't depend on how many there are.
+pub fn workers(pool: &Pool) -> Vec<Worker> {
+    let workers = Worker::several(pool.threads());
+    assert!(!workers.is_empty(), "room for the tables");
+    workers
+}
+
 pub fn worker() -> Worker {
     Worker::fresh().expect("room for the tables")
 }

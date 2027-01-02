@@ -6,7 +6,7 @@
 use o3_worker::Worker;
 use backend::Scope;
 use pool::Pool;
-use program_corpus::{CORE, Program, STANDARD, Way, build, fixed, larger, worker, written};
+use program_corpus::{CORE, Program, STANDARD, Way, build, fixed, larger, workers, written};
 
 /// How the names of this function's instances begin. They have two callers and are only called
 /// directly, and each needs a thunk if it is pointed to.
@@ -185,7 +185,7 @@ fn is_runtime(name: &[u8]) -> bool {
 }
 
 pub fn check(pool: &Pool) {
-    let mut workers = vec![worker()];
+    let mut workers = workers(pool);
     let whole = Way::AtOnce(Scope::WholeProgram);
     let sizes = measure(&fixed(pool), &CORE, whole, &mut workers, pool);
     sizes.show("fixed");

@@ -18,7 +18,7 @@ use o3_worker::Worker;
 use backend::{Config, Scope, build, compile_crate, executable_from, rewrite_crate};
 use pool::Pool;
 use program_corpus::{
-    CORE, Program, STANDARD, budget, fixed, fuzzed, input_of, larger, worker, written,
+    CORE, Program, STANDARD, THREADS, budget, fixed, fuzzed, input_of, larger, workers, written,
 };
 use rewrite::Rewrite;
 use test_programs::FIRST_O3_SEED;
@@ -53,8 +53,8 @@ const GENERATED: usize = 6;
 const CHANGED_O3: (u64, u64) = (2413, 1862);
 
 fn main() {
-    let pool = Pool::new(1);
-    let (programs, fuzzed, mut workers) = (fixed(&pool), fuzzed(), vec![worker()]);
+    let pool = Pool::new(THREADS);
+    let (programs, fuzzed, mut workers) = (fixed(&pool), fuzzed(), workers(&pool));
     for (name, scope, bounds, inputs) in [
         ("whole O3", Scope::WholeProgram, WHOLE_O3, &programs),
         ("apart O3", Scope::EachCrate, APART_O3, &programs),

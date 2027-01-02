@@ -1,5 +1,5 @@
 ci:
-    quest gate --timeout 15m -- quest test --tier gate --tag merge
+    quest gate --timeout 15m -- quest test --tier gate --tag merge --no-phases
 
 # Cross-check the refiner's comparisons against the kernel.
 audit-comparisons path="lib": (_audit "audit-comparisons" path)

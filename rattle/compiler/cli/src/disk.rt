@@ -503,6 +503,13 @@ pub fn is_file(path: &str) -> bool {
     fs::metadata(path).is_ok_and(|it| it.is_file())
 }
 
+#[unconfined]
+pub fn holds(path: &str, bytes: &[u8]) -> bool {
+    // A theorem can be too large to read for this.
+    fs::metadata(path).is_ok_and(|it| it.len() == bytes.len() as u64)
+        && matches!(read(path), Ok(found) if found.as_slice() == bytes)
+}
+
 pub fn damaged(path: &str) -> String {
     format!("error: {path} is damaged, or is the wrong kind of file")
 }

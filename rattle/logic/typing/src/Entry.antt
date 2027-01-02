@@ -56,7 +56,8 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, assoc, itself, mono, rota
 from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, have, held, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Tables use PartIs
-from RattleStatements.Goal {𝓁} use AreMet, Budget, Goal, IsMet, MayRoam, own_floor, within_size
+from RattleStatements.Goal {𝓁} use
+    AreMet, BodyGoal, Budget, Goal, IsMet, MayRoam, own_floor, within_size
 from RattleStatements.Proofs.Callable {𝓁} use fpost, pre_out, row_is, total_when, triple_of
 from RattleStatements.Proofs.Calls {𝓁} use all_met_above, depth_used, known_by
 from RattleStatements.Proofs.Floors {𝓁} use
@@ -617,7 +618,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub by_entry : (subject : Subject)
       → ((p : Premises subject) → FitsMir subject p.generics)
       → BodyProof subject
-      → GoalOf subject
+      → BodyGoal subject.uses subject.mir subject.contract subject.size
   by_entry subject fits body G B g uses met roams =
       let all = (instance_at subject.contract g).constraints in
       (elim B.wanted.is_total

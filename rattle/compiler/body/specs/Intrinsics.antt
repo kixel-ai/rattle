@@ -20,6 +20,9 @@ pub data OnLanes : Type 0 where
   shuffle : OnLanes
   -- These two are for lanes that are `u32`s.
   sha256_rounds sha256_schedule : OnLanes
+  avg_round saturating_narrow rounding_shr dot_pairs sum_abs_diff simd_widening_mul : OnLanes
+  -- The lanes whose bits are set, of an array that a pointer goes to.
+  masked_load masked_store : OnLanes
   each_unary : UnaryOp → OnLanes
   each_binary compare fold : BinaryOp → OnLanes
 
@@ -87,6 +90,7 @@ vector_op lane other [ a ] = elim [
   | each_unary op ↦ some (Mir.each_lane (Mir.unary op lane a))
   | to_bitmask ↦ some (Mir.to_bitmask a)
   | sha256_schedule ↦ some (Mir.sha256_schedule a)
+  | saturating_narrow ↦ some (Mir.saturating_narrow a)
   | _ ↦ none
 ]
 vector_op lane _ [ a, b ] = elim [
@@ -95,11 +99,18 @@ vector_op lane _ [ a, b ] = elim [
   | fold op ↦ some (Mir.fold op a b)
   | swizzle ↦ some (Mir.swizzle none a b)
   | sha256_rounds ↦ some (Mir.sha256_rounds a b)
+  | avg_round ↦ some (Mir.avg_round a b)
+  | rounding_shr ↦ some (Mir.rounding_shr a b)
+  | dot_pairs ↦ some (Mir.dot_pairs a b)
+  | sum_abs_diff ↦ some (Mir.sum_abs_diff a b)
+  | simd_widening_mul ↦ some (Mir.simd_widening_mul a b)
   | _ ↦ none
 ]
 vector_op lane _ [ a, b, c ] = elim [
   | select ↦ some (Mir.VectorOp.select (Mir.top_bits a) b c)
   | select_bits ↦ some (Mir.VectorOp.select (Mir.set_bits a) b c)
+  | masked_load ↦ some (Mir.masked_load (Mir.set_bits a) b c)
+  | masked_store ↦ some (Mir.masked_store (Mir.set_bits a) b c)
   | each_mul_add ↦ some (Mir.each_lane (Mir.mul_add Mir.any_nan lane a b c))
   | _ ↦ none
 ]

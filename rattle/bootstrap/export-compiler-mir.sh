@@ -26,7 +26,18 @@ work=$(mktemp -d "$output.XXXXXX")
 trap 'wait; rm -rf "$work"' EXIT
 chmod 755 "$work"
 
+generated=$work/generated
+export ANTT_CACHE_DIR=$work/antt-cache
 generate_sources
+
+# The MIR names each source file as its step does. So the steps run where the private files have the same names
+# in every run and checkout, `build/..`, beside the checkout's own.
+checkout=$PWD view=$work/view
+mkdir "$view"
+ln -s "$PWD"/{compiler,library} "$view"
+ln -s "$generated" "$view/build"
+cd "$view"
+generated=build
 compile "$rattle" "$work" compiler/cli/rattle mir
 source_step "$rattle" "$work" compiler/antt shims
 
@@ -35,6 +46,8 @@ for crate in $(crates compiler/cli/rattle); do
   echo "$(name "$crate") $(root "$crate")" $(for it in $(dependencies "$crate"); do name "$it"; done)
 done > "$work/crates"
 require_plain_files "$work/antt.shims"
+cd "$checkout"
+rm -rf "$work"/{view,generated,antt-cache}
 (cd "$work" && sha256sum -- *) > "$work.sums"
 mv "$work.sums" "$work/SHA256SUMS"
 mv --no-target-directory "$work" "$output"

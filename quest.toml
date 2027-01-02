@@ -69,7 +69,7 @@ export CARGO_TARGET_DIR="$work/target"
 cd antt
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
 cargo test --release "${fast[@]}" -p antt-appendvec -p antt-judge
-cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact::
+cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact:: tests::build::
 cargo test --release "${fast[@]}" -p antt --test artifact_identity_oracle
 cargo test --release "${fast[@]}" -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
 cargo build --release "${fast[@]}" -p antt
@@ -96,6 +96,7 @@ paths = [
   "rattle/bootstrap/build-static.sh",
   "rattle/bootstrap/check-static.sh",
   "rattle/bootstrap/steps.sh",
+  "rattle/bootstrap/crates.sh",
   "rattle/bootstrap/image/allocator.rs",
   "rattle/bootstrap/image/static/**",
   "rattle/compiler/antt-facade/**",

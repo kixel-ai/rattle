@@ -6,12 +6,13 @@
 from Prim.Native.Nat use suc
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Intrinsic, Local, Mask, Mode, Operand, Rvalue, Statement, Ty, VectorOp,
-    align_from, all_ones_if, assign, atomic_load, atomic_store, binary, bit_cast, black_box, bulk,
-    c_function_pointer, call, cast, choose_bits, compare_exchange, deref, each_lane, fetch,
-    first_lanes, fold, from_array, from_table, function, function_pointer, get_lane, indirect,
-    indirect_c, intrinsic, is_same, known, lane_indices, load, method, mul_add, operand,
-    reinterpret, repeat, rounding_cast, saturating_cast, set_bits, set_lane, sha256_rounds,
-    sha256_schedule, shuffle, shuffle_by, size_from, static_pointer, swap, swizzle, table_part,
+    align_from, all_ones_if, assign, atomic_load, atomic_store, avg_round, binary, bit_cast,
+    black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, deref,
+    dot_pairs, each_lane, fetch, first_lanes, fold, from_array, from_table, function,
+    function_pointer, get_lane, indirect, indirect_c, intrinsic, is_same, known, lane_indices, load,
+    method, mul_add, operand, reinterpret, repeat, rounding_cast, rounding_shr, saturating_cast,
+    saturating_narrow, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by,
+    simd_widening_mul, size_from, static_pointer, sum_abs_diff, swap, swizzle, table_part,
     table_pointer, thread_local_pointer, to_array, to_bitmask, to_bools, top_bits, transmute,
     true_lanes, truncating_cast, unaligned, unary, vector, wide
 from RattleSpecializer.Leaves use
@@ -419,6 +420,12 @@ refill_vector (to_array _) = of_one to_array _ λ _. refl
 refill_vector (reinterpret _) = of_one reinterpret _ λ _. refl
 refill_vector (sha256_rounds _ _) = of_two sha256_rounds _ _ λ _ _. refl
 refill_vector (sha256_schedule _) = of_one sha256_schedule _ λ _. refl
+refill_vector (avg_round _ _) = of_two avg_round _ _ λ _ _. refl
+refill_vector (saturating_narrow _) = of_one saturating_narrow _ λ _. refl
+refill_vector (rounding_shr _ _) = of_two rounding_shr _ _ λ _ _. refl
+refill_vector (dot_pairs _ _) = of_two dot_pairs _ _ λ _ _. refl
+refill_vector (sum_abs_diff _ _) = of_two sum_abs_diff _ _ λ _ _. refl
+refill_vector (simd_widening_mul _ _) = of_two simd_widening_mul _ _ λ _ _. refl
 refill_vector _ = tt
 
 -- ## Statements

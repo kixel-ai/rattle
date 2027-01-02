@@ -16,11 +16,13 @@ from RattleMirOptimizer.Copying use is_pure, is_pure_vector
 from RattleMirOptimizer.Matching use Matching, SameIntrinsic, untyped
 from RattleMirOptimizer.Promote.Reads use mask_operand, operands_of, vector_operands
 from RattleMirOptimizer.Vectors use
-    SameMask, SameVector, same_all_ones_if, same_each_lane, same_first_lanes, same_fold,
-    same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
-    same_masked_store, same_reinterpret, same_scatter, same_select, same_set_bits, same_set_lane,
-    same_sha256_rounds, same_sha256_schedule, same_shuffle, same_shuffle_by, same_swizzle,
-    same_to_array, same_to_bitmask, same_to_bools, same_top_bits, same_true_lanes
+    SameMask, SameVector, same_all_ones_if, same_avg_round, same_dot_pairs, same_each_lane,
+    same_first_lanes, same_fold, same_from_array, same_gather, same_get_lane, same_lane_indices,
+    same_masked_load, same_masked_store, same_reinterpret, same_rounding_shr,
+    same_saturating_narrow, same_scatter, same_select, same_set_bits, same_set_lane,
+    same_sha256_rounds, same_sha256_schedule, same_shuffle, same_shuffle_by, same_simd_widening_mul,
+    same_sum_abs_diff, same_swizzle, same_to_array, same_to_bitmask, same_to_bools, same_top_bits,
+    same_true_lanes
 from std.Bool use false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
@@ -71,6 +73,13 @@ mod _ {R S : Operand → Operand → Type 0} {Lanes More : Rvalue → Rvalue →
       same_scatter (mask_more r h.0) (each _ _ h.1.0 s) (each _ _ h.1.1.0 t)
   vector_more (same_sha256_rounds r s) _ h = same_sha256_rounds (each _ _ h.0 r) (each _ _ h.1.0 s)
   vector_more (same_sha256_schedule r) _ h = same_sha256_schedule (each _ _ h.0 r)
+  vector_more (same_avg_round r s) _ h = same_avg_round (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_saturating_narrow r) _ h = same_saturating_narrow (each _ _ h.0 r)
+  vector_more (same_rounding_shr r s) _ h = same_rounding_shr (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_dot_pairs r s) _ h = same_dot_pairs (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_sum_abs_diff r s) _ h = same_sum_abs_diff (each _ _ h.0 r) (each _ _ h.1.0 s)
+  vector_more (same_simd_widening_mul r s) _ h =
+      same_simd_widening_mul (each _ _ h.0 r) (each _ _ h.1.0 s)
 
 mask_itself : (it : Mask) → SameMask Same it it
 mask_itself (Mask.true_lanes _) = same_true_lanes refl
@@ -100,6 +109,12 @@ vector_itself (VectorOp.masked_store mask _ _) = same_masked_store (mask_itself 
 vector_itself (VectorOp.scatter mask _ _) = same_scatter (mask_itself mask) refl refl
 vector_itself (VectorOp.sha256_rounds _ _) = same_sha256_rounds refl refl
 vector_itself (VectorOp.sha256_schedule _) = same_sha256_schedule refl
+vector_itself (VectorOp.avg_round _ _) = same_avg_round refl refl
+vector_itself (VectorOp.saturating_narrow _) = same_saturating_narrow refl
+vector_itself (VectorOp.rounding_shr _ _) = same_rounding_shr refl refl
+vector_itself (VectorOp.dot_pairs _ _) = same_dot_pairs refl refl
+vector_itself (VectorOp.sum_abs_diff _ _) = same_sum_abs_diff refl refl
+vector_itself (VectorOp.simd_widening_mul _ _) = same_simd_widening_mul refl refl
 
 pub lane_passes_nothing : (P : Operand → Type 0) (lane : Rvalue)
     → works_on_lanes lane ≡ true

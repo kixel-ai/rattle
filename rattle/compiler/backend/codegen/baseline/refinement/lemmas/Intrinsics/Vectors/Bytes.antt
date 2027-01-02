@@ -9,7 +9,7 @@ from Rattle.assembler.specs.Lemmas.Bytes use Writes, stored_writes
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core, byte_count, effective, stored
 from Rattle.x64_refinement.specs.Convention use bytes_from, word_bytes
-from Rattle.x64_refinement.specs.Instructions use Rax, Rdi, Rdx, Rsi
+from Rattle.x64_refinement.specs.Instructions use R8, Rax, Rdi, Rdx, Rsi
 from Rattle.x64_refinement.specs.Internal.Codegen use scalar_width
 from Rattle.x64_refinement.specs.Internal.Frame use Repr, above, plus, scalar_repr
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use LoadBytes, StoreBytes, log_size
@@ -107,6 +107,7 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) where
 pub record IsNear (s t : Core) : Type 0 where
   pub keeps : kept t ≡ kept s
   pub keeps_rdi : t.register Rdi ≡ s.register Rdi
+  pub keeps_r8 : t.register R8 ≡ s.register R8
 
 pub record HasStoredPair (address size : ℕ) (s : Core) (new : ℕ → ℕ) : Type 0 where
   pub writes : Writes address size s.bytes new
@@ -149,7 +150,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (λ a low high.
                 may_read a (omega only (low, is_second)) (omega only (high, is_second)))
               refl
-              (rest _ (record { keeps = refl; keeps_rdi = refl })
+              (rest _ (record { keeps = refl; keeps_rdi = refl; keeps_r8 = refl })
                 λ i inside.
                   rw (is_first, is_second, ← (load-two_words address s.bytes))
                     (word_bytes-load 16 address i s.bytes inside
@@ -167,7 +168,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             (λ a low high.
               may_read a (omega only (low, is_first)) (omega only (high, is_first, sizes)))
             refl
-            (rest _ (record { keeps = refl; keeps_rdi = refl })
+            (rest _ (record { keeps = refl; keeps_rdi = refl; keeps_r8 = refl })
               λ i inside.
                 low_bytes _ (s.register Rdx) i (omega only (inside, sizes))
                 ∙ rw is_first (

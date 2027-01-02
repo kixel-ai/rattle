@@ -336,6 +336,9 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     panics_only_if { AnttMayPanic }
 {
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
+        if arguments.emit_antt.is_some() {
+            return Err(Failure::from(String::from("error: no tests to emit an AnTT project for")));
+        }
         disk::write(arguments.output, &no_tests())?;
         return Ok(Vec::new());
     }
@@ -398,6 +401,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
                 is_sliced: arguments.is_sliced,
                 uses_avx512: arguments.uses_avx512,
                 is_trial: arguments.is_trial,
+                emit_antt: arguments.emit_antt,
                 skips_callees: arguments.skips_callees,
                 has_records: !arguments.records.is_empty(),
                 collects_entries: eligible.is_some(),

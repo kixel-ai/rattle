@@ -9,6 +9,10 @@ ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 #[rust_path = "antt_facade"]
 unsafe extern "Rust" {
+    #[unconfined]
+    pub safe fn tools(words: &str) -> u8
+        panics_only_if { AnttMayPanic };
+
     pub type Path;
 
     #[rust_name = "Path::default"]
@@ -363,8 +367,8 @@ unsafe extern "Rust" {
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
-    #[rust_name = "Files::add"]
-    pub safe fn add_file(files: &mut Files, path: &str, text: &str, location_id: u32)
+    #[rust_name = "Files::add_source"]
+    pub safe fn add_file(files: &mut Files, path: &str, text: &str, location_id: u32, source: &str)
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 
@@ -372,6 +376,11 @@ unsafe extern "Rust" {
 
     #[rust_name = "Project::default"]
     pub safe fn new_project() -> Project
+        total_if { ⊤ }
+        panics_only_if { AnttMayPanic };
+
+    #[rust_name = "Project::emit_antt"]
+    pub safe fn emit_antt(project: &mut Project, directory: &str)
         total_if { ⊤ }
         panics_only_if { AnttMayPanic };
 

@@ -90,6 +90,7 @@ options:
   --only PREFIX             prove only the functions so named, and those that they use
   --trial                   report what is unproved, and write no theorem; the full step can still
                             fail after it, as on an asm fn's bytes
+  --emit-antt DIR           with --trial, write an AnTT project in a new directory
   --no-callees              with --trial and --only, leave the functions that those use unproved
   --weak-contracts          warn of an `ensures` that antt proves holds of any result, and of a
                             `requires` that it proves no arguments meet; the verdict is the same
@@ -235,6 +236,7 @@ pub struct Arguments<'a> {
     pub is_untracked: bool,
     pub is_sliced: bool,
     pub is_trial: bool,
+    pub emit_antt: Option<&'a str>,
     pub skips_callees: bool,
     pub warns_of_weak_contracts: bool,
     pub writes_mir: bool,
@@ -300,6 +302,7 @@ impl<'a> Arguments<'a> {
             is_sliced: false,
             profile: None,
             is_trial: false,
+            emit_antt: None,
             skips_callees: false,
             warns_of_weak_contracts: false,
             writes_mir: false,
@@ -412,6 +415,14 @@ impl<'a> Arguments<'a> {
         arguments.check_mir()?;
         if arguments.is_trial && !matches!(arguments.step, Step::Theorem) {
             return Err(String::from("error: only the `theorem` step takes `--trial`"));
+        }
+        if arguments.emit_antt.is_some() {
+            if !arguments.is_trial {
+                return Err(String::from("error: --emit-antt needs theorem --trial"));
+            }
+            if !arguments.contracts.is_empty() && arguments.records.is_empty() {
+                return Err(String::from("error: --emit-antt with --contracts needs --records"));
+            }
         }
         if arguments.warns_of_weak_contracts && !matches!(arguments.step, Step::Theorem) {
             return Err(String::from(
@@ -746,6 +757,13 @@ impl<'a> Arguments<'a> {
             "--records" => self.records.push(value),
             "--spec" => self.spec_files.push(value),
             "--only" => self.only.push(value),
+            "--emit-antt" if self.emit_antt.is_some() => {
+                return Err(String::from("error: repeated --emit-antt"));
+            }
+            "--emit-antt" if value.is_empty() || value.starts_with("--") => {
+                return Err(String::from("error: --emit-antt needs a directory"));
+            }
+            "--emit-antt" => self.emit_antt = Some(value),
             "--unproved-module" => self.unproved_modules.push(value),
             "--bodies" => self.bodies.push(value),
             "--profile" => self.profile = Some(value),

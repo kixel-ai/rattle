@@ -669,7 +669,7 @@ fn tell_where_names_are<'r>(
     // (reading the libraries must not end the run at its limit)
     const ROOM: u64 = 1 << 30;
     let modules = Vec::from_iter(modules.filter(|it| !it.2.is_empty()));
-    let room = || antt_meter::left(process_memory().unwrap_or(u64::MAX));
+    let room = || antt_meter::left(process_memory());
     if !modules.is_empty()
         && room().is_none_or(|left| left >= ROOM)
         && let Some(project) = project()
@@ -4503,7 +4503,7 @@ fn report_project(
             "memory_bytes": limits.max_bytes,
             "arena_nodes": limits.arena_capacity().nodes,
             // (null: none)
-            "process_memory_bytes": process_memory().ok().filter(|&most| most != u64::MAX),
+            "process_memory_bytes": Some(process_memory()).filter(|&most| most != u64::MAX),
         },
         // how full the session's term arena is now that the check is over
         "arena": arena_fills(&session.globals),
@@ -5273,13 +5273,16 @@ fn lsp(registry: NativeRegistry, kernel: Option<kernel::Given>) -> ExitCode {
     })
 }
 
-/// The most memory that this process may hold: `--process-memory SIZE` of its command line, else
-/// [`antt_meter::default_limit`], else no limit. Read off the command line each time it is asked, so
-/// that no static holds it.
-fn process_memory() -> Result<u64, ExitCode> {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let given = take_process_memory(&mut args)?;
-    Ok(given.or_else(antt_meter::default_limit).unwrap_or(u64::MAX))
+/// Only an explicit limit is fixed for the process. Recompute the default as before.
+static PROCESS_MEMORY: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+
+fn process_memory() -> u64 {
+    PROCESS_MEMORY
+        .get()
+        .copied()
+        .flatten()
+        .or_else(antt_meter::default_limit)
+        .unwrap_or(u64::MAX)
 }
 
 /// What is done when the process holds more than `limit` bytes: one line on
@@ -5303,7 +5306,7 @@ struct Jobs(usize);
 
 impl Jobs {
     fn of(&self, opts: CheckOptions) -> CheckOptions {
-        let limit = process_memory().unwrap_or(u64::MAX);
+        let limit = process_memory();
         let places = antt_elab::session::Threads::new(self.0, move || antt_meter::left(limit));
         CheckOptions {
             places: Some(std::sync::Arc::new(places.lending())),
@@ -5344,7 +5347,7 @@ fn on_kernel_stack_holding(
         .name("antt-terms".into())
         .stack_size(stack);
     // (`run` has refused a SIZE that cannot be read)
-    let limit = process_memory().unwrap_or(u64::MAX);
+    let limit = process_memory();
     let ended = antt_meter::run(thread, limit, out_of_room(limit), move |hold| {
         f(antt_terms::StackBudget::at_thread_entry(stack), hold)
     });
@@ -5912,6 +5915,12 @@ mod sweep;
 
 /// The program, with `kernel` in the judge's place. (What `antt info` fills in is checked by the judge all the same.)
 pub fn run(kernel: Option<kernel::Given>) -> ExitCode {
+    run_args(kernel, std::env::args_os().skip(1).collect())
+}
+
+/// The command line without the executable name, for a host whose runtime owns argv.
+/// As with run, this is the entry point of the process, called once.
+pub fn run_args(kernel: Option<kernel::Given>, args: Vec<std::ffi::OsString>) -> ExitCode {
     // A workspace around this one may build mimalloc without `no_thp`, and then mimalloc asks for huge pages.
     antt_process_sys::no_huge_pages();
     // Where memory is refused to code that cannot go on without it, Rust says how much was asked for and aborts. antt
@@ -5923,7 +5932,7 @@ pub fn run(kernel: Option<kernel::Given>) -> ExitCode {
     quiet_resource_limit_unwinds();
     // a `ResourceLimitExceeded` raised outside any task (e.g. the term arena filling while `antt
     // check` loads a core file) is caught by no front door: print it here — the hook is silent
-    match std::panic::catch_unwind(move || command(kernel)) {
+    match std::panic::catch_unwind(move || command(kernel, args)) {
         Ok(code) => code,
         Err(payload) => match payload.downcast_ref::<antt_terms::store::ResourceLimitExceeded>() {
             Some(limit) => {
@@ -5950,7 +5959,7 @@ pub fn run(kernel: Option<kernel::Given>) -> ExitCode {
 }
 
 /// The command line proper ([`run`] wraps it).
-fn command(kernel: Option<kernel::Given>) -> ExitCode {
+fn command(kernel: Option<kernel::Given>, words: Vec<std::ffi::OsString>) -> ExitCode {
     let options_under = move |limits| CheckOptions {
         kernel,
         ..options_under(limits)
@@ -5967,7 +5976,8 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
     // Any argument that names
     // something that exists is looked at, whatever it is an argument of, also as the FILE of
     // `antt info`'s FILE:LINE:COL
-    for a in std::env::args_os().skip(1) {
+    let mut args = Vec::with_capacity(words.len());
+    for a in words {
         let whole = std::path::Path::new(&a);
         let file = a.to_str().and_then(|s| {
             let (rest, col) = s.rsplit_once(':')?;
@@ -5984,15 +5994,19 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 return ExitCode::from(2);
             }
         }
-        if a.to_str().is_none() {
-            say(format_args!("antt: the argument {a:?} is not UTF-8"));
-            return ExitCode::from(2);
+        match a.into_string() {
+            Ok(word) => args.push(word),
+            Err(a) => {
+                say(format_args!("antt: the argument {a:?} is not UTF-8"));
+                return ExitCode::from(2);
+            }
         }
     }
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
-    // (every command takes it, and none sees it: `process_memory` reads it where it is needed)
-    if let Err(code) = take_process_memory(&mut args) {
-        return code;
+    match take_process_memory(&mut args) {
+        Ok(limit) => {
+            let _ = PROCESS_MEMORY.set(limit);
+        }
+        Err(code) => return code,
     }
     // a command's own help: `--help` or `-h` anywhere after the command, and `antt help CMD`, `antt --help CMD`, `antt -h CMD`
     let of = match &args[..] {

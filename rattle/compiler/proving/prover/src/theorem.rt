@@ -696,7 +696,9 @@ fn begin_project(
 {
     if selection.is_trial {
         // A check that exports nothing at all needs every crate's records.
-        if !selection.has_records {
+        if let Some(directory) = selection.emit_antt {
+            project.emit_antt(directory);
+        } else if !selection.has_records {
             project.export(&empty_library(krate));
         }
         project.export_no_more();

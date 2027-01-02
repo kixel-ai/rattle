@@ -177,11 +177,6 @@ lay_out_dev_workspace() {
 
   tmp=$(mktemp)
   awk '
-    /^\[dependencies\]/ {
-      print
-      print "antt-cli = { path = \"antt/crates/antt-cli\" }"
-      next
-    }
     /^\[\[bin\]\]/ {
       print "[[bin]]"
       print "name = \"antt-dev\""

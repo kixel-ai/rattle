@@ -27,7 +27,7 @@ Decided 2026-12-30 (maintainer, `/quest-plan` `#167`): ✅ fix AnTT's printer le
     3. Multiple groups in one module sharing a base tactic/item name at distinct group-local levels.
     4. A negative fixture that genuinely lacks any legal `use` line, asserting `incomplete == true` and fail-closed refusal.
   - Run `antt/devloop.sh --landing` (including `antt-elab` printer roundtrip tests) and `quest test --tier pr` (`antt-tests`, `bootstrap-static`, `reference-check`).
-  - Because `antt/crates/antt-elab` changes, rebuild `rattle/build/rattle` via seeded `./bootstrap.sh <seed>` (confirming byte-identical stages 4 and 5 on `x86_64-linux`), run `quest test --tier gate` (`rattle-proofs`), and (once [`/quest/m2/expose-print-texts-and-antt-project.md`](/quest/m2/expose-print-texts-and-antt-project.md) / PR `#126` is merged, or via a local check) confirm `bazel run //tests/programs/levels/leveled:leveled.dev -- --emit-antt .tmp/leveled` succeeds and re-elaborates cleanly.
+  - Because `antt/crates/antt-elab` changes, rebuild `rattle/build/rattle` via seeded `./bootstrap.sh <seed>` (confirming byte-identical stages 4 and 5 on `x86_64-linux`), run `quest test --tier gate` (`rattle-proofs`), and confirm `bazel run //tests/programs/levels/leveled:leveled.dev -- --emit-antt .tmp/leveled` succeeds and re-elaborates cleanly.
 
 ## Closes
 
@@ -35,7 +35,7 @@ Decided 2026-12-30 (maintainer, `/quest-plan` `#167`): ✅ fix AnTT's printer le
 
 ## Related
 
-- [Expose session::print_texts and generated antt-project.json in rattle and dev.bzl](/quest/m2/expose-print-texts-and-antt-project.md) - open PR `#126` exposes `--emit-antt` that surfaces this printer limitation on `//tests/programs/levels/leveled`
+- [PR `#126`](https://github.com/kixel-ai/rattle/pull/126) - exposes `--emit-antt` that surfaces this printer limitation on `//tests/programs/levels/leveled`
 
 ## Hosts
 

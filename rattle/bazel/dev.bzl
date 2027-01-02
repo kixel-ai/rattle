@@ -6,7 +6,8 @@
 A build proves a crate afresh after any edit. This keeps antt's cache between runs, so antt skips most of
 what hasn't changed. No build reads what it writes, so no verdict rests on that cache.
 It is a trial, so it doesn't link the proofs, check the starts of statics or assemble machine code.
-Its arguments go to the theorem step, such as `--only PREFIX`.
+Its arguments go to the theorem step, such as `--only PREFIX`, or `--emit-antt DIR` for a project that antt's own
+tools can open.
 """
 
 load(":proofs.bzl", "ProofInfo", "antt_name", "axiom_words", "contracts_below", "crate_name", "crate_words", "limits_for", "logic_for", "read_by_contracts", "selection")
@@ -19,12 +20,12 @@ mkdir -p "$state"
 exec 9> "$state/lock"
 flock 9
 
-# What passed with another compiler, logic, axiom or limit may not pass with these. A choice of functions or threads
-# changes no result.
+# What passed with another compiler, logic, axiom or limit may not pass with these. A choice of functions or threads,
+# or of where a project goes, changes no result.
 given=()
 for ((at = 1; at <= $#; at++)); do
   case "${{!at}}" in
-    --only | --threads) at=$((at + 1)) ;;
+    --only | --threads | --emit-antt) at=$((at + 1)) ;;
     --no-callees) ;;
     *) given+=("${{!at}}") ;;
   esac
@@ -35,7 +36,13 @@ if [ ! -e "$state/stamp" ] || [ "$(cat "$state/stamp")" != "$stamp" ]; then
   printf '%s' "$stamp" > "$state/stamp"
 fi
 
-./{rattle} theorem --threads "$(nproc)" --untracked {common} {specs} {proofs} {root} "$@" --output "$state/theorem"
+# bazel run starts here in the runfiles tree. The author names the output in the workspace.
+args=("$@")
+workspace=${{BUILD_WORKSPACE_DIRECTORY:-$PWD}}
+for ((i = 1; i < $#; i++)); do
+    [[ ${{args[i-1]}} != --emit-antt || -z ${{args[i]}} || ${{args[i]}} == [/-]* ]] || args[i]="$workspace/${{args[i]}}"
+done
+./{rattle} theorem --threads "$(nproc)" --untracked {common} {specs} {proofs} {root} "${{args[@]}}" --output "$state/theorem"
 
 # A trial writes nothing, unless it ends before it begins.
 [ ! -e "$state/theorem" ] || exec echo "{name} has no tests to prove."

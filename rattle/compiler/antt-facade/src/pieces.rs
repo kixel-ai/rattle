@@ -125,26 +125,33 @@ impl Pieces {
 
     /// Takes the module's definitions, unless none has a bound or a further level. With `is_private`, it
     /// also divides each large piece. Otherwise the module keeps those that have neither and that no piece
-    /// cites.
+    /// cites. With `is_printed`, the definitions that take no level get a piece too, since a text's
+    /// `mod NAME {𝓁} where` line stands above all that its file declares.
     pub(crate) fn by_level(
         name: &str,
         module: &mut Module,
         is_private: bool,
+        is_printed: bool,
         threads: usize,
     ) -> Option<Pieces> {
+        let is_apart = |it: &Definition| it.signature.has_no_level;
+        let sets_apart = is_printed && module.has_level && module.definitions.iter().any(is_apart);
         let mut signatures = module.definitions.iter().map(|it| &it.signature);
-        if signatures.all(|it| it.further.is_empty() && it.least.constant == 0) {
+        if !sets_apart && signatures.all(|it| it.further.is_empty() && it.least.constant == 0) {
             return None;
         }
-        let places = places(module, |_| 0, threads);
+        // These cite only each other, so all of them get the first layer.
+        let column = |cycle: &[&Definition]| (sets_apart && cycle.iter().all(|it| is_apart(it))).into();
+        let places = places(module, column, threads);
 
         // What the module keeps has to give it a line, from which its pieces get their level.
-        let moves = match is_private {
+        let mut moves = match is_private {
             true => vec![true; places.len()],
             false => must_move(module, &places, threads),
         };
+        places.iter().zip(&mut moves).for_each(|(place, moves)| *moves |= place.column > 0);
         let mut all = module.definitions.iter().zip(&moves);
-        let keeps = all.any(|(it, moves)| !moves && !it.signature.has_no_level);
+        let keeps = is_printed || all.any(|(it, moves)| !moves && !it.signature.has_no_level);
 
         let (mut by_place, mut kept) = (BTreeMap::new(), Vec::new());
         let definitions = std::mem::take(&mut module.definitions);
@@ -158,10 +165,15 @@ impl Pieces {
             piece.definitions.push(definition);
         }
 
-        let number = |place: &Place| delimited(place.layer + 100) + &delimited(place.floor);
+        let first = |place: &Place| if place.column > 0 { 0 } else { place.layer + 100 };
+        let number = |place: &Place| delimited(first(place)) + &delimited(place.floor);
         let divides = is_private.then_some(threads);
         let mut pieces = name_by_place(name, module, by_place, number, divides);
-        if !kept.is_empty() {
+        if sets_apart {
+            // A print can't write a line that nothing stands under.
+            pieces.values_mut().for_each(|it| it.has_no_line |= !it.has_line());
+        }
+        if keeps {
             let mut rest = module.with_no_items();
             rest.definitions = kept;
             copy_needed(module, &mut rest);

@@ -70,6 +70,13 @@ pub use term::Fields;
 pub use term::Preorder;
 pub use term::Term;
 
+/// Run the tools in the executable that wrote the interfaces. AnTT checks its build id.
+pub fn tools(words: &str) -> u8 {
+    let args = words.split_terminator('\0').map(Into::into).collect();
+    let status = antt_cli::run_args(None, args);
+    (0..=u8::MAX).find(|&code| std::process::ExitCode::from(code) == status).unwrap_or(1)
+}
+
 /// Who antt says made a generated name or module.
 const HOST: &str = "the host";
 

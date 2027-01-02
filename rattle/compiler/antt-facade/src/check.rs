@@ -3,6 +3,7 @@
 
 //! Runs antt on a project.
 
+mod emit;
 mod filed;
 pub(crate) mod hashed;
 mod in_place;
@@ -38,6 +39,7 @@ use antt_elab::session::Threads;
 use antt_elab::session::Verdict;
 use antt_elab::session::axioms_rested_on;
 use antt_elab::session::check_modules;
+use antt_elab::session::print_texts;
 use antt_terms::StackBudget;
 use antt_terms::native::NativeRegistry;
 use antt_terms::native::NativeSet;
@@ -179,12 +181,17 @@ fn run(
     }
 
     let filed = Filed::needed_by(&project, &cache);
-    project.stand_in_tables = add_stand_ins(&mut project.libraries, &project.homes);
+    // Keep real names and whole modules in the print, including all calls in answers.
+    if project.emit.is_none() {
+        project.stand_in_tables = add_stand_ins(&mut project.libraries, &project.homes);
+    }
 
     // antt wouldn't miss a lost definition that nothing cites, such as a description's check.
     let undivided = definition_count(&project.libraries);
     let floors = project.divide_by_floor(threads);
-    project.divide_large_modules(threads);
+    if project.emit.is_none() {
+        project.divide_large_modules(threads);
+    }
     let interfaces = std::mem::take(&mut project.interfaces);
 
     let leaves_nothing = matches!(Leaves::of(&project), Leaves::Nothing);
@@ -261,13 +268,15 @@ fn run(
         attempt = again?;
     }
 
-    let (leaves, homes) = (attempt.leaves, project.exported_homes());
+    let (leaves, homes, output) = (attempt.leaves, project.exported_homes(), attempt.output);
     let (modules, names, mut held) = (attempt.modules, attempt.names, attempt.checked);
     drop(attempt.libraries);
     let roots = Vec::from_iter(modules.keys().chain(&project.whole));
     let Some(checked) = &mut held.0 else {
         return Err(fail("antt didn't check the project".to_string()));
     };
+    // A trial with open goals gets its project too, to look into them with antt's tools.
+    let emitted = output.map_or(Ok(()), |it| it?.write(&interfaces)).map_err(fail);
     let Project {
         records,
         reported_alone,
@@ -288,6 +297,7 @@ fn run(
         errors.extend(found);
     }
     if !alone.is_empty() {
+        alone.extend(emitted.err().into_iter().flatten());
         return Err(alone);
     }
 
@@ -301,6 +311,8 @@ fn run(
     } else {
         errors.truncate(1);
     }
+    // What the author can mend comes first, since it is mostly why a module can't be printed.
+    errors.extend(emitted.err().into_iter().flatten());
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -535,6 +547,7 @@ struct Attempt {
     names: Paths,
     checked: FreedAside<LibraryChecked>,
     libraries: Libraries,
+    output: Option<Result<emit::Output, String>>,
 }
 
 impl Attempt {
@@ -552,12 +565,25 @@ impl Attempt {
             project.libraries.push(last);
         }
 
+        let output = project.emit.as_ref().map(|dir| emit::Output::new(dir, project));
         let (libraries, mut resolver) = resolver(project)?;
-        let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+        let (checked, output) = if let Some(output) = output {
+            if !matches!(leaves, Leaves::Nothing) {
+                return Err("only a trial without exports can emit an AnTT project".into());
+            }
+            let printed = print_texts(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+            // Keep the original reports, including any AnTT faults, ahead of printer diagnostics.
+            let failed = has_failed(&printed.checked);
+            (printed.checked, Some(output.with_prints(printed.prints, failed)))
+        } else {
+            let checked = check_modules(&roots, &mut resolver, options).map_err(|it| it.to_string())?;
+            (checked, None)
+        };
         Ok(Attempt {
             leaves,
             modules,
             names,
+            output,
             checked: FreedAside(Some(checked)),
             libraries,
         })
@@ -591,8 +617,7 @@ impl Attempt {
     }
 
     fn has_failed(&self) -> bool {
-        let mut reports = self.checked.0.iter().flat_map(|it| &it.modules);
-        reports.any(|it| !matches!(it.verdict(), Verdict::Accepted | Verdict::AcceptedWithAxioms))
+        self.checked.0.iter().any(has_failed)
     }
 
     fn into_libraries(mut self) -> Result<Vec<Library>, String> {
@@ -602,6 +627,11 @@ impl Attempt {
         let all = shared.map(Arc::into_inner).collect::<Option<_>>();
         all.ok_or("antt still holds a library".to_string())
     }
+}
+
+fn has_failed(checked: &LibraryChecked) -> bool {
+    let is_accepted = |it| matches!(it, Verdict::Accepted | Verdict::AcceptedWithAxioms);
+    !checked.modules.iter().all(|it| is_accepted(it.verdict()))
 }
 
 type Libraries = FreedAside<Vec<Arc<Library>>>;

@@ -10,8 +10,7 @@
 //! The format is a few lines of JSON, `antt-project.json`, one file for each project (`project/file.rs`). Any key that antt does not read is ignored, and
 //! collected ([`Project::unread_note`]). A file imports modules of its own project and of those that its project mounts; any other is an error that names it.
 
-use crate::error::SyntaxErrorKind;
-use crate::span::Span;
+use crate::error::{SyntaxError, SyntaxErrorKind};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -249,85 +248,84 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     p.symlink_metadata().ok().map(|it| it.file_type())
 }
 
-/// Whether any part of the path goes through a symbolic link. The text there may come
-/// from outside the project: do not quote it in parse errors.
-fn is_linked(path: &Path) -> std::io::Result<bool> {
-    for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+/// Whether `path` goes through a symbolic link below `root` (links in `root` itself or above it
+/// do not count). When `root` is `None`, every component of `path` is checked.
+pub(crate) fn is_linked_within(path: &Path, root: Option<&Path>) -> std::io::Result<bool> {
+    let Some(root) = root else {
+        for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+            if part.symlink_metadata()?.is_symlink() {
+                return Ok(true);
+            }
+        }
+        return Ok(false);
+    };
+    let abs_path = absolute(path);
+    let abs_root = absolute(root);
+    let simple = abs_path.starts_with(&abs_root)
+        && !abs_path
+            .strip_prefix(&abs_root)
+            .expect("starts_with")
+            .components()
+            .any(|c| matches!(c, Component::ParentDir));
+    let canon_root = (!simple)
+        .then(|| std::fs::canonicalize(&abs_root).ok())
+        .flatten();
+    for part in abs_path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+        if part == abs_root {
+            return Ok(false);
+        }
         if part.symlink_metadata()?.is_symlink() {
             return Ok(true);
+        }
+        if let Some(canon_root) = &canon_root
+            && std::fs::canonicalize(part).ok().as_ref() == Some(canon_root)
+        {
+            return Ok(false);
         }
     }
     Ok(false)
 }
 
-/// Read the text and tell whether [`is_linked`] holds of its path.
+/// Read the text and tell whether its path goes through a symbolic link inside its project
+/// (or anywhere along the path if no project governs it).
 pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
     let text = std::fs::read_to_string(path)?;
-    Ok((text, is_linked(path)?))
+    let linked = match Project::locate(path) {
+        Ok(Some(project)) => match project.module_of(path) {
+            Some(m) => project.is_linked(m.library, path)?,
+            None => is_linked_within(path, None)?,
+        },
+        _ => is_linked_within(path, None)?,
+    };
+    Ok((text, linked))
 }
 
 const OMITTED: &str = "source omitted (symbolic link)";
 
-/// The kind and place of the error for which `src` does not parse, without its words.
-///
-/// A project may link hundreds of modules, and an address-space limit has no room for a stack of
-/// [`antt_terms::STACK_BYTES`] beside the caller's. Only a text that nests too deeply for a small one takes that.
-fn syntax_error(src: &str) -> std::io::Result<Option<(SyntaxErrorKind, Span)>> {
-    const SMALL: usize = 8 << 20;
-    let on = |bytes| {
-        std::thread::scope(|scope| {
-            let parse = move || {
-                let stack = antt_terms::StackBudget::at_thread_entry(bytes);
-                (crate::parse_file(src, stack).err()).map(|e| (e.kind, e.span))
-            };
-            let thread = std::thread::Builder::new()
-                .stack_size(bytes)
-                .spawn_scoped(scope, parse)?;
-            Ok(thread
-                .join()
-                .unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
-        })
-    };
-    match on(SMALL)? {
-        Some((SyntaxErrorKind::ResourceLimit, _)) => on(antt_terms::STACK_BYTES),
-        said => Ok(said),
+/// Replaces source-derived syntax error text with [`OMITTED`] when `linked` holds, keeping kind
+/// and place. Stack-limit refusals carry no source text and stay untouched.
+pub(crate) fn omit_if_linked(mut e: SyntaxError, linked: bool) -> SyntaxError {
+    if linked && e.kind != SyntaxErrorKind::ResourceLimit {
+        e.message = OMITTED.into();
     }
+    e
 }
 
-/// The text of an imported module. A parse error can quote both tokens and entire lines, so
-/// the text of a linked file is parsed before it reaches those diagnostics.
-pub fn module_text(path: &Path) -> std::io::Result<String> {
-    let (text, linked) = source_text(path)?;
-    if linked && let Some((kind, at)) = syntax_error(&text)? {
-        let (line, column) = crate::span::LineMap::new(&text).line_col(&text, at.start);
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            format!("{line}:{column}: {}: {OMITTED}", kind.name()),
-        ));
-    }
-    Ok(text)
-}
-
-/// Withholds what a check of the file at `path` says of its syntax if the file is linked. The
-/// kind and place stay, and with them the verdict.
-pub fn omit_linked_source(
-    path: &Path,
-    src: &str,
-    checked: &mut crate::session::Checked,
-) -> std::io::Result<()> {
+/// Withholds source-derived words from a syntax refusal on a file that was linked when read.
+pub fn omit_linked_syntax(linked: bool, checked: &mut crate::session::Checked) {
     use crate::elab::error::ElabErrorKind;
-    let Some(e) = (checked.stopped.as_mut()).filter(|e| e.kind != ElabErrorKind::NoModule) else {
-        return Ok(());
-    };
-    // (where the links can no longer be told, take it for linked)
-    if is_linked(path).unwrap_or(true) && syntax_error(src)?.is_some() {
+    if !linked {
+        return;
+    }
+    if let Some(e) = (checked.stopped.as_mut())
+        .filter(|e| matches!(e.kind, ElabErrorKind::Parse | ElabErrorKind::Layout))
+    {
         e.message = OMITTED.into();
         e.related.clear();
         e.sides = None;
         e.name = None;
         e.also = None;
     }
-    Ok(())
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
@@ -1023,6 +1021,42 @@ impl Project {
         let over = (library.src()).and_then(|src| project_file_above(&resolved(src)));
         let other = over.filter(|file| resolved(file) != resolved(&self.file));
         other.unwrap_or_else(|| self.file.clone())
+    }
+
+    /// Whether `path` goes through a symbolic link inside `library`'s project folder or source root.
+    /// Links above that boundary (such as macOS `/tmp` or a symlinked workspace folder) do not count.
+    pub(crate) fn is_linked(&self, library: usize, path: &Path) -> std::io::Result<bool> {
+        let Some(src) = self.libraries[library].src() else {
+            return is_linked_within(path, None);
+        };
+        let file = self.file_of(&self.libraries[library]);
+        let folder = file
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let (norm_src, norm_folder) = (normalize(src), normalize(folder));
+        if norm_src.starts_with(&norm_folder) {
+            return is_linked_within(path, Some(&norm_folder));
+        }
+        let (real_src, real_folder) = (resolved(src), resolved(folder));
+        if real_src.starts_with(&real_folder) {
+            return is_linked_within(path, Some(&real_folder));
+        }
+        if src.symlink_metadata()?.is_symlink() {
+            return Ok(true);
+        }
+        is_linked_within(path, Some(src))
+    }
+
+    /// Read a module's file text and whether [`Project::is_linked`] holds for it at read time.
+    pub(crate) fn read_module(
+        &self,
+        library: usize,
+        path: &Path,
+    ) -> std::io::Result<(String, bool)> {
+        let text = std::fs::read_to_string(path)?;
+        let linked = self.is_linked(library, path)?;
+        Ok((text, linked))
     }
 
     /// Module `m`'s NAME, `<library>.<module>`: what names it in every session that meets it, its

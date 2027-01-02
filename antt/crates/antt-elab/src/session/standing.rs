@@ -567,7 +567,11 @@ impl Found {
         let name = record.name(k);
         let says = record.rest(k)?.says;
         if let Some(kept) = KeptStop::read(says) {
-            now.texts.insert(name.to_string(), resolve.read(name).ok()?);
+            let text = resolve.read(name).ok()?;
+            if text.linked {
+                return None;
+            }
+            now.texts.insert(name.to_string(), text);
             return Some(Some(Said {
                 stopped: Some(kept.stopped),
                 walked: kept.walked,
@@ -1253,6 +1257,7 @@ impl Front {
             library: report.library.clone(),
             src: "".into(),
             plugin: report.plugin.clone(),
+            linked: false,
         });
         unread.tie = below::Stated::tie(&unread.content, &report.rests_on);
         unread.report = Some(Box::new(report));
@@ -1596,7 +1601,8 @@ impl Front {
             };
             let by_its_head = (head.filter(|_| held_by_no_hash[k] && !taken[name].file_written))
                 .map(|(_, bytes)| below::mark_of(bytes).unwrap_or_default());
-            let stop = (stopped.get(&k)).filter(|_| m.stopped_for.get().is_none());
+            let stop = (stopped.get(&k))
+                .filter(|_| m.stopped_for.get().is_none() && !m.text.linked);
             let mut lost: Vec<String> = Vec::new();
             let face_of = |j: usize| self.above.in_the_graph.get(j)?.as_ref()?.face;
             // What its line is made of.

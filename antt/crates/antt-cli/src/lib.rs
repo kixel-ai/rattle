@@ -639,6 +639,7 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
 fn check_surface(
     file: &str,
     src: &str,
+    linked: bool,
     opts: CheckOptions,
     jobs: &Jobs,
     out: &mut Out,
@@ -649,7 +650,7 @@ fn check_surface(
         session_wanted: false,
         ..opts
     };
-    match checked_or_refused(file, src, opts, jobs) {
+    match checked_or_refused(file, src, linked, opts, jobs) {
         Ok(mut checked) => {
             if advice {
                 tell_where_its_names_are(file, src, &mut checked, stack);
@@ -728,6 +729,7 @@ fn say_unread_keys_above(file: &str) {
 fn checked_or_refused(
     file: &str,
     src: &str,
+    linked: bool,
     opts: CheckOptions,
     jobs: &Jobs,
 ) -> Result<antt_elab::session::Checked, ExitCode> {
@@ -742,20 +744,8 @@ fn checked_or_refused(
         say(format_args!("antt: {refused}"));
         session_refused(&refused)
     })?;
-    omit_linked_source(file, src, &mut checked)?;
+    antt_elab::project::omit_linked_syntax(linked, &mut checked);
     Ok(checked)
-}
-
-/// [`antt_elab::project::omit_linked_source`]. If that cannot be told, nothing of the check is shown.
-fn omit_linked_source(
-    file: &str,
-    src: &str,
-    checked: &mut antt_elab::session::Checked,
-) -> Result<(), ExitCode> {
-    antt_elab::project::omit_linked_source(file.as_ref(), src, checked).map_err(|e| {
-        say(format_args!("antt: {file}: {e}"));
-        ExitCode::from(3)
-    })
 }
 
 /// [`checked_or_refused`] for a command that may be given a name, with the file's verdict and the scope checker's refusal of the name. `alone`: all that is wanted of the name, if a check by need
@@ -763,6 +753,7 @@ fn omit_linked_source(
 fn checked_naming(
     file: &str,
     src: &str,
+    linked: bool,
     (name, alone): (Option<&str>, Option<antt_elab::session::Wanted>),
     serves: &mut dyn FnMut(&antt_elab::session::Checked) -> bool,
     opts: CheckOptions,
@@ -792,14 +783,14 @@ fn checked_naming(
         if let Ok(Some((mut checked, why))) = by_need
             && serves(&checked)
         {
-            omit_linked_source(file, src, &mut checked)?;
+            antt_elab::project::omit_linked_syntax(linked, &mut checked);
             say_unread_keys_above(file);
             say_the_interfaces(&checked.table);
             let verdict = checked.verdict_were_its_axioms_accepted();
             return Ok((checked, verdict, why));
         }
     }
-    let checked = checked_or_refused(file, src, opts.clone(), jobs)?;
+    let checked = checked_or_refused(file, src, linked, opts.clone(), jobs)?;
     if let Some(exit) = not_a_module(file, src, &checked) {
         return Err(exit);
     }
@@ -3682,7 +3673,7 @@ fn front_ends<'a>(
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
     use antt_elab::report::span_json;
     use serde_json::json;
-    let src = match std::fs::read_to_string(file) {
+    let (src, linked) = match antt_elab::project::source_text(file.as_ref()) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt report: cannot read {file}: {e}"));
@@ -3702,7 +3693,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
         ..opts
     };
     // (`antt report FILE` takes no `-j`)
-    let mut checked = match checked_or_refused(file, &src, opts, &Jobs(1)) {
+    let mut checked = match checked_or_refused(file, &src, linked, opts, &Jobs(1)) {
         Ok(c) => c,
         Err(exit) => return exit,
     };
@@ -6361,7 +6352,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             let jobs = Jobs(jobs_or_default(jobs));
             if cmd == "check" {
-                return check_surface(&file, &src, opts, &jobs, out);
+                return check_surface(&file, &src, linked, opts, &jobs, out);
             }
             use antt_elab::session::{Checked, Left, Wanted};
             let alone = match &*cmd {
@@ -6397,7 +6388,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             let asked = (name.as_deref(), alone);
             let (checked, verdict, refused) =
-                match checked_naming(&file, &src, asked, serves, opts, &jobs) {
+                match checked_naming(&file, &src, linked, asked, serves, opts, &jobs) {
                     Ok(it) => it,
                     Err(exit) => return exit,
                 };

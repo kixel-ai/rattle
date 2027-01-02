@@ -683,7 +683,11 @@ impl Pool {
             };
             let text = (&*it.text.src, it.file);
             let began = (moved, it.scope.len() as u32);
-            let parsed = parse_module(text.0, token::Guests::new(&plugins, stack));
+            let parsed = parse_module_linked(
+                text.0,
+                it.text.linked,
+                token::Guests::new(&plugins, stack),
+            );
             let read = (parsed.as_ref().ok()).map(|parsed| {
                 let (text, asked) = ((text.0, text.1, parsed), (asked, plugins));
                 read_as_asked(text, &given, &mut it.scope, asked, stack, &it.fault)

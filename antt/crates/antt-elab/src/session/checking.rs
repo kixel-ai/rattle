@@ -1073,7 +1073,7 @@ impl<'a> Checking<'a, '_> {
             homes: std::sync::Arc::clone(&self.homes),
             prim_exports: self.prim_exports,
         };
-        let (text, stack) = ((entry.src, FileId(0)), self.opts.limits.stack);
+        let (text, stack) = ((entry.src, FileId(0), false), self.opts.limits.stack);
         let (read, _) = read_by_names_alone(
             text,
             &it,
@@ -2829,7 +2829,7 @@ impl<'a> Checking<'a, '_> {
                 homes: std::sync::Arc::clone(&self.homes),
                 prim_exports: self.prim_exports,
             };
-            let text = (&*m.text.src, FileId(k as u32 + 1));
+            let text = (&*m.text.src, FileId(k as u32 + 1), m.text.linked);
             let stack = self.opts.limits.stack;
             let parsed;
             (read_ahead, parsed) = match reading {
@@ -2940,9 +2940,10 @@ impl<'a> Checking<'a, '_> {
         // the module is elaborated from source: parse it now
         // (the graph parses headers alone, so a run parses little but what it elaborates)
         let plugins = self.resolve.plugins();
+        let linked = graph.mods[k].text.linked;
         graph.ensure_parsed(k, |src| {
             let guests = token::Guests::new(&plugins, self.opts.limits.stack);
-            parsed_ahead.unwrap_or_else(|| parse_module(src, guests))
+            parsed_ahead.unwrap_or_else(|| parse_module_linked(src, linked, guests))
         });
         drop(plugins);
         let m = &graph.mods[k];

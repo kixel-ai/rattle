@@ -7121,6 +7121,24 @@ mod header_tests {
         let bytes = std::fs::read(&path).expect("read");
         let why = HeadAlone::parse(&bytes).expect_err("refused");
         assert!(why.contains("bytes after the head line"), "{why}");
+        // a digest line before the head line is refused both on head-alone and whole-file parsing
+        let head_at = bytes
+            .windows(9)
+            .position(|w| w == b"--@ head ")
+            .expect("head line");
+        let mut with_early_digest = Vec::new();
+        with_early_digest.extend_from_slice(&bytes[..head_at]);
+        with_early_digest.extend_from_slice(b"--@ digest xxh64:0000000000000000\n");
+        with_early_digest.extend_from_slice(&bytes[head_at..]);
+        assert!(Header::parse(&with_early_digest).is_err());
+        let head_end = head_at
+            + b"--@ digest xxh64:0000000000000000\n".len()
+            + bytes[head_at..]
+                .iter()
+                .position(|&b| b == b'\n')
+                .expect("newline")
+            + 1;
+        assert!(HeadAlone::parse(&with_early_digest[..head_end]).is_err());
         for text in [
             &b"--@ antt-source-only 1\n--@ kernel k\n"[..],
             b"",

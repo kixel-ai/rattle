@@ -116,8 +116,28 @@ refuses 'would overwrite' interface --spec Lib=core.rtc --codegen-output core.rt
 echo keep > out.axioms
 echo keep > out.partial
 refuses 'would overwrite' theorem --spec Lib=out.axioms --output out app.rt
+refuses 'would overwrite' theorem --spec Lib.antt=./out.axioms --output out app.rt
+refuses 'would overwrite' theorem --spec Lib=./input --output input app.rt
+refuses 'would overwrite' theorem --spec Lib=input --output ./input app.rt
+ln -s input link_to_input
+refuses 'would overwrite' theorem --spec Lib=input --output link_to_input app.rt
+rm link_to_input
+ln -s . here
+refuses 'would overwrite' theorem --spec Lib.antt=out.axioms --output here/out app.rt
+refuses 'both outputs' interface --codegen-output ./core.rtc --output core.rtc app.rt
+refuses 'both outputs' interface --codegen-output here/core.rtc --output core.rtc app.rt
 refuses 'would overwrite' build --unproved --incremental --output out "core=$core" app=out.partial,core
-for path in input out.axioms out.partial; do
+refuses 'would overwrite' build --unproved --incremental --output out "core=$core" app=./out.partial,core
+mkdir -p checked
+echo keep > checked/libraries
+ln -s checked checked_link
+refuses 'would overwrite' theorem --checked-logic checked --output checked/libraries app.rt
+refuses 'would overwrite' theorem --checked-logic ./checked --output checked/sub/out app.rt
+refuses 'would overwrite' theorem --checked-logic checked --output checked_link/libraries app.rt
+# Sibling names sharing only a string prefix with --checked-logic are not inside it.
+refuses 'needs `--logic-hashes`' theorem --checked-logic checked --output checked2 app.rt
+rm checked_link here
+for path in input out.axioms out.partial checked/libraries; do
     grep -qx keep "$path"
 done
 

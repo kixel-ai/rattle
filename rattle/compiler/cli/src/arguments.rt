@@ -6,6 +6,10 @@
 use driver::Tests;
 use limits::{CompilationConfig, EffortConfig};
 use runtime::RuntimeConfig;
+use std::ffi::OsString;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Component, PathBuf};
 
 pub const USAGE: &str = "\
 usage: rattle STEP --crate-name NAME --output FILE [OPTION]... INPUT...
@@ -272,6 +276,7 @@ pub struct Arguments<'a> {
 }
 
 impl<'a> Arguments<'a> {
+    #[unconfined]
     pub fn parse(words: &'a [String]) -> Result<Self, String> {
         let mut words = words.iter();
         let mut arguments = Arguments {
@@ -489,19 +494,9 @@ impl<'a> Arguments<'a> {
         ))
     }
 
+    #[unconfined]
     fn check_outputs(&self) -> Result<(), String> {
-        let overwrites = |path: &str| format!("error: writing {path} would overwrite an input");
-        // The driver removes a previous verdict's list even when the next step fails.
-        let axioms = crate::disk::axioms_beside(self.output);
-        let partial = crate::disk::partial_path(self.output);
-        match self.codegen_output.or(self.export_output).or(self.mir_metadata) {
-            _ if self.may_read(self.output) => Err(overwrites(self.output)),
-            _ if self.may_read(&axioms) => Err(overwrites(&axioms)),
-            _ if self.is_incremental && self.may_read(&partial) => Err(overwrites(&partial)),
-            Some(path) if self.may_read(path) => Err(overwrites(path)),
-            Some(path) if path == self.output => Err(format!("error: both outputs are {path}")),
-            _ => Ok(()),
-        }
+        check_resolved_outputs(self)
     }
 
     fn check_incremental(&self) -> Result<(), String> {
@@ -626,30 +621,6 @@ impl<'a> Arguments<'a> {
             ));
         }
         Ok(())
-    }
-
-    /// A step also reads source files that no argument names.
-    fn may_read(&self, path: &str) -> bool {
-        path.ends_with(".rt")
-            || (path.ends_with(".rs") && !matches!(self.step, Step::Shims))
-            || path.ends_with(".antt")
-            || (matches!(self.step, Step::Build) && is_of_a_built_crate(path))
-            || has_name(&self.inputs, path)
-            || has_name(&self.interfaces, path)
-            || has_name(&self.codegen_interfaces, path)
-            || has_name(&self.if_io_tests, path)
-            || has_name(&self.contracts, path)
-            || has_name(&self.records, path)
-            || has_name(&self.bodies, path)
-            || has_name(&self.mir_evidence, path)
-            || has_path(&self.spec_files, path, false)
-            || has_path(&self.antt_files, path, false)
-            || has_path(&self.logic, path, false)
-            || (matches!(self.step, Step::Build) && has_path(&self.inputs, path, true))
-            || matches!(self.checked_logic, Some(it) if it == path)
-            || matches!(self.image, Some(it) if it == path)
-            || matches!(self.logic_hashes, Some(it) if it == path)
-            || matches!(self.profile, Some(it) if it == path)
     }
 
     pub fn level(&self) -> Level {
@@ -902,16 +873,260 @@ pub fn has_name(names: &[&str], name: &str) -> bool {
     false
 }
 
-/// NAME=PATH, with an optional list of dependencies after a build root.
-fn has_path(words: &[&str], path: &str, build: bool) -> bool {
+#[derive(Drop)]
+struct ResolvedPath {
+    path: PathBuf,
+    file: Option<(u64, u64)>,
+}
+
+impl ResolvedPath {
+    fn is_same(&self, other: &ResolvedPath) -> bool {
+        self.path == other.path
+            || matches!((self.file, other.file), (Some(a), Some(b)) if a == b)
+    }
+
+    /// Whether `self` is `folder` itself or lies inside `folder`.
+    fn is_within(&self, folder: &ResolvedPath) -> bool {
+        self.is_same(folder) || self.path.as_path().starts_with(folder.path.as_path())
+    }
+}
+
+#[unconfined]
+fn resolve_path(raw: &str) -> ResolvedPath {
+    let file = fs::metadata(raw).ok().map(|it| (it.dev(), it.ino()));
+    let path = match fs::canonicalize(raw) {
+        Ok(real) => real,
+        Err(_) => resolve_missing(raw),
+    };
+    ResolvedPath { path, file }
+}
+
+/// Resolves the longest existing ancestor and appends the remaining components lexically.
+#[unconfined]
+fn resolve_missing(raw: &str) -> PathBuf {
+    let mut base = match std::path::absolute(raw) {
+        Ok(path) => path,
+        Err(_) => PathBuf::from(raw),
+    };
+    let mut tail: Vec<OsString> = Vec::new();
+    let mut resolved = PathBuf::new();
+    let mut found = false;
+    'ancestors: loop {
+        let last = match base.as_path().components().next_back() {
+            Some(Component::Normal(name)) => name.to_os_string(),
+            Some(Component::ParentDir) => OsString::from(".."),
+            _ => break,
+        };
+        if !base.pop() {
+            break;
+        }
+        tail.push(last);
+        if let Ok(real) = fs::canonicalize(&base) {
+            resolved = real;
+            found = true;
+            break;
+        }
+    }
+    if !found {
+        resolved = base;
+    }
+    while let Some(part) = tail.pop() {
+        if part.as_os_str().as_bytes() == "..".as_bytes() {
+            resolved.pop();
+        } else {
+            resolved.push(part);
+        }
+    }
+    resolved
+}
+
+#[unconfined]
+fn push_resolved_all(out: &mut Vec<ResolvedPath>, paths: &[&str]) {
+    for &path in paths {
+        out.push(resolve_path(path));
+    }
+}
+
+#[unconfined]
+fn push_resolved_values(out: &mut Vec<ResolvedPath>, words: &[&str], build: bool) {
     for &word in words {
         if let Some((_, value)) = word.split_once("=") {
-            if value == path || (build && matches!(value.split_once(","), Some((root, _)) if root == path)) {
-                return true;
-            }
+            let path = if build {
+                value.split_once(",").map_or(value, |(root, _)| root)
+            } else {
+                value
+            };
+            out.push(resolve_path(path));
+        }
+    }
+}
+
+fn has_extension(resolved: &PathBuf, name: &str) -> bool {
+    resolved
+        .as_path()
+        .extension()
+        .is_some_and(|it| it.as_bytes() == name.as_bytes())
+}
+
+fn is_source_path(step: Step, raw: &str, resolved: &PathBuf) -> bool {
+    raw.ends_with(".rt")
+        || has_extension(resolved, "rt")
+        || ((raw.ends_with(".rs") || has_extension(resolved, "rs"))
+            && !matches!(step, Step::Shims))
+        || raw.ends_with(".antt")
+        || has_extension(resolved, "antt")
+}
+
+fn is_built_crate_path(raw: &str, resolved: &PathBuf) -> bool {
+    is_of_a_built_crate(raw)
+        || has_extension(resolved, "rti")
+        || has_extension(resolved, "rtc")
+        || has_extension(resolved, "rto")
+        || has_extension(resolved, "rtg")
+        || has_extension(resolved, "rts")
+        || has_extension(resolved, "rtb")
+}
+
+fn overlaps_input(
+    step: Step,
+    raw: &str,
+    out: &ResolvedPath,
+    out_is_folder: bool,
+    files: &[ResolvedPath],
+    folders: &[ResolvedPath],
+) -> bool {
+    if is_source_path(step, raw, &out.path)
+        || (matches!(step, Step::Build) && is_built_crate_path(raw, &out.path))
+    {
+        return true;
+    }
+    for file in files {
+        if out.is_same(file) || (out_is_folder && file.is_within(out)) {
+            return true;
+        }
+    }
+    for folder in folders {
+        if out.is_within(folder) || (out_is_folder && folder.is_within(out)) {
+            return true;
         }
     }
     false
+}
+
+/// Checks every path a step removes or writes against every input file and input folder.
+#[unconfined]
+fn check_resolved_outputs(arguments: &Arguments<'_>) -> Result<(), String> {
+    let mut files: Vec<ResolvedPath> = Vec::new();
+    let mut folders: Vec<ResolvedPath> = Vec::new();
+
+    if matches!(arguments.step, Step::Build) {
+        push_resolved_values(&mut files, &arguments.inputs, true);
+    } else {
+        push_resolved_all(&mut files, &arguments.inputs);
+    }
+    push_resolved_all(&mut files, &arguments.interfaces);
+    push_resolved_all(&mut files, &arguments.codegen_interfaces);
+    push_resolved_all(&mut files, &arguments.if_io_tests);
+    push_resolved_all(&mut files, &arguments.contracts);
+    for &path in &arguments.contracts {
+        for ext in ["below", "layouts", "records"] {
+            files.push(resolve_path(&format!("{path}.{ext}")));
+        }
+    }
+    push_resolved_all(&mut files, &arguments.records);
+    push_resolved_all(&mut files, &arguments.bodies);
+    push_resolved_all(&mut files, &arguments.mir_evidence);
+    push_resolved_values(&mut files, &arguments.spec_files, false);
+    push_resolved_values(&mut files, &arguments.antt_files, false);
+    if let Some(path) = arguments.image {
+        files.push(resolve_path(path));
+    }
+    if let Some(path) = arguments.logic_hashes {
+        files.push(resolve_path(path));
+    }
+    if let Some(path) = arguments.profile {
+        files.push(resolve_path(path));
+    }
+    if let Some(folder) = arguments.checked_logic {
+        folders.push(resolve_path(folder));
+        files.push(resolve_path(&format!("{folder}/libraries")));
+    }
+    push_resolved_values(&mut folders, &arguments.logic, false);
+
+    let overwrites = |path: &str| format!("error: writing {path} would overwrite an input");
+    let primary = resolve_path(arguments.output);
+    let primary_is_folder = matches!(arguments.step, Step::Logic);
+    if overlaps_input(
+        arguments.step,
+        arguments.output,
+        &primary,
+        primary_is_folder,
+        &files,
+        &folders,
+    ) {
+        return Err(overwrites(arguments.output));
+    }
+
+    // The driver removes a previous verdict's list even when the next step fails.
+    let axioms_path = crate::disk::axioms_beside(arguments.output);
+    let axioms = resolve_path(&axioms_path);
+    if overlaps_input(arguments.step, &axioms_path, &axioms, false, &files, &folders) {
+        return Err(overwrites(&axioms_path));
+    }
+
+    if arguments.is_incremental {
+        let partial_path = crate::disk::partial_path(arguments.output);
+        let partial = resolve_path(&partial_path);
+        if overlaps_input(arguments.step, &partial_path, &partial, false, &files, &folders) {
+            return Err(overwrites(&partial_path));
+        }
+    }
+
+    if matches!(arguments.step, Step::Contracts) {
+        for ext in ["below", "layouts", "records"] {
+            let side = format!("{}.{ext}", arguments.output);
+            let resolved = resolve_path(&side);
+            if overlaps_input(arguments.step, &side, &resolved, false, &files, &folders) {
+                return Err(overwrites(&side));
+            }
+        }
+    }
+
+    if matches!(
+        arguments.step,
+        Step::Contracts | Step::Theorem | Step::Typing | Step::Verdict
+    ) {
+        let cache_path = format!("{}.cache", arguments.output);
+        let cache = resolve_path(&cache_path);
+        if overlaps_input(arguments.step, &cache_path, &cache, true, &files, &folders) {
+            return Err(overwrites(&cache_path));
+        }
+    }
+
+    if matches!(arguments.step, Step::Logic) {
+        for name in ["begun", "libraries"] {
+            let stamp = format!("{}/{name}", arguments.output);
+            let resolved = resolve_path(&stamp);
+            if overlaps_input(arguments.step, &stamp, &resolved, false, &files, &folders) {
+                return Err(overwrites(&stamp));
+            }
+        }
+    }
+
+    if let Some(path) = arguments
+        .codegen_output
+        .or(arguments.export_output)
+        .or(arguments.mir_metadata)
+    {
+        let extra = resolve_path(path);
+        if overlaps_input(arguments.step, path, &extra, false, &files, &folders) {
+            return Err(overwrites(path));
+        }
+        if extra.is_same(&primary) || extra.is_same(&axioms) {
+            return Err(format!("error: both outputs are {path}"));
+        }
+    }
+    Ok(())
 }
 
 fn parse_feature(word: &str) -> Result<(&str, &str), String> {

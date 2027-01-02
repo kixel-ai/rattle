@@ -205,6 +205,17 @@ fn check_by_need(
     check_and_hold(text, module, resolve, asked, None).map(|it| it.expect("nothing is held"))
 }
 
+fn path_is_linked(path: &std::path::Path, resolve: &Resolve<'_>) -> bool {
+    match resolve.project() {
+        Some((project, Some(lib))) => project.is_linked(lib, path).unwrap_or(true),
+        Some((project, None)) => match project.module_of(path) {
+            Some(m) => project.is_linked(m.library, path).unwrap_or(true),
+            None => crate::project::is_linked_within(path, None).unwrap_or(true),
+        },
+        None => false,
+    }
+}
+
 /// [`check_by_need`]. `None`: the answer went to `more`.
 pub(super) fn check_and_hold(
     (path, src): (&std::path::Path, &str),
@@ -213,12 +224,13 @@ pub(super) fn check_and_hold(
     (opts, (wanted, kept), gather): (CheckOptions, (Option<Wanted>, bool), Gather),
     more: Option<held::More>,
 ) -> Result<Option<Checked>, SessionRefused> {
+    let linked = path_is_linked(path, resolve);
     let whole = |resolve: &mut Resolve<'_>, opts| {
         let road = match gather {
             Gather::Nothing => Road::Alone,
             _ => Road::Gathering(gather),
         };
-        check_faulted(src, module, resolve, opts, TestFault::default(), road)
+        check_faulted(src, linked, module, resolve, opts, TestFault::default(), road)
     };
     let plugins = resolve.plugins();
     if parse_module(src, token::Guests::new(&plugins, opts.limits.stack)).is_err() {
@@ -236,7 +248,7 @@ pub(super) fn check_and_hold(
     if let Some(kept) = in_hand.kept() {
         kept.keeps_texts(true);
         kept.forget_the_text(module);
-        kept.keep_text(module, path, &told.text.borrow());
+        kept.keep_text(module, path, &told.text.borrow(), linked);
     }
     if !in_hand.read(module).is_ok_and(|it| !it.is_built()) {
         drop(in_hand);
@@ -368,7 +380,7 @@ pub(crate) fn try_check_found(
     found: Found,
     opts: CheckOptions,
 ) -> Result<Checked, SessionRefused> {
-    try_check_found_on(src, found, opts, Road::Alone)
+    try_check_found_on(None, src, found, opts, Road::Alone)
 }
 
 /// [`try_check_path`], gathering `what`, for [`crate::fillings`] alone ([`Road::Gathering`]).
@@ -390,8 +402,9 @@ pub(crate) fn try_check_gathering_by_need(
     (opts, what, kept): (CheckOptions, Gather, bool),
 ) -> Result<Checked, SessionRefused> {
     if opts.cache.is_none() {
+        let linked = path_is_linked(text.0, resolve);
         let (fault, road) = (TestFault::default(), Road::Gathering(what));
-        return check_faulted(text.1, module, resolve, opts, fault, road);
+        return check_faulted(text.1, linked, module, resolve, opts, fault, road);
     }
     check_by_need(text, module, resolve, (opts, (None, kept), what))
 }
@@ -405,10 +418,11 @@ fn try_check_path_on(
 ) -> Result<Checked, SessionRefused> {
     let how = (opts.limits.stack, &opts.interfaces);
     let found = resolver_under(path, located, how, Default::default());
-    try_check_found_on(src, found, opts, road)
+    try_check_found_on(Some(path), src, found, opts, road)
 }
 
 fn try_check_found_on(
+    path: Option<&std::path::Path>,
     src: &str,
     found: Found,
     opts: CheckOptions,
@@ -416,7 +430,8 @@ fn try_check_found_on(
 ) -> Result<Checked, SessionRefused> {
     match found {
         Ok((module, mut r)) => {
-            check_faulted(src, &module, &mut *r, opts, TestFault::default(), road)
+            let linked = path.is_some_and(|path| path_is_linked(path, &*r));
+            check_faulted(src, linked, &module, &mut *r, opts, TestFault::default(), road)
         }
         Err(no) => not_checked(src, no, &opts),
     }
@@ -2163,6 +2178,7 @@ pub fn check_with(
 ) -> Checked {
     check_faulted(
         src,
+        false,
         module,
         resolve,
         opts,
@@ -2187,8 +2203,10 @@ pub(crate) fn try_check_with(
             (opts, (None, kept), Gather::Nothing),
         );
     }
+    let linked = path_is_linked(path, resolve);
     check_faulted(
         src,
+        linked,
         module,
         resolve,
         opts,
@@ -2214,11 +2232,12 @@ pub(crate) fn check_with_fault(
     fault: Fault,
 ) -> Checked {
     let fault = TestFault(Some(fault));
-    check_faulted(src, module, resolve, opts, fault, Road::Alone).unwrap_or_else(|r| r.panic())
+    check_faulted(src, false, module, resolve, opts, fault, Road::Alone).unwrap_or_else(|r| r.panic())
 }
 
 fn check_faulted(
     src: &str,
+    linked: bool,
     module: &str,
     resolve: &mut Resolve<'_>,
     opts: CheckOptions,
@@ -2239,7 +2258,12 @@ fn check_faulted(
                 .then(|| token::lex_with(src, token::Guests::none_on(stack)).ok())
                 .flatten();
             let comment_spans = colored.as_ref().map_or(Vec::new(), comments);
-            return stopped_at(e.into(), colored, None, comment_spans);
+            return stopped_at(
+                crate::project::omit_if_linked(e, linked).into(),
+                colored,
+                None,
+                comment_spans,
+            );
         }
     };
     let comment_spans = comments(&raw);
@@ -2249,7 +2273,7 @@ fn check_faulted(
         // again to keep the file colored in the editor
         Err(e) => {
             return stopped_at(
-                e.into(),
+                crate::project::omit_if_linked(e, linked).into(),
                 (opts.record_info)
                     .then(|| token::lex_with(src, guests).ok())
                     .flatten(),
@@ -2262,7 +2286,7 @@ fn check_faulted(
         Ok(c) => c,
         Err(e) => {
             return stopped_at(
-                e.into(),
+                crate::project::omit_if_linked(e, linked).into(),
                 opts.record_info.then_some(toks),
                 None,
                 comment_spans,

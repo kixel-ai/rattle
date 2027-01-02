@@ -148,6 +148,7 @@ impl Modules for Lib {
             library: None,
             src: src.into(),
             plugin: None,
+            linked: false,
         })
     }
     // (a module's children the session reads off the `mod` lines of the text handed over above)

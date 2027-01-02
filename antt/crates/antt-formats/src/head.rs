@@ -348,7 +348,12 @@ impl Stated {
                         break;
                     }
                 }
-                "digest" => h.digest = Some(val.to_string()),
+                "digest" => {
+                    if h.head.is_none() || h.digest.is_some() {
+                        return Err("a digest line before the head line, or a second one".into());
+                    }
+                    h.digest = Some(val.to_string());
+                }
                 "why" => h.why = val.to_string(),
                 "body" => {
                     body_len = Some(
@@ -983,4 +988,57 @@ fn singleton_lines_stand_once_even_when_empty() {
     }
     let repeated = header("--@ covers own M\n--@ covers own N\n".into());
     assert!(Stated::parse(repeated.as_bytes()).is_ok());
+}
+
+#[test]
+fn digest_must_follow_head_and_stand_once_across_split_parse() {
+    let base = format!(
+        "--@ antt-checked {FORMAT}\n\
+         --@ content c\n\
+         --@ exports a b\n\
+         --@ limits steps 1 bytes 1 nodes 1\n\
+         --@ natives \n\
+         --@ holes []\n\
+         --@ axioms []\n\
+         --@ rests-on []\n"
+    );
+    let head = format!("{base}--@ digest fake\n--@ head h\n");
+    assert!(
+        Stated::default()
+            .parsed_on(None, head.as_bytes(), 0, (true, true), &mut ())
+            .is_err()
+    );
+    let whole = format!("{head}--@ digest real\n--@ body 0\n");
+    assert!(Stated::parse(whole.as_bytes()).is_err());
+
+    // Even if a caller continues parsing a Stated that already has a digest, a second one fails.
+    let valid_head = format!("{base}--@ head h\n");
+    let first = Stated::default()
+        .parsed_on(None, valid_head.as_bytes(), 0, (true, true), &mut ())
+        .expect("head parses");
+    let mut with_digest = first.clone();
+    with_digest.digest = Some("fake".into());
+    let rest = format!("{valid_head}--@ digest real\n--@ body 0\n");
+    assert!(
+        with_digest
+            .parsed_on(
+                Some(FORMAT.to_string()),
+                rest.as_bytes(),
+                valid_head.len(),
+                (false, true),
+                &mut (),
+            )
+            .is_err()
+    );
+    assert!(
+        first
+            .parsed_on(
+                Some(FORMAT.to_string()),
+                rest.as_bytes(),
+                valid_head.len(),
+                (false, true),
+                &mut (),
+            )
+            .is_ok()
+    );
 }

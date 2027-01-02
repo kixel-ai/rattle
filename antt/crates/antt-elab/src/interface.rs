@@ -269,6 +269,7 @@ pub(crate) fn of(
         for name in it.parts.keys() {
             let first = antt_text::show::first_name(name);
             let Some(library) = project.library(first) else {
+                let first = crate::project::written_out(first);
                 return Err(bad(format!(
                     "it shows something of library `{first}`: mount that library or its interface"
                 )));

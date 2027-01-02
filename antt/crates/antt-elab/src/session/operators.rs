@@ -270,7 +270,7 @@ pub fn of_file(
     // (it may have no file yet)
     if let Some(kept) = modules.kept() {
         kept.keeps_texts(true);
-        kept.keep_text(&name, path, &src.into());
+        kept.keep_text(&name, path, &src.into(), false);
     }
     brought(&name, src, &mut modules, natives, stack)
 }

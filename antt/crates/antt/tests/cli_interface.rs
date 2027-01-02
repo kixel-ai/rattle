@@ -904,3 +904,141 @@ fn project_errors_escape_control_characters() {
         assert!(said.contains("\\u{"), "{said}");
     }
 }
+
+#[test]
+fn symlink_above_project_keeps_ordinary_parse_errors() {
+    let room = Room::new("symlink-above-project");
+    room.library("real/proj", "proj", &[], "pub mod A\npub mod Linked\n");
+    room.write("real/proj/src/A.antt", "bad_decl : Type 0\nbad_decl = !\n");
+    room.write("outside_secret", "PRIVATE_MARKER !\n");
+    std::os::unix::fs::symlink(
+        "../../../outside_secret",
+        room.0.join("real/proj/src/Linked.antt"),
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("real", room.0.join("above")).unwrap();
+
+    let abs_proj = room.0.join("above/proj");
+    let abs_a = abs_proj.join("src/A.antt");
+    let proj_s = abs_proj.to_str().unwrap();
+    let a_s = abs_a.to_str().unwrap();
+
+    for args in [&["check", a_s][..], &["report", a_s]] {
+        let (status, said) = antt(&room.0, args);
+        assert_eq!(status, Some(1), "{args:?} {said}");
+        assert!(!said.contains("source omitted"), "{args:?} {said}");
+        assert!(said.contains("Parse"), "{args:?} {said}");
+    }
+
+    let (status, said) = antt(&room.0, &["report", proj_s]);
+    assert_eq!(status, Some(1), "{said}");
+    assert!(!said.contains("PRIVATE_MARKER"), "{said}");
+    let report: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let modules = report["modules"].as_array().unwrap();
+    let a_mod = modules.iter().find(|m| m["module"] == "proj.A").unwrap();
+    assert_eq!(a_mod["stopped"]["kind"], "Parse");
+    assert_ne!(
+        a_mod["stopped"]["message"],
+        "source omitted (symbolic link)"
+    );
+    let linked_mod = modules
+        .iter()
+        .find(|m| m["module"] == "proj.Linked")
+        .unwrap();
+    assert_eq!(linked_mod["stopped"]["kind"], "Parse");
+    assert_eq!(
+        linked_mod["stopped"]["message"],
+        "source omitted (symbolic link)"
+    );
+}
+
+#[test]
+fn linked_unregistered_syntax_omits_source_in_check_and_report() {
+    let room = Room::new("linked-guest-syntax");
+    room.library("q", "q", &[], "pub mod Child\n");
+    room.write(
+        "secret",
+        "from PRIVATE_MARKER use syntax ⟦◌⟧\nf : Type 1\nf = ⟦Type 0⟧\n",
+    );
+    std::os::unix::fs::symlink("../../secret", room.0.join("q/src/Child.antt")).unwrap();
+
+    for args in [
+        &["check", "q/src/Child.antt"][..],
+        &["check", "q"],
+        &["report", "q/src/Child.antt"],
+        &["report", "q"],
+    ] {
+        let (status, said) = antt(&room.0, args);
+        assert_eq!(status, Some(1), "{args:?} {said}");
+        assert!(!said.contains("PRIVATE_MARKER"), "{args:?} {said}");
+        assert!(
+            said.contains("source omitted (symbolic link)"),
+            "{args:?} {said}"
+        );
+    }
+    let (_, said) = antt(&room.0, &["report", "q/src/Child.antt"]);
+    let report: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert_eq!(report["stopped"]["kind"], "Parse");
+    assert_eq!(
+        report["stopped"]["message"],
+        "source omitted (symbolic link)"
+    );
+}
+
+#[test]
+fn linked_module_syntax_error_preserves_kind_location_and_valid_header() {
+    let room = Room::new("linked-module-parse");
+    room.library("q", "q", &[], "pub mod Parent\n");
+    room.write("parent_src", "pub mod GrandChild\n\nPRIVATE_MARKER !\n");
+    std::os::unix::fs::symlink("../../parent_src", room.0.join("q/src/Parent.antt")).unwrap();
+    room.write("q/src/Parent/GrandChild.antt", UNIT);
+
+    // Valid `mod GrandChild` header in linked Parent.antt still exposes GrandChild as a module.
+    room.is(&["check", "q/src/Parent/GrandChild.antt"], 0, "");
+
+    let (status, said) = antt(&room.0, &["report", "q"]);
+    assert_eq!(status, Some(1), "{said}");
+    assert!(!said.contains("PRIVATE_MARKER"), "{said}");
+    let report: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let modules = report["modules"].as_array().unwrap();
+    let parent = modules.iter().find(|m| m["module"] == "q.Parent").unwrap();
+    assert_eq!(parent["stopped"]["kind"], "Parse");
+    assert_eq!(parent["stopped"]["span"]["start"][0], 3);
+    assert_eq!(
+        parent["stopped"]["message"],
+        "source omitted (symbolic link)"
+    );
+    let grandchild = modules
+        .iter()
+        .find(|m| m["module"] == "q.Parent.GrandChild")
+        .unwrap();
+    assert_eq!(grandchild["verdict"], "accepted");
+
+    // A syntax error in the linked parent's header itself also omits source words.
+    room.write("parent_src", "PRIVATE_MARKER !\n");
+    let (status, said) = antt(&room.0, &["check", "q/src/Parent/GrandChild.antt"]);
+    assert_eq!(status, Some(2), "{said}");
+    assert!(!said.contains("PRIVATE_MARKER"), "{said}");
+    assert!(said.contains("source omitted (symbolic link)"), "{said}");
+}
+
+#[test]
+fn interface_unknown_library_name_escapes_control_characters() {
+    let room = Room::new("escaped-iface-lib");
+    room.step("seed", "seed", &[], UNIT);
+    let seed = std::fs::read(room.0.join("seed.iantt")).unwrap();
+    let (kernel, ..) =
+        antt_formats::archive::places(std::io::Cursor::new(&seed), seed.len(), false).unwrap();
+
+    room.library("q", "q", &[], "pub mod Child\n");
+    let bad_mod = "bad\u{1b}lib.M";
+    let part = format!("--@ module {bad_mod}\n");
+    let forged = antt_formats::archive::written(&kernel, "q.Child", &[(bad_mod.into(), part.into_bytes())]);
+    room.write("q/src/Child.iantt", forged);
+
+    let (status, said) = antt(&room.0, &["check", "--interfaces", "q"]);
+    assert_eq!(status, Some(2), "{said}");
+    assert!(!said.contains('\u{1b}'), "{said}");
+    assert!(said.contains("bad\\u{1b}lib"), "{said}");
+    assert!(said.contains("mount that library or its interface"), "{said}");
+}

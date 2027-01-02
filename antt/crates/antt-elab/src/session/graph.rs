@@ -101,7 +101,7 @@ impl DepGraph {
         let name = &*text.name;
         if let (Some(kept), Some(path)) = (resolve.kept(), &text.path) {
             kept.forget_the_text(name);
-            kept.keep_text(name, path, &text.src);
+            kept.keep_text(name, path, &text.src, text.linked);
         }
         let look = tree::Look::of(&text, self.budget, resolve);
         let was = self.mods[k].facts.header.clone();

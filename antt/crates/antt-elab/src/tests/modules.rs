@@ -25253,7 +25253,7 @@ fn forgetting_empties_all_that_is_kept() {
     let (path, src) = (std::path::Path::new("M.antt"), std::sync::Arc::from("text"));
     for (mut kept, keeps_texts) in [(Kept::for_a_run(), true), (Kept::default(), false)] {
         for _ in 0..2 {
-            kept.keep_text("l.M", path, &src);
+            kept.keep_text("l.M", path, &src, false);
             kept.keep_named(0, "M", &Err(crate::message::WhyNot::whole("no")));
             assert_eq!(kept.text("l.M").is_some(), keeps_texts);
             assert!(kept.named(0, "M").is_some());

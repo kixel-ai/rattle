@@ -180,7 +180,7 @@ Slips that AnTT may accept with another meaning:
 - `elim t [ … ]` does not refine the goal. For a goal that names `t` use clauses, the function form `elim [ … ]`, or `elim t as (λ x. M x) [ … ]`.
 - In nested `elim`s, give each case's variables new names, since a reused one hides the outer value.
 - `A × B × C` is one triple, not nested pairs. `(x : A) × P x → Q` is `((x : A) × P x) → Q`.
-- `search`, `grind`, `grind_qf` and `assumption` refuse a goal that may hold data: `ℕ`, `A ⊎ B`, `(x : A) × P x`, `F n` for an unknown `F`, `x ≡ y` in a type not known to be a set. Write witnesses and sides yourself: `(a, refl, inl omega)`. Where any value will do, `choose_search`, `choose_grind`, `choose_grind_qf` and `choose_assumption` pick one.
+- `search`, `grind`, `grind_qf` and `assumption` refuse a goal that may hold data: `ℕ`, `A ⊎ B`, `(x : A) × P x`, `F n` for an unknown `F`, `x ≡ y` in a type not known to be a set (including sealed primitives like `ℤ`, `Char`, `String`). Indexed propositional families, propositional truncations (`∥ A ∥₁`), and plain h-sets are accepted. Write witnesses and sides yourself: `(a, refl, inl omega)`. Where any value will do, wrap the tactic in `choose_data` (e.g. `choose_data grind`, `choose_data (grind L)`, or `choose_data (first_of (grind_qf, grind L))`).
 
 ## Which tactic
 

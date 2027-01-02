@@ -149,15 +149,20 @@ check_assuming() {
     edit $source 'x % 256 * 256' '«x» % 256 * 256'
     fails assuming 'an escaped name in an axiom' 'an escaped name'
 
-    edit $source 'fn main' 'mod inner { pub const k: u16 = 1; } fn main'
-    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some k ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
-    fails assuming "a pattern that binds a constant's name" "isn't the constant"
+    # This one binds nothing, so only the verdict's own check refuses it.
+    edit $source 'fn main' 'mod inner { pub const None: u16 = 1; } fn main'
+    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some _ ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
+    fails assuming "a pattern of a constructor with a constant's name" "isn't the constant"
 
     for constant in ONE N one; do
         edit $source 'fn main' "const $constant: u16 = 1; fn main"
         edit $source 'ensures { result ≡ x % 256' "requires { elim (Some x) [ Some $constant ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256"
-        fails assuming "a pattern that binds the name of the constant $constant" 'would match anything in a pattern'
+        fails assuming "a pattern that binds the name of the constant $constant" "\`$constant\` would match anything in a pattern"
     done
+
+    edit $source 'fn main' 'mod inner { pub const k: u16 = 1; } fn main'
+    edit $source 'ensures { result ≡ x % 256' 'requires { elim (Some x) [ Some k ↦ ⊤ | None ↦ ⊥ ] } ensures { result ≡ x % 256'
+    fails assuming "a pattern that binds the name of a module's constant" '`k` would match anything in a pattern'
 
     printf 'mod specs (Holds : Type 0) where\nabbrev pub It : Type 0\nIt = Holds\n' > "$here/assuming/specs/Lib.antt"
     edit $source 'fn main' 'ghost { from Rattle.assuming.specs ⊥ use It }; fn main'

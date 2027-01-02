@@ -376,8 +376,8 @@ pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p");
     check_beside(specs, "let LIMIT = specs.LIMIT in LIMIT").unwrap();
 }
 
-/// Checks a clause of a crate whose `types` has these constants, each a number.
-fn check_with_constants(constants: &[&str], text: &str) -> Result<Vec<u8>, Error> {
+/// Checks a clause of a crate whose `types` has these constants, each a number. It lacks the others.
+fn check_with_constants(constants: &[&str], others: &str, text: &str) -> Result<Vec<u8>, Error> {
     let (types, specs) = (path(&["Host", "types"]), path(&["Host", "specs"]));
     let mut files = Files::default();
     let lines = "pub from Prim.Native.Nat use ℕ\n
@@ -399,6 +399,7 @@ pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p\n";
     module.use_module(types.clone());
     module.use_module(specs.clone());
     module.define("it", number(), Term::snippet(text, 0, CLAIM, ""), false, NO_LOCATION);
+    module.refuse_in_patterns(others);
 
     let mut project = Project::default();
     project.add_files(&specs, files);
@@ -407,20 +408,21 @@ pub bind : Pair → (Pair → ℕ) → ℕ\nbind p f = f p\n";
     check(project, "claims")
 }
 
+/// Clauses that seem to compare a number with `name`.
+fn comparisons_with(name: &str) -> [String; 4] {
+    let pair = format!("record {{ first = {name} ; second = _ }}");
+    [
+        format!("elim specs.few [ specs.some {name} ↦ 1 | _ ↦ 0 ]"),
+        format!("let {pair} = specs.pair in 1"),
+        format!("specs.on (λ {pair}. 1)"),
+        format!(
+            "let ◌>>=◌ : specs.Pair → (specs.Pair → specs.ℕ) → specs.ℕ = specs.bind in do {pair} ← specs.pair ; 1"
+        ),
+    ]
+}
+
 #[test]
 fn rejects_the_name_of_a_constant_however_it_is_spelled() {
-    let patterns = |name: &str| {
-        let pair = format!("record {{ first = {name} ; second = _ }}");
-        [
-            format!("elim specs.few [ specs.some {name} ↦ 1 | _ ↦ 0 ]"),
-            format!("let {pair} = specs.pair in 1"),
-            format!("specs.on (λ {pair}. 1)"),
-            format!(
-                "let ◌>>=◌ : specs.Pair → (specs.Pair → specs.ℕ) → specs.ℕ = specs.bind in do {pair} ← specs.pair ; 1"
-            ),
-        ]
-    };
-
     // The names of the constants, and one that is spelled like each of them.
     for (constant, name, other) in [
         ("N", "N", "M"),
@@ -429,20 +431,45 @@ fn rejects_the_name_of_a_constant_however_it_is_spelled() {
         ("window-N", "N", "M"),
         ("Point-head", "Point-head", "head"),
     ] {
-        for text in patterns(name) {
-            let error = check_with_constants(&[constant], &text).expect_err(&text);
+        for text in comparisons_with(name) {
+            let error = check_with_constants(&[constant], "", &text).expect_err(&text);
             assert!(error.message().contains("match anything"), "{text}: {error:?}");
             assert_eq!(error.location_id(), CLAIM, "{text}: {error:?}");
-            check_with_constants(&[], &text).unwrap();
+            check_with_constants(&[], "", &text).unwrap();
         }
-        for text in patterns(other) {
-            check_with_constants(&[constant], &text).unwrap();
+        for text in comparisons_with(other) {
+            check_with_constants(&[constant], "", &text).unwrap();
         }
     }
 
     // It may be used beside a pattern, and what a pattern binds may be compared with it.
     let text = "elim specs.few [ specs.some n ↦ types.N | _ ↦ 0 ]";
-    check_with_constants(&["N"], text).unwrap();
+    check_with_constants(&["N"], "", text).unwrap();
+}
+
+/// The cache has seen each clause without the constant.
+#[test]
+fn rejects_the_name_of_a_constant_that_types_lacks() {
+    for name in ["N", "limit", "window-N", "window-limit", "été"] {
+        for text in comparisons_with(name) {
+            check_with_constants(&[], "other n limits window", &text).unwrap();
+            let error = check_with_constants(&[], &format!("other {name}"), &text).expect_err(&text);
+            assert!(error.message().contains("match anything"), "{text}: {error:?}");
+            assert_eq!(error.location_id(), CLAIM, "{text}: {error:?}");
+        }
+    }
+    let quoted = "elim specs.few [ specs.some «limit» ↦ 1 | _ ↦ 0 ]";
+    let error = check_with_constants(&[], "limit", quoted).expect_err(quoted);
+    assert!(error.message().contains("match anything"), "{error:?}");
+
+    // No pattern binds the name in these.
+    for text in [
+        "let limit : specs.ℕ = 1 in limit",
+        "elim specs.few [ specs.some n ↦ n | _ ↦ 0 ] {- limit -}",
+        "elim specs.few [ specs.some limit′ ↦ 1 | _ ↦ 0 ]",
+    ] {
+        check_with_constants(&[], "limit", text).unwrap();
+    }
 }
 
 fn check_cases(is_open: bool, imported: &str, cases: &str) -> Result<Vec<u8>, Error> {

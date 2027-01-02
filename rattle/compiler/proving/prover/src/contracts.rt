@@ -47,7 +47,7 @@ use mir::{Declaration, PackedDeclaration};
 use pool::Pool;
 use reaching::Step;
 use resolve::Definitions;
-use statements::{Conjuncts, Library, Stated, Summaries, Summary};
+use statements::{Conjuncts, Library, Stated, Summaries, Summary, constant_names};
 use std::collections::{BTreeMap, BTreeSet};
 use types::{Item, ItemKind, Items, LangItem, Tested};
 
@@ -164,6 +164,7 @@ impl Prover {
         let fingerprints = fingerprints_of(
             [&values, &contracts, &described],
             declared.imports(),
+            &constant_names(headers.definitions.items()),
             pool,
         );
         let layouts = header_declarations(&headers, from_bodies, closures)?;
@@ -179,7 +180,7 @@ impl Prover {
         let for_tests = written.for_tests(krate);
 
         let mut project = self.project_over(below, interfaces, Step::Contracts);
-        declared.withhold_in(&mut project);
+        declared.withhold_in(&mut project, headers.definitions.items());
         gather_parts(&mut project, below, krate, "contracts");
         project.add_module(goals::Library::Mir.path(krate), mir);
         let values = crate::target::where_needed(krate, values);
@@ -406,6 +407,7 @@ impl Contracts {
         krate: &str,
         stated: &Stated,
         validation: &Validation,
+        items: &Items,
         pool: &Pool,
     ) -> bool
         panics_only_if { AnttMayPanic }
@@ -417,6 +419,7 @@ impl Contracts {
                 == fingerprints_of(
                     [&stated.values, &stated.contracts, &validation.descriptions],
                     stated.declared.imports(),
+                    &constant_names(items),
                     pool,
                 )
                 .as_slice()
@@ -633,13 +636,18 @@ fn with_models(found: Vec<Error>, derives_on_models: &[Location]) -> Vec<Error> 
     errors
 }
 
-fn fingerprints_of(modules: [&Module; 3], imports: &[antt::Import], pool: &Pool) -> Vec<u64>
+fn fingerprints_of(
+    modules: [&Module; 3],
+    imports: &[antt::Import],
+    constants: &BTreeSet<Name>,
+    pool: &Pool,
+) -> Vec<u64>
     panics_only_if { AnttMayPanic }
 {
     let [values, contracts, described] = modules;
-    let mut words = values.fingerprint_on(imports, pool);
-    words.append(&mut contracts.fingerprint_on(imports, pool));
-    words.append(&mut described.fingerprint_on(imports, pool));
+    let mut words = values.fingerprint_on(imports, constants, pool);
+    words.append(&mut contracts.fingerprint_on(imports, constants, pool));
+    words.append(&mut described.fingerprint_on(imports, constants, pool));
     words
 }
 

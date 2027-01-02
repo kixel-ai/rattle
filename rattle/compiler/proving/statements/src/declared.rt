@@ -13,13 +13,13 @@ ghost { from Rattle.body.specs.Reading use read };
 
 use crate::data::is_description;
 use crate::stating::is_of_family;
-use crate::{Error, Located, Summaries, declared_method, described_type};
+use crate::{Error, Located, Summaries, declared_method, described_type, name_of};
 use antt::{Import, Location};
 use base::{ItemId, ItemPath, Name, Span};
 use body::{Ranged, Variable};
 use drafts::{as_parameter, as_self, constants_named, names_an_isize, without_identity};
 use std::collections::{BTreeMap, BTreeSet};
-use types::{HeadRef, ItemRef, KindRef, OwnerRef, ParameterRef, PartRef, TypeRef};
+use types::{HeadRef, ItemKind, ItemRef, Items, KindRef, OwnerRef, ParameterRef, PartRef, TypeRef};
 
 #[derive(Drop)]
 pub struct Declared {
@@ -280,7 +280,8 @@ impl Declared {
         self.variables.contains(&function.child(name))
     }
 
-    pub fn withhold_in(self, project: &mut antt::Project) {
+    /// The project also refuses each pattern that binds the name of one of these items' constants.
+    pub fn withhold_in(self, project: &mut antt::Project, items: &Items) {
         let Declared {
             mut names,
             imports,
@@ -291,7 +292,25 @@ impl Declared {
         }
         project.withhold(names);
         project.import(imports);
+        project.refuse_in_patterns(&constant_names(items));
     }
+}
+
+/// What an author may call each constant and static: its own name, and its path, as `types` has it. Every crate's
+/// count, since a `use` may bring any.
+pub fn constant_names(items: &Items) -> BTreeSet<Name> {
+    let mut names = BTreeSet::new();
+    for item in items.all() {
+        // One that isn't a scalar may have become a function.
+        let is_value = item.constant().is_some()
+            || matches!(item.kind(), ItemKind::Const(_) | ItemKind::Static(_) | ItemKind::ThreadLocal(_));
+        if is_value {
+            let name = item.name();
+            names.insert(Name::new(name.strip_prefix("r#").unwrap_or(name)));
+            names.insert(Name::from_string(name_of(item.path())));
+        }
+    }
+    names
 }
 
 /// A clause can't spell `r#move`, so its `move` mustn't mean something else.

@@ -34,7 +34,9 @@ impl<'t> Replay<'_, '_, '_, 't> {
         let value = variables.find(|it| {
             may_seem_a_value(it.by)
                 && is_written(it.at)
-                && (reads_as_a_value(&it.name) || self.is_of_the_crate(&it.name, it.at))
+                && (reads_as_a_value(&it.name)
+                    || self.module.constants.contains(&*it.name)
+                    || self.is_of_the_crate(&it.name, it.at))
         });
         value.map_or(Ok(()), |PatternVariable { at, name, .. }| {
             let message = format!(
@@ -45,8 +47,9 @@ impl<'t> Replay<'_, '_, '_, 't> {
         })
     }
 
-    /// Whether the crate has a constant or a type of this name, however it is spelled, such as `N` or `limit`. One in
-    /// a module is `window-N`. That is asked only of a capital, since `Point-head` is a part of `Point`'s definition.
+    /// Whether the crate's `types` has this name, such as a type's. One in a module is `window-N`. That is asked only
+    /// of a capital, since `Point-head` is a part of `Point`'s definition. It lacks most private constants, and all that
+    /// aren't scalars, so those come from [`Module::refuse_in_patterns`](crate::Module::refuse_in_patterns).
     fn is_of_the_crate(&mut self, spelling: &str, at: Span) -> bool {
         let Ok(alone) = name(spelling, at) else {
             return false;

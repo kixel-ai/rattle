@@ -24,6 +24,7 @@ use resolve::{Interface, Source, resolve_round};
 use statements::{Library, Stated, Summaries, name_of};
 use std::collections::BTreeSet;
 use syntax::{ItemKind, parse_file};
+use types::Items;
 
 #[derive(Drop)]
 pub struct Build {
@@ -220,7 +221,14 @@ impl Build {
         prover::bind_in(&source, &mut stated.private_contracts);
         prover::bind_in(&source, &mut described.0);
         prover::bind_in(&source, &mut described.1);
-        self.check(name, folder, stated, described, files);
+        self.check(
+            name,
+            folder,
+            stated,
+            described,
+            files,
+            resolved.definitions.items(),
+        );
     }
 
     #[unconfined]
@@ -231,6 +239,7 @@ impl Build {
         stated: Stated,
         described: (antt::Module, antt::Module),
         files: &[SourceFile],
+        items: &Items,
     ) {
         let mut project = Project::new();
         for (library, path) in &self.logic {
@@ -257,7 +266,7 @@ impl Build {
             declared,
             ..
         } = stated;
-        declared.withhold_in(&mut project);
+        declared.withhold_in(&mut project, items);
         project.add_module(Library::Values.path(name), values);
         let mut contracts = contracts;
         let mut taking = hiding.rewrite(&Library::Contracts.path(name), &mut contracts);

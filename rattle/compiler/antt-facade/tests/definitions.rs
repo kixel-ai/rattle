@@ -244,6 +244,19 @@ fn a_variable_is_the_innermost_of_its_name() {
 }
 
 #[test]
+fn a_fingerprint_has_the_constants_that_a_snippet_names() {
+    let fingerprint = |constants: &str| {
+        let mut module = Module::default();
+        module.define("it", Term::Universe(0), Term::snippet("f limit N", 0, 0, ""), false, 0);
+        module.refuse_in_patterns(constants);
+        module.fingerprint().word(0)
+    };
+    assert_eq!(fingerprint(""), fingerprint("other limits"));
+    assert_ne!(fingerprint(""), fingerprint("limit"));
+    assert_ne!(fingerprint("limit"), fingerprint("limit N"));
+}
+
+#[test]
 fn a_fingerprint_tells_modules_apart() {
     let fingerprint = |number| {
         let mut module = Module::default();

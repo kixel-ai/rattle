@@ -288,6 +288,7 @@ fn copy_needed(module: &Module, piece: &mut Module) {
         piece.withheld.extend(own.cloned());
     }
     piece.authors_imports = Arc::new(module.authors_imports.only_for(snippets()));
+    piece.constants = piece.named_among(module.constants.iter().map(|it| &**it).collect());
 }
 
 fn passed_on(module: &Module) -> Vec<PassedOn> {

@@ -219,6 +219,8 @@ pub struct Module {
     pub(crate) unfolded: Vec<(Path, String)>,
     /// The names that the snippet with each location id gets from no opened module.
     pub(crate) withheld: BTreeSet<(u32, String)>,
+    /// See [`Module::refuse_in_patterns`].
+    pub(crate) constants: BTreeSet<String>,
     pub(crate) authors_imports: Arc<Imports>,
     pub(crate) definitions: Vec<Definition>,
     /// Whether one of the parts that it was built from was repeated or missing.
@@ -274,6 +276,14 @@ impl Module {
     /// Keeps an opened module's item of this name out of one snippet's scope.
     pub fn withhold(&mut self, location_id: u32, name: &str) {
         self.withheld.insert((location_id, name.to_string()));
+    }
+
+    /// Refuses each pattern that binds one of these names in the snippets and imports so far. They are constants',
+    /// so it would seem to compare with one, and would match anything. Blanks stand between them.
+    ///
+    /// A name that no snippet has as a word can't change what the check says, so it leaves the module as it is.
+    pub fn refuse_in_patterns(&mut self, constants: &str) {
+        self.constants = self.named_among(constants.split_whitespace().collect());
     }
 
     /// The definitions that follow have this signature.
@@ -432,7 +442,7 @@ impl Module {
     }
 
     /// Returns a module in which a definition has the same scope as in this one, but for `below`,
-    /// `cited_floors`, `withheld` and `authors_imports`, which are left empty.
+    /// `cited_floors`, `withheld`, `constants` and `authors_imports`, which are left empty.
     pub(crate) fn with_no_items(&self) -> Module {
         Module {
             path: self.path.clone(),
@@ -454,6 +464,7 @@ impl Module {
             passed_on_with_no_level: BTreeSet::new(),
             unfolded: self.unfolded.clone(),
             withheld: BTreeSet::new(),
+            constants: BTreeSet::new(),
             authors_imports: Arc::default(),
             definitions: Vec::new(),
             has_wrong_parts: false,
@@ -486,6 +497,15 @@ impl Module {
         let all = self.definitions.iter().flat_map(|it| &it.snippets);
         let all = all.chain(self.authors_imports.terms());
         BTreeSet::from_iter(all).into_iter().collect()
+    }
+
+    /// Those of these names that a snippet has as a word.
+    pub(crate) fn named_among(&self, constants: BTreeSet<&str>) -> BTreeSet<String> {
+        let is_break = |it: char| !it.is_alphanumeric() && it != '_' && it != '-';
+        let snippets = self.snippets().into_iter();
+        let words = snippets.flat_map(|it| it.text.split(is_break));
+        let named = words.filter(|it| constants.contains(it));
+        named.map(str::to_string).collect()
     }
 
     /// The indices of the definitions that declare each name. Constructors may share one.

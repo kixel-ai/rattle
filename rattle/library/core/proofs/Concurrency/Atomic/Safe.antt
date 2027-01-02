@@ -4,7 +4,7 @@
 -- A safe caller's `&Atomic<T>` allows any operation, so a method's plain contract follows from its rows.
 mod Safe {𝓁} where
 from Rattle.core.crate.proofs.Concurrency.Atomic.Histories {𝓁} use keeps_any
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use ForOrder, Permits, sequential
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use value_of_content
 from Rattle.core.specs.Threads.Atomic use Operation
 from Rattle.core.specs.Threads.AtomicWord use AllContents, History, IsKind, Kind
@@ -13,7 +13,8 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌at◌, 
 from RattleAssertions.Quantifiers use truth
 from RattleAssertions.Views use no_accesses
 from RattleContracts.Crate {𝓁} use Implements
-from RattleLanguage.Syntax use Function
+from RattleMachine.World use transfers
+from RattleLanguage.Syntax use Ordering, Function
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.History use Message, View
@@ -72,13 +73,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             ⨾ mono seen_nothing (alone ⨾ mono (to_view _ emp_objective) (nothing_passed followed))))
           (from_contents born m.is_update older rest)
 
-  abbrev without_cargo : History {𝓁}
+  abbrev pub without_cargo : History {𝓁}
   without_cargo born = fmessages kind.type p no_cargo born false
 
-  keeps_no_cargo : (action : Operation) (ordered : Bool)
-      → Keeps without_cargo p action ordered emp λ _. emp
+  pub keeps_no_cargo : (action : Operation) (ordered : Ordering)
+      → ForOrder without_cargo p action ordered emp λ _. emp
   keeps_no_cargo action ordered =
-      let it = keeps_any p action ordered in
+      let it = keeps_any {sync = transfers ordered} p action (sequential ordered) in
       record {
         numbers = λ born. to_contents born false;
         published = it.published;
@@ -90,11 +91,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             ▸ entailed (mono (at_mono _ (for_each (from_contents born false _))) itself);
       }
 
-  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Bool)
+  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Ordering)
       → ((τ : Token)
           → τ.lifetime ⊑ κ
           → pre ∗ alive τ ⇛ mean (fword κ kind.type p no_cargo) ∗ alive τ)
-      → Justifies κ p action ordered pre λ _. emp
+      → Permits κ p action ordered pre λ _. emp
   by_any_word action ordered gives = record {
     J = without_cargo;
     P = emp;

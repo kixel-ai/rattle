@@ -23,17 +23,22 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| `b3c879a96` or later | `./bootstrap.sh COMPILER` |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then use that compiler for the newer commit |
+| `1f08a1619` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but without `1f08a1619` in its history | Build `1f08a1619` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then `1f08a1619` with that compiler, and then the newer commit |
 
-`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`. To migrate, run this from `rattle/`, with an absolute path for `OLD`:
+`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature` in `library/core/src/num/unsigned/carryless.rt`.
+
+`1f08a1619` is a commit of [#56](https://github.com/kixel-ai/rattle/pull/56), and the first whose front ends know the `_relaxed` atomics and whose build passes the `--unproved` that newer compilers need. An older compiler stops in the same way, in `library/core/src/sync/atomic/plain.rt`.
+
+To migrate, run this from `rattle/` for each `STEP` that the table names, with an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../../rattle-b3c879a96 b3c879a96
-../../rattle-b3c879a96/rattle/bootstrap.sh OLD
-./bootstrap.sh ../../rattle-b3c879a96/rattle/build/rattle
-git worktree remove --force ../../rattle-b3c879a96
+git worktree add --detach ../../rattle-STEP STEP
+../../rattle-STEP/rattle/bootstrap.sh OLD
 ```
+
+The next `OLD` is `../../rattle-STEP/rattle/build/rattle`, as an absolute path. Give the last one to `./bootstrap.sh`, and then remove each step's folder with `git worktree remove --force`.
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
 

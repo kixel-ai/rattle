@@ -26,7 +26,7 @@ from RattleOwnership.Word {𝓁} use fword_keeping
 from RattleSep.Assertion {𝓁} use at_upd
 from RattleSep.Operations.Atomics {𝓁} use OpenWord
 from RattleSep.Script {𝓁} use update_at
-from RattleSep.State.Messages {𝓁} use AtomicStep, after_writing, new_message
+from RattleSep.State.Messages {𝓁} use OrderedStep, after_writing, new_message
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, applied, at_join, at_later, at_mono, at_objective, at_seen, at_split, both_objective,
@@ -44,6 +44,7 @@ from RattleTypes.Rules.Invariants {𝓁} use atomic_close, atomic_open, atomic_o
 from RattleTypes.Rules.Words {𝓁} use step_world
 from RattleTypes.Setting {𝓁} use atomic_invariant
 from std.List use List, [], ◌++◌, ◌∷◌
+from std.Bool use Bool
 from std.Option use Option, none, some
 from std.Path use sym, ◌∙◌, ◌≡◌
 
@@ -52,8 +53,8 @@ has_one [] m older e = cc
 has_one (x ∷ newer) m older e = cc
 
 pub never_empty :
-    ⦃D : Declarations⦄ {o : AtomicOp} {size : ℕ} {V : View} {messages : List Message}
-    (s : AtomicStep o size V messages) (wrote : Option Bytes)
+    ⦃D : Declarations⦄ {sync : Bool} {o : AtomicOp} {size : ℕ} {V : View} {messages : List Message}
+    (s : OrderedStep sync o size V messages) (wrote : Option Bytes)
     → ¬ (after_writing s wrote ≡ [])
 never_empty s none e =
     has_one s.position.passed s.position.found s.position.older (sym s.position.parts ∙ e)

@@ -29,7 +29,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ close non-literal invalid `atomic::Ord
 
 ## Related
 
-- [Weaken Ordering::Relaxed to true relaxed semantics and use direct atomic RMWs](/quest/m2/relaxed-atomics-and-direct-rmw.md) - open PR `#56` weakens `Ordering::Relaxed`, making non-literal invalid ordering rejection critical
 - [PR #34](https://github.com/kixel-ai/rattle/pull/34) - merged PR `#34` keeps `FoldState` default on `HashMap::new()` and adds `SeededFoldState`
 - [Add proved Condvar::wait_timeout and strengthen native core/alloc/std contracts](https://github.com/kixel-ai/rattle/pull/32) - merged PR `#32` already added `to_degrees`/`to_radians` `ensures`
 

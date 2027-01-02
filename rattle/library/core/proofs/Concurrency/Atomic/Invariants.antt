@@ -31,7 +31,8 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleSep.Operations.SeqCst {𝓁} use NoneIn
 from RattleSep.Script {𝓁} use in_left, update_at, ◌▸◌
-from RattleSep.State.Messages {𝓁} use AtomicStep, after_writing, new_message, stored_by
+from RattleSep.State.Messages {𝓁} use
+    AtomicStep, OrderedStep, after_writing, new_message, stored_by
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, at_join, at_later, at_mono, at_objective, at_seen, at_split, comm,
@@ -83,7 +84,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             ⨾ put_among (new_message s bytes) s.position.passed
                 (s.position.found ∷ s.position.older))
 
-  has_numbers :
+  pub has_numbers :
       (latest : Option (Writers × (Content → Formula))) (p : Pointer) (born : View)
       (messages : List Message)
       → mean (latest_if_any latest p born messages) ⊢ truth (AllContents p messages)
@@ -187,9 +188,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
 
   -- ---- Each way to keep an invariant
 
-  unwritten :
-      {o : AtomicOp} {V : View} {messages : List Message} (J : List Message → Formula) (p : Pointer)
-      (s : AtomicStep o word_size V messages) (bytes : Option Bytes)
+  pub unwritten :
+      {sync : Bool} {o : AtomicOp} {V : View} {messages : List Message} (J : List Message → Formula)
+      (p : Pointer) (s : OrderedStep sync o word_size V messages) (bytes : Option Bytes)
       → Wrote p none bytes
       → mean (J messages) ⊢ mean (J (after_writing s bytes))
   unwritten _ _ _ none _ = itself

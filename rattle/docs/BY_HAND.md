@@ -447,7 +447,7 @@ abbrev pub definition : ⦃D : Declarations⦄ (self : Concrete) → Definition
 definition self = definition_under self λ _. always_even
 ```
 
-`look_under` opens a `&` to it. Then you prove that the operation keeps the invariant, whichever value it finds, which is `adds_two` here, and pass that to the method's row. An ordering is its variant's number, from 0 for `Relaxed` to 4 for `SeqCst`.
+`look_under` opens a `&` to it. Then you prove that the operation keeps the invariant, whichever value it finds, which is `adds_two` here, and pass that to the method's row. An ordering is its variant's number, from 0 for `Relaxed` to 4 for `SeqCst`. This invariant is only a fact of each number, so `any_order_row` takes it in any ordering.
 
 ```antt
 let access : Access = record {
@@ -457,19 +457,19 @@ let access : Access = record {
   order = 0;
   is_order = omega;
 }
-keeping_each "law" is_even (adds 2) ftrue is_even adds_two
-have [] [ "nothing" ] itself
 _ ←
     invoking τ t
       (the_row G B f rows (record {}) (has (calls_rows lower_rank f rows) refl) (tt, tt)
-        (one_step_row (is_unsigned u32 refl) access _ _ ftrue is_even refl
-          (any_operation is_even)))
-      tt [ "word", "law", "nothing" ] "found" refl is_within (passed_on B t _ suits)
+        (any_order_row (is_unsigned u32 refl) access _ is_even refl
+          (of_each (λ n. n % 2 ≡ 0) adds_two)))
+      tt [ "word" ] "found" refl is_within (passed_on B t _ suits)
       (calls_down B 1) itself
 found ← obtain "found" itself
 ```
 
 `each` holds of every value that was written. `latest` is for what only the last one owns, and its steps are `keeping_only_latest`, `keeping_either`, `updating` and `exchanging`.
+
+A `Relaxed` access passes no view on, so an invariant that owns memory, or says what a thread has seen, needs a stronger ordering. Its row is `one_step_row`, or `comparison_row` for `compare_exchange`, and takes a proof that the ordering isn't `Relaxed`, which `omega` gives. [The mailbox](../library/core/tests/threads/mailbox/proofs/Passing.antt) is an example. A load that learns nothing may be `Relaxed` under any invariant, by the step `glancing`.
 
 For lock-free protocols that depend on write ordering or thread views (such as SPSC ring buffers or release-acquire ownership handoff), use `history_row` with the `accessing` step in `Rattle.core.specs.Lemmas.Threads.AtomicCalls`, as in [`library/core/tests/threads/ring`](../library/core/tests/threads/ring/proofs/Functions.antt).
 

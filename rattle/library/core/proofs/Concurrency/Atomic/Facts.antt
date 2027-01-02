@@ -1,0 +1,154 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A call in any ordering keeps the facts that hold of each value that a word ever held.
+mod Facts {𝓁} where
+from Prim.Native.Nat use ℕ
+from Rattle.core.crate.proofs.Concurrency.Atomic.Histories {𝓁} use
+    all_found, all_inserted, found_number, still_numbers
+from Rattle.core.crate.proofs.Concurrency.Atomic.Invariants {𝓁} use has_numbers, unwritten
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Keeping, Permits, sequential
+from Rattle.core.specs.Threads.Atomic use
+    Content, KeepsFacts, Operation, Wrote, any_glance, loads, new_content, of_each, shared_under,
+    word_size
+from Rattle.core.specs.Threads.AtomicWord use
+    AllContents, AtomicInvariant, HoldsContent, Kind, each_under, history_under
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌at◌, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use truth
+from RattleAssertions.Views use no_accesses
+from RattleDenotation.Operations use AtomicOp
+from RattleLanguage.Bytes use Bytes
+from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Syntax use Ordering
+from RattleLanguage.Value use Pointer
+from RattleMachine.History use Message, View
+from RattleMachine.World use transfers
+from RattleOwnership.Formula {𝓁} use Formula
+from RattleOwnership.Formula.Binders use ftruth
+from RattleOwnership.Lifetime use Lifetime
+from RattleOwnership.Meaning {𝓁} use mean
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleSep.Assertion {𝓁} use seen_nothing, ⊆_least
+from RattleSep.State.Messages {𝓁} use OrderedStep, after_writing, new_message, stored_by
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    alone, at_later, at_mono, at_split, emp_objective, first, forget, itself, mono, second,
+    to_view, ⊆_left, ◌⨾◌
+from RattleSep.Obtaining use learn
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_each, for_each_beside, give
+from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, ◌>>=◌, ◌>>◌
+from RattleTypes.Rules.Words {𝓁} use still_represents
+from std.Bool use Bool
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, subst, sym, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
+  mod _ (Good : Content → Type 0) (p : Pointer) where
+    abbrev IsGood : Message → Type 0
+    IsGood m = (n : Content) × HoldsContent p n m.bytes × Good n
+
+    abbrev facts : Content → Formula
+    facts n = ftruth (Good n)
+
+    to_facts : (born : View) (messages : List Message)
+        → mean (each_under facts p born messages) ⊢ truth (All IsGood messages)
+    to_facts _ [] = give tt
+    to_facts born (m ∷ older) = for_each_beside _ _ λ z.
+        mono (second _ ⨾ at_exists _ _ _) (to_facts born older)
+        ⨾ for_each_beside _ _
+            λ good. second _ ⨾ for_each λ rest. give ((z.0, z.2, good), rest)
+
+    from_facts : (born : View) (messages : List Message)
+        → All IsGood messages
+        → emp ⊢ mean (each_under facts p born messages)
+    from_facts _ [] _ = itself
+    from_facts born (m ∷ older) ((n, holds, good), rest) =
+        alone
+        ⨾ mono
+            (choosing _ (n, no_accesses, holds, ⊆_least)
+              (alone ⨾ mono seen_nothing (to_view _ emp_objective ⨾ at_mono _ (give good))))
+            (from_facts born older rest)
+
+    still_good :
+        {sync : Bool} {o : AtomicOp} {V : View} {messages : List Message}
+        (s : OrderedStep sync o word_size V messages) (new : Option Content) (bytes : Option Bytes)
+        → ((n : Content) → new ≡ some n → Good n)
+        → Wrote p new bytes
+        → All IsGood messages
+        → All IsGood (after_writing s bytes)
+    still_good _ _ none _ _ h = h
+    still_good _ none (some _) _ it _ = absurd it
+    still_good s (some n) (some bytes) keeps it h =
+        all_inserted IsGood (new_message s bytes) s.position.passed
+          (s.position.found ∷ s.position.older) (n, still_represents it, keeps n refl)
+          (subst (All IsGood) s.position.parts h)
+
+  keeps_facts :
+      {sync : Bool} (p : Pointer) (action : Operation) (ordered : Bool) (it : AtomicInvariant {𝓁})
+      (Q : Content → Formula)
+      → KeepsFacts action it Q
+      → Keeping sync (history_under it p) p action ordered emp λ old. mean (Q old)
+  keeps_facts p action ordered _ _ (of_each Good keeps) = record {
+    numbers = λ _ _. first _;
+    published = λ _. no_accesses;
+    is_published = λ _ _. second _;
+    stepped = λ o born V U messages s is since _. by do
+        begin [ "history", "_", "_" ]
+        have [ "history" ] [ "numbers", "facts" ] (at_split _ _ _)
+        numbers ← obtain "numbers" (at_exists _ _ _)
+        good ← obtain "facts" (at_mono _ (to_facts Good p born messages) ⨾ at_exists _ _ _)
+        let found =
+            all_found (IsGood Good p) s.position.found s.position.passed s.position.older
+              (subst (All (IsGood Good p)) s.position.parts good)
+        let bytes = stored_by o word_size s.position.found.bytes
+        let new = new_content action found.0
+        let wrote : Wrote p new bytes = is.writing found.0 _ found.1
+        let kept = still_numbers p s new bytes wrote numbers
+        let still =
+            still_good Good p s new bytes (λ n e. keeps found.0 n found.2 e) wrote good
+        finish [] (
+            alone
+            ⨾ mono
+                (to_view _ emp_objective
+                  ⨾ at_mono _ (alone ⨾ mono (give kept) (from_facts Good p born _ still)))
+                (choosing _ (found.0, found.1)
+                  (to_view _ emp_objective ⨾ at_mono _ (give found.2))));
+  }
+  keeps_facts p action ordered _ _ (any_glance it e) = record {
+    numbers = λ born messages. first _ ⨾ has_numbers it.latest p born messages;
+    published = λ _. no_accesses;
+    is_published = λ _ _. second _;
+    stepped = λ o born V U messages s is since _. by do
+        begin [ "history", "_", "_" ]
+        numbers ←
+            learn [ "history" ] (
+              at_mono _ (first _ ⨾ has_numbers it.latest p born messages)
+              ⨾ at_exists _ _ _
+              ⨾ for_each λ numbers. forget ⨾ give numbers)
+        let found = found_number p s numbers
+        let bytes = stored_by o word_size s.position.found.bytes
+        let wrote : Wrote p none bytes =
+            subst (λ (a : Operation). Wrote p (new_content a found.0) bytes) (sym e)
+              (is.writing found.0 _ found.1)
+        finish [ "history" ] (
+            alone
+            ⨾ mono
+                (at_mono _ (unwritten (history_under it p born) p s bytes wrote)
+                  ⨾ at_later _ (⊆_left U s.view))
+                (choosing _ found (to_view _ emp_objective)));
+  }
+
+  pub by_facts :
+      (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Ordering)
+      (it : AtomicInvariant {𝓁}) (Q : Content → Formula)
+      → KeepsFacts action it Q
+      → Permits κ p action ordered (mean (shared_under it κ p)) λ old. mean (Q old)
+  by_facts κ p action ordered it Q may = record {
+    J = history_under it p;
+    P = emp;
+    opens = λ _ _. entailed (mono alone itself);
+    how = keeps_facts {sync = transfers ordered} p action (sequential ordered) it Q may;
+  }

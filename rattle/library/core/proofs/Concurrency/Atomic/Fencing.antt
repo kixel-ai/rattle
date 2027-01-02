@@ -1,0 +1,48 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The proof of `full_fence`, whose contract says nothing.
+from RattleGenerated.Prelude use ThisTarget
+mod Fencing {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.core.contracts {𝓁} as contracts
+use Rattle.core.crate.contracts {𝓁} as private
+use Rattle.core.crate.goals {𝓁} as goals
+use Rattle.core.crate.src
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use plain_result
+from RattleAssertions.Assertion {𝓁} use Resources, emp
+from RattleContracts.Steps use implementing
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleLanguage.Syntax use Ty
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleSep.Operations.Atomics {𝓁} use fence_rule
+from RattleSep.Places.Typing use unit_typed
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing
+from RattleSep.Statements.Known use nothing_known
+from RattleSep.Statements.Steps {𝓁} use receiving, returning
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    alone, emp_objective, itself, mono, second, to_view, ◌⨾◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing
+from RattleSpecs.Proofs.SepScript {𝓁} use entailed, ◌>>=◌, ◌>>◌
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from std.List use []
+from std.Option use none
+from std.Path use refl
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  pub sync-atomic-full_fence-by_hand : goals.sync-atomic-full_fence
+  sync-atomic-full_fence-by_hand G B g _ _ _ =
+      implementing src.sync-atomic-full_fence []
+        (goal_contract private.sync-atomic-full_fence-contract none B g) nothing_known refl refl
+        λ _ _ _ _ _. do
+          _ ←
+              performing [] "_" refl (by_intrinsic refl)
+                (fence_rule emp emp
+                  λ V. entailed (
+                    second _ ⨾ choosing _ V (alone ⨾ mono itself (to_view _ emp_objective))))
+          receiving refl refl unit_typed
+          past_copies refl
+          returning refl
+          leaving [] refl (plain_result G Ty.unit _ _ λ _. tt)

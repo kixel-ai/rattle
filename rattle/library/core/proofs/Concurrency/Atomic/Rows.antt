@@ -4,19 +4,20 @@
 -- Each method does its operation once, which gives its rows. Each is proved for any type.
 mod Rows {𝓁} where
 from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
-    is_earlier_order, is_last_order, last_type, order_fits, ordering_type, retyped, sum
+    last_type, order_fits, order_of, ordering_type, retyped, sum, taking_order
+from Rattle.core.crate.proofs.Concurrency.Atomic.Facts {𝓁} use by_facts
 from Rattle.core.crate.proofs.Concurrency.Atomic.Invariants {𝓁} use by_any_history, by_invariant
 from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use
     adds_content, exchanges_content, loads_content, stores_content, swaps_content
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, stepping
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, Permits, stepping
 use Rattle.core.crate.src
 from Rattle.core.specs.Threads.Atomic use
-    Access, Content, IsOneStep, Method, Operation, adds, by_history, exchanges, history_row,
+    Access, Content, IsOneStep, Method, Operation, adds, any_order_row, by_history, exchanges, history_row,
     is_seq_cst, loads, method, method_for, one_step_row, shared_under, stores, swaps
 from Rattle.core.specs.Threads.AtomicWord use IsKind, Kind
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use IsPrimitive
 use Rattle.core.types {𝓁} as types
-from RattleAssertions.Assertion {𝓁} use Resources
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources
 from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
@@ -25,9 +26,11 @@ from RattleDescriptions.Calls use asked_at, needs_for
 from RattleDescriptions.Function {𝓁} use Constraint
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use traverse
-from RattleLanguage.Syntax use Function, IntTy, Intrinsic, Ty
+from RattleLanguage.Syntax use
+    Function, IntTy, Intrinsic, Ordering, Ty, acquire_release, relaxed, seq_cst
 from RattleLanguage.Types use Concrete, Environment, concrete_type, instantiate
-from RattleLanguage.Value use Value, ptr
+from RattleLanguage.Value use Pointer, Value, ptr
+from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Formula {𝓁} use Formula, Row, ◌⋆◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Name {𝓁} use Name, concrete_of
@@ -38,7 +41,7 @@ from RattleSep.Statements.Copies {𝓁} use converting, past_copies
 from RattleSep.Statements.Known use Known
 from RattleSep.Statements.Operands {𝓁} use is_shown
 from RattleSep.Statements.Scalars use as_raw
-from RattleSep.Statements.Steps {𝓁} use comparing, computing, returning, typing
+from RattleSep.Statements.Steps {𝓁} use computing, returning, typing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
@@ -48,7 +51,9 @@ from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget, own_floor
 from RattleStatements.Proofs.Rows {𝓁} use as_asked
 from RattleStatements.Rows {𝓁} use MeetsRow
-from std.Bool use Bool, false, true
+from std.Bool use Bool, cond, false, true
+from Prim.Native.Nat use ℕ, ◌<◌
+from native.Bool use eqb
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use refl, subst, sym, ◌≡◌
@@ -76,11 +81,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) where
   abbrev pub a_method : ⦃kind : Kind⦄ → Access → (P : Formula) (Q : Content → Formula) → Contract
   a_method = method ordering_type (needs_for B.wanted (own_floor B))
 
+  synchronizing : ⦃kind : Kind⦄ {κ : Lifetime}
+      {p : Pointer} {op : Operation}
+      {P : Assertion} {Q : Content → Assertion}
+      (k : ℕ) → 0 < k → Justifies κ p op (is_seq_cst k) P Q
+      → Permits κ p op (order_of k) P Q
+  synchronizing {κ} {p} {op} {P} {Q} k positive it =
+      let nonzero : eqb k 0 ≡ false = grind in
+      subst (λ o. Permits κ p op o P Q)
+        (sym (λ i. cond (nonzero i) relaxed (cond (is_seq_cst k) seq_cst acquire_release)))
+        (go (is_seq_cst k) it)
+    where
+      go : (b : Bool) → Justifies κ p op b P Q
+          → Permits κ p op (cond b seq_cst acquire_release) P Q
+      go true how = how
+      go false how = how
+
   -- The function does the operation once, in the ordering that it is given.
   abbrev pub DoesOnce : ⦃kind : Kind⦄ → Function → List Concrete → Operation → Type (𝓁 + 2)
   DoesOnce f arguments action =
       (a : Access) (P : Formula) (Q : Content → Formula)
-      → Justifies a.lifetime a.address action (is_seq_cst a.order) (mean P) (λ old. mean (Q old))
+      → Permits a.lifetime a.address action (order_of a.order) (mean P) (λ old. mean (Q old))
       → Implements f arguments (row_of (a_method (record a { action = action }) P Q))
 
   abbrev pub AtKind : Function → List Concrete → Method → Kind → Type (𝓁 + 2)
@@ -99,22 +120,32 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) where
       → MeetsRow f
           (record { generic_args = arguments; constraints = constraints; callable = c })
           B row
-  has_its_rows f arguments _ _ does _ (one_step_row ⦃kind⦄ is_kind a it step P Q e may) =
+  has_its_rows f arguments _ _ does _ (one_step_row ⦃kind⦄ is_kind a it step P Q e positive may) =
       let once =
         subst {A = Method × Concrete} (λ z. AtKind f arguments z.0 (at_type z.1 kind)) (sym e)
           (does kind) in
       as_asked (λ _. refl)
         (by_method (DoesOnce f arguments) a.action (once is_kind) a
           (shared_under it a.lifetime a.address ⋆ step ⋆ P) Q
-          (by_invariant a.lifetime a.address a.action (is_seq_cst a.order) P Q it step may))
-  has_its_rows f arguments _ _ does _ (history_row ⦃kind⦄ is_kind a J P Q e) =
+          (synchronizing a.order positive
+            (by_invariant a.lifetime a.address a.action (is_seq_cst a.order) P Q it step may)))
+  has_its_rows f arguments _ _ does _ (history_row ⦃kind⦄ is_kind a J P Q e positive) =
       let once =
         subst {A = Method × Concrete} (λ z. AtKind f arguments z.0 (at_type z.1 kind)) (sym e)
           (does kind) in
       as_asked (λ _. refl)
         (by_method (DoesOnce f arguments) a.action (once is_kind) a
           (by_history J a.lifetime a.address a.action P Q) Q
-          (by_any_history a.lifetime a.address a.action (is_seq_cst a.order) J P Q))
+          (synchronizing a.order positive
+            (by_any_history a.lifetime a.address a.action (is_seq_cst a.order) J P Q)))
+  has_its_rows f arguments _ _ does _ (any_order_row ⦃kind⦄ is_kind a it Q e may) =
+      let once =
+        subst {A = Method × Concrete} (λ z. AtKind f arguments z.0 (at_type z.1 kind)) (sym e)
+          (does kind) in
+      as_asked (λ _. refl)
+        (by_method (DoesOnce f arguments) a.action (once is_kind) a
+          (shared_under it a.lifetime a.address) Q
+          (by_facts a.lifetime a.address a.action (order_of a.order) it Q may))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar : Ty} {layout : Layout}
     (is : IsPrimitive ty (Concrete.scalar scalar) layout) (f : Function) (arguments : List Concrete)
@@ -131,7 +162,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
         arguments Method.load type
   loads_once like is_kind a P Q why =
       let instance kind = at_type type like in
-      let Why = λ (b : Bool). Justifies a.lifetime a.address loads b (mean P) λ old. mean (Q old) in
+      let Why =
+        λ (b : Ordering). Permits a.lifetime a.address loads b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.atomic_load src.sync-atomic-plain-impl-Atomic-u8-load)
         arguments (a_method B (record a { action = loads }) P Q) K found
         (λ i.
@@ -140,16 +172,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
         λ _ τ t is_within _. do
           converting refl as_raw refl
           computing refl (order_fits a.order a.is_order)
-          e ← comparing refl λ e. do
-            old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order e) why) is_within refl
-                  (loads_content is true) refl (is.is_named environment)
-            past_copies refl
-            returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          e ← taking_order a.order refl
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (loads_content is relaxed) refl (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (loads_content is seq_cst) refl (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
           old ←
-              stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
-                (loads_content is false) refl (is.is_named environment)
+              stepping is_kind τ t (subst Why e why) is_within refl
+                (loads_content is acquire_release) refl (is.is_named environment)
           past_copies refl
           returning refl
           leaving [ "post" ] refl (choosing _ (old, refl) itself)
@@ -161,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   stores_once like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (stores n) b (mean P) λ old. mean (Q old) in
+        λ (b : Ordering). Permits a.lifetime a.address (stores n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.atomic_store src.sync-atomic-plain-impl-Atomic-u8-store)
         arguments (a_method B (record a { action = stores n }) P Q) K found
         (λ i.
@@ -173,16 +213,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
               λ i. [ ptr a.address, is_shown (type, like.value n) n_typed i ]
           converting refl as_raw refl
           computing refl (order_fits a.order a.is_order)
-          e ← comparing refl λ e. do
-            old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order e) why) is_within refl
-                  (stores_content is true {n = n} n_typed) shown refl
-            past_copies refl
-            returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          e ← taking_order a.order refl
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (stores_content is relaxed {n = n} n_typed) shown refl
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (stores_content is seq_cst {n = n} n_typed) shown refl
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
           old ←
-              stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
-                (stores_content is false {n = n} n_typed) shown refl
+              stepping is_kind τ t (subst Why e why) is_within refl
+                (stores_content is acquire_release {n = n} n_typed) shown refl
           past_copies refl
           returning refl
           leaving [ "post" ] refl (choosing _ (old, refl) itself)
@@ -194,7 +242,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   swaps_once like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (swaps n) b (mean P) λ old. mean (Q old) in
+        λ (b : Ordering). Permits a.lifetime a.address (swaps n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.swap src.sync-atomic-plain-impl-Atomic-u8-swap) arguments
         (a_method B (record a { action = swaps n }) P Q) K found
         (λ i.
@@ -206,16 +254,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
               λ i. [ ptr a.address, is_shown (type, like.value n) n_typed i ]
           converting refl as_raw refl
           computing refl (order_fits a.order a.is_order)
-          e ← comparing refl λ e. do
-            old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order e) why) is_within refl
-                  (swaps_content is true {n = n} n_typed) shown (is.is_named environment)
-            past_copies refl
-            returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          e ← taking_order a.order refl
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (swaps_content is relaxed {n = n} n_typed) shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (swaps_content is seq_cst {n = n} n_typed) shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
           old ←
-              stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
-                (swaps_content is false {n = n} n_typed) shown (is.is_named environment)
+              stepping is_kind τ t (subst Why e why) is_within refl
+                (swaps_content is acquire_release {n = n} n_typed) shown (is.is_named environment)
           past_copies refl
           returning refl
           leaving [ "post" ] refl (choosing _ (old, refl) itself)
@@ -228,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   adds_once is_integer like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (adds n) b (mean P) λ old. mean (Q old) in
+        λ (b : Ordering). Permits a.lifetime a.address (adds n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f sum src.sync-atomic-plain-impl-Atomic-u8-swap) arguments
         (a_method B (record a { action = adds n }) P Q) K found
         (λ i.
@@ -240,16 +296,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
               λ i. [ ptr a.address, is_shown (type, like.value n) n_typed i ]
           converting refl as_raw refl
           computing refl (order_fits a.order a.is_order)
-          e ← comparing refl λ e. do
-            old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order e) why) is_within refl
-                  (adds_content true is_kind is is_integer n) shown (is.is_named environment)
-            past_copies refl
-            returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          e ← taking_order a.order refl
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (adds_content relaxed is_kind is is_integer n) shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (adds_content seq_cst is_kind is is_integer n) shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
           old ←
-              stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
-                (adds_content false is_kind is is_integer n) shown (is.is_named environment)
+              stepping is_kind τ t (subst Why e why) is_within refl
+                (adds_content acquire_release is_kind is is_integer n) shown
+                (is.is_named environment)
           past_copies refl
           returning refl
           leaving [ "post" ] refl (choosing _ (old, refl) itself)
@@ -260,8 +325,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
         arguments Method.exchange type
   exchanges_once like is_kind expected n a P Q why =
       let instance kind = at_type type like in
-      let Why = λ (b : Bool).
-        Justifies a.lifetime a.address (exchanges expected n) b (mean P) λ old. mean (Q old) in
+      let Why = λ (b : Ordering).
+        Permits a.lifetime a.address (exchanges expected n) b (mean P) λ old. mean (Q old) in
       implementing
         (retyped ty f Intrinsic.compare_exchange src.sync-atomic-plain-impl-Atomic-u8-exchange)
         arguments (a_method B (record a { action = exchanges expected n }) P Q) K found
@@ -276,18 +341,28 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
               is_shown (type, like.value n) n_typed i ]
           converting refl as_raw refl
           computing refl (order_fits a.order a.is_order)
-          e ← comparing refl λ e. do
-            old ←
-                stepping is_kind τ t (subst Why (is_last_order a.order e) why) is_within refl
-                  (exchanges_content is true {expected = expected} {n = n} is_kind expected_typed
-                    n_typed)
-                  shown (is.is_named environment)
-            past_copies refl
-            returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          e ← taking_order a.order refl
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (exchanges_content is relaxed {expected = expected} {n = n} is_kind expected_typed
+                        n_typed)
+                      shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
+              (λ e. do
+                old ←
+                    stepping is_kind τ t (subst Why e why) is_within refl
+                      (exchanges_content is seq_cst {expected = expected} {n = n} is_kind expected_typed
+                        n_typed)
+                      shown (is.is_named environment)
+                past_copies refl
+                returning refl
+                leaving [ "post" ] refl (choosing _ (old, refl) itself))
           old ←
-              stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
-                (exchanges_content is false {expected = expected} {n = n} is_kind expected_typed
+              stepping is_kind τ t (subst Why e why) is_within refl
+                (exchanges_content is acquire_release {expected = expected} {n = n} is_kind expected_typed
                   n_typed)
                 shown (is.is_named environment)
           past_copies refl

@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One step on a shared word, in either ordering.
+-- One step on a shared word, in each ordering.
 mod Step {𝓁} where
 from Prim.Native.Nat use ℕ
 from Rattle.core.crate.proofs.Concurrency.Atomic.Opening {𝓁} use
     never_empty, word_closes, word_opens, word_rest
 from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use
-    Performs, all_readable, ordering_for
+    Performs, all_readable
 from Rattle.core.specs.Threads.Atomic use
     Content, IsOperation, Operation, answer, answer_type, is_read, word_size
 from Rattle.core.specs.Threads.AtomicWord use
@@ -19,11 +19,11 @@ from RattleAssertions.Views use no_accesses, ◌⊆◌
 from RattleContracts.Steps {𝓁, 𝓁} use after_call
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, Request
 from RattleLanguage.Bytes use Bytes
-from RattleLanguage.Options use traverse
-from RattleLanguage.Syntax use Rvalue, assign
+from RattleLanguage.Options use is_some, traverse
+from RattleLanguage.Syntax use Ordering, Rvalue, acquire_release, assign, relaxed, seq_cst
 from RattleLanguage.Value use Pointer, Value, unit
-from RattleMachine.History use Message, View, join
-from RattleMachine.World use atomic_answer
+from RattleMachine.History use Message, View, join, view_if
+from RattleMachine.World use atomic_answer, transfers
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean
@@ -34,13 +34,13 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasType, unit_type
 from RattleOwnership.Word {𝓁} use fword_with
 from RattleSep.Milestones {𝓁} use nothing_visible
-from RattleSep.Operations.Atomics {𝓁} use OpenWord, atomic_rule, fenced_objective
+from RattleSep.Operations.Atomics {𝓁} use OpenWord, fenced_objective, unfenced_rule
 from RattleSep.Operations.Requests {𝓁} use requesting
 from RattleSep.Operations.SeqCst {𝓁} use
-    NoneIn, keeping_fenced, nothing_fenced, published_by, seq_cst_rule
+    NoneIn, keeping_fenced, nothing_fenced, seq_cst_rule
 from RattleSep.Places.Typing use unit_typed
 from RattleSep.Script {𝓁} use resuming, ◌▸◌
-from RattleSep.State.Messages {𝓁} use AtomicStep, HoldNumbers, messages_after, stored_by
+from RattleSep.State.Messages {𝓁} use OrderedStep, HoldNumbers, messages_after, stored_by
 from RattleSep.Statements.Control {𝓁} use Activation, Stack
 from RattleSep.Statements.Effects {𝓁} use performing
 from RattleSep.Statements.Steps {𝓁} use After, At, receiving
@@ -71,11 +71,19 @@ from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
-  abbrev pub Stepped : {o : AtomicOp} {V : View} {messages : List Message}
+  abbrev pub published_by : {sync : Bool} {o : AtomicOp} {V : View} {messages : List Message}
+      → OrderedStep sync o word_size V messages → View
+  published_by {o} s = view_if (is_some (stored_by o word_size s.position.found.bytes)) s.view
+
+  abbrev pub sequential : Ordering → Bool
+  sequential seq_cst = true
+  sequential _ = false
+
+  abbrev pub Stepped : {sync : Bool} {o : AtomicOp} {V : View} {messages : List Message}
       → History {𝓁}
       → Pointer
       → (ordered : Bool) (P : Assertion) (Q : Content → Assertion) (born U : View)
-      → AtomicStep o word_size V messages
+      → OrderedStep sync o word_size V messages
       → Type (𝓁 + 1)
   Stepped {V} {messages} J p ordered P Q born U s =
       Update step_world
@@ -85,7 +93,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
               λ (z : (old : Content) × HoldsContent p old s.position.found.bytes). Q z.0 at s.view)
 
   -- How an operation keeps J, and turns P into Q of the value that it found.
-  pub record Keeps (J : History {𝓁}) (p : Pointer) (action : Operation) (ordered : Bool) (P : Assertion)
+  pub record Keeping (sync : Bool) (J : History {𝓁}) (p : Pointer) (action : Operation)
+      (ordered : Bool) (P : Assertion)
       (Q : Content → Assertion) : Type (𝓁 + 1) where
     pub numbers : (born : View) (messages : List Message)
         → mean (J born messages) ⊢ truth (AllContents p messages)
@@ -95,30 +104,39 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         → mean (J born messages) ∗ fenced no_accesses ⊢ fenced (published messages)
     pub stepped :
         (o : AtomicOp) (born V U : View) (messages : List Message)
-        (s : AtomicStep o word_size V messages)
+        (s : OrderedStep sync o word_size V messages)
         → IsOperation p action o
         → born ⊆ V
         → (ordered ≡ true → NoneIn (published messages) s.position.passed)
         → Stepped J p ordered P Q born U s
 
-  abbrev Answers : Pointer → (o : AtomicOp) → AtomicAnswer o → Type 0
+  abbrev pub Keeps : History {𝓁} → Pointer → Operation → Bool → Assertion → (Content → Assertion)
+      → Type (𝓁 + 1)
+  Keeps = Keeping true
+
+  abbrev pub ForOrder : History {𝓁} → Pointer → Operation → Ordering → Assertion
+      → (Content → Assertion) → Type (𝓁 + 1)
+  ForOrder J p action order = Keeping (transfers order) J p action (sequential order)
+
+  abbrev pub Answers : Pointer → (o : AtomicOp) → AtomicAnswer o → Type 0
   Answers p o a = (old : Content) × (b : Bytes) × HoldsContent p old b × (atomic_answer o b ≡ a)
 
   mod _ {κ : Lifetime} {action : Operation} (J : History {𝓁}) (p : Pointer) (o : AtomicOp)
       (P : Assertion) (Q : Content → Assertion) (born : View) (τ : Token)
       (is_within : τ.lifetime ⊑ κ) (is : IsOperation p action o) (is_kind : IsKind kind) where
-    abbrev at_first : Assertion
+    abbrev pub at_first : Assertion
     at_first = (seen born ∗ atomic_invariant κ (fword_with kind.type p born (J born))) ∗ alive τ ∗ P
 
-    abbrev at_last : AtomicAnswer o → Assertion
+    abbrev pub at_last : AtomicAnswer o → Assertion
     at_last a = alive τ ∗ exists λ (z : Answers p o a). Q z.0
 
     abbrev meanwhile : Assertion → View → OpenWord → Assertion
     meanwhile F = word_rest word_size kind.type p born (J born) τ F is_within
 
     closing :
-        (ordered : Bool) (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
-        (s : AtomicStep o word_size V x.messages)
+        {sync : Bool} (ordered : Bool) (how : Keeping sync J p action ordered P Q) (V : View)
+        (x : OpenWord)
+        (s : OrderedStep sync o word_size V x.messages)
         → (ordered ≡ true → NoneIn (how.published x.messages) s.position.passed)
         → let F = cond ordered (fenced (published_by s)) emp in
           Objective F
@@ -155,7 +173,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
                                 (choosing _ (z.0, s.position.found.bytes, z.1, refl) itself)))))
 
     open_is_published :
-        {ordered : Bool} (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
+        {sync ordered : Bool} (how : Keeping sync J p action ordered P Q) (V : View) (x : OpenWord)
         → meanwhile P V x ∗ fenced no_accesses ⊢ fenced (how.published x.messages)
     open_is_published how V x =
         mono (for_each λ _. second _ ⨾ second _ ⨾ second _ ⨾ first _)
@@ -164,8 +182,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ at_mono _ (how.is_published born x.messages)
         ⨾ from_view _ (fenced_objective _)
 
-    open_has_numbers : {ordered : Bool}
-        → Keeps J p action ordered P Q
+    open_has_numbers : {sync ordered : Bool}
+        → Keeping sync J p action ordered P Q
         → (V : View) (x : OpenWord) → meanwhile P V x ⊢ truth (HoldNumbers word_size x.messages)
     open_has_numbers how _ x = for_each λ _.
         second _
@@ -176,14 +194,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ at_exists _ _ _
         ⨾ for_each λ numbers. forget ⨾ give (all_readable is_kind p x.messages numbers)
 
-    word_rule : {c : Claim} (ordered : Bool)
-        → Keeps J p action ordered P Q
+    pub word_rule : {c : Claim} (ordered : Ordering)
+        → ForOrder J p action ordered P Q
         → Triple c at_first
-            (requesting (Request.atomic (ordering_for ordered) o p word_size))
+            (requesting (Request.atomic ordered o p word_size))
             at_last
-    word_rule false how =
+    word_rule relaxed how =
         weaken
-          (atomic_rule {Φ = λ _. at_last} (record {
+          (unfenced_rule false {Φ = λ _. at_last} (record {
             Rest = meanwhile P;
             numbers = λ _. open_has_numbers how;
             opens = word_opens word_size kind.type p born (J born) τ P is_within;
@@ -192,7 +210,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
                 ▸ closing false how V x s (λ e. absurd cc) emp_objective;
           }))
           λ _. for_each λ _. itself
-    word_rule true how =
+    word_rule acquire_release how =
+        weaken
+          (unfenced_rule true {Φ = λ _. at_last} (record {
+            Rest = meanwhile P;
+            numbers = λ _. open_has_numbers how;
+            opens = word_opens word_size kind.type p born (J born) τ P is_within;
+            closes = λ V x s.
+                entailed (mono itself alone)
+                ▸ closing false how V x s (λ e. absurd cc) emp_objective;
+          }))
+          λ _. for_each λ _. itself
+    word_rule seq_cst how =
         strengthen
           (add_emp
             ⨾ mono nothing_fenced itself
@@ -218,21 +247,30 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   answer_typed false _ = unit_typed
 
   -- How a precondition gives a shared word and a way to keep its invariant.
-  pub record Justifies (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bool)
+  pub record Justification (sync : Bool) (κ : Lifetime) (p : Pointer) (action : Operation)
+      (ordered : Bool)
       (pre : Assertion) (Q : Content → Assertion) : Type (𝓁 + 2) where
     pub J : History {𝓁}
     pub P : Assertion
     pub opens :
         (τ : Token) → τ.lifetime ⊑ κ → pre ∗ alive τ ⇛ (mean (shared_word κ p J) ∗ P) ∗ alive τ
-    pub how : Keeps J p action ordered P Q
+    pub how : Keeping sync J p action ordered P Q
+
+  abbrev pub Justifies : Lifetime → Pointer → Operation → Bool → Assertion → (Content → Assertion)
+      → Type (𝓁 + 2)
+  Justifies = Justification true
+
+  abbrev pub Permits : Lifetime → Pointer → Operation → Ordering → Assertion → (Content → Assertion)
+      → Type (𝓁 + 2)
+  Permits κ p action order = Justification (transfers order) κ p action (sequential order)
 
   -- The step for an atomic intrinsic. It turns the hypothesis "pre" into Q. The equations are `refl`.
   pub stepping :
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {r : Rvalue}
       {found : List Typed} {values : List Value} {κ : Lifetime} {p : Pointer} {action : Operation}
-      {ordered : Bool} {pre : Assertion} {Q : Content → Assertion} (is_kind : IsKind kind)
+      {ordered : Ordering} {pre : Assertion} {Q : Content → Assertion} (is_kind : IsKind kind)
       (τ : Token) (t : Thread)
-      → Justifies κ p action ordered pre Q
+      → Permits κ p action ordered pre Q
       → τ.lifetime ⊑ κ
       → traverse (operand_in A) (operands_of r) ≡ some found
       → Performs X.frame r values ordered p action

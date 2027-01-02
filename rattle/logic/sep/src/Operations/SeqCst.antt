@@ -145,13 +145,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       have [ "state" ] [ "heap", "sleep", "log", "setbacks" ] itself
       passed ←
           learn [ "heap", "word" ]
-            (heap_passed me o p size r.choice ready x.start x.view x.messages since)
+            (heap_passed seq_cst me o p size r.choice ready x.start x.view x.messages since)
       update [ "heap", "word" ] [ "step" ]
-          (heap_atomic me o p size r.choice ready x.start x.view x.messages since numbers)
+          (heap_atomic seq_cst me o p size r.choice ready x.start x.view x.messages since numbers)
       kept ← obtain "step" (
           along
             (heap_step me ready
-              (word_after me o p size r.choice ready x.start x.view x.messages since))
+              (word_after seq_cst me o p size r.choice ready x.start x.view x.messages since))
             result.1)
       have [ "step" ] [ "heap", "word" ] itself
       y ← obtain "word" (at_exists _ _ _)
@@ -220,11 +220,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       mono (first _) itself
                       ⨾ despite_update (¬ (r ≡ undefined)) (
                           without_world (
-                            heap_atomic me o p size age ready x.start x.view x.messages since
-                              numbers)
+                            heap_atomic seq_cst me o p size age ready x.start x.view x.messages
+                              since numbers)
                           ⨾ under (
                               step_defined me ready
-                                (word_after me o p size age ready x.start x.view x.messages since)
+                                (word_after seq_cst me o p size age ready x.start x.view x.messages
+                                  since)
                                 r))
                       ⨾ for_each λ h. give (
                           still_defined

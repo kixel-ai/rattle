@@ -14,7 +14,7 @@ from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Syntax use acquire_release, seq_cst
+from RattleLanguage.Syntax use Ordering, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.History use
@@ -22,8 +22,8 @@ from RattleMachine.History use
     record_access
 from RattleMachine.World use
     RequestChoice, World, access_at, before_seq_cst, fill_buffers, may_write, needs_a_number,
-    perform, perform_atomic, perform_plain, plain_access, reads, refusals, send_buffers,
-    skips_nothing_fenced, start_call, written
+    perform, perform_atomic_order, perform_plain, plain_access, reads, refusals, send_buffers,
+    skips_nothing_fenced, start_call, transfers, written
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌
@@ -101,10 +101,10 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
       through _ _ _ (perform_memory target o choice world.memory) λ result.
         through _ _ _ (recorded target me (plain_access o result.0) world.history) λ _. refl
 
-  atomically : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
-      → perform_atomic target me o pointer size age (traced world trace)
-        ≡ mapped same (perform_atomic target me o pointer size age world)
-  atomically o pointer size age world =
+  atomically : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
+      → perform_atomic_order target me order o pointer size age (traced world trace)
+        ≡ mapped same (perform_atomic_order target me order o pointer size age world)
+  atomically order o pointer size age world =
       through _ _ _ (load_bytes world.memory pointer size size) λ current.
         through _ _ _ (required (access_at pointer size false true)) λ as_read.
           let messages = messages_at as_read.location current world.history in
@@ -113,7 +113,9 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
               (require (
                 not (needs_a_number o) || is_some (read_number target.endianness size found.bytes)))
               λ _.
-                let acquired = cond (reads o) (learn me found.view world.history) world.history in
+                let acquired =
+                  cond (transfers order && reads o) (learn me found.view world.history)
+                    world.history in
                 through _ _ _
                   (cond (may_write o) (store_bytes world.memory pointer size size current)
                     (done world.memory))
@@ -126,7 +128,7 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
                             let new : Message = record {
                               access = length world.history.accesses;
                               bytes = overwrite (range 0 size) bytes λ _. uninit;
-                              view = history.views me;
+                              view = cond (transfers order) (history.views me) λ _. false;
                               is_update = reads o;
                             } in
                             through _ _ _ (insert_message new age messages) λ _.
@@ -167,14 +169,17 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
             after _ _ _ (retrace λ (found : MemoryAnswer new). refusals new found trace)
               (perform_plain target me new (some address) freed.1)
               (plainly new (some address) freed.1) (storing new_size loaded.0)
+  performing (atomic relaxed o pointer size) _ age world =
+      after _ _ _ same (perform_atomic_order target me relaxed o pointer size age world)
+        (atomically relaxed o pointer size age world) λ _. refl
   performing (atomic acquire_release o pointer size) _ age world =
-      after _ _ _ same (perform_atomic target me o pointer size age world)
-        (atomically o pointer size age world) λ _. refl
+      after _ _ _ same (perform_atomic_order target me acquire_release o pointer size age world)
+        (atomically acquire_release o pointer size age world) λ _. refl
   performing (atomic seq_cst o pointer size) _ age world =
       let ready = before_seq_cst target me o world in
       through _ _ _ (assume (skips_nothing_fenced world pointer size age)) λ _.
-        after _ _ _ same (perform_atomic target me o pointer size age ready)
-          (atomically o pointer size age ready) λ _. refl
+        after _ _ _ same (perform_atomic_order target me seq_cst o pointer size age ready)
+          (atomically seq_cst o pointer size age ready) λ _. refl
   performing (find_thread_local id size align) _ address world =
       through _ _ _ (own_copy target me id size align address world.memory) λ _. refl
   performing fence _ _ _ = refl

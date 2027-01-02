@@ -13,9 +13,9 @@ from Rattle.to_mid.specs.Lemmas.Building.Acting use performs_by_effect
 from std.Path use ap, refl
 
 pub intrinsic-atomic-release-returns : goal.intrinsic-atomic-release-returns-goal
-intrinsic-atomic-release-returns known = λ ty. rw known.number.ensures.value (
+intrinsic-atomic-release-returns known = λ order ty plain. rw known.number.ensures.value (
     performs_by_effect (Target.ReleaseStore known.args.w) known.args.words.now _ _ _ _
       known.call_for_effect.ensures.value refl
       λ _ _ number to is_callee _ _ _ values has_width.
-        release_store_operates ty (size_of known.args.w) number to has_width known.args.words.now
-          values (ap (λ (callee : Callee). callee.action) is_callee))
+        release_store_operates ty (size_of known.args.w) number to has_width order plain
+          known.args.words.now values (ap (λ (callee : Callee). callee.action) is_callee))

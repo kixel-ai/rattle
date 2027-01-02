@@ -11,7 +11,7 @@ use crate::values::{VARIANT, place};
 use mir::BinaryOp::{Add, BitAnd, BitNand, BitOr, BitXor, Max, Min, Sub};
 use mir::Mode::Wrapping;
 use mir::Operand::Constant;
-use mir::Ordering::{AcquireRelease, SeqCst};
+use mir::Ordering::{AcquireRelease, Relaxed, SeqCst};
 use mir::{
     BinaryOp, FunctionRef, GenericArg, Intrinsic, List, Mode, Operand, Projection, Rvalue,
     Statement, Term, Ty,
@@ -65,7 +65,7 @@ impl Generator {
         );
 
         for _ in 0..3 {
-            let order = self.random.pick(&[AcquireRelease, SeqCst]);
+            let order = self.random.pick(&[Relaxed, AcquireRelease, SeqCst]);
             let op = self.random.pick(&[
                 Add(Wrapping),
                 Sub(Wrapping),

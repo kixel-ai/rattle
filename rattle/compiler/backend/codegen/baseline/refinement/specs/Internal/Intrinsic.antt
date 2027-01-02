@@ -32,7 +32,7 @@ from Rattle.x64_refinement.specs.Internal.Wide use TwoWordCode, gives_two
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, FunctionId, Intrinsic, Local, Operand, StaticId, Ty, UnaryOp, acquire_release,
-    expose_provenance, seq_cst, with_addr, with_exposed_provenance
+    expose_provenance, relaxed, seq_cst, with_addr, with_exposed_provenance
 from native.Bool use eqb, ltb
 from native.List use length
 from std.Bool use Bool, cond, false, true
@@ -85,6 +85,7 @@ mod _ (plan : Plan) where
   Operate Intrinsic.prefetch _ = Nothing
   Operate Intrinsic.spin_loop _ = Is Pause
   Operate (Intrinsic.atomic_load _ ty) _ = AtWidth ty λ w. Is (Load Rax w (above Rdi 0))
+  Operate (Intrinsic.atomic_store relaxed ty) _ = AtWidth ty λ w. Is (Store w (above Rdi 0) Rsi)
   Operate (Intrinsic.atomic_store acquire_release ty) _ =
       AtWidth ty λ w. Is (Store w (above Rdi 0) Rsi)
   Operate (Intrinsic.atomic_store seq_cst ty) _ = AtWidth ty λ w. LockedUpdate LockedOp.Swap w Rax

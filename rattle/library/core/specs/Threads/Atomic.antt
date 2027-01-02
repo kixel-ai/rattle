@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The rule that a type with an invariant on an atomic has for each method.
-from Prim.Native.Nat use ℕ, ◌<◌
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.core.specs.Threads.AtomicWord use
     AtomicInvariant, History, HoldsContent, IsJustA, IsKind, Kind, MarksAnAtomic, WrapsAnAtomic,
     Writers, any_history, history_under, only_field, only_seq_cst, only_updates, shared_word
@@ -150,6 +150,16 @@ mod _ ⦃kind : Kind⦄ where
         → MayUse action is_seq_cst P Q
             (record { each = K; latest = none })
             (keeps_each K action P Q)
+
+  -- What a call may use in any ordering. A `Relaxed` one passes no view on, so it can keep facts of
+  -- the values, but nothing that a thread owns or has seen.
+  pub data KeepsFacts {𝓁} (action : Operation)
+      : AtomicInvariant {𝓁} → (Content → Formula {𝓁}) → Type (𝓁 + 1) where
+    of_each : (Good : Content → Type 0)
+        → ((old new : Content) → Good old → new_content action old ≡ some new → Good new)
+        → KeepsFacts action (record { each = λ n. ftruth (Good n); latest = none })
+            λ n. ftruth (Good n)
+    any_glance : (it : AtomicInvariant {𝓁}) → loads ≡ action → KeepsFacts action it λ _. ftrue
 
   abbrev pub of_latest {𝓁} : Option (Writers × (Content → Formula {𝓁})) → Content → Formula {𝓁}
   of_latest none _ = ftrue
@@ -312,11 +322,13 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
 
 mod _ {𝓁} ⦃D : Declarations⦄ where
   -- A method's rows, for an atomic T: a call is one step, so a caller can keep an invariant across it.
+  -- `Relaxed` is the first of `Ordering`'s variants. A call in it has only the last of the three.
   pub data IsOneStep (name : Method) (T ordering : Name {𝓁}) (asked : Asked) : Row {𝓁} → Type (𝓁 + 1) where
     one_step_row : ⦃kind : Kind⦄
         → IsKind kind
         → (a : Access) (it : AtomicInvariant {𝓁}) (step P : Formula {𝓁}) (Q : Content → Formula {𝓁})
         → ◌≡◌ {A = Method × Concrete} (method_for a.action, kind.type) (name, concrete_of T)
+        → 0 < a.order
         → MayUse a.action (is_seq_cst a.order) P Q it step
         → IsOneStep name T ordering asked
             (row_of (one_step (concrete_of ordering) asked.needs a it step P Q))
@@ -324,17 +336,28 @@ mod _ {𝓁} ⦃D : Declarations⦄ where
         → IsKind kind
         → (a : Access) (J : History {𝓁}) (P : Formula {𝓁}) (Q : Content → Formula {𝓁})
         → ◌≡◌ {A = Method × Concrete} (method_for a.action, kind.type) (name, concrete_of T)
+        → 0 < a.order
         → IsOneStep name T ordering asked (
             row_of (
               method (concrete_of ordering) asked.needs a
                 (by_history J a.lifetime a.address a.action P Q) Q))
+    any_order_row : ⦃kind : Kind⦄
+        → IsKind kind
+        → (a : Access) (it : AtomicInvariant {𝓁}) (Q : Content → Formula {𝓁})
+        → ◌≡◌ {A = Method × Concrete} (method_for a.action, kind.type) (name, concrete_of T)
+        → KeepsFacts a.action it Q
+        → IsOneStep name T ordering asked (
+            row_of (
+              method (concrete_of ordering) asked.needs a (shared_under it a.lifetime a.address) Q))
 
-  -- The same for `compare_exchange`, which is `SeqCst` if either of its orderings is.
+  -- The same for `compare_exchange`, which is `SeqCst` if either of its orderings is, and `Relaxed`
+  -- only if both are.
   pub data IsOneComparison (T ordering result : Name {𝓁}) (asked : Asked) : Row {𝓁} → Type (𝓁 + 1) where
     comparison_row : ⦃kind : Kind⦄
         → IsKind kind
         → (a : Comparison) (it : AtomicInvariant {𝓁}) (step P : Formula {𝓁}) (Q : Content → Formula {𝓁})
         → kind.type ≡ concrete_of T
+        → 0 < a.success + a.failure
         → MayUse
             (exchanges a.expected a.new)
             (is_seq_cst a.failure || is_seq_cst a.success)
@@ -351,10 +374,20 @@ mod _ {𝓁} ⦃D : Declarations⦄ where
         → IsKind kind
         → (a : Comparison) (J : History {𝓁}) (P : Formula {𝓁}) (Q : Content → Formula {𝓁})
         → kind.type ≡ concrete_of T
+        → 0 < a.success + a.failure
         → IsOneComparison T ordering result asked (
             row_of (
               comparison (concrete_of ordering) (concrete_of result) asked.needs a
                 (by_history J a.lifetime a.address (exchanges a.expected a.new) P Q) Q))
+    any_order_comparison_row : ⦃kind : Kind⦄
+        → IsKind kind
+        → (a : Comparison) (it : AtomicInvariant {𝓁}) (Q : Content → Formula {𝓁})
+        → kind.type ≡ concrete_of T
+        → KeepsFacts (exchanges a.expected a.new) it Q
+        → IsOneComparison T ordering result asked (
+            row_of (
+              comparison (concrete_of ordering) (concrete_of result) asked.needs a
+                (shared_under it a.lifetime a.address) Q))
 
 -- The rows of the test in a pointer's `compare_exchange`.
 abbrev pub address_test {𝓁} : Needs → Lifetime → (one other : Pointer) → Contract {𝓁, 𝓁}

@@ -21,7 +21,7 @@ from RattleLanguage.MemoryOp use
     map_pages, store, unmap_pages
 from RattleLanguage.Options use any, is_some, repeat
 from RattleLanguage.Syntax use
-    IntTy, Ordering, StaticId, Ty, acquire_release, i64, u32, u64, user_abort
+    IntTy, Ordering, StaticId, Ty, acquire_release, i64, relaxed, u32, u64, user_abort
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use
@@ -135,6 +135,7 @@ mod _ (setting : Setting) where
   abbrev pub atomic_access : Ordering → AtomicOp → (is_locked : Bool) → Range → Access
   atomic_access _ atomic_load _ = reads
   atomic_access acquire_release (atomic_store _) false = writes
+  atomic_access relaxed (atomic_store _) false = writes
   atomic_access _ _ _ = updates
 
   -- An atomic operation or a fence is one instruction, which makes just this access.

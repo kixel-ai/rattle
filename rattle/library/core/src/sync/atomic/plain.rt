@@ -26,7 +26,7 @@ pub type AtomicUsize = Atomic<usize>;
 ///
 /// To know more, wrap one in a type that `specs.atomic.definition_under` gives an invariant. That can speak of
 /// each value that is ever written. If every write is `SeqCst`, or none is a `store`, it can also speak of the
-/// latest.
+/// latest, for calls stronger than `Relaxed`. A `Relaxed` call keeps only facts of each value.
 pub struct Atomic<T>(UnsafeCell<T>);
 
 unsafe impl<T> Owns for Atomic<T> {
@@ -83,6 +83,7 @@ macro_rules! operations {
             {
                 let word: *const $T = unsafe { intrinsics::retype(self) };
                 match order {
+                    Ordering::Relaxed => unsafe { intrinsics::atomic_load_relaxed(word) },
                     Ordering::SeqCst => unsafe { intrinsics::atomic_load_seq_cst(word) },
                     _ => unsafe { intrinsics::atomic_load(word) },
                 }
@@ -94,6 +95,7 @@ macro_rules! operations {
             {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
+                    Ordering::Relaxed => unsafe { intrinsics::atomic_store_relaxed(word, value) },
                     Ordering::SeqCst => unsafe { intrinsics::atomic_store_seq_cst(word, value) },
                     _ => unsafe { intrinsics::atomic_store(word, value) },
                 }
@@ -105,6 +107,7 @@ macro_rules! operations {
             {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
+                    Ordering::Relaxed => unsafe { intrinsics::swap_relaxed(word, value) },
                     Ordering::SeqCst => unsafe { intrinsics::swap_seq_cst(word, value) },
                     _ => unsafe { intrinsics::swap(word, value) },
                 }
@@ -117,6 +120,7 @@ macro_rules! operations {
             {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
+                    Ordering::Relaxed => unsafe { intrinsics::compare_exchange_relaxed(word, current, new) },
                     Ordering::SeqCst => unsafe { intrinsics::compare_exchange_seq_cst(word, current, new) },
                     _ => unsafe { intrinsics::compare_exchange(word, current, new) },
                 }
@@ -137,6 +141,7 @@ macro_rules! sums {
             {
                 let word: *mut $T = unsafe { intrinsics::retype(self) };
                 match order {
+                    Ordering::Relaxed => unsafe { intrinsics::fetch_add_relaxed(word, amount) },
                     Ordering::SeqCst => unsafe { intrinsics::fetch_add_seq_cst(word, amount) },
                     _ => unsafe { intrinsics::fetch_add(word, amount) },
                 }

@@ -544,7 +544,7 @@ Rattle does not enforce Rust's object-safety restrictions on `dyn Trait`: `final
 - `std::thread::join` / `join_with_stack` give fork-join with plain postconditions; `Scope::defer` / `Deferred` support verified scoped thread pools; `spawn_detached` is total under any lock; `spawn_endless` spawns non-terminating background threads; `core::sync::{SetOnce, TakeOnce}` provide lock-free write-once and take-once cells.
 - Thread-local destruction order is declared with `#[thread_local(uses(A, B))]` / `#[uses(A)]` and `access::thread_local!` (total `replace`, usable in destructors where `std`'s `LocalKey::with` is partial). Functions can pin liveness requirements with `AreAlive [ types.POOL-stage ] this-call` and allow higher-level exit locks with `MayLockAtExit specs.NAME-exit_level this-call`.
 - Dropping a `JoinHandle` detaches its thread.
-- A `Relaxed` atomic acts as an acquire or a release.
+- A `Relaxed` atomic is indivisible but doesn't synchronize, and every other ordering but `SeqCst` acts as an acquire or a release. Every fence but a `Relaxed` one is `SeqCst`, and pairs only with another fence or a `SeqCst` access.
 
 ### Vectors
 

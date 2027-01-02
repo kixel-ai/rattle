@@ -1,31 +1,37 @@
 error: this member's type isn't that of `app::BadSimilar::alike`
-  --> unsized_defaults.rt:28:27
+  --> unsized_defaults.rt:31:27
    |
-28 | impl BadSimilar for str { fn alike(&self, other: &&str) -> bool { self.len() == other.len() } }
+31 | impl BadSimilar for str { fn alike(&self, other: &&str) -> bool { self.len() == other.len() } }
    |                           ^
 
 error: this member's type isn't that of `app::BadSimilar::alike`
-  --> unsized_defaults.rt:29:28
+  --> unsized_defaults.rt:32:28
    |
-29 | impl BadSimilar for [u8] { fn alike(&self, other: &[u16]) -> bool { self.len() == other.len() } }
+32 | impl BadSimilar for [u8] { fn alike(&self, other: &[u16]) -> bool { self.len() == other.len() } }
    |                            ^
 
 error: this member's type isn't that of `app::BadWritten::same`
-  --> unsized_defaults.rt:31:33
+  --> unsized_defaults.rt:34:33
    |
-31 | impl BadWritten<&str> for str { fn same(&self, other: &str) -> bool { self.len() == other.len() } }
+34 | impl BadWritten<&str> for str { fn same(&self, other: &str) -> bool { self.len() == other.len() } }
    |                                 ^
 
 error: a supertrait, or the bound of an associated type, needs an impl of `Kept`
-  --> unsized_defaults.rt:36:1
+  --> unsized_defaults.rt:39:1
    |
-36 | impl BadKept for str {}
+39 | impl BadKept for str {}
+   | ^
+
+error: a supertrait, or the bound of an associated type, needs an impl of `Kept`
+  --> unsized_defaults.rt:41:1
+   |
+41 | impl BadLevel<0> for str {}
    | ^
 
 error: a supertrait, or the bound of an associated type, needs an impl of `Clone`
-  --> unsized_defaults.rt:38:1
+  --> unsized_defaults.rt:43:1
    |
-38 | impl BadCloned for str {}
+43 | impl BadCloned for str {}
    | ^
 
-found 5 errors
+found 6 errors

@@ -568,6 +568,16 @@ impl<'a> Scope<'a> {
         check_size(self.items(), types, default)?;
         Ok(default)
     }
+
+    /// How many of a trait's parameters a bound gives arguments for, with `Self`. Its levels don't count.
+    pub(crate) fn written_count(&self, item: &Item, segment: Segment<'a>) -> u32 {
+        let mut position = after_levels(item, segment, self.level_argument_count(item, segment));
+        let mut count = 1u32;
+        while next_term(item, segment, &mut position).is_some() {
+            count = count.saturating_add(1);
+        }
+        count
+    }
 }
 
 /// How many of its lifetimes aren't elided, from this one on.
@@ -611,15 +621,6 @@ pub(crate) fn after_levels(item: &Item, segment: Segment<'_>, levels: usize) -> 
         next_term(item, segment, &mut position);
     }
     position
-}
-
-/// How many of a trait's parameters a bound gives arguments for, with `Self`.
-pub(crate) fn written_count(item: &Item, segment: Segment<'_>) -> u32 {
-    let (mut position, mut count) = (0, 1u32);
-    while next_term(item, segment, &mut position).is_some() {
-        count = count.saturating_add(1);
-    }
-    count
 }
 
 /// The next argument that should be a type or a number. A misplaced one is kept, to be refused.

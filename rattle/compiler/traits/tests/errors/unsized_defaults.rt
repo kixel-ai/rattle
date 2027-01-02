@@ -19,6 +19,9 @@ trait Written<Rhs: ?Sized = Self> { fn same(&self, other: &Rhs) -> bool; }
 impl Written<&str> for str { fn same(&self, other: &&str) -> bool { self.len() == other.len() } }
 impl Written<u8> for [u8] { fn same(&self, other: &u8) -> bool { self[0] == *other } }
 
+trait AtLevel<level l, Rhs: ?Sized = Self> { fn same(&self, other: &Rhs) -> bool; }
+impl AtLevel<0> for str { fn same(&self, other: &str) -> bool { self.len() == other.len() } }
+
 trait Equal<Rhs: ?Sized = Self>: PartialEq<Rhs> {}
 impl Equal for str {}
 trait Shown<Rhs: ?Sized + std::fmt::Debug = Self> {}
@@ -34,6 +37,8 @@ trait Kept {}
 impl Kept for &str {}
 trait BadKept<Rhs: ?Sized + Kept = Self> {}
 impl BadKept for str {}
+trait BadLevel<level l, Rhs: ?Sized + Kept = Self> {}
+impl BadLevel<0> for str {}
 trait BadCloned<Rhs: ?Sized + Clone = Self> {}
 impl BadCloned for str {}
 

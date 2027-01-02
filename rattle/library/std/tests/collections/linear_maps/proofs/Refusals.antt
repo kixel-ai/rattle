@@ -1,0 +1,13 @@
+-- Copyright 2026 Rattle contributors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- What `destroy_empty` refuses: it has no proof for a map that still has an entry.
+from RattleGenerated.Prelude use ThisTarget
+mod Refusals {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.std.contracts {𝓁} use collections-btree_map-impl-BTreeMap-K-V-destroy_empty-requires as requires
+from std.List use ◌∷◌
+
+pub refuses_filled : (K V : Type 0) (equal : _) (is_equal : _) (compares : _) (orders : _) (bounds : _) (call : _)
+    (first : K × V) (rest : _)
+    → requires K V equal is_equal compares orders bounds call (first ∷ rest) → ⊥
+refuses_filled _ _ _ _ _ _ _ _ _ _ met = grind met

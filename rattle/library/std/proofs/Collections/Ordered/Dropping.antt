@@ -308,12 +308,12 @@ collections-btree_map-raw-impl-Drop-for-RawMap-K-V-drop-drop-value-root-allowed 
     let (index, at) = in_tree known.fields_of-value.root known.invariant_of-value.is_tree holds in
     (index, entry, grind at, panics)
 
-pub collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires :
-    needs.collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires-goal
-collections-btree_map-raw-impl-RawMap-K-V-destroy_empty-destroy_empty-2-requires _ known =
-    let root = known.fields_of-value in
-    let (_, _, _, _, is_forked) = known.into_root-entries.ensures.value.1 in
-    grind (auto, opened _ root.entries root.children root.is)
+pub collections-btree_map-node-impl-Node-K-V-destroy_empty-destroy_empty-2-requires :
+    needs.collections-btree_map-node-impl-Node-K-V-destroy_empty-destroy_empty-2-requires-goal
+collections-btree_map-node-impl-Node-K-V-destroy_empty-destroy_empty-2-requires _ known =
+    let node = known.fields_of-self in
+    let (_, is_forked) = known.requires in
+    grind (auto, opened _ node.entries node.children node.is)
 
 pub collections-btree_set-impl-Drop-for-BTreeSet-K-drop-drop-value-map-allowed :
     needs.collections-btree_set-impl-Drop-for-BTreeSet-K-drop-drop-value-map-allowed-goal

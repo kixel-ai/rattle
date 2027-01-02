@@ -25,9 +25,6 @@ impl Model for Place {
 impl<K, V> RawMap<K, V> {
     #[inline]
     pub(super) fn remove_from(&mut self, place: Place) -> (K, V)
-    where
-        K: Drop,
-        V: Drop,
         ensures valid { specs.raw_tree.KeepsValid self.old self.new }
         ensures takes {
             specs.raw_tree.IsPlace self.old place
@@ -63,7 +60,7 @@ impl<K: Ord, V> RawMap<K, V> {
     }
 }
 
-impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
+impl<K: Ord, V> RawMap<K, V> {
     pub(crate) fn remove_entry<Q: OrdQuery>(&mut self, key: Q) -> Option<(K, V)>
     where
         K: OrdKey<Q>,

@@ -196,7 +196,7 @@ fn has_hints(batch: &Checked, functions: &[Defined], items: &Items) -> bool {
         'functions: while position < part.functions.end
             && let Some(function) = functions.get(position)
         {
-            let now = hint(function.id, part.id, items);
+            let now = hint(batch, function.id, part.id, items);
             if !matches!(&function.source, Some(it) if it.summary.hint == now) {
                 return false;
             }

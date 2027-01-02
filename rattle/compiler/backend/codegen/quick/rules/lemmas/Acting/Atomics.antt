@@ -57,7 +57,7 @@ from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
-from RattleLanguage.Syntax use Intrinsic, Ordering, Ty, acquire_release, add, seq_cst, wrapping
+from RattleLanguage.Syntax use Intrinsic, Ordering, Ty, add, seq_cst, wrapping
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Value, from_bits, int, ptr, unit, width
@@ -66,7 +66,7 @@ from native.List use get_elem?, get_or, length
 from native.Nat use mod-mod
 from std.Bool use Bool, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
-from std.Logic use inl, inr
+from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -524,18 +524,20 @@ mod _ (it : Run) where
 
     mod _ (ty : Ty) (has_size : HasSize it.context ty size) where
       pub releases :
-          which ≡ 1
+          (order : Ordering) → order ≢ seq_cst
+          → which ≡ 1
           → Acts it made
               (some (suc made.position))
               known now
-              (intrinsic_action it.context (Intrinsic.atomic_store acquire_release ty) values)
+              (intrinsic_action it.context (Intrinsic.atomic_store order ty) values)
               (AreInputs it now words values)
               made.position
-      releases is =
-          accesses (Intrinsic.atomic_store acquire_release ty) 0 _ refl
-            (stores_unit it.context (is_for_x86 (reader_of it)) acquire_release ty values)
+      releases order plain is =
+          accesses (Intrinsic.atomic_store order ty) 0 _ refl
+            (stores_unit it.context (is_for_x86 (reader_of it)) order ty values)
             (gets_any made access)
-            (release_store_operates ty size _ has_size _ _ values (is_action made access ∙ rw is))
+            (release_store_operates ty size _ has_size order plain _ _ values
+              (is_action made access ∙ rw is))
 
       pub stores :
           which ≡ 2

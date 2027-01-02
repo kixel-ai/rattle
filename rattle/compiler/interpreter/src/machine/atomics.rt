@@ -16,7 +16,7 @@ use crate::machine::world::{Sleeper, World};
 use crate::outcome::Fault;
 use mir::{BinaryOp, Ordering, Ty};
 
-/// Every atomic read acquires, and every atomic write releases.
+/// Every atomic read acquires, and every atomic write releases, unless it is `Relaxed`.
 #[derive(Drop)]
 #[partial]
 pub(crate) enum AtomicOp {
@@ -133,7 +133,7 @@ impl World {
         let mut messages = self.history.take_messages(location, &current);
         let age = choose_age_for(op, &messages, &view, &mut self.choices);
         let found = messages[age].bytes.clone();
-        if op.reads() {
+        if order != Ordering::Relaxed && op.reads() {
             view.join(&messages[age].view);
             self.history.learn(&view);
         }
@@ -153,7 +153,11 @@ impl World {
                 Message {
                     access,
                     bytes,
-                    view: self.history.view(),
+                    view: if order == Ordering::Relaxed {
+                        View::default()
+                    } else {
+                        self.history.view()
+                    },
                     is_update: op.reads(),
                 },
             );

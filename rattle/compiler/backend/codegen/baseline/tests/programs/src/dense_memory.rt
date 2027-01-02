@@ -248,9 +248,11 @@ impl Generator {
     }
 
     fn dense_atomic(&mut self, address: Operand, ty: Ty) {
-        let order = self
-            .random
-            .pick(&[Ordering::AcquireRelease, Ordering::SeqCst]);
+        let order = self.random.pick(&[
+            Ordering::Relaxed,
+            Ordering::AcquireRelease,
+            Ordering::SeqCst,
+        ]);
         let (first, second) = (self.input(ty), self.input(ty));
         let current = self.intrinsic(ty, Intrinsic::AtomicLoad(order, ty), &[address]);
 

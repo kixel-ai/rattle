@@ -12,7 +12,7 @@ from RattleDenotation.Program use Program
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Bytes use Bytes, end_of, from_list, overwrite, range, read_number
 from RattleLanguage.MemoryOp use allocate_stack, load, map_pages
-from RattleLanguage.Syntax use AbortKind, StaticId, acquire_release, seq_cst
+from RattleLanguage.Syntax use AbortKind, StaticId, acquire_release, relaxed, seq_cst
 from RattleLanguage.Target use PointerSize, Target, address_space, bits32, bits64, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
 from RattleMachine.Fairness use passed_over
@@ -501,10 +501,13 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
   ordinary_step (at_node (op (inl (on_world (find_thread_local id size align))) next) callers) _ _
         _ =
       finding_local id size align next callers
+  ordinary_step (at_node (op (inl (on_world (atomic relaxed o p size))) next) callers) _ _ _ =
+      answering (atomic relaxed o p size) 0 refl (nothing_newer w p size) unforced
+        (after _ _ (atomic_goes target me w relaxed o p size) λ _. finishes) next callers
   ordinary_step (at_node (op (inl (on_world (atomic acquire_release o p size))) next) callers) _ _
         _ =
       answering (atomic acquire_release o p size) 0 refl (nothing_newer w p size) unforced
-        (after _ _ (atomic_goes target me w o p size) λ _. finishes) next callers
+        (after _ _ (atomic_goes target me w acquire_release o p size) λ _. finishes) next callers
   ordinary_step (at_node (op (inl (on_world (atomic seq_cst o p size))) next) callers) _ _ _ =
       answering (atomic seq_cst o p size) 0 refl (nothing_newer w p size) unforced
         (seq_cst_goes target me w o p size) next callers

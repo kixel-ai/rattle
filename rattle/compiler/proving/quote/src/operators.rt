@@ -119,6 +119,7 @@ fn quote_ordering(ordering: Ordering) -> Term
     ensures { term_of result ≡ spec.quote_ordering (Meaning.ordering_of ordering) }
 {
     match ordering {
+        Ordering::Relaxed => constructor("relaxed"),
         Ordering::AcquireRelease => constructor("acquire_release"),
         Ordering::SeqCst => constructor("seq_cst"),
     }

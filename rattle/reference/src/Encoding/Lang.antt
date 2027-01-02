@@ -11,7 +11,7 @@ from Rattle.body.specs.Intrinsics use
     store_unaligned, table_of, truncating_cast, unary, wide
 from RattleIeee.Arithmetic use Rounding
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Syntax use acquire_release, seq_cst, strict, wrapping
+from RattleLanguage.Syntax use acquire_release, relaxed, seq_cst, strict, wrapping
 from RattleReference.Encoding.Vectors use vector_intrinsics
 from RattleReference.Names.Items use Item, Items, attribute, item, lang
 from RattleReference.Prelude use
@@ -97,12 +97,18 @@ intrinsics =
       ("swap", atomic (Mir.swap acquire_release)),
       ("compare_exchange", atomic (Mir.compare_exchange acquire_release)),
       ("fetch_add", atomic (Mir.fetch (Mir.add wrapping) acquire_release)),
+      ("atomic_load_relaxed", atomic (Mir.atomic_load relaxed)),
+      ("atomic_store_relaxed", atomic (Mir.atomic_store relaxed)),
+      ("swap_relaxed", atomic (Mir.swap relaxed)),
+      ("compare_exchange_relaxed", atomic (Mir.compare_exchange relaxed)),
+      ("fetch_add_relaxed", atomic (Mir.fetch (Mir.add wrapping) relaxed)),
       ("atomic_load_seq_cst", atomic (Mir.atomic_load seq_cst)),
       ("atomic_store_seq_cst", atomic (Mir.atomic_store seq_cst)),
       ("compare_exchange_seq_cst", atomic (Mir.compare_exchange seq_cst)),
       ("swap_seq_cst", atomic (Mir.swap seq_cst)),
       ("fetch_add_seq_cst", atomic (Mir.fetch (Mir.add wrapping) seq_cst)),
       ("spin_loop", of_mir Mir.spin_loop),
+      ("fence", of_mir Mir.fence),
       ("prefetch", of_mir Mir.prefetch),
       ("spawn", of_mir Mir.spawn),
       ("wait", of_mir Mir.wait),

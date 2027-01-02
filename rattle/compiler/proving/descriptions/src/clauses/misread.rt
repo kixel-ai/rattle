@@ -134,7 +134,7 @@ fn may_read_last_value(parameter: TypeRef<'_>, path: &str) -> bool {
 }
 
 /// The type of a field, or of a reference's `now` or `old`.
-pub fn type_after<'a>(ty: TypeRef<'a>, step: &str) -> Option<TypeRef<'a>> {
+fn type_after<'a>(ty: TypeRef<'a>, step: &str) -> Option<TypeRef<'a>> {
     if matches!(ty.head(), Head::Reference(_)) && step != "new" {
         return ty.only_child();
     }

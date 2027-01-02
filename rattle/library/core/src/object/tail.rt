@@ -66,8 +66,8 @@ pub struct RefTail<'a, D, C> {
 }
 
 unsafe impl<'a, D, C> Owns for RefTail<'a, D, C> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.tail.ref_definition Self-mir D-name C-name lifetime-a };
 }
 

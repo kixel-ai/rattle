@@ -37,9 +37,6 @@ impl<T> From<T> for Cell<T> {
 }
 
 impl<T: Copy> Clone for Cell<T> {
-    ghost is_clone = { specs.clone.Equal };
-    ghost exact = { specs.clone.always };
-
     fn clone(&self) -> Self {
         Cell::new(self.get())
     }
@@ -60,9 +57,6 @@ impl<T> From<T> for RefCell<T> {
 }
 
 impl<T: Clone> Clone for RefCell<T> {
-    ghost is_clone = { specs.clone.Equal };
-    ghost exact = { specs.clone.always };
-
     #[partial]
     fn clone(&self) -> Self {
         RefCell::new(T::clone(&*self.borrow()))
@@ -84,9 +78,6 @@ impl<T> From<T> for OnceCell<T> {
 }
 
 impl<T: Clone> Clone for OnceCell<T> {
-    ghost is_clone = { specs.clone.Equal };
-    ghost exact = { specs.clone.always };
-
     fn clone(&self) -> Self {
         match self.get() {
             Some(value) => Self::from(T::clone(value)),

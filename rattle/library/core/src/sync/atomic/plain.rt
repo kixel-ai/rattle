@@ -30,8 +30,8 @@ pub type AtomicUsize = Atomic<usize>;
 pub struct Atomic<T>(UnsafeCell<T>);
 
 unsafe impl<T> Owns for Atomic<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.plain_atomic.definition Self-mir T-name };
 }
 

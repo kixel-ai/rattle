@@ -8,6 +8,7 @@
 
 ghost { from Rattle.pool.specs.Snapshot use Ends, values_at };
 ghost { from Rattle.pool.specs.Waiting use MayWait, lock_level };
+ghost { from RattleLemmas.Options use IsSome };
 ghost { from RattleLemmas.Quantifiers use All, AllZip };
 ghost { from native.List use get_elem? as item_at };
 ghost { from std.List use map };
@@ -50,7 +51,7 @@ pub fn run_all<T: Drop + Task<U> + Send + Sync, U: Drop + Send>(
     workers: &Workers,
 ) -> Vec<U>
     requires can_run { All T-Task.can_run tasks }
-    requires never_panics { workers.now.queue ≢ None → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
+    requires never_panics { IsSome workers.now.queue → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
     ensures { AllZip T-Task.gives tasks result }
 {
     run_as_of(Snapshot::of(&tasks), tasks, workers)
@@ -66,7 +67,7 @@ fn run_as_of<T: Drop + Task<U> + Send + Sync, U: Drop + Send>(
 ) -> Vec<U>
     requires known { values_at T-decode snapshot this-call.ends ≡ tasks }
     requires can_run { All T-Task.can_run tasks }
-    requires never_panics { workers.now.queue ≢ None → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
+    requires never_panics { IsSome workers.now.queue → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
     ensures { AllZip T-Task.gives tasks result }
 {
     run_known::<Brand, T, U>(tasks, workers)
@@ -80,7 +81,7 @@ fn run_known<K: Drop + Known<T> + Send + Sync, T: Drop + Task<U> + Send + Sync, 
 ) -> Vec<U>
     requires known { K-Known.tasks this-call.ends ≡ tasks }
     requires can_run { All T-Task.can_run tasks }
-    requires never_panics { workers.now.queue ≢ None → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
+    requires never_panics { IsSome workers.now.queue → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
     ensures { AllZip T-Task.gives tasks result }
 {
     let slots = make_slots::<K, T, U>(tasks);
@@ -164,7 +165,7 @@ fn run_slots<K: Drop + Known<T> + Send + Sync, T: Drop + Task<U> + Send + Sync, 
     workers: &Workers,
 )
     requires can_run { All (λ slot. T-Task.can_run slot.task) slots.now }
-    requires never_panics { workers.now.queue ≢ None → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
+    requires never_panics { IsSome workers.now.queue → (call : _) (task : _) → T-Task.run-allows call task panic → ⊥ }
     panics_only_if { (task : _) × T-Task.run-allows this-call task panic }
 {
     let indices = &Indices::new(slots.len());

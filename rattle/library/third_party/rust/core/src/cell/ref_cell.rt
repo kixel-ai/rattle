@@ -27,8 +27,8 @@ pub struct RefCell<T> {
 }
 
 unsafe impl<T> Owns for RefCell<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost agrees = { true };
     ghost definition = { specs.ref_cell.definition Self-mir T-name };
 }

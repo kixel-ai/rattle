@@ -16,8 +16,8 @@ pub struct SetOnce<T> {
 }
 
 unsafe impl<T> Owns for SetOnce<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost agrees = { true };
     ghost definition = { specs.once_cell.set_once_definition Self-mir T-name };
 }

@@ -46,7 +46,7 @@ from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
 from Rattle.std.crate.proofs.Concurrency.Sync.MutexDrop {𝓁} use RawLock, any_lock, lock_type
 from Rattle.std.crate.proofs.Concurrency.Sync.Releasing {𝓁} use after_paying, releasing_lock
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use
-    Leveled, Unleveled, applied_to, cell_of, level_in
+    Leveled, applied_to, cell_of, level_in
 from Rattle.std.crate.proofs.Shared.ArcParts {𝓁} use none_in, option_type, some_in
 from Rattle.std.crate.proofs.Concurrency.Thread.Passing {𝓁} use as_last_argument, lives_within
 use Rattle.std.crate.src
@@ -158,6 +158,9 @@ holder_head = types.sync-keyed_mutex-KeyedGuard-head
 
 abbrev Mutex : (E L : Name) → Name
 Mutex = types.sync-keyed_mutex-EntryMutex-name
+
+abbrev Plain : Name
+Plain = types.sync-keyed_mutex-Plain-name
 
 pub sync-keyed_mutex-EntryMutex-agrees-by_hand : goals.sync-keyed_mutex-EntryMutex-agrees
 sync-keyed_mutex-EntryMutex-agrees-by_hand _ _ _ _ _ _ _ entries _ _ levels =
@@ -387,7 +390,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let has = use_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it =
-        (the_mutex K g.E.name Unleveled (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
+        (the_mutex K g.E.name Plain (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
           refl refl refl refl).holds in
       implementing_listed src.sync-keyed_mutex-impl-EntryMutex-E-new [ concrete_of g.E.name ]
         private.sync-keyed_mutex-impl-EntryMutex-E-new-contract none B g K refl refl
@@ -430,7 +433,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 first _
                 ⨾ first _
                 ⨾ alone
-                ⨾ mono itself (unlocked_at_rest (level_in Unleveled (right_of m)))
+                ⨾ mono itself (unlocked_at_rest (level_in Plain (right_of m)))
                 ⨾ it.packs m (made, refl) whole
                 ⨾ with_clause λ _. refl))
 
@@ -545,7 +548,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it =
-        the_mutex K g.E.name Unleveled (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
+        the_mutex K g.E.name Plain (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
           refl refl refl refl in
       let defines = has contracts.sync-keyed_mutex-KeyedGuard-ownership refl in
       implementing_listed src.sync-keyed_mutex-impl-EntryMutex-E-lock [ concrete_of g.E.name ]
@@ -553,7 +556,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ permitted (a, _) τ t during suits. do
           let instance allocating = may_allocate B.wanted permitted refl
           let T = g.E.name
-          let L = Unleveled
+          let L = Plain
           let made = left_of (left_of a.models)
           let κ = a.ghost.0 0
           let p = pointer_of (first_value a.values)
@@ -746,7 +749,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let fact = fact_among G B.callees all uses in
       let K = known_by G B.callees all uses in
       let it =
-        the_mutex K g.E.name Unleveled (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
+        the_mutex K g.E.name Plain (has contracts.sync-keyed_mutex-EntryMutex-ownership refl)
           refl refl refl refl in
       let defines = has contracts.sync-keyed_mutex-KeyedGuard-ownership refl in
       let options = has (fields_use option_type) refl in
@@ -757,7 +760,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         private.sync-keyed_mutex-impl-EntryMutex-E-try_lock-contract none B g K refl refl
         λ _ (a, _) τ t during suits. do
           let instance calm = entered B t suits
-          let M = Mutex T Unleveled
+          let M = Mutex T Plain
           let made = left_of (left_of a.models)
           let κ = a.ghost.0 0
           let p = pointer_of (first_value a.values)

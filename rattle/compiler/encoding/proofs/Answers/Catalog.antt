@@ -234,7 +234,7 @@ catalog-impl-Catalog-a-new-others-preserved known =
                         (start, added.add_file.ensures.keeps key _ has, keyed)))
               ]
               | inr here ↦
-                  let same : file ≡ added.element-value.value = grind usual in
+                  let same : file.finder ≡ added.fields_of-value.finder = grind usual in
                   inr (inr (rw (added.others-is, here, same) added.add_file.ensures.adds))
             ]
             | inr skipped ↦ elim cases [
@@ -244,7 +244,7 @@ catalog-impl-Catalog-a-new-others-preserved known =
           ],
         elim known.after-if-number-longest.branch [
           | inl added ↦ rw added.others-is (
-              added.add_file.ensures.keyed _ (added.element-value.value, grind usual, refl)
+              added.add_file.ensures.keyed _ (added.element-value.value, grind usual, grind usual)
                 known.others.invariant.1)
           | inr skipped ↦ rw skipped.others-is known.others.invariant.1
         ])
@@ -273,7 +273,7 @@ catalog-impl-Catalog-a-add-returns-clause-mirrors known = λ contents was has.
     mirrors_one contents known.args.self.old known.args.self.new known.args.run.file
       known.element-value.value known.borrow-add.new (grind usual) (grind usual) (grind usual)
       (λ file is mirrors.
-        let same : file ≡ known.in_ok-finder.field-0.now = grind usual in
+        let same : file.finder ≡ known.fields_of-value.finder = grind usual in
         rw same (known.add.ensures.value _ (rw same at mirrors) (grind usual)))
       was
 
@@ -312,8 +312,10 @@ catalog-impl-Catalog-a-add_within_files-loop-number-preserved known =
             | inl less ↦
                 Contains-append_left _ _ key (earlier number first second key less before one other)
             | inr here ↦
-                let own : one.file ≡ known.element-value.value = grind (usual, one.is_file) in
-                let again : other.file ≡ known.element-value.value = grind (usual, other.is_file) in
+                let own : one.file.finder ≡ known.fields_of-value.finder =
+                  grind (usual, one.is_file) in
+                let again : other.file.finder ≡ known.fields_of-value.finder =
+                  grind (usual, other.is_file) in
                 Contains-append_right _ _ key (
                   known.repeated.ensures.value (rw own at one.is_honest).rises first second key
                     before (rw own at one.is_key) (rw again at other.is_key))

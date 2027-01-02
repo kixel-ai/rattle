@@ -7,6 +7,7 @@
 //! and what it borrows, and its scope doesn't end until the closure has run.
 
 ghost { from Rattle.pool.specs.Waiting use MayWait };
+ghost { from RattleLemmas.Options use IsSome };
 
 use crate::Pool;
 use crate::agenda::{Agenda, Shared};
@@ -78,7 +79,7 @@ impl Workers {
 
     /// `None` if no thread waits for work.
     pub fn queue(&self) -> Option<&Queue>
-        ensures { self.now.queue ≡ None → result ≡ None }
+        ensures { IsSome result → IsSome self.now.queue }
     {
         match &self.queue {
             Some(queue) => Some(queue),

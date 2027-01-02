@@ -176,4 +176,4 @@ If the header reaches a raw pointer or a `NonNull`, the import needs a `requires
 
 It also refuses a clause with an escaped name, a constant's name in a pattern, or a name that only looks like a parameter's. That is a check of the text, which misses some, such as a constant that a `use` renames.
 
-It refuses a parameter's name or `result` in a pattern too, where it would match any value. And it refuses `≡` or `≢` whose right side is a path like `b.now` that holds a cell or an atomic, or `Some` of such a path, since a clause sees nothing inside those. That misses some too, such as a pattern's variable.
+It refuses a parameter's name or `result` in a pattern too, where it would match any value. As in any crate, the prover also refuses `≡` or `≢` on a type that [contains `Opaque`](../../../proving/statements/README.md#cells-and-locks), such as a struct with a cell or an atomic.

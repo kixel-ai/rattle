@@ -73,7 +73,6 @@ pub struct Computing {
     put_off: Vec<ItemId>,
     /// What checking gave for some of those that waited, until the crate has its batches.
     pub(crate) kept: HashMap<ItemId, Kept>,
-    bytes_kept: Mutex<u32>,
     /// The item of each value's static, and of each static that a value may point to.
     pub(crate) owners: HashMap<ItemId, ItemId>,
     /// The files with a computed constant.
@@ -159,7 +158,6 @@ impl Computing {
             final_values: HashSet::new(),
             put_off: Vec::new(),
             kept: HashMap::new(),
-            bytes_kept: Mutex::new(0),
             owners: HashMap::new(),
             files: HashSet::new(),
             reads: Vec::new(),
@@ -216,11 +214,11 @@ impl Computing {
         }
     }
 
-    /// Whether there is room for a constant's bodies, which this then takes.
-    fn has_room_for(&self, id: ItemId) -> bool {
+    /// Whether there is room for a constant's bodies beside the `kept` ones, which this then adds.
+    fn has_room_for(&self, id: ItemId, kept: &Mutex<u32>) -> bool {
         let written = self.sites.get(&id).map_or(0, |it| it.member.span.len());
         let bytes = written.max(LEAST_CONSTANT_BYTES);
-        let mut kept = self.bytes_kept.lock();
+        let mut kept = kept.lock();
         let total = kept.saturating_add(bytes);
         if total <= CONSTANT_BYTES_KEPT_TO_LOWER {
             *kept = total;
@@ -456,6 +454,8 @@ struct Round<'a> {
     failed: HashSet<ItemId>,
     /// Whether a number that was known has failed, or come out as another.
     has_lost_number: bool,
+    /// How much source has its bodies in the scope's [`Computing::kept`].
+    bytes_kept: Mutex<u32>,
 }
 
 impl<'a> Round<'a> {
@@ -469,6 +469,7 @@ impl<'a> Round<'a> {
             early: EarlyValues::new(),
             failed: HashSet::new(),
             has_lost_number: false,
+            bytes_kept: Mutex::new(0),
         }
     }
 

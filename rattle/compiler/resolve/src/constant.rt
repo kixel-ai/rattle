@@ -7,18 +7,27 @@ use crate::attributes::integer_in;
 use crate::{Definitions, nearest_float};
 use stack::{Machine, Step};
 use std::collections::HashMap;
+use std::marker::Model;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering::Relaxed;
 use syntax::{ArithmeticOp, BinaryOp, Expr, ExprKind, Literal, UnaryOp};
 use types::{FloatTy, Head, IntTy, Scalar};
 
-/// The numbers in headers that have to be computed.
+/// The numbers in headers that have to be computed. A contract sees `values`, but not `matters`,
+/// which changes through a `&`.
 #[derive(Drop)]
 pub(crate) struct Computed {
     /// While headers resolve, the value that an earlier round found for each `Head::Uncomputed`.
     pub(crate) values: Option<HashMap<Head, u64>>,
     /// It is set once the value of a stand-in could decide more than its own entry.
     matters: AtomicBool,
+}
+
+impl Model for Computed {
+    ghost { from Rattle.resolve.specs.Types.ConstantComputed use Computed };
+
+    ghost Value = { Computed };
+    ghost Computed = { λ values _. values };
 }
 
 impl Computed {

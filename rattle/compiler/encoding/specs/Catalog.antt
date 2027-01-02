@@ -8,7 +8,7 @@ from Rattle.base.specs.FixedIndex use position_in
 from Rattle.base.specs.Text use Bytes
 from Rattle.encoding.specs.Paged use Finder, Holds, IsHonest, Mirrors, page_start, run_of
 from Rattle.encoding.types use
-    catalog-Catalog, catalog-File, catalog-Row, catalog-Run as Run, catalog-table-Link as Link,
+    catalog-Catalog, catalog-Row, catalog-Run as Run, catalog-table-Link as Link,
     catalog-table-Table as Table
 from RattleLemmas.Options use IfSome, and_then
 from RattleLemmas.Quantifiers use All, Any, Contains
@@ -19,14 +19,15 @@ from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub File : Type 0
-File = catalog-File (List ℕ)
+-- File equality preserves the finder. The atomic flags can change through a shared reference.
+pub record File : Type 0 where
+  pub finder : RefValue Finder
 
 abbrev pub Row : Type 0
-Row = catalog-Row (List ℕ)
+Row = catalog-Row File
 
 abbrev pub Catalog : Type 0
-Catalog = catalog-Catalog (List ℕ)
+Catalog = catalog-Catalog File
 
 abbrev pub keys_of : File → List ℕ
 keys_of file = file.finder.now.keys.keys

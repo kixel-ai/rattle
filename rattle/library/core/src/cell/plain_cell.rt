@@ -15,8 +15,8 @@ pub struct Cell<T> {
 }
 
 unsafe impl<T> Owns for Cell<T> {
-    ghost Value = { Unit };
-    ghost decode = { λ _ _. tt };
+    ghost Value = { Opaque };
+    ghost decode = { λ _ _. opaque_value };
     ghost agrees = { true };
     ghost definition = { specs.plain_cell.definition Self-mir T-name };
 }

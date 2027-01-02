@@ -3,7 +3,7 @@
 
 from RattleGenerated.Prelude use ThisTarget
 mod Ghosts {𝓁} ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use ◌-◌
+from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Loops as loops
 from Rattle.proof_terms.crate.given {𝓁} use
     callees-ghosts-impl-Builder-a-add_given-given, callees-ghosts-impl-Builder-a-choose-given,
@@ -11,6 +11,8 @@ from Rattle.proof_terms.crate.given {𝓁} use
     callees-ghosts-impl-Builder-a-choose_for_item-given,
     callees-ghosts-impl-Builder-a-choose_for_types-given,
     callees-ghosts-impl-Builder-a-note_choices-given
+from native.List use length
+from std.Path use ◌≡◌
 
 abbrev pub callees-ghosts-impl-Builder-a-add_given :
     callees-ghosts-impl-Builder-a-add_given-given {0}
@@ -44,6 +46,7 @@ callees-ghosts-impl-Builder-a-choose_for_types = record {
 abbrev pub callees-ghosts-impl-Builder-a-note_choices :
     callees-ghosts-impl-Builder-a-note_choices-given {0}
 callees-ghosts-impl-Builder-a-note_choices = record {
-  loop-choice =
-      λ now. loops.Counted now.choice-iterator-initial now.choice-iterator λ choice-index. Unit;
+  loop-index = λ now.
+      now.index-iterator.count + length now.index-iterator.source
+      ≡ length now.self.now.asked.choices;
 }

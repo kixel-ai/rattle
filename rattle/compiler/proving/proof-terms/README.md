@@ -18,6 +18,10 @@ This crate turns a function's derivation into its goals, and a proof of the func
 
 A definition that doesn't depend on the function is shared. The crate gets it once, from the first proof that has it. So a static that has a name is checked once (`callees/statics/shared.rt`), and so are the laws of usual types (`certificate/rows.rt`), a type's facts (`ownership/facts/reading.rt`), own bounds (`callees/bounds/own.rt`) and calls within an allowance (`callees/bounds/allowances.rt`).
 
+When a call passes `core::marker::Brand` for a trait with only ghost members, `Invariants.antt` picks those members. Inside `f-given`, the field `Brand-Trait` serves all calls except those with their own `CALL-Brand-Trait`. Both fields can read plain parameters.
+
+A standalone `f-Brand-Trait` or `f-CALL-Brand-Trait` can read all parameters, just like `f-CALL-ghosts` ([examples](tests/examples/ghosts/proofs/Invariants.antt)). Its `-settled` goal equates the two member records obtained by decoding the same arguments at any two choices of last values. The default proof is `refl`. A generic slice's length needs [a proof with `length-map`](tests/examples/ghosts/proofs/Lib.antt).
+
 An `#[unconfined]` function with clauses about IO has two contracts, and so two proofs. The one about IO has `NAME-io` in place of `NAME`.
 
 The lemma has two halves. `logic/checker` accepts the derivation by computing, which settles ownership. It leaves goals about models, which this crate restates as the author's.
@@ -375,9 +379,10 @@ Most of these apply only to a type that isn't `Unpin`.
 ### Picks
 
 - A pick that reads an argument of an `async fn`. A pick is what `Invariants.antt` gives for a call's ghosts, or for a trait's members at `Brand`.
-- A pick at `Brand` that reads an argument whose type has a lifetime or a parameter.
+- A pick at `Brand` that reads a mutable argument's new value.
+- A pick at `Brand` that reads an arbitrary generic argument's decoded value.
 - Cloning a collection whose keys aren't known to equal their clones. Add the bound `ExactClone`, or the member `ghost exact`.
-- Two different picks for one trait at `Brand`, in one function.
+- Picking members at `Brand` for a trait with a method.
 - Holding a value that is keyed by `Brand`, in the function that picks its members.
 
 ## What gets "compiler bug"

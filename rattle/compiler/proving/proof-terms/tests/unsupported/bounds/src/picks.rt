@@ -11,23 +11,10 @@ impl Key for std::marker::Brand {
     ghost key = { 0 };
 }
 
-fn keyed<K: Key>(value: u8)
-    requires { value ≡ K-Key.key }
-{
-}
-
 fn exactly(value: u8)
     ghost picked: { ℕ }
     requires { value ≡ picked }
 {
-}
-
-// Limit: A pick at `Brand` that reads an argument whose type has a lifetime or a parameter.
-// Error: its tactic doesn't prove
-pub mod borrowed {
-    pub fn case(value: &u8) {
-        super::keyed::<std::marker::Brand>(*value)
-    }
 }
 
 // Limit: A pick that reads an argument of an `async fn`.
@@ -38,15 +25,33 @@ pub mod in_async {
     }
 }
 
-// Limit: Two different picks for one trait at `Brand`, in one function.
+// Limit: Picking members at `Brand` for a trait with a method.
 // Error: its tactic doesn't prove
-pub mod two_picks {
-    use super::keyed;
+// Wrong: The method is only known to meet its contract at the impl's own members.
+pub mod method {
     use std::marker::Brand;
 
+    pub trait Fixed {
+        ghost key: { ℕ };
+
+        fn value() -> u8
+            ensures { result ≡ key };
+    }
+
+    impl Fixed for Brand {
+        ghost key = { 0 };
+
+        fn value() -> u8 {
+            0
+        }
+    }
+
+    fn keyed<K: Fixed>(value: u8)
+        requires { value ≡ K-Fixed.key }
+    {}
+
     pub fn case() {
-        keyed::<Brand>(1);
-        keyed::<Brand>(2)
+        keyed::<Brand>(1)
     }
 }
 

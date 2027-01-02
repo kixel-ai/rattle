@@ -27,8 +27,11 @@ check_keyed() {
     edit $bank 'bank.right += 1;' ''
     fails keyed/bank 'losing a coin under the lock' pay
 
-    edit keyed/bank/proofs/Invariants.antt 'args.total' '0'
+    edit keyed/bank/proofs/Invariants.antt 'total = 3' 'total = 0'
     fails keyed/bank "picking the impl's own total" run-requires
+
+    edit keyed/bank/proofs/Invariants.antt 'total = 5' 'total = 3'
+    fails keyed/bank "picking another call's total" run-2-requires
 
     edit $bank 'fn main()' 'fn leak(total: u8) -> Bank<Brand> { open::<Brand>(total) } fn main()'
     fails keyed/bank 'a value that leaves its pick' 'is keyed by'

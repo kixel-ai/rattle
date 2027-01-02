@@ -1,0 +1,33 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Negative companions to the settled picks in ghosts. Run by unsupported_test.
+
+use core::marker::Brand;
+
+pub trait Key {
+    ghost key: { ℕ };
+}
+
+impl Key for Brand {
+    ghost key = { 0 };
+}
+
+// Leave settlement as the only obligation at the call.
+fn pick<K: Key>() {}
+
+// Limit: A pick at `Brand` that reads a mutable argument's new value.
+// Error: Brand-Key-settled
+// Wrong: The call would know how a mutable borrow ends.
+pub fn last(value: &mut u8) {
+    pick::<Brand>()
+}
+
+// Limit: A pick at `Brand` that reads an arbitrary generic argument's decoded value.
+// Error: pick-Brand-Key-settled
+// Wrong: Decoding T may read a borrow's last value.
+pub fn decoded<T>(value: &T)
+    ghost project: { T → ℕ }
+{
+    pick::<Brand>()
+}

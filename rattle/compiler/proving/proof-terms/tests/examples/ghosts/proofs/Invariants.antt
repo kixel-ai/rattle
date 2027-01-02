@@ -5,8 +5,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.ghosts.crate.given use
-    after_a_join-given, at_most-given, count-keep_count-ghosts-given,
-    in_a_closure-closure-1-Fn-call-given, keep_twice-given, small-given
+    after_a_join-given, at_most-given, brand_len-Brand-Key-given, count-keep_count-ghosts-given,
+    distinct_brand_calls-given, in_a_closure-closure-1-Fn-call-given, keep_twice-given,
+    metadata-Brand-Key-given, metadata-given, old_len-keyed_len-Brand-Key-given, small-given
 from Prim.Native.Nat use ◌+◌
 from native.List use length
 
@@ -35,3 +36,21 @@ after_a_join = record {
   Brand-Key = λ args. record { key = args.value; is-large = tt };
   keep-ghosts = λ args. record { limit = args.value + 1 };
 }
+
+abbrev pub distinct_brand_calls {𝓁} : distinct_brand_calls-given {𝓁}
+distinct_brand_calls = record {
+  work-Brand-Key = λ args. record { key = args.first; is-large = tt };
+  work-2-Brand-Key = λ args. record { key = args.second; is-large = tt }
+}
+
+abbrev pub brand_len-Brand-Key {𝓁} : (g : _) → brand_len-Brand-Key-given {𝓁} g
+brand_len-Brand-Key _ args = record { key = length args.items.now; is-large = tt }
+
+abbrev pub old_len-keyed_len-Brand-Key {𝓁} : old_len-keyed_len-Brand-Key-given {𝓁}
+old_len-keyed_len-Brand-Key args = record { key = length args.items.old; is-large = tt }
+
+abbrev pub metadata-Brand-Key {𝓁} : (g : _) → metadata-Brand-Key-given {𝓁} g
+metadata-Brand-Key _ args = record { key = args.wrapper.now.metadata; is-large = tt }
+
+abbrev pub metadata {𝓁} : (g : _) → metadata-given {𝓁} g
+metadata _ = record { work-then-again-Brand-Key = λ args. record { key = args.extra; is-large = tt } }

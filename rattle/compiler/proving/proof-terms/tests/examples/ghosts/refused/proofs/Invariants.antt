@@ -1,0 +1,14 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.refused_brand.crate.given use last-Brand-Key-given, decoded-pick-Brand-Key-given
+
+abbrev pub last-Brand-Key {𝓁} : last-Brand-Key-given {𝓁}
+last-Brand-Key args = record { key = args.value.new; is-large = tt }
+
+abbrev pub decoded-pick-Brand-Key {𝓁} :
+    (g : _) (ghosts : _) → decoded-pick-Brand-Key-given {𝓁} g ghosts
+decoded-pick-Brand-Key _ ghosts args = record { key = ghosts.project args.value.now; is-large = tt }

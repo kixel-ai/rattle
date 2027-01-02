@@ -5,8 +5,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Rattle.ghosts.crate.needs use
-    at_most-needs, count-keep_count-ghosts-settled-goal, in_a_closure-closure-1-Fn-call-needs,
-    in_a_closure-needs, keep-needs, keep_twice-needs, small-needs
+    at_most-needs, brand_len-Brand-Key-settled-goal, count-keep_count-ghosts-settled-goal,
+    in_a_closure-closure-1-Fn-call-needs, in_a_closure-needs, keep-needs, keep_twice-needs,
+    small-needs
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from native.List use length-map
 
@@ -28,6 +29,9 @@ at_most = record { keep-requires = λ _. omega; returns = λ known. known.keep.e
 
 pub count-keep_count-ghosts-settled {𝓁} : count-keep_count-ghosts-settled-goal {𝓁}
 count-keep_count-ghosts-settled _ _ _ _ _ = grind length-map
+
+pub brand_len-Brand-Key-settled {𝓁} : brand_len-Brand-Key-settled-goal {𝓁}
+brand_len-Brand-Key-settled _ _ _ _ _ = grind length-map
 
 pub in_a_closure {𝓁} : (ghosts : _) → in_a_closure-needs {𝓁} ghosts
 in_a_closure _ = record {

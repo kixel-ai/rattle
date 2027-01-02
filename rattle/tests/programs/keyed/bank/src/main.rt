@@ -55,14 +55,8 @@ fn run<K: Opening>(total: u8) -> u8
     count(bank.into_inner())
 }
 
-fn one_day(total: u8) -> u8
-    ensures { result ≡ total }
-{
-    run::<Brand>(total)
-}
-
 fn main() -> u8
     ensures { result ≡ 8 }
 {
-    one_day(3) + one_day(5)
+    run::<Brand>(3) + run::<Brand>(5)
 }

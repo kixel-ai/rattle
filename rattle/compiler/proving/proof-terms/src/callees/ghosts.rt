@@ -6,7 +6,7 @@
 //! The author gives a call's ghost arguments, and each choice that the function has no slot for. Those may
 //! depend on the function's generics and on its own ghosts. A call's may also depend on its plain arguments,
 //! whose types have no lifetime or type parameter. So may the members of a trait with no methods, where a call
-//! passes `Brand` for it. `calls/picks.rt` lets a call's read the other arguments.
+//! passes `Brand` for it. `calls/picks.rt` lets either read settled values of the other arguments.
 //!
 //! In a partial, unconfined function with no `io` clauses, a type's ghost parameters are `⊤` until the
 //! author gives something. A type that binds levels has no such default.
@@ -41,7 +41,9 @@ pub(crate) struct Choice<'a> {
 /// Something that the author gives, at the function's arguments.
 #[derive(Clone, Copy)]
 pub(crate) struct Pick<'a> {
-    given: Expr<'a>,
+    pub(crate) given: Expr<'a>,
+    /// Only a standalone pick needs a proof of independence from last values.
+    pub(crate) settled: Option<Expr<'a>>,
     /// As goals name them.
     pub(crate) known: Typed<'a>,
     /// From the function's entry alone.
@@ -52,6 +54,7 @@ impl<'a> Pick<'a> {
     pub(crate) fn fixed(given: Expr<'a>) -> Self {
         Pick {
             given,
+            settled: None,
             known: Typed::fixed(given),
             at_entry: given,
         }
@@ -303,16 +306,19 @@ impl<'a> Builder<'a> {
         self.enter_scope(self.own)
     }
 
-    /// Their variables follow the first ones.
+    /// Keep every choice's index stable, but expose only this call's Brand members.
     pub(crate) fn note_choices(&self, terms: &mut Terms<'a>) -> Result<(), Unsupported> {
-        for choice in &self.asked.choices {
+        for (index, choice) in self.asked.choices.iter().enumerate() {
+            if choice.members.is_some()
+                && !self.calling.members.iter().any(|it| it.0 == choice.binder)
+            {
+                continue;
+            }
             let value = self.evaluate(terms, &choice.subject, &mut Vec::new())?;
             if choice.is_total_pointer {
                 terms.total_pointers.push((value.clone(), POINTER_MEASURE));
             }
-            terms
-                .chosen
-                .push((value, FIRST_CHOICE + terms.chosen.len()));
+            terms.chosen.push((value, FIRST_CHOICE + index));
         }
         Ok(())
     }
@@ -360,15 +366,21 @@ impl<'a> Builder<'a> {
 
     // A call's
 
-    pub(crate) fn choose_for_call(&mut self, called: &Called<'a>) -> Result<(), Unsupported> {
+    pub(crate) fn choose_for_call(
+        &mut self,
+        called: &Called<'a>,
+        call_name: Option<&str>,
+    ) -> Result<(), Unsupported> {
         self.check_callee_contracts(called)?;
         self.choose_for_callee(called)?;
         for argument in &called.arguments {
             if self.is_for_brand(argument) {
-                self.choose_members(argument)?;
+                self.choose_members(argument, call_name)?;
             }
         }
-        self.note_members_paths();
+        if !self.calling.members.is_empty() {
+            self.enter_scope(self.own)?;
+        }
         Ok(())
     }
 
@@ -382,7 +394,7 @@ impl<'a> Builder<'a> {
             return Ok(());
         };
 
-        self.choose_for_call(&called)?;
+        self.choose_for_call(&called, Some(name))?;
         if !called.function.clauses().ghosts.is_empty() {
             let ghosts = self.cite_at(called.function, "Ghosts-as-written", &called.arguments);
             let name = format!("{name}-ghosts");
@@ -393,6 +405,7 @@ impl<'a> Builder<'a> {
             };
             self.calling.call_ghosts = Pick {
                 given: written.given,
+                settled: written.settled,
                 known: Typed {
                     term: self.exprs.lifted(written.known.term),
                     path: self.exprs.lifted(written.known.path),
@@ -415,34 +428,80 @@ impl<'a> Builder<'a> {
             }
     }
 
-    pub(crate) fn forget_picks(&mut self) {
+    pub(crate) fn forget_picks(&mut self) -> Result<(), Unsupported> {
         self.calling.call_ghosts = Pick::fixed(self.exprs.unit());
-        self.calling.members_paths.clear();
+        if !self.calling.members.is_empty() {
+            self.calling.members.clear();
+            self.enter_scope(self.own)?;
+        }
+        Ok(())
     }
 
-    /// One choice serves all the function's calls.
-    fn choose_members(&mut self, witness: &Type<'a>) -> Result<(), Unsupported> {
+    /// Equality of two member records lives one universe above the logic.
+    pub(crate) fn has_members_apart(&self) -> bool {
+        self.asked.choices.iter().any(
+            |choice| matches!(choice.members, Some(pick) if pick.settled.is_some()),
+        )
+    }
+
+    /// A named call can override a shared Brand pick. Reuse the declaration, but follow
+    /// the paths from the arguments anew on each side of a join.
+    fn choose_members(
+        &mut self,
+        witness: &Type<'a>,
+        call_name: Option<&str>,
+    ) -> Result<(), Unsupported> {
         let Some((of, _types)) = self.trait_of(witness) else {
             return Ok(());
         };
-        let (mut terms, value, variables) = self.in_own_scope(witness)?;
-        if terms.choice_for(&value).is_some() {
-            return Ok(());
-        }
         if self.has_branded_variable() {
             return self.unsupported(BRANDED_VALUE);
         }
 
-        let name = format!("Brand-{}", of.item().name());
+        let shared = format!("Brand-{}", of.item().name());
+        let name = match call_name {
+            Some(call) if !self.is_async() => {
+                let site = format!("{call}-{shared}");
+                if self.is_picked_apart(&site) || self.is_declared(&format!("{}.{site}", self.name)) {
+                    site
+                } else {
+                    shared
+                }
+            }
+            _ => shared,
+        };
+        let word = self.exprs.word(&name);
+        for choice in &self.asked.choices {
+            if let Some(pick) = choice.members
+                && choice.binder.name == word
+                && self.is_same_type(&choice.subject, witness)
+            {
+                let binder = choice.binder;
+                let known = match pick.settled {
+                    Some(proof) => self.apart_at_arguments(pick.given, proof),
+                    None => self.pick_at_arguments(pick.given).known,
+                };
+                self.calling.members.push((binder, known));
+                return Ok(());
+            }
+        }
+
+        let (mut terms, value, variables) = self.in_own_scope(witness)?;
         let ty = self.import_stated(terms.type_of_choice(&value), &variables);
-        let members = Some(self.add_pick(&name, ty));
+        let pick = if self.is_picked_apart(&name) {
+            self.pick_apart(&name, ty)
+        } else {
+            self.add_pick(&name, ty)
+        };
+        let binder = self.exprs.fresh(&name);
+        self.calling.members.push((binder, pick.known));
         self.asked.choices.push(Choice {
             subject: witness.clone(),
-            binder: self.exprs.fresh(&name),
+            binder,
             is_total_pointer: false,
-            members,
+            members: Some(pick),
         });
-        self.enter_scope(self.own)
+        Ok(())
     }
 
     /// Its type would have the impl's members, where the callee's has the picked ones.
@@ -458,26 +517,16 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn note_members_paths(&mut self) {
-        let choices = self.asked.choices.clone();
-        for choice in &choices {
-            if let Some(members) = choice.members {
-                let known = self.pick_at_arguments(members.given).known;
-                if known.path != known.term {
-                    self.calling.members_paths.push((choice.binder, known.path));
-                }
-            }
-        }
-    }
-
     /// After a join, goals know the arguments only by a path, and so what the call picks from them.
     pub(crate) fn along_picks(&self, claim: Typed<'a>) -> Typed<'a> {
         let (x, ghosts, mut path) = (self.exprs, self.calling.call_ghosts.known, claim.path);
         if ghosts.path != ghosts.term {
             path = replaced(x, path, &[(ghosts.term, ghosts.path)]);
         }
-        for (binder, members) in &self.calling.members_paths {
-            path = x.add(Node::Given(*binder, *members, path));
+        for (binder, members) in &self.calling.members {
+            if members.path != members.term {
+                path = x.add(Node::Given(*binder, members.path, path));
+            }
         }
         Typed {
             term: claim.term,
@@ -548,6 +597,7 @@ impl<'a> Builder<'a> {
         let at_entry = x.given("ends", any_ends, x.record(Braces::Value, &decoded));
         Pick {
             given,
+            settled: None,
             known: Typed {
                 term: x.apply(given, &[x.record(Braces::Value, &terms)]),
                 path: x.apply(given, &[x.record(Braces::Value, &paths)]),

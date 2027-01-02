@@ -17,5 +17,6 @@ for script in "$@"; do
 done
 wait
 
-here=$(dirname "$readme")/tests/unsupported
-awk -f "$here/compare.awk" "$readme" "$here"/*/src/*.rt "$TEST_TMPDIR"/*.log
+tests=$(dirname "$readme")/tests
+here=$tests/unsupported
+awk -f "$here/compare.awk" "$readme" "$here"/*/src/*.rt "$tests"/examples/ghosts/refused/src/*.rt "$TEST_TMPDIR"/*.log

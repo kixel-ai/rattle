@@ -80,6 +80,48 @@ fn work<K: Key>(opening: u8) -> u8
     opening
 }
 
+fn keyed_len<K: Key>(length: usize) -> usize
+    requires { length ≡ K-Key.key }
+    ensures { result ≡ length }
+{
+    length
+}
+
+pub fn brand_len<T>(items: &[T]) -> usize
+    ensures { result ≡ length items.now }
+{
+    keyed_len::<Brand>(items.len())
+}
+
+pub fn old_len(items: &mut [u64]) -> usize
+    ensures { result ≡ length items.old }
+{
+    keyed_len::<Brand>(items.len())
+}
+
+pub struct Wrapper<T> {
+    metadata: u8,
+    value: T,
+}
+
+/// Only the middle call overrides the shared pick. The last call uses it again after a join.
+pub fn metadata<T>(wrapper: &Wrapper<T>, extra: u8, again: bool) -> u8
+    ensures { result ≡ wrapper.now.metadata }
+{
+    work::<Brand>(wrapper.metadata);
+    if again {
+        work::<Brand>(extra);
+    }
+    work::<Brand>(wrapper.metadata)
+}
+
+pub fn distinct_brand_calls(first: u8, second: u8) -> u8
+    ensures { result ≡ second }
+{
+    work::<Brand>(first);
+    work::<Brand>(second)
+}
+
 pub fn after_a_join(value: u8, twice: bool) -> u8
     ensures { result < value + 1 }
 {

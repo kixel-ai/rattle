@@ -19,12 +19,11 @@ impl<'a> Builder<'a> {
 
     pub(crate) fn pick_apart(&mut self, name: &str, ty: Expr<'a>) -> Pick<'a> {
         let (x, mut fields) = (self.exprs, Vec::new());
-        let (mut values, mut decoded) = (Vec::new(), Vec::new());
+        let mut decoded = Vec::new();
         for it in &self.state.parameters {
             let field = self.parameter_name(it.variable);
             fields.push((x.fresh(&field), it.original.ty));
             decoded.push((x.common(&field), it.original.decoded));
-            values.push((field, it.original.typed));
         }
 
         let given = self.declare_given_apart(name, &fields, ty);
@@ -32,6 +31,20 @@ impl<'a> Builder<'a> {
         let on_models = self.declare_on_models(name, ty, of_decoded);
         let is_settled = self.ask_pick_settled(name, on_models);
 
+        let arguments = x.the("arguments");
+        Pick {
+            given,
+            settled: Some(is_settled),
+            known: self.apart_at_arguments(given, is_settled),
+            at_entry: x.apply(on_models, &[x.the("declarations"), x.constantly(arguments), arguments]),
+        }
+    }
+
+    pub(crate) fn apart_at_arguments(&self, given: Expr<'a>, is_settled: Expr<'a>) -> Typed<'a> {
+        let (x, mut values) = (self.exprs, Vec::new());
+        for it in &self.state.parameters {
+            values.push((self.parameter_name(it.variable), it.original.typed));
+        }
         let (declarations, arguments) = (x.the("declarations"), x.the("arguments"));
         let any_ends = x.constantly(arguments);
         let stated = Typed::apply(x, given, &[Typed::record(x, &values)]);
@@ -39,14 +52,10 @@ impl<'a> Builder<'a> {
             x.apply(is_settled, &[declarations, any_ends, x.ends(), arguments]),
             x.along(stated.path),
         ];
-
-        let mut pick = Pick::fixed(stated.term);
-        pick.known = Typed {
+        Typed {
             term: stated.term,
             path: x.on(x.apply(self.of_paths("◌∙◌"), &steps)),
-        };
-        pick.at_entry = x.apply(on_models, &[declarations, any_ends, arguments]);
-        pick
+        }
     }
 
     /// The pick as a function of the declarations, the last values and the arguments' model.

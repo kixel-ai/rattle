@@ -4,7 +4,7 @@
 
 Prevent standalone `core::marker::Brand` picks in [`rattle/compiler/proving/proof-terms/src/callees/ghosts.rt`](/rattle/compiler/proving/proof-terms/src/callees/ghosts.rt) from emitting duplicate AnTT declarations when one function instantiates a generic ghost-only trait at multiple type arguments (both across calls and within one call), update the stale doc comments in [`rattle/compiler/proving/proof-terms/src/callees/calls/picks.rt`](/rattle/compiler/proving/proof-terms/src/callees/calls/picks.rt) and [`rattle/compiler/pool/src/snapshot.rt`](/rattle/compiler/pool/src/snapshot.rt), and add positive, reuse, stability, and negative tests.
 
-Non-goals: inventing canonical Rust-type-argument mangling in author-written `Invariants.antt` identifiers (Rattle uses deterministic `-2`/`-3` ordinals everywhere in `proof-terms`/`statements`), parameterizing `pool::Snapshot`/`Now` by type arguments ([`/quest/m2/relax-brand-pick-apart-and-per-call-picks.md`](/quest/m2/relax-brand-pick-apart-and-per-call-picks.md) explicitly keeps them unparameterized due to `Ends`-dependent generic `T-decode`), or folding this work back into PR `#112`.
+Non-goals: inventing canonical Rust-type-argument mangling in author-written `Invariants.antt` identifiers (Rattle uses deterministic `-2`/`-3` ordinals everywhere in `proof-terms`/`statements`), parameterizing `pool::Snapshot`/`Now` by type arguments (`/quest/m2/relax-brand-pick-apart-and-per-call-picks.md` explicitly keeps them unparameterized due to `Ends`-dependent generic `T-decode`), or folding this work back into PR `#112`.
 
 ## Plan
 
@@ -27,10 +27,6 @@ Decided 2026-12-29 (triage, `/quest-import` `#157`): ✅ plan as an `[S]` `m2` f
 - **Verification & bootstrap:**
   - Prove updated [`rattle/compiler/proving/proof-terms/proofs/Answers/Callees/Ghosts.antt`](/rattle/compiler/proving/proof-terms/proofs/Answers/Callees/Ghosts.antt) (and [`Invariants/Callees/Ghosts.antt`](/rattle/compiler/proving/proof-terms/proofs/Invariants/Callees/Ghosts.antt)) obligations.
   - Run seeded `./bootstrap.sh` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and run `quest test --tier gate` (`rattle-proofs`) plus `bazel test //compiler/proving/proof-terms/tests/...` with zero new axioms.
-
-## Required
-
-- [Relax core::marker::Brand to support generic/lifetime args and per-call-site picks](/quest/m2/relax-brand-pick-apart-and-per-call-picks.md) - open PR `#112` introduces standalone `f-Brand-Trait` and per-call `f-CALL-Brand-Trait` picks that this quest disambiguates
 
 ## Closes
 

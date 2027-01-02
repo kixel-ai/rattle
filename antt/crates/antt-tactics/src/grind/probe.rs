@@ -279,6 +279,7 @@ pub fn offer(mut s: Search, proof: P) {
         ),
         ("unwritten", Part::Number(unwritten)),
         ("only", Part::Flag(tc.by_its_list_alone)),
+        ("choosing", Part::Flag(tc.asked_to_choose)),
         ("came_to", Part::Word(with)),
         ("without", Part::Word(without)),
         (

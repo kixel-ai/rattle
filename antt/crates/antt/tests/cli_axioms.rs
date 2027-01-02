@@ -808,3 +808,43 @@ fn what_is_no_outside_dependency() {
     std::fs::rename(work.0.join("project/low"), work.0.join("low")).expect("moved");
     assert_eq!((bare("../low"), bare("app/in")), (Some(0), Some(1)));
 }
+
+/// A ruleset is no item of the kernel's, but its entries are: a module that declares one over an axiom, or passes one on, rests on the axiom. A module that
+/// only brings the ruleset in does not.
+#[test]
+fn a_ruleset_carries_the_axioms_of_its_entries() {
+    let work = Work::new("ruleset");
+    work.write(&[
+        (
+            "antt-project.json",
+            r#"{"name":"top","src":"top/src","mounts":{"low":"low"}}"#,
+        ),
+        ("low/src/Lib.antt", "pub mod Base\npub mod Over\n"),
+        (
+            "low/src/Over.antt",
+            "from low.Base use given\n\npub ruleset inner = (given)\n\npub ruleset laws = (inner)\n",
+        ),
+        (
+            "top/src/Lib.antt",
+            "pub mod Own\npub mod Passes\npub mod Brings\n",
+        ),
+        (
+            "top/src/Own.antt",
+            "from low.Base use given\n\npub ruleset own = (given)\n",
+        ),
+        ("top/src/Passes.antt", "pub from low.Over use laws\n"),
+        ("top/src/Brings.antt", "from low.Over use laws\n"),
+    ]);
+    // (the second time over the cache)
+    for run in ["cold", "warm"] {
+        for (module, rests) in [("Own", true), ("Passes", true), ("Brings", false)] {
+            let out = work.antt(&["check", &format!("top/src/{module}.antt")]);
+            let (code, lines) = told(&out);
+            let said = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(code, Some(rests.into()), "{run} {module}: {said}");
+            let listed = lines.contains(&"axiom: low.Base.given".to_string());
+            assert_eq!(listed, rests, "{run} {module}: {said}");
+            assert_eq!(said.contains("AxiomNotAccepted"), rests, "{run} {module}");
+        }
+    }
+}

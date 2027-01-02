@@ -151,7 +151,7 @@ fn cc_enters_a_function_type() {
 fn where_the_closure_is_not_asked() {
     for text in [
         // (a lemma's premise)
-        "it : (R : ℕ → Type 0) (by : (y w : ℕ) → y ≡ w → R w) (p : E) (y w : ℕ) → p ≡ P y → p ≡ P w → R w\nit R by p y w m r = search by",
+        "it : (R : ℕ → Type 0) (by : (y w : ℕ) → y ≡ w → R w) (p : E) (y w : ℕ) → p ≡ P y → p ≡ P w → R w\nit R by p y w m r = choose_data (search by)",
         // (a function type that ends in a path: `search` enters it, and the closure is not asked under `search`'s own binders)
         "it : (p : E) (y w : ℕ) → p ≡ P y → p ≡ P w → y ≡ w\nit p y w = search",
         // (a part that is one)
@@ -199,7 +199,10 @@ fn what_the_refusal_says_of_the_closure() {
     );
     // (a bound of the walk over the fields leaves something out too)
     let deep = format!("{}ℕ{}", "(ℕ × ".repeat(70), ")".repeat(70));
-    let walked = told(&format!("it : (a b : ℕ) → {deep} → T a\nit a b p = search")).found;
+    let walked = told(&format!(
+        "it : (a b : ℕ) → {deep} → T a\nit a b p = choose_data search"
+    ))
+    .found;
     assert!(walked.contains("Not every way was tried"), "{walked}");
     // (they join the sides, and the types bear no proof that is read off: `t` of the equation's line stands at a type that is stuck)
     let ill_typed = told(
@@ -214,7 +217,7 @@ fn what_the_refusal_says_of_the_closure() {
     for text in [
         "it : (a b : ℕ) → a ≡ b\nit a b = search",
         "it : (f : ℕ → ℕ) (a b : ℕ) → f (pick a endless) ≡ f b\nit f a b = search",
-        "it : (a b : ℕ) → a ≡ b → E → ℕ → Known\nit a b p e n = search",
+        "it : (a b : ℕ) → a ≡ b → E → ℕ → Known\nit a b p e n = choose_data search",
     ] {
         let said = told(text).found;
         assert!(!said.contains("ongruence closure"), "{text}: {said}");
@@ -271,7 +274,7 @@ fn the_notes_on_a_proof_by_the_closure() {
     let forward = notes(
         "record Tag : Type 0 where\n  tag : ℕ\n\ndata V (n : ℕ) : Type 0 where\n  v : V n\n\ndata W (n : ℕ) : Type 0 where\n  w : ℕ → W n\n\n\
          step : ⦃t : Tag⦄ {n : ℕ} → V n → W n\nstep ⦃t⦄ _ = w t.tag\n\nfin : {n : ℕ} → W n → E\nfin _ = Q\n\n\
-         it : Tag → V zero → E\nit q x = search only (step, fin, x, q)"
+         it : Tag → V zero → E\nit q x = choose_data (search only (step, fin, x, q))"
             .to_string(),
     );
     assert!(!forward.contains("made no use of"), "{forward}");

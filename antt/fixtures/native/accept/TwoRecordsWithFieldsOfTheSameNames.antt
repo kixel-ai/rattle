@@ -49,10 +49,10 @@ by_simp_at : {A : Type 0} ⦃m : Monoid A⦄ (a b c : A) → a · b · c ≡ a �
 by_simp_at {A} a b c = simp (mul_assoc {A = A})
 
 by_grind : {A : Type 0} ⦃m : Monoid A⦄ (a b c : A) → a · b · c ≡ a · (b · c)
-by_grind a b c = grind mul_assoc
+by_grind a b c = choose_data (grind mul_assoc)
 
 by_search : {A : Type 0} ⦃m : Monoid A⦄ (a b c : A) → a · b · c ≡ a · (b · c)
-by_search a b c = search mul_assoc
+by_search a b c = choose_data (search mul_assoc)
 
 by_let : {A : Type 0} ⦃m : Monoid A⦄ (a b c : A) → a · b · c ≡ a · (b · c)
 by_let {A} a b c = let l = mul_assoc {A = A} in simp l

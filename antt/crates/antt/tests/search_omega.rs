@@ -143,10 +143,13 @@ fn what_the_search_proves_it_still_proves() {
         assert_eq!(with, all_of_t(&format!("{tag}-plain"), &text("plain")));
     }
     // (no statement of arithmetic in the goal: `omega` is not tried)
-    let (status, said) = of_t("lemma", "t : P (0 + 1)\nt = search mine\n");
+    let (status, said) = of_t("lemma", "t : P (0 + 1)\nt = choose_data (search mine)\n");
     assert_eq!(status, "admitted", "{said}");
     // (the kit's theorems are no lemmas of the search's: `from_false : (G : Type 0) → ⊥ → G` would fit this goal)
-    let (status, said) = of_t("no-lemma", "axiom Q : Type 0\nt : Q\nt = search mine\n");
+    let (status, said) = of_t(
+        "no-lemma",
+        "axiom Q : Type 0\nt : Q\nt = choose_data (search mine)\n",
+    );
     assert_eq!(status, "rejected");
     assert!(
         !said.contains("from_false") && !said.contains("`omega` was tried too"),
@@ -251,20 +254,23 @@ fn what_omega_came_to_is_data() {
         omega.map(|pass| pass["came_to"].clone())
     };
     // (no word says that it was asked at a goal that it does not read)
-    let not_read = "axiom Q : Type 0\nt : Q\nt = search mine\n";
+    let not_read = "axiom Q : Type 0\nt : Q\nt = choose_data (search mine)\n";
     assert_eq!(
         asked("d-not-read", not_read),
         Some(json!({ "form": "goal-is-not-read" }))
     );
     // (without the kit it is not asked)
     assert_eq!(
-        asked("d-plain", "axiom Q : Type 0\nt : Q\nt = search plain\n"),
+        asked(
+            "d-plain",
+            "axiom Q : Type 0\nt : Q\nt = choose_data (search plain)\n"
+        ),
         None
     );
     // Its refusal is held whole, with its own matter: the counterexample is there as data.
     let refused = asked(
         "d-refused",
-        "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = search mine\n",
+        "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = choose_data (search mine)\n",
     )
     .expect("it was asked");
     assert_eq!(
@@ -459,20 +465,20 @@ fn omega_is_asked_at_each_part_of_a_goal_that_is_a_pair_or_a_record() {
     for (tag, text) in [
         (
             "short",
-            "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → A × (n < i + 1)\nt A a n i h = search (arith, a)\n",
+            "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → A × (n < i + 1)\nt A a n i h = choose_data (search (arith, a))\n",
         ),
         (
             "field",
-            "record R (A B : Type 0) : Type 0 where\n  pub f : A → B\n\nt : (A B : Type 0) (r : R A B) (n i : ℕ) → n ≤ i → (A → B) × (n < i + 1)\nt A B r n i h = search (arith, r.f)\n",
+            "record R (A B : Type 0) : Type 0 where\n  pub f : A → B\n\nt : (A B : Type 0) (r : R A B) (n i : ℕ) → n ≤ i → (A → B) × (n < i + 1)\nt A B r n i h = choose_data (search (arith, r.f))\n",
         ),
         // (each field of another kind: a listed term, arithmetic, a path by the closure, a hypothesis)
         (
             "four",
-            "record Four (A : Type 0) (n i : ℕ) (x z : A) : Type 0 where\n  pub one : A\n  pub two : n < i + 1\n  pub three : x ≡ z\n  pub four : n ≤ i\n\nt : (A : Type 0) (a x y z : A) (n i : ℕ) → n ≤ i → x ≡ y → y ≡ z → Four A n i x z\nt A a x y z n i h p q = search (arith, a)\n",
+            "record Four (A : Type 0) (n i : ℕ) (x z : A) : Type 0 where\n  pub one : A\n  pub two : n < i + 1\n  pub three : x ≡ z\n  pub four : n ≤ i\n\nt : (A : Type 0) (a x y z : A) (n i : ℕ) → n ≤ i → x ≡ y → y ≡ z → Four A n i x z\nt A a x y z n i h p q = choose_data (search (arith, a))\n",
         ),
         (
             "nested",
-            "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → (A × (n < i + 1)) × (A × (n < i + 2))\nt A a n i h = search (arith, a)\n",
+            "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → (A × (n < i + 1)) × (A × (n < i + 2))\nt A a n i h = choose_data (search (arith, a))\n",
         ),
     ] {
         let (status, said) = of_t(&format!("parts-{tag}"), text);
@@ -487,7 +493,7 @@ fn omega_is_asked_at_each_part_of_a_goal_that_is_a_pair_or_a_record() {
 fn of_a_part_that_is_not_proved_omegas_own_words_are_told() {
     let (status, said) = of_t(
         "parts-false",
-        "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → A × (i < n)\nt A a n i h = search (arith, a)\n",
+        "t : (A : Type 0) (a : A) (n i : ℕ) → n ≤ i → A × (i < n)\nt A a n i h = choose_data (search (arith, a))\n",
     );
     assert_eq!(status, "rejected");
     for words in [
@@ -527,7 +533,7 @@ fn of_a_part_that_is_not_proved_omegas_own_words_are_told() {
 fn many_splits_at_the_goal_and_at_a_part() {
     let seven = "(a - b) + (c - d) + (e - f) + (g - h) + (b - a) + (d - c) + (f - e)";
     let text = |goal: &str| {
-        format!("t : (a b c d e f g h : ℕ) → {goal}\nt a b c d e f g h = search mine\n")
+        format!("t : (a b c d e f g h : ℕ) → {goal}\nt a b c d e f g h = choose_data (search mine)\n")
     };
     let holds = format!("{seven} ≤ a + b + c + d + e + f + g");
     for goal in [holds.clone(), format!("P 0 × ({holds})")] {
@@ -630,7 +636,7 @@ record Holds (P : Type 0) : Type 0 where
   it : P
 
 t : (l : Mu One sigs one) → Holds (Flat l) → Flat l
-t l h = search arith
+t l h = choose_data (search arith)
 ";
     let _writer = common::cache_writer();
     let (dir, cache) = project("unread", text);
@@ -690,7 +696,7 @@ data Good : (W → W) → Type 0 where
   more : (n : ℕ) (f : W → W) → Good f → Good (λ w. p n (f w))
 
 t : (a b : ℕ) (x y : Z) → x ≡ cz 50000000 → y ≡ cz 50000000 → a ≤ b → Good (λ w. p a w) × (up x ≡ up (cz 50000000)) × (up y ≡ up (cz 50000000)) × (a + 1 ≤ b + 3)
-t a b x y e e' h = search (arith, hv, base, more) fits 100
+t a b x y e e' h = choose_data (search (arith, hv, base, more) fits 100)
 "
     );
     let (status, said) = of_t("long-omega-parts", &parts);
@@ -779,7 +785,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
         ("an-argument", "In n xs", "In n xs", "strict, next"),
     ] {
         let text = format!(
-            "{head}t : (n : ℕ) (xs : List) → n < 2 ^ 63 → And (And (And ({fact}) ℕ) ℕ) ℕ → {goal}\nt n xs h p = search ({list}, left)\n"
+            "{head}t : (n : ℕ) (xs : List) → n < 2 ^ 63 → And (And (And ({fact}) ℕ) ℕ) ℕ → {goal}\nt n xs h p = choose_data (search ({list}, left))\n"
         );
         let (status, said, (steps, _)) = all_of_t(tag, &text);
         assert_eq!(status, "admitted", "{tag}: {said}");
@@ -788,14 +794,14 @@ axiom R-P : (a b : ℕ) → R a b → P a
     // (what lies behind two facts that are dear to tell apart is reached)
     let (one, other) = ("In 0 (upto 0 9000)", "In 0 (upto 0 9001)");
     let behind = format!(
-        "{head}t : And ({one}) (And ({other}) (And (And (P 7) ℕ) ℕ)) → P 7\nt p = search (left, right)\n"
+        "{head}t : And ({one}) (And ({other}) (And (And (P 7) ℕ) ℕ)) → P 7\nt p = choose_data (search (left, right))\n"
     );
     assert_eq!(of_t("behind", &behind).0, "admitted");
     // (nor do lemmas that go round spend the steps on such facts)
     let (a, b, c) = ("(upto 0 9000)", "(upto 0 9001)", "(upto 0 9002)");
     let round = format!(
         "{head}axiom T : List → List → List → Type 0\naxiom s1 : (a b c : List) → T a b c → T b a c\naxiom s2 : (a b c : List) → T a b c → T a c b\n\
-         axiom end : T {a} {b} {c} → ℕ → P 7\n\nt : ℕ → And (And (And (T {a} {b} {c}) ℕ) ℕ) ℕ → P 7\nt n p = search (left, s1, s2, end)\n"
+         axiom end : T {a} {b} {c} → ℕ → P 7\n\nt : ℕ → And (And (And (T {a} {b} {c}) ℕ) ℕ) ℕ → P 7\nt n p = choose_data (search (left, s1, s2, end))\n"
     );
     let (status, said, (steps, _)) = all_of_t("round", &round);
     assert_eq!(
@@ -806,7 +812,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
     // (a fact that only the look for an empty type leaves out is told of)
     let empty = format!(
         "{head}data Empty : Type 0 where\n\naxiom bad : In 0 nil → P 1 → Empty\n\n\
-         t : P 1 → And (And (In 0 (upto 0 (2 ^ 63))) ℕ) ℕ → R 0 0\nt e p = search (left, bad)\n"
+         t : P 1 → And (And (In 0 (upto 0 (2 ^ 63))) ℕ) ℕ → R 0 0\nt e p = choose_data (search (left, bad))\n"
     );
     let (status, said) = of_t("empty", &empty);
     assert_eq!(status, "rejected");
@@ -816,7 +822,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
     );
     // (so in a clause, and in a case of an `elim`)
     let of = "(n : ℕ) (xs ys : List) → n < 2 ^ 63 → And (And (And (In n xs) ℕ) ℕ) ℕ → In n xs";
-    let call = "search (member, left)";
+    let call = "choose_data (search (member, left))";
     for (tag, clauses) in [
         (
             "clauses",
@@ -825,7 +831,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
         (
             "recursion",
             format!(
-                "t n xs nil h p = {call}\nt n xs (cons a r) h p = search (member, left, t 0 xs r)"
+                "t n xs nil h p = {call}\nt n xs (cons a r) h p = choose_data (search (member, left, t 0 xs r))"
             ),
         ),
         (
@@ -892,7 +898,7 @@ axiom R-P : (a b : ℕ) → R a b → P a
         "{head}abbrev count : ℕ → ℕ\ncount zero = zero\ncount (suc n) = suc (count n)\n\n\
          axiom g1 : In 0 (cons 4000 (cons 4001 (cons 4002 (cons 4003 nil)))) → ℕ → R 0 0\naxiom g2 : P 1 → ℕ → R 0 0\naxiom g0 : R 0 0\n\n\
          t : ℕ → And (And (In 0 (cons (count 4000) (cons (count 4001) (cons (count 4002) (cons (count 4003) nil))))) (P 1)) ℕ → R 0 0\n\
-         t zero p = search (left, right, g1, g2)\nt (suc n) p = g0\n"
+         t zero p = choose_data (search (left, right, g1, g2))\nt (suc n) p = g0\n"
     );
     let (status, said) = of_t("twice", &twice);
     assert_eq!(status, "admitted", "{said}");
@@ -903,13 +909,14 @@ axiom R-P : (a b : ℕ) → R a b → P a
     // (and under `unfold … in`, with a look that is dear the first time alone)
     let in_place = (twice.replace("400", "3000"))
         .replace("\nt : ℕ", "\nshut : ℕ\nshut = 0\n\nt : ℕ")
-        .replace("p = search", "p = unfold shut in search");
+        .replace("p = choose_data (search", "p = unfold shut in choose_data (search");
     let (status, said) = of_t("twice-in-place", &in_place);
     assert_eq!(status, "admitted", "{said}");
     // (a fact at such a numeral that computes nothing is used)
-    let kept = "t : (n : ℕ) → n < 2 ^ 63 → P n\nt n h = search (lt-R, R-P)\n";
+    let kept = "t : (n : ℕ) → n < 2 ^ 63 → P n\nt n h = choose_data (search (lt-R, R-P))\n";
     assert_eq!(of_t("kept", &format!("{head}{kept}")).0, "admitted");
-    let none = "t : (n : ℕ) (xs : List) → n < 2 ^ 63 → In n xs\nt n xs h = search (member)\n";
+    let none =
+        "t : (n : ℕ) (xs : List) → n < 2 ^ 63 → In n xs\nt n xs h = choose_data (search (member))\n";
     let (status, said) = of_t("none", &format!("{head}{none}"));
     assert_eq!(status, "rejected");
     assert!(
@@ -1070,10 +1077,10 @@ mod _ (g : ℕ × ℕ → ℕ) (h : ℕ → ℕ × ℕ) (p : ℕ × ℕ) (a : �
   by_rw at = rw at (λ _. p.0)
 
   by_search : ((x y : ℕ) → P (g (x, y))) → P (g p)
-  by_search at = search
+  by_search at = choose_data search
 
   a_premise : (Q : ℕ × ℕ → Type 0) → ((x y : ℕ) → Q (x, y) → P x) → Q p → P p.0
-  a_premise Q at q = search
+  a_premise Q at q = choose_data search
 
   by_hlevel : (R : ℕ × ℕ → Type 0) → ((x y : ℕ) → IsProp (R (x, y))) → IsProp (R p)
   by_hlevel R at = hlevel
@@ -1097,7 +1104,7 @@ mod _ (g : ℕ × ℕ → ℕ) (h : ℕ → ℕ × ℕ) (p : ℕ × ℕ) (a : �
   projected at = simp at
 
   beside_a_late_fit : ((x y : ℕ) → g (x, y) ≡ x) → ((n : ℕ) → less n 0 ≡ n) → P (p.0 + a) → P (g p + less (suc a) 1)
-  beside_a_late_fit at l q = search (at, l, q)
+  beside_a_late_fit at l q = choose_data (search (at, l, q))
 
   at_a_unit : (k : ℕ × Unit {0} → ℕ) (c : Unit {0}) (q : ℕ × Unit {0}) → ((x : ℕ) → k (x, c) ≡ x) → k q ≡ q.0
   at_a_unit k c q at = simp at
@@ -1133,7 +1140,7 @@ mod _ (h : Two → Two) where
   g x = elim x as M [ one ↦ h one | two ↦ h two ]
 
 late_NAME : (h : Two → Two) (Q : Two → Type 0) → ((x : Two) → Q (f h x)) → (y : Two) → Q (g h y)
-late_NAME h Q at y = search at
+late_NAME h Q at y = choose_data (search at)
 
 w : Two → Two
 w x = x
@@ -1143,7 +1150,7 @@ L0 P y = Two → CASE
 
 RULESmodule _ (P : Two → Type 0) (y : Two) (A B C D : Type 0) (good : (x : Two) → A → P x) (a : B → A) (b : C → B) (c : D → C) (d : D) where
   handed_NAME : L7 P y
-  handed_NAME r0 r1 r2 r3 r4 r5 r6 u = search
+  handed_NAME r0 r1 r2 r3 r4 r5 r6 u = choose_data search
 "
     .replace("CASE", case)
     .replace("RULES", &rules.collect::<String>());
@@ -1174,7 +1181,7 @@ record Walk : Type 0 where
   next : Fin 3 → Fin 3
 
 w : Walk
-w = search fz
+w = choose_data (search fz)
 
 t : (x : Fin 3) → w.next x ≡ x
 unfolding w

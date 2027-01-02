@@ -97,8 +97,16 @@ fn code(subjects: &'static [&'static [bool]], reads: Reads, matches: bool) -> Op
     })
 }
 
+/// `t`, which is checked against the goal
+static A_CHOSEN_TERM: [Shape; 1] = [Shape {
+    places: &[Place::Term],
+    mode: Mode::Check,
+    shown: "t",
+}];
+
 struct Cap;
 struct Cc;
+struct ChooseData;
 struct FirstOf;
 struct Grind;
 struct GroundFacts;
@@ -111,6 +119,28 @@ struct Search;
 struct Hlevel;
 struct Assumption;
 struct Reify;
+
+impl Tactic for ChooseData {
+    fn runs(&self) -> Option<Runs> {
+        Some(Runs::Choose)
+    }
+
+    fn takes_constructors(&self) -> bool {
+        false
+    }
+
+    fn sees_all(&self) -> bool {
+        false
+    }
+
+    fn shapes(&self) -> &'static [Shape] {
+        &A_CHOSEN_TERM
+    }
+
+    fn summary(&self) -> &'static str {
+        "permits tactics in `t` (`grind`, `grind_qf`, `search`, `assumption`, or `first_of`) to choose data witnesses"
+    }
+}
 
 impl Tactic for Cap {
     fn runs(&self) -> Option<Runs> {
@@ -622,11 +652,12 @@ pub fn failure(by: &antt_elab::matter::ByATactic) -> Option<Failure<'_>> {
 }
 
 /// The tactics that `Prim` exports, each under its name there.
-pub(crate) fn prim() -> [(&'static str, std::sync::Arc<dyn Tactic>); 14] {
+pub(crate) fn prim() -> [(&'static str, std::sync::Arc<dyn Tactic>); 15] {
     [
         ("assumption", std::sync::Arc::new(Assumption)),
         ("cap", std::sync::Arc::new(Cap)),
         ("cc", std::sync::Arc::new(Cc)),
+        ("choose_data", std::sync::Arc::new(ChooseData)),
         ("first_of", std::sync::Arc::new(FirstOf)),
         ("grind", std::sync::Arc::new(Grind)),
         ("grind_qf", std::sync::Arc::new(GroundFacts)),

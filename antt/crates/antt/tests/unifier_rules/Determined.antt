@@ -44,6 +44,16 @@ i6_constructor = record { tag = zero }
 instance i6_alias : {n : ℕ} → Cls (Alias n)
 i6_alias = record { tag = zero }
 
+-- (Before any refused instance, since one keeps every later look-up from an answer.)
+
+-- admit
+told_behind_an_instance : {A : Type 0} ⦃c : Cls A⦄ {w : Wd A} ⦃i : Is A w.at0⦄ → Uses w → ℕ
+told_behind_an_instance u = zero
+
+-- admit
+told_before_an_instance : {A : Type 0} ⦃c : Cls A⦄ {w : Wd A} → Uses w → ⦃i : Is A w.at0⦄ → ℕ
+told_before_an_instance u = zero
+
 -- refuse ImplicitNotDetermined
 instance i6_absent : {n : ℕ} → Cls (ℕ)
 i6_absent = record { tag = zero }
@@ -207,11 +217,3 @@ told_through_a_recursion v w = zero
 -- admit
 told_in_a_tuple : {m : ℕ} → Id (ℕ × ℕ) (add m 1, m) (1, zero) → ℕ
 told_in_a_tuple e = zero
-
--- admit
-told_behind_an_instance : {A : Type 0} ⦃c : Cls A⦄ {w : Wd A} ⦃i : Is A w.at0⦄ → Uses w → ℕ
-told_behind_an_instance u = zero
-
--- admit
-told_before_an_instance : {A : Type 0} ⦃c : Cls A⦄ {w : Wd A} → Uses w → ⦃i : Is A w.at0⦄ → ℕ
-told_before_an_instance u = zero

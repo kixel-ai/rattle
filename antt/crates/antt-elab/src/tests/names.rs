@@ -401,6 +401,7 @@ fn a_format_string_puts_no_brace_right_before_a_name() {
         ("elab/shows/told/tactics/sentences.rs", 2),
         ("project.rs", 1),
         ("report.rs", 1),
+        ("scope/decls.rs", 2),
     ];
     assert_eq!(found, known.map(|(file, n)| (file.to_string(), n)));
     // Likewise a brace and at once an ellipsis or a slot, which the reader fills in: no format string has one.

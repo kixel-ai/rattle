@@ -60,19 +60,19 @@ fn verdict(text: &str) -> (Status, Option<EK>) {
 #[test]
 fn a_path_between_two_applications_of_one_constructor() {
     for text in [
-        "it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = search back-is",
+        "it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = choose_data (search back-is)",
         // (two arguments, both of which differ; one of which is the same on both sides; under two constructors; with a parameter)
         "it : (s t : ℕ) → Both (back s) (back t) ≡ Both s t\nit s t = search back-is",
         "it : (s t : ℕ) → Both t (back s) ≡ Both t s\nit s t = search back-is",
-        "it : (s : ℕ) → Wrap (Cold (back s)) ≡ Wrap (Cold s)\nit s = search back-is",
-        "it : (s : ℕ) → box (back s) ≡ box s\nit s = search back-is",
+        "it : (s : ℕ) → Wrap (Cold (back s)) ≡ Wrap (Cold s)\nit s = choose_data (search back-is)",
+        "it : (s : ℕ) → box (back s) ≡ box s\nit s = choose_data (search back-is)",
         // (with a general congruence lemma in the list, which does not help: its conclusion `f x ≡ f y` has `f` at its head)
         "same-under : {X Y : Type 0} (f : X → Y) (x y : X) → x ≡ y → f x ≡ f y\nsame-under f x y e = λ i. f (e i)\n\n\
          it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = search (back-is, same-under)",
         // (by a hypothesis; as a premise of a lemma; an argument before one whose type depends on it is the same on both sides)
         "it : (a b : ℕ) → a ≡ b → Cold a ≡ Cold b\nit a b e = search",
-        "it : (P : Temp → Type 0) (by : (s : ℕ) → Cold (back s) ≡ Cold s → P (Cold s)) (s : ℕ) → P (Cold s)\nit P by s = search (by, back-is)",
-        "it : (n s : ℕ) (v : Vec n) → cons n (back s) v ≡ cons n s v\nit n s v = search back-is",
+        "it : (P : Temp → Type 0) (by : (s : ℕ) → Cold (back s) ≡ Cold s → P (Cold s)) (s : ℕ) → P (Cold s)\nit P by s = choose_data (search (by, back-is))",
+        "it : (n s : ℕ) (v : Vec n) → cons n (back s) v ≡ cons n s v\nit n s v = choose_data (search back-is)",
     ] {
         assert_eq!(verdict(text), (Status::Admitted, None), "{text}");
     }
@@ -83,14 +83,14 @@ fn a_path_between_two_applications_of_one_constructor() {
 #[test]
 fn what_the_congruence_does_not_prove() {
     for text in [
-        "it : (s : ℕ) → Cold s ≡ Wrap Off\nit s = search back-is",
+        "it : (s : ℕ) → Cold s ≡ Wrap Off\nit s = choose_data (search back-is)",
         "it : (s t : ℕ) → Cold s ≡ Cold t\nit s t = search back-is",
-        "it : (n : ℕ) (v : Vec (back n)) (w : Vec n) → sized (back n) v ≡ sized n w\nit n v w = search back-is",
+        "it : (n : ℕ) (v : Vec (back n)) (w : Vec n) → sized (back n) v ≡ sized n w\nit n v w = choose_data (search back-is)",
         // (the later argument is a function at the one end and a number at the other: the two are not compared)
         "data Two : Type 0 where\n  one : Two\n  two : Two\n\nabbrev Of : Two → Type 0\nOf one = ℕ → ℕ\nOf two = ℕ\n\n\
-         data Dep : Type 0 where\n  dep : (t : Two) → Of t → Dep\n\nit : (f : ℕ → ℕ) → dep one f ≡ dep two zero\nit f = search back-is",
+         data Dep : Type 0 where\n  dep : (t : Two) → Of t → Dep\n\nit : (f : ℕ → ℕ) → dep one f ≡ dep two zero\nit f = choose_data (search back-is)",
         // (over a line of types that varies: the two ends' arguments are of two types, and are not compared)
-        "it : (p : (ℕ → ℕ) ≡ Temp) (f : ℕ → ℕ) → (i : 𝕀) → Box (p i) [ i = 0 ↦ box f | i = 1 ↦ box Off ]\nit p f = search",
+        "it : (p : (ℕ → ℕ) ≡ Temp) (f : ℕ → ℕ) → (i : 𝕀) → Box (p i) [ i = 0 ↦ box f | i = 1 ↦ box Off ]\nit p f = choose_data search",
     ] {
         assert_eq!(
             verdict(text),
@@ -113,8 +113,8 @@ fn that_search_is_the_very_last_and_is_made_only_at_need() {
         // (proved by the search that runs lemmas forward; by the one that looks to every premise; by the first of all)
         "it : (a b c : Bool) → T (a && b && c) → f a ≡ g a\nit a b c t = search (and-l, tp)",
         "it : (i n m : ℕ) → Le i n → Le n m → Small m → Both (u i) zero ≡ Both (v i) zero\nit i n m p q r = search (scaled, le-trans)",
-        "it : (s : ℕ) → back s ≡ s\nit s = search back-is",
-        "it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = search back-is",
+        "it : (s : ℕ) → back s ≡ s\nit s = choose_data (search back-is)",
+        "it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = choose_data (search back-is)",
     ] {
         assert_eq!(
             verdict(&format!("{more}{text}")),
@@ -124,7 +124,7 @@ fn that_search_is_the_very_last_and_is_made_only_at_need() {
     }
     // (a refusal lists it where a path was met, and not elsewhere)
     for (goal, made) in [("Cold s ≡ Cold (suc s)", 1), ("Vec s", 0)] {
-        let src = format!("{PRE}\nit : (s : ℕ) → {goal}\nit s = search back-is\n");
+        let src = format!("{PRE}\nit : (s : ℕ) → {goal}\nit s = choose_data (search back-is)\n");
         antt_terms::with_large_stack(move |stack| {
             let c = check_file(&src, stack);
             let d = c.decls.last().expect("it");

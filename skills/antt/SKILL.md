@@ -176,11 +176,11 @@ Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `s
 
 Slips that AnTT may accept with another meaning:
 
-- A pattern name that is no constructor in scope binds a variable and matches everything: a typo, a constructor not imported, a defined constant, `refl`. Read the warnings. `yes` and `no` are constructors, so don't use them as variables.
+- A pattern name that is no constructor in scope binds a variable and matches everything: a typo, a constructor not imported, a defined constant, `refl`. AnTT refuses one that is near a constructor and unused; a typo that is used, or far from every constructor, still passes. `yes` and `no` are constructors, so don't use them as variables.
 - `elim t [ … ]` does not refine the goal. For a goal that names `t` use clauses, the function form `elim [ … ]`, or `elim t as (λ x. M x) [ … ]`.
 - In nested `elim`s, give each case's variables new names, since a reused one hides the outer value.
 - `A × B × C` is one triple, not nested pairs. `(x : A) × P x → Q` is `((x : A) × P x) → Q`.
-- `search` and `grind` may make up data. Write witnesses and sides yourself: `(a, refl, inl omega)`.
+- `search`, `grind`, `grind_qf` and `assumption` refuse a goal that may hold data: `ℕ`, `A ⊎ B`, `(x : A) × P x`, `F n` for an unknown `F`, `x ≡ y` in a type not known to be a set (including sealed primitives like `ℤ`, `Char`, `String`). Indexed propositional families, propositional truncations (`∥ A ∥₁`), and plain h-sets are accepted. Write witnesses and sides yourself: `(a, refl, inl omega)`. Where any value will do, wrap the tactic in `choose_data` (e.g. `choose_data grind`, `choose_data (grind L)`, or `choose_data (first_of (grind_qf, grind L))`).
 
 ## Which tactic
 

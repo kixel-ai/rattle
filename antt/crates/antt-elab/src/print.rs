@@ -2795,20 +2795,24 @@ impl<'a> Pen<'a> {
 
     // ---- declarations
 
-    /// The level parameters `toks` come into scope, written in braces if there are any.
-    fn level_names(&mut self, ast: &Ast, toks: &[TokIx]) {
+    /// The level parameters `toks` come into scope, written in braces if there are any. `the_files`: on the file's own `mod` line, where a name that is no level by
+    /// its letters is read only with a bound, so that it gets `≥ 0` if it has none.
+    fn level_names(&mut self, ast: &Ast, toks: &[TokIx], the_files: bool) {
         if toks.is_empty() {
             return;
         }
+        let zero = Level::Num(0);
         self.opens(TokKind::LBrace, None, false);
         for tok in toks {
             let no = self.bound(*tok, true);
             let k = self.levels.len() as u32;
-            let bound = ast.level_bounds().iter().find(|it| it.0 == k);
+            let stated = ast.level_bounds().iter().find(|it| it.0 == k);
+            let unclear = the_files && !crate::scope::names_a_level(&self.bound[no as usize].base);
+            let bound = (stated.map(|it| &it.1)).or(unclear.then_some(&zero));
             self.parenthesized(bound.is_some() && toks.len() > 1, |pen| {
                 pen.next_kind = Some(antt_ide::TokenKind::Level);
                 pen.binds(no, *tok);
-                if let Some((_, least)) = bound {
+                if let Some(least) = bound {
                     pen.word(TokKind::Name, Text::Fixed("≥"));
                     pen.level(least, 0, pen.rows.tk.span(*tok));
                 }
@@ -2844,7 +2848,7 @@ impl<'a> Pen<'a> {
         });
         self.begins_a_section(as_a_line);
         let (first_level, first) = (self.levels.len(), self.scope.len());
-        self.level_names(ast, levels);
+        self.level_names(ast, levels, as_a_line);
         self.seen_by_other_groups = true;
         self.telescope(ast, binders, Telescope::Parameters);
         self.seen_by_other_groups = false;
@@ -3195,7 +3199,7 @@ impl<'a> Pen<'a> {
         }
         self.rw(kw);
         self.declared(name);
-        self.level_names(ast, levels);
+        self.level_names(ast, levels, false);
         let of = match kw {
             Rw::Data => Telescope::Parameters,
             _ => Telescope::OfARecord,
@@ -3265,7 +3269,7 @@ impl<'a> Pen<'a> {
                     self.rw(Rw::Pub);
                 }
                 self.declared(*name);
-                self.level_names(ast, levels);
+                self.level_names(ast, levels, false);
                 self.rw(Rw::Colon);
                 self.ty(ast, *ty, Want::Any, true);
                 if standing == Standing::Alone {

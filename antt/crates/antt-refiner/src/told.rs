@@ -11,8 +11,8 @@ use crate::{Cx, El, Named, Res, cx};
 use antt_tree::finding::parts::{PairThatWaited, SidesThatWaited, Solvers};
 use antt_tree::finding::{
     Blank, BlankOrigin, BlankTold, BoundaryMismatch, CannotInfer, Context, Held, Holds, Kind,
-    LevelOrigin, Mark as Marked, Matter, Meta, Shown, ShownLevel, Step, Stopped as StoppedAt, Sym,
-    Thing, TypeMismatch, Unsolved, Waiting, Why,
+    LevelOrigin, Mark as Marked, Matter, Meta, Scope, Shown, ShownLevel, Step,
+    Stopped as StoppedAt, Sym, Thing, TypeMismatch, Unsolved, Waiting, Why,
 };
 use antt_tree::ids::Sort;
 use antt_tree::made::{Doing, OwnWork};
@@ -540,8 +540,11 @@ impl El<'_, '_> {
         let used = std::cell::LazyCell::new(|| Set::from_iter((0..tree.tms()).filter_map(named)));
         for (var, sort, in_a_match, shows) in bound {
             // (at types that are computed, a near spelling counts only if they come to one; the very spelling goes first)
-            let near = in_a_match && (shows || !several.contains(&var)) && !exact.contains(&var);
             let info = self.tree[var];
+            let near = in_a_match
+                && !info.pun
+                && (shows || !several.contains(&var))
+                && !exact.contains(&var);
             if !told.contains(&var)
                 && (self.looks).may_be_meant(sort, self.tree.name(info.name), near)
             {
@@ -559,9 +562,46 @@ impl El<'_, '_> {
             }
         }
         for var in dear.into_iter().filter(|&var| told.insert(var)) {
-            let (place, kind, of) = (tree[var].at, NoteKind::VariableAtADearType(var), Vec::new());
-            self.told.warnings.push(Note { place, kind, of });
+            let info = tree[var];
+            let (place, kind, of) = (info.at, NoteKind::VariableAtADearType(var), Vec::new());
+            // (its spelling is held against nothing, so it is refused only where `_` would do)
+            let meant = info.pun || used.contains(&var);
+            let told = match meant {
+                true => &mut self.told.notes,
+                false => &mut self.told.warnings,
+            };
+            told.push(Note { place, kind, of });
         }
+    }
+
+    /// Refuses the first variable that [`Self::look_at_patterns`] found: it would match every value where one constructor was likely
+    /// meant. The others are told beside the refusal. What it takes to find the types of the patterns is not the declaration's own work.
+    pub(crate) fn no_pattern_is_misread(&mut self) -> Res {
+        if let Err(stop) = self.beside_the_run(Self::look_at_patterns) {
+            stop.go_on()
+        }
+        if self.told.warnings.is_empty() {
+            return Ok(());
+        }
+        // (a declaration that stands beside a refusal does not stand beside this one)
+        self.decls.stands = false;
+        let first = self.told.warnings.remove(0);
+        let no = match first.kind {
+            NoteKind::VariableLikeAConstructor {
+                var,
+                sort,
+                in_a_match,
+            } => Scope::PatternVariableLikeAConstructor {
+                variable: var,
+                data_type: sort,
+                in_a_match,
+            },
+            NoteKind::VariableAtADearType(variable) => {
+                Scope::PatternVariableAtADearType { variable }
+            }
+            _ => unreachable!("only patterns are warned of"),
+        };
+        Err(no.at(first.place))
     }
 
     /// The goal of the hole `e`.

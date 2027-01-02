@@ -254,9 +254,9 @@ decided (some false) _ _ both = inr (refl, both.1 refl)
 runs : (it : Job) (rest : List Instruction) (s : Registers) (c : Contents)
     → Block it rest s c
     → RunsFrom it rest s c
-runs it [] s c met m are_apart shows = absurd met
-runs it (label n ∷ _) s c met m are_apart shows = passes (met.runs m are_apart shows)
-runs it (jump n ∷ _) s c met m are_apart shows = jumps (met.runs m are_apart shows)
+runs _ [] s c met m are_apart shows = absurd met
+runs _ (label n ∷ _) s c met m are_apart shows = passes (met.runs m are_apart shows)
+runs _ (jump n ∷ _) s c met m are_apart shows = jumps (met.runs m are_apart shows)
 runs it (jump_if condition n ∷ rest) s c met m are_apart shows =
     elim (decided (test condition s.flags) (From it n s c) (Block it rest s c) met) [
       | inl taken ↦ branches true taken.0 (taken.1.runs m are_apart shows)

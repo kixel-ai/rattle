@@ -14,8 +14,8 @@ use std::process::Command;
 
 const NAT: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n";
 const USES_NAT: &str = "from l.Nat use ℕ, zero\n\nabbrev pub z : ℕ\nz = zero\n";
-/// `zero` is imported as `z0` alone, so the nested `zero` binds a variable: a warning, which the file keeps as a note.
-const NOTED: &str = "from l.Nat use ℕ, suc\nfrom l.Nat use zero as z0\n\nabbrev pub p : ℕ → ℕ\np = elim [ z0 ↦ z0 | suc zero ↦ z0 ]\n";
+/// (a tactic's term stands in an `abbrev`, which the file keeps as a note)
+const NOTED: &str = "from l.Nat use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_data search\n";
 const HOLED: &str = "from l.Nat use ℕ\n\nabbrev pub h : ℕ\nh = ?\n";
 const AN_AXIOM: &str = "from l.Nat use ℕ\n\naxiom pub a : ℕ\n";
 /// (neither leaf is used)
@@ -292,19 +292,16 @@ fn a_folder_gives_a_line_for_each_checked_file() {
         (Some("p"), 1, 1),
         "{noted}"
     );
-    assert_eq!(
-        noted[0]["notes"][0]["kind"],
-        json!("variable-like-a-constructor")
-    );
+    assert_eq!(noted[0]["notes"][0]["kind"], json!("tactic-read-by-others"));
     assert_eq!(
         noted[0]["notes"][0]["span"],
-        place(NOTED, "suc zero ↦", "zero")
+        place(NOTED, "p n = choose_data search", "search")
     );
     assert!(
         noted[0]["notes"][0]["message"]
             .as_str()
             .expect("words")
-            .starts_with("this pattern binds a variable spelled like a constructor"),
+            .contains("stands in the body of an `abbrev`"),
         "{noted}"
     );
 }

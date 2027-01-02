@@ -467,8 +467,8 @@ fn a_use_line_that_no_longer_brings_a_name_re_elaborates_what_printed_it() {
         format!(
             "from incr.Base use {leaves}\nuse incr.Base\n\n\
              abbrev pt : Type 0\npt = Path ℕ Base.two Base.two\n\n\
-             abbrev viaWhere : pt\nviaWhere = go\n  where\n    go : pt\n    go = search\n\n\
-             abbrev other : ℕ\nother = aid\n  where\n    aid : ℕ\n    aid = search (Base.one)\n{below}"
+             abbrev viaWhere : pt\nviaWhere = go\n  where\n    go : pt\n    go = choose_data search\n\n\
+             abbrev other : ℕ\nother = aid\n  where\n    aid : ℕ\n    aid = choose_data (search (Base.one))\n{below}"
         )
     };
     let line = |text: &str, tag: &str| {

@@ -119,7 +119,7 @@ fn no_class_is_looked_up_at_the_type_of_a_proof() {
     for (tactic, bound, when_set) in [
         ("simp", 6_500, 4_532),
         ("rw", 6_500, 4_840),
-        ("search", 6_500, 5_172),
+        ("choose_data search", 6_500, 5_172),
     ] {
         let steps = steps_of(&format!(
             "{src}t : {{A : Type 0}} ⦃c : C0 A⦄ (F : {laws} → A → A) (x : A) {given}→ F {tuple} (c.op x c.one) ≡ F {tuple} x\n\

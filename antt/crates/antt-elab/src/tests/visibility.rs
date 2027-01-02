@@ -583,7 +583,7 @@ fn mod_lines() {
 /// `mod` is read wherever `module` is; a file's own line has the file's name.
 #[test]
 fn mod_for_module() {
-    let pow = "mod Pow {u} (A : Type u) where\n\nmod _ (a : A) where\n  pub it : A\n  it = a\n";
+    let pow = "mod Pow {u ≥ 0} (A : Type u) where\n\nmod _ (a : A) where\n  pub it : A\n  it = a\n";
     let lib = [("L", "pub mod Pow\n"), ("L.Pow", pow)];
     accepted(&lib, "M", "from L.Pow ⊥ use it\n\nx : ⊥ → ⊥\nx = it\n");
     accepted(&[], "L", "mod L where\n");
@@ -2409,17 +2409,17 @@ fn search_builds_no_record_with_a_private_field() {
     let lib = [(
         "L",
         "pub data U : Type 0 where\n  u : U\n\npub record Open : Type 0 where\n  pub a : U\n  pub b : U\n\n\
-         pub record Shut : Type 0 where\n  pub a : U\n  b : U\n\ninside : U → Shut\ninside x = search\n",
+         pub record Shut : Type 0 where\n  pub a : U\n  b : U\n\ninside : U → Shut\ninside x = choose_data search\n",
     )];
     accepted(
         &lib,
         "M",
-        "from L use U, Open\nf : U → Open\nf x = search\n",
+        "from L use U, Open\nf : U → Open\nf x = choose_data search\n",
     );
     refused(
         &lib,
         "M",
-        "from L use U, Shut\nf : U → Shut\nf x = search\n",
+        "from L use U, Shut\nf : U → Shut\nf x = choose_data search\n",
         "`search`: no proof of `Shut` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
     );
 }

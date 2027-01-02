@@ -448,7 +448,7 @@ mod _ (code : List Instruction) (lists : List ℕ) (given : Input code lists) (p
       → cleared ≡ replicate size false ++ drop size old
       → plan.is_used ≡ replicate given.count true ++ drop given.count cleared
       → IsBetween code lists given plan
-  starts_marking size old cleared is_size first second _ =
+  starts_marking size used_before cleared is_size first second _ =
       let count = given.count in
       let long = length-replicate count true in
       let real : (here : ℕ)

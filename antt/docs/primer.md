@@ -378,13 +378,13 @@ The full account is `surface-syntax.md`.
   `yes` and `no` are `Prim`'s constructors, and so is `refl` until a `use` line brings in the path `refl`: `f no = …` is a match unless the file hides that name by a definition.
   Give the binder another name.
 - The other way round, a constructor that is hidden, or not imported under that name, leaves a variable, which matches everything.
-  So does a misspelled one, `zer0`. AnTT admits that, and warns (of a misspelled one, only if it is unused): `warning: this pattern binds a variable spelled like a constructor: …`.
-  A name of two or three characters is taken for misspelled only if it and the constructor begin with a capital; one of a single character, never.
-  If all the type's constructors begin with a Latin capital, and one has no explicit field, AnTT warns of any such unused name of two characters or more.
-  (As a catch-all the exact spelling is mostly refused: §4.5.)
+  So does a misspelled one, `zer0`. AnTT refuses that (of a misspelled one, only if it is unused): `Scope: this pattern binds a variable spelled like a constructor: …`.
+  A name of two or three characters is taken for misspelled if one edit makes it the constructor's, but not if both have two characters, as `x0` and `a0`; one of a single character, never.
+  If all the type's constructors begin with a Latin capital, and one has no explicit field, AnTT refuses any such unused name of two characters or more.
+  A tactic or a hole further on does not count as a use.
   Rename the variable, or write the constructor behind its type, `ℕ.zero`, which needs no import of the constructor.
   (The tuple pattern of a λ or a `let` holds names alone: there, bind another name and take it apart with `elim`.)
-  A definition's name, `one` or `𝟘`, binds a variable too: `f one n = one` matches all. AnTT warns only if it is unused or has no letter.
+  A definition's name, `one` or `𝟘`, binds a variable too: `f one n = one` matches all. AnTT refuses it if it is unused or has no letter.
 - A numeral (a number literal) takes its meaning from the type expected where it stands, and is an error where none is known.
   It is decimal, or hexadecimal `0x1f`, octal `0o37`, binary `0b11111` or a byte `b'a'`, and one `_` may stand between two digits: `1_000`.
   It cannot stand in a pattern: for `f 0 = …` write `f zero = …`.
@@ -618,9 +618,8 @@ Each copy holds by `refl`; at a variable the call is stuck.
 A hole there has a goal for each case; goals that read alike are shown once.
 A clause that covers no case is refused.
 A catch-all is split only where a clause above it has a constructor: if all cases have one proof, keep one constructor's clause above it, as `both_zero_one` does.
-A misspelled constructor there is a name, and catches the rest; AnTT warns only where it is unused and near a constructor's name (§4.1 says which short names count).
+A misspelled constructor there is a name, and would catch the rest; AnTT refuses it where it is unused and near a constructor's name (§4.1 says which short names count).
 A name there that is spelled exactly as a constructor of the type, which is hidden or not imported, is refused.
-But where another argument's constructor sets that clause apart from those above, AnTT only warns.
 A later case of an `elim` may be `_ ↦ e` or `x ↦ e`.
 
 ```antt
@@ -1154,6 +1153,7 @@ One shape can still double, in the kernel too: `f (suc n) a = f n (f n a)` with 
 
 **Try `grind_qf` before you split cases by hand.**
 It splits on the tests and matches that the goal and the hypotheses compute through, takes records, `×` and `⊎` apart, and closes each case.
+`choose_data grind_qf` does the same at a goal that says which of two holds, by `⊎`.
 Name the functions on the `unfolding` line; a function that is shut is an unknown to it.
 
 ```antt native
@@ -1177,7 +1177,7 @@ on_needs : (s : Lamp)
     → light s ≡ on
     → (s.cut ≡ false) × (s.dark ≡ true) × ((s.moved ≡ true) ⊎ (s.held ≡ true))
 unfolding light
-on_needs s = grind_qf
+on_needs s = choose_data grind_qf
 ```
 
 A branch on a `Dec` by `ite` (`std.Logic`) is proved by `grind_qf` or `rw (if_pos _ h)`; with no `rw` write the `Dec`, `if_pos d h _ _`.

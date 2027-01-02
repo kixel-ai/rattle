@@ -34,7 +34,7 @@ pub struct Cst {
     ends: Vec<(TokIx, TokIx)>,
     pub decls: Vec<Decl>,
     pub file: Vec<DeclId>,
-    /// every [`LevelBound`] of the text, by its name, in the order of the text
+    /// every [`LevelBound`] of the text but `h ≥ 0`, which says nothing, by its name, in the order of the text
     pub bounds: Vec<(TokIx, Level)>,
     /// the trees adopted since the file was parsed ([`Cst::adopt`])
     adopted: Adopted,

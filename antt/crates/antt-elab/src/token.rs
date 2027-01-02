@@ -797,6 +797,20 @@ impl Tokens {
         Some(&all[all.binary_search_by_key(&t, |it| it.0).ok()?]).filter(|it| !it.1.ends_with(' '))
     }
 
+    /// Whether the binder `t` is written as `{x}`, short for `{x = x}`: then the name is the signature's.
+    pub fn is_a_pun(&self, src: &str, t: TokIx) -> bool {
+        use TokKind as K;
+        match self.toks.get(..t.ix()).unwrap_or_default() {
+            [.., open, label, eq] if eq.kind == K::Rw(Rw::Eq) => {
+                open.kind.opens_bracket()
+                    && label.kind == K::Name
+                    && self.text(src, TokIx(t.0 - 2)) == self.text(src, t)
+            }
+            [.., open] => matches!(open.kind, K::LBrace | K::LInstance),
+            [] => false,
+        }
+    }
+
     /// What token `t` spells. For a name this is the name, in its canonical spelling ([`name_spelled`]);
     /// [`Tokens::written`] is the text as it stands. A name that stands in no
     /// text spells what its maker gave it ([`GeneratedTok::text`]).

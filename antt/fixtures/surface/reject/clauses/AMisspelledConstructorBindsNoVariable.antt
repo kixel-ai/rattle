@@ -1,0 +1,31 @@
+-- expect: reject [Scope] short
+-- message: is near `Err`
+-- also: [Scope] short-with-no-field
+-- also: [Scope] hidden-by-a-tactic
+-- also: [Scope] behind-a-hole
+-- also: [Scope] another-case
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- Each name would be a variable that matches every value. A tactic or a hole below may read a variable without naming it, which excuses no
+-- spelling. The twin: accept/clauses/AVariableNearAConstructorThatIsUsed.
+data Res : Type 0 where
+  Err : Res → Res
+  Top : Res
+
+data ⊥ : Type 0 where
+
+abbrev short : Res → Res
+short Er = Top
+
+abbrev short-with-no-field : Res → Res
+short-with-no-field Tpp = Err Top
+
+abbrev hidden-by-a-tactic : Res → (A : Type 0) → (A → ⊥) → A → ⊥
+hidden-by-a-tactic Tpp A absurd a = search
+
+abbrev behind-a-hole : Res → Res
+behind-a-hole Tpp = ?
+
+abbrev another-case : Res → Res
+another-case (Err r) = r
+another-case Topp = Top

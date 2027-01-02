@@ -96,8 +96,6 @@ pub struct Handed {
     pub over_bare: RefCell<Vec<Tm>>,
     /// the task's steps where it last asked whether to begin anew
     pub spent: Cell<u64>,
-    /// without the hypotheses that nothing names
-    pub lean: bool,
     /// the task may not go through them; it has asked to
     pub barred: bool,
     pub wanted: Cell<bool>,
@@ -1164,16 +1162,13 @@ impl El<'_, '_> {
     }
 
     /// The task of a call: the entries in reach, and all that they name (s4 §4.13).
-    /// `at_first`: of many hypotheses none, if the tactic wants them for side conditions alone and nothing would keep it from beginning
-    /// anew.
     /// `barred`: none at all, as far as that can be. What `found` names has its type.
     pub(super) fn hand(
         &mut self,
         met: &Met,
         (holes, found): (Holes, &[Tm]),
-        [at_first, barred]: [bool; 2],
+        barred: bool,
     ) -> Res<(Task, Handed)> {
-        const MANY: usize = 64;
         let (cx, k, n) = (met.cx, met.cx.k, met.cx.depth());
         let here = self.ambient(cx);
         self.tasks.for_a_form =
@@ -1205,8 +1200,7 @@ impl El<'_, '_> {
             (more, reach) = Default::default();
         }
         let plain = |it: &Seen| (it.own.blanks.iter()).all(|c| self.role(c.id) == Role::Free);
-        let again = !(self.wording || self.sketch || met.stands.tried || met.stands.in_a_try);
-        let lean = (barred || at_first && reach.len() >= MANY && again)
+        let lean = barred
             && !(it.by_hypotheses || it.sees_all || it.reads == Reads::OnDemand)
             && seen.iter().all(plain);
         let mut in_reach = vec![false; n as usize];
@@ -1354,7 +1348,6 @@ impl El<'_, '_> {
             hides_a_hole,
             shows_a_hole,
             bare,
-            lean,
             barred,
             lets: lets.iter().map(|it| it.0).collect(),
             ..Handed::default()

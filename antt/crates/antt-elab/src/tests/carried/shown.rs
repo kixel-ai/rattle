@@ -290,6 +290,32 @@ fn an_axiom_is_carried_and_listed() {
     assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
 }
 
+/// A `pub ruleset` carrying an axiom (either declared in the module or re-exported via `pub from`)
+/// is reported in `rests_on` across `--@ part` serialization and loading (E181).
+#[test]
+fn a_ruleset_axiom_is_carried_and_listed_in_a_part() {
+    let room = Room::new("ruleset-axiom-part");
+    let face = with_a_face("\naxiom pub bad : N\n\npub ruleset rs_a = (bad)\n");
+    let a_step = |own, text: &str, handed: Vec<(&'static str, Library)>, below: &[&str]| {
+        let top: &'static str = format!("{own}.Top").leak();
+        let of_it = vec![(top, text.to_string())];
+        let handed = [handed, vec![(own, of_it.clone())]].concat();
+        (step(&room, own, &[top], handed, below), of_it)
+    };
+    let roots: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
+    step(&room, "Aa", &roots, vec![("Aa", face.clone())], &[]);
+    // B declares its own `pub ruleset` containing `Aa.Face.bad` and re-exports `rs_a`.
+    let b = "pub from Aa.Face use N, rs_a\nfrom Aa.Face use bad\n\npub ruleset rs_b = (bad)\n";
+    let (made_b, b_lib) = a_step("Bb", b, vec![("Aa", face)], &["Aa"]);
+    assert!(matches!(made_b.carried, Some(Ok(_))), "{:?}", made_b.carried);
+    assert_eq!(rested_on(&made_b, "Bb.Top"), ["Aa.Face.bad"], "{}", brief(&made_b));
+    // C loads B from its carried `--@ part` and re-exports `rs_b`.
+    let c = "from Bb.Top use N\npub from Bb.Top use rs_b\n\nabbrev pub x : N\nx = choose_data (search rs_b)\n";
+    let (made_c, _) = a_step("Cc", c, vec![("Aa", Vec::new()), ("Bb", b_lib)], &["Bb"]);
+    assert_eq!(rested_on(&made_c, "Bb.Top"), ["Aa.Face.bad"], "{}", brief(&made_c));
+    assert_eq!(rested_on(&made_c, "Cc.Top"), ["Aa.Face.bad"], "{}", brief(&made_c));
+}
+
 /// A refusal stops no parts. The step above takes what was admitted of such a module, its own library's from the file in part and a lower one's from the part, and is told the refused names.
 #[test]
 fn what_was_admitted_beside_a_refusal_is_carried() {
@@ -1156,7 +1182,7 @@ fn a_part_that_passes_on_an_applied_name_brings_its_line() {
 /// A part that shows no names does not say how many levels its module takes. So the step is stopped whose plug-in asks that, or drops the refusal of a leaf at levels.
 #[test]
 fn a_module_whose_plugin_applies_a_part_that_shows_no_names_is_stopped() {
-    let own = "mod Own {k} where\nfrom Aa.Nat use N, z\n\nabbrev pub o : N\no = z\n";
+    let own = "mod Own {k ≥ 0} where\nfrom Aa.Nat use N, z\n\nabbrev pub o : N\no = z\n";
     let a = vec![("Aa.Nat", AA_NAT.to_string()), ("Aa.Own", own.to_string())];
     let b = "pub from Aa.Nat use N, z, s\n\nabbrev pub x : N\nx = Aa.Own.o {0}\n\nabbrev pub other : N\nother = s z\n";
     let b = ("Bb", vec![("Bb.Top", b.to_string())]);

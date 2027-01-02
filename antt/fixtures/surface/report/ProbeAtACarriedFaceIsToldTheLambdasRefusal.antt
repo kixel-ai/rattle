@@ -5,7 +5,7 @@
 -- `λ i`) is told what the text with its contents in place is told (s4 §4.7): a `BoundaryMismatch` whose
 -- span is the contents, the λ's body. `told`: "on the face `i = 0` this λ's body is `0`, but the extension
 -- (path) type requires `two` there", and before that the two values unfolded, `0` and `2`. The value is printed
--- as in any refusal, whether or not it could be written at the hole. In `hidden` the clause's own variable `two` hides
+-- as in any refusal, whether or not it could be written at the hole. In `hidden` the λ's own variable `two` hides
 -- that global. In `unnamed` the value is `x`, the signature's name for an argument that the clause leaves as `_`.
 -- In `by-pattern` the face is a path case's and the refusal is the clause's, its span the whole clause: `λ y. base` against
 -- `λ y. lp 0 y`: the abstraction and the path application are printed as one writes them. `a-name`: `ℕ-elim x two`.
@@ -27,7 +27,7 @@ abbrev told : (i : 𝕀) → ℕ [ i = 0 ↦ two | i = 1 ↦ two ]
 told = λ i. {! zero !}
 
 abbrev hidden : ℕ → (i : 𝕀) → ℕ [ i = 0 ↦ two | i = 1 ↦ two ]
-hidden two = λ i. {! zero !}
+hidden = λ two i. {! zero !}
 
 abbrev unnamed : (x : ℕ) → (i : 𝕀) → ℕ [ i = 0 ↦ x | i = 1 ↦ x ]
 unnamed _ = λ i. {! zero !}

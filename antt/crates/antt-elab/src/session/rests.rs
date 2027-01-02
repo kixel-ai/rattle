@@ -955,8 +955,27 @@ pub(super) fn settle_depends_on_holes(
             Some(KernelRef::Sort(s)) => items.push(ItemRef::Data(s.data)),
             Some(KernelRef::Con(c)) => items.push(ItemRef::Data(c.data)),
             Some(KernelRef::Record(r)) => items.push(ItemRef::Record(r)),
-            // (a set holds nothing in the kernel; its users' own items rest on what they use of it. Nor does a tactic.)
-            Some(KernelRef::Set | KernelRef::Tactic(_)) => {}
+            Some(KernelRef::Set) => {
+                let at = |by: &crate::elab::ByPlace| by.set_at(rep.span, &rep.name);
+                let set = recent
+                    .as_ref()
+                    .and_then(at)
+                    .or_else(|| at(whole.get_or_init(|| table.kernel_by_place(file))))
+                    .expect("the set has a row at the place of its declaration");
+                for g in table.set_contents(vec![set]) {
+                    match table.whether_it_waits_or_not(g).kernel {
+                        KernelRef::Def(d) | KernelRef::Sealed(d) | KernelRef::Field(d) => {
+                            items.push(ItemRef::Def(d))
+                        }
+                        KernelRef::Sort(s) => items.push(ItemRef::Data(s.data)),
+                        KernelRef::Con(c) => items.push(ItemRef::Data(c.data)),
+                        KernelRef::Record(r) => items.push(ItemRef::Record(r)),
+                        KernelRef::Waiting(_) | KernelRef::Unadmitted | KernelRef::Tactic(_) => {}
+                        KernelRef::Set => unreachable!("the sets were expanded"),
+                    }
+                }
+            }
+            Some(KernelRef::Tactic(_)) => {}
             Some(KernelRef::Waiting(_)) => {
                 unreachable!("a report is of the file's own declarations")
             }

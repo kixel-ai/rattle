@@ -477,21 +477,34 @@ impl<'a, 'g, 'v> Maker<'_, '_, 'a, 'g, 'v> {
             shown = plain.unwrap_or(shown);
             let bound = Vec::from_iter((0..j).rev().map(|i| Parts::from(on.show_tm(st, ts.add(K::Var(Ix(i)))))));
             let names = Parts::joined(bound.clone(), " ");
+            let choosing = *of(fields, "choosing") == Part::Flag(true);
             let said = if proved {
                 let ground = on.spelled(crate::session::PRIM_MODULE_NAME, "grind_qf") + if only { " only" } else { "" };
                 shown.extend(bound.into_iter().filter(|_| only));
-                let call = if shown.is_empty() { m![words(ground)] } else { m![words(format!("{ground} (")), Parts::joined(shown, ", "), words(")")] };
+                let has_shown = !shown.is_empty();
+                let inner = if !has_shown { m![words(ground)] } else { m![words(format!("{ground} (")), Parts::joined(shown, ", "), words(")")] };
                 let binders = if j > 0 { m![words("λ "), names, words(". ")] } else { Parts::default() };
                 let steps = if let Part::Number(_, n) = of(fields, "steps") { format!(" steps {n}") } else { String::new() };
-                m![words("`"), binders, call, words(steps), words("` in place of this call (in parentheses, if it is an argument) proves the same goal, with no search for lemmas")]
+                let call = if choosing {
+                    let choose = on.spelled(crate::session::PRIM_MODULE_NAME, "choose_data");
+                    if !has_shown && !only && steps.is_empty() {
+                        m![words(format!("{choose} ")), inner]
+                    } else {
+                        m![words(format!("{choose} (")), inner, words(steps), words(")")]
+                    }
+                } else {
+                    m![inner, words(steps)]
+                };
+                m![words("`"), binders, call, words("` in place of this call (in parentheses, if it is an argument) proves the same goal, with no search for lemmas")]
             } else {
                 more += all - shown.len() + shown.len().saturating_sub(24);
                 shown.truncate(24);
+                let offered = if choosing { "`choose_data grind_qf`" } else { "`grind_qf`" };
                 let mut said = m![words(match word("without") {
-                    "at-a-limit" => "no call of `grind_qf` to offer: in the short try that antt makes from what can be written here, it stops at a limit",
-                    "proved" => "no call of `grind_qf` to offer: antt cannot write here all that it would list",
-                    "not-tried" => "no call of `grind_qf` to offer: antt has not tried one, because `grind` found this proof in its last round of search",
-                    _ => "no call of `grind_qf` to offer: in the short try that antt makes, it does not prove the goal from what can be written here",
+                    "at-a-limit" => format!("no call of {offered} to offer: in the short try that antt makes from what can be written here, it stops at a limit"),
+                    "proved" => format!("no call of {offered} to offer: antt cannot write here all that it would list"),
+                    "not-tried" => format!("no call of {offered} to offer: antt has not tried one, because `grind` found this proof in its last round of search"),
+                    _ => format!("no call of {offered} to offer: in the short try that antt makes, it does not prove the goal from what can be written here"),
                 })];
                 if !shown.is_empty() {
                     said.push(m![words(". `grind` used `"), Parts::joined(shown, "`, `"), words("`")]);

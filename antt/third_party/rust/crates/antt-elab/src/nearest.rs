@@ -139,6 +139,15 @@ pub(crate) fn one_edit(a: &str, b: &str) -> bool {
     edits(&a, &b, 1).is_some()
 }
 
+/// Whether the pattern variable `name`, of under four characters, may be the constructor or `pattern abbrev` `meant`, misspelled. Two characters of
+/// which one is changed share half their text, as `x0` and `a0` do: these are two names, unless both begin with a capital, as few variables do (`U9`, `U8`).
+pub(crate) fn a_short_slip(name: &str, meant: &str) -> bool {
+    let of_two = |it: &str| it.chars().count() == 2;
+    let capital = |it: &str| it.starts_with(char::is_uppercase);
+    let two_names = of_two(name) && of_two(meant) && !(capital(name) && capital(meant));
+    meant.chars().nth(1).is_some() && !two_names && one_edit(name, meant)
+}
+
 /// The one of `candidates` that is nearest to `wanted`, with how near it is and what came with it, if one is strictly nearest. The same spelling met twice
 /// counts once: the first. One pass, in which a candidate that is found lowers the bound for those after it.
 pub(crate) fn nearest<'a, T>(

@@ -456,6 +456,9 @@ fn once(
     el.items.writer.asked.clear();
     let whole = |el: &mut El| {
         el.root(&mut made)?;
+        if !guessing {
+            el.no_pattern_is_misread()?;
+        }
         match guessing && made.unsolved.is_empty() {
             true => el.guesses_are_typed(),
             false => Ok(()),
@@ -590,10 +593,6 @@ fn once(
     el.items.decided = true;
     let mut decided = false;
     let told = el.telling(|el| {
-        // (a host's verdict may go by these warnings)
-        if clean && !guessing {
-            el.look_at_patterns();
-        }
         (decided, made.broke_deciding) = (true, !el.m.broke.is_empty());
         if let Some(no) = made.stop.clone().filter(|_| wording) {
             made.stop = Some(el.at_its_text(no));
@@ -664,14 +663,23 @@ fn once(
 impl<'a, 'h> El<'a, 'h> {
     /// What is done after the run has the run's limit again, beside what showing may take.
     fn telling(&mut self, work: impl FnOnce(&mut Self)) -> Result<(), Stopped> {
+        self.m.reads_to_show(true);
+        let told = self.beside_the_run(work);
+        self.m.reads_to_show(false);
+        told
+    }
+
+    /// `work` has the run's limit again, beside what showing may take, and none of it counts as the run's.
+    pub(crate) fn beside_the_run<T>(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> T,
+    ) -> Result<T, Stopped> {
         let beside = self.m.meter.beside(SHOWN_IN_ALL);
         let meter = std::mem::replace(&mut self.m.meter, beside);
-        self.told.began = self.m.meter.spent();
-        self.m.reads_to_show(true);
-        let told = catch(self, |el| el.m, work);
-        self.m.reads_to_show(false);
-        self.m.meter = meter;
-        told
+        let began = std::mem::replace(&mut self.told.began, self.m.meter.spent());
+        let done = catch(self, |el| el.m, work);
+        (self.m.meter, self.told.began) = (meter, began);
+        done
     }
 
     pub(crate) fn new(

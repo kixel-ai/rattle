@@ -1518,7 +1518,7 @@ t xs x y w c e tl h tw d =
     };
     for (cache, last) in [
         ("here", "let z : ℕ = dear d in suc z"),
-        ("call", "let z : Tag Bool true = search in zero"),
+        ("call", "let z : Tag Bool true = choose_data search in zero"),
     ] {
         assert_eq!(origin(cache, last), ModuleOrigin::SourceCached);
         let then = origin(cache, last);
@@ -3330,24 +3330,18 @@ fn a_stop_before_the_words_drops_no_note_and_no_goal() {
 data N : Type 0 where
   z : N
   s : N → N
-chosen : N → N
-chosen n = assumption
 abbrev read : N → N
-read n = search z
+read n = choose_data (search z)
 unfoldable may_be_read : N → N
-may_be_read n = search z
-beside_a_hole : N → N × N
-beside_a_hole n = (assumption, ?)
-beside_a_refusal : N → N × N
-beside_a_refusal n = (assumption, N)
+may_be_read n = choose_data (search z)
+abbrev beside_a_hole : N → N × N
+beside_a_hole n = (choose_data assumption, ?)
+abbrev beside_a_refusal : N → N × N
+beside_a_refusal n = (choose_data assumption, N)
 dead : [ 0 = 1 ] → N
 dead = z
-data C : Type 0 where
-  Red Blue : C
-like : C → N
-like Green = z
 ";
-    let names = "chosen read may_be_read beside_a_hole beside_a_refusal dead like";
+    let names = "read may_be_read beside_a_hole beside_a_refusal dead";
     for name in names.split(' ') {
         let told = |fault| {
             let c = run_src(TEXT, fault, false);
@@ -3382,7 +3376,7 @@ data N : Type 0 where
 plain : N → N
 plain n = s n
 chosen : N → N
-chosen n = assumption
+chosen n = choose_data assumption
 refused : N → N
 refused n = N
 holed : N → N
@@ -3407,9 +3401,9 @@ abbrev helped : N → N
 helped n = go n
   where
     go : N → N
-    go m = assumption
+    go m = choose_data assumption
 last : N → N
-last n = chosen (assumption)
+last n = chosen (choose_data assumption)
 no_field : R → N
 no_field r = r.g
 over : N
@@ -3658,7 +3652,7 @@ E a b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]
         "x : E big (s big)\nx = λ i. big",
         "x : E big big\nx = cc",
         "x : E (dbl big) big → E big (dbl big)\nx e = rw e ?",
-        "x : T big → T big\nx t = search",
+        "x : T big → T big\nx t = choose_data search",
         "x : P big → N\nx (p n) = ?",
         "x : {n : N} → P (dbl n) → N\nx q = z\ny : N\ny = x (p big)",
     ];
@@ -3739,7 +3733,7 @@ fn a_type_that_only_a_reader_wants_does_not_meet_the_runs_limit() {
             "{name} : {ty}\n{name} m r = one\n  where\n    one : N\n    one = {body}\n    open r use v\n"
         )
     };
-    let text = one("written", "z") + &one("called", "search only z");
+    let text = one("written", "z") + &one("called", "choose_data (search only z)");
     for editor in [false, true] {
         let all = statuses_for_a_reader(text.clone(), (editor, 20_000), None);
         assert!(

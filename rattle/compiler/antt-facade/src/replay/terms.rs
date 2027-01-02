@@ -483,7 +483,9 @@ impl<'t> Replay<'_, '_, '_, 't> {
         }
 
         let places = Vec::from_iter(list.iter().map(|_| Place::List));
-        let shape = shape_with(tactic.shapes, &places).ok_or_else(|| misused(tactic.name, at))?;
+        let shape = shape_with(tactic.shapes, &places)
+            .or_else(|| (list.len() == 1).then(|| shape_with(tactic.shapes, &[Place::Term])).flatten())
+            .ok_or_else(|| misused(tactic.name, at))?;
         let call = group.tactic(tactic.id, shape, at, list, at);
         if !tactic.has_set {
             return Ok(Step::Built(call));

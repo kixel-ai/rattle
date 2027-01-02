@@ -133,7 +133,7 @@ fn a_name_is_read_as_the_file_reads_it() {
     p.write("src/Bool.antt", "abbrev pub true : Type 1\ntrue = Type 0\n");
     p.write(
         "src/Lv.antt",
-        "mod Lv {l} where\n\nabbrev pub U : Type (l + 1)\nU = Type l\n",
+        "mod Lv {l ≥ 0} where\n\nabbrev pub U : Type (l + 1)\nU = Type l\n",
     );
     p.write(
         "src/Top.antt",

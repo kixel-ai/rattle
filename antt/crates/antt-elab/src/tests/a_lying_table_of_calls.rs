@@ -40,7 +40,7 @@ f1 : (f : ℕ → Act) → Yes f 3 (f 0) → No f 5 (fork (goto 0) (goto 0))
 f1 f p = (same p, same p)
 
 f2 : (f : ℕ → Act) → Yes f 3 (f 0) → No f 5 (fork (goto 0) (goto 0))
-f2 f p = let q : Yes f 3 (f 0) = p in (assumption, assumption)
+f2 f p = let q : Yes f 3 (f 0) = p in (choose_data assumption, choose_data assumption)
 
 f3 : (f : ℕ → Act) → No f 5 (fork (goto 0) (goto 0)) → Yes f 3 (f 0)
 f3 f p = let q = p.0 in q

@@ -2649,7 +2649,7 @@ pub enum NoteKind {
     ProbeNotJudged,
     /// Which binders of a goal are the signature's implicit arguments. It explains the goal alone.
     ImplicitBinders,
-    /// A pattern binds a variable that is spelled like a constructor of the type matched, or like a definition that may have been meant; or the type takes too long to compute, so that antt cannot tell. The one kind that is a warning.
+    /// A pattern binds a variable that is spelled like a constructor of the type matched, or like a definition that may have been meant; or the type takes too long to compute, so that antt cannot tell. The one kind that is a warning: it stands on a declaration that is refused, for this pattern or for another fault.
     VariableLikeAConstructor,
     /// What a metavariable `?N` that the report shows stands for: a term that waits for its type, or did. Also the note that counts such terms beyond those told one by one.
     WaitingTerm,
@@ -2779,7 +2779,8 @@ impl NoteKind {
         }
     }
 
-    /// Whether a note of this kind is a warning: it moves no verdict and no exit status, and tells of something that is likely not what the author meant.
+    /// Whether a note of this kind is a warning, which tells of something that is likely not what the author meant. A declaration that would draw one is refused
+    /// with an error of the same words, unless the text uses the variable and its type takes too long to compute. So the note itself moves no verdict.
     /// `antt check` labels it `warning:` and not `note:`.
     pub fn is_a_warning(self) -> bool {
         self == NoteKind::VariableLikeAConstructor

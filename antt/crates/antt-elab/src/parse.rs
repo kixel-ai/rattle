@@ -1505,7 +1505,9 @@ impl<'a> Parser<'a> {
                 }
                 self.bump();
                 let least = self.level()?;
-                self.cst.bounds.push((name, least.clone()));
+                if !matches!(least, Level::Num(n) if self.toks.text(self.src, n) == "0") {
+                    self.cst.bounds.push((name, least.clone()));
+                }
                 let parentheses = match opened {
                     Some(opened) => Some((opened, self.close(opened)?)),
                     None => None,

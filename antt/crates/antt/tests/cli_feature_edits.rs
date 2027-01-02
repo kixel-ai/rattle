@@ -683,7 +683,7 @@ const CASES: &[Case] = &[
         edit: ("M", &["  suc : ℕ → ℕ\n"], &["  suc : ℕ → ℕ\n  top : ℕ\n"]),
         two_libraries: false,
     },
-    // The warning of a pattern's variable that is spelled like a constructor of its type comes and goes with another module's edit.
+    // A pattern's variable comes to be refused, as one that is spelled like a constructor of its type, by another module's edit.
     Case {
         name: "a clause's variable at a data type of another module, which gains a constructor of that name",
         files: &[
@@ -694,12 +694,12 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "turned round: the constructor of that name gets another",
+        name: "the same, where a constructor is given that name in place of its own",
         files: &[
-            ("M", &[NAT, "pub data T : Type 0 where\n  top : T\n"]),
+            ("M", &[NAT, "pub data T : Type 0 where\n  tip : T\n"]),
             ("D", &["from t.M use T\n\npub k : T → T\nk top = top\n"]),
         ],
-        edit: ("M", &["  top : T\n"], &["  tip : T\n"]),
+        edit: ("M", &["  tip : T\n"], &["  top : T\n"]),
         two_libraries: false,
     },
     Case {
@@ -736,15 +736,18 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "the same, where the `pattern abbrev` of that spelling gains an argument",
+        name: "the same, where the `pattern abbrev` of that spelling loses its argument",
         files: &[
-            ("M", &[NAT, "pattern abbrev pub top : ℕ\ntop = zero\n"]),
+            (
+                "M",
+                &[NAT, "pattern abbrev pub top : ℕ → ℕ\ntop n = suc n\n"],
+            ),
             ("D", &["use t.M\n\npub k : M.ℕ → M.ℕ\nk top = M.zero\n"]),
         ],
         edit: (
             "M",
-            &["top : ℕ\ntop = zero"],
             &["top : ℕ → ℕ\ntop n = suc n"],
+            &["top : ℕ\ntop = zero"],
         ),
         two_libraries: false,
     },
@@ -839,28 +842,6 @@ const CASES: &[Case] = &[
             ("D", &["from t.M use Rel\n\npub k : Rel ⊥\nk = Rel.diag\n"]),
         ],
         edit: ("M", &["  diag : Rel ⊥\n"], &["  dg : Rel ⊥\n"]),
-        two_libraries: false,
-    },
-    // (its words name the type as the file's header lets it be written)
-    Case {
-        name: "the warning names the type whole, and the file's own header comes to bring the type",
-        files: &[
-            ("M", &[NAT, "abbrev pub T : Type 0\nT = ℕ\n"]),
-            ("H", &["from t.M use T\n\npub k : T → T\nk zero = zero\n"]),
-        ],
-        edit: ("H", &["from t.M use T"], &["from t.M use ℕ, T"]),
-        two_libraries: false,
-    },
-    Case {
-        name: "turned round: the warning names the type short, and the header brings it no longer",
-        files: &[
-            ("M", &[NAT, "abbrev pub T : Type 0\nT = ℕ\n"]),
-            (
-                "H",
-                &["from t.M use ℕ, T\n\npub k : T → T\nk zero = zero\n"],
-            ),
-        ],
-        edit: ("H", &["from t.M use ℕ, T"], &["from t.M use T"]),
         two_libraries: false,
     },
     // What a kept note prints: a shared constructor behind its type's name, so how the TYPE can be written counts
@@ -1537,7 +1518,7 @@ const CASES: &[Case] = &[
             ),
             (
                 "X",
-                &["from package.t.M use D, S\n\npub t : D\nt = search S\n"],
+                &["from package.t.M use D, S\n\npub t : D\nt = choose_data (search S)\n"],
             ),
         ],
         edit: ("X", &["pub t : D\n"], &["-- a comment\npub t : D\n"]),
@@ -2238,21 +2219,23 @@ const UNDER: &[(Case, Under)] = &[
     ),
     (
         Case {
-            name: "a pattern name near which an unused variable is spelled comes to take an argument",
+            name: "a pattern name behind a module that an unused variable is spelled like comes to take no argument",
             files: &[
                 (
                     "M",
-                    &[NAT, "pattern abbrev pub Naught : ℕ\nNaught = zero\n"],
+                    &[NAT, "pattern abbrev pub Naught : ℕ → ℕ\nNaught n = suc n\n"],
                 ),
                 (
                     "R",
-                    &["from t.M use ℕ, zero, Naught\n\npub k : ℕ → ℕ\nk Nuught = zero\n"],
+                    &[
+                        "use t.M\nfrom t.M use ℕ, zero\n\npub u : ℕ\nu = M.zero\n\npub k : ℕ → ℕ\nk Naught = zero\n",
+                    ],
                 ),
             ],
             edit: (
                 "M",
-                &["Naught : ℕ\nNaught = zero"],
                 &["Naught : ℕ → ℕ\nNaught n = suc n"],
+                &["Naught : ℕ\nNaught = zero"],
             ),
             two_libraries: false,
         },
@@ -2741,21 +2724,6 @@ const OF_LATE_NOVEMBER: &[Case] = &[
             ),
         ],
         edit: ("P", &["instance abbrev pr"], &["instance pr"]),
-        two_libraries: false,
-    },
-    Case {
-        name: "a clause's variable is spelled like a definition of another module, which comes to be a pattern",
-        files: &[
-            ("C", &[CLASS]),
-            ("L", &["from t.C use N, z\n\nabbrev pub zz : N\nzz = z\n"]),
-            (
-                "U",
-                &[
-                    "from t.C use N, z, s, ◌≡◌, rfl\nfrom t.L use zz\n\nabbrev pub f : N → N\nf zz = s z\n\npub e : f (s z) ≡ s z\ne = rfl\n",
-                ],
-            ),
-        ],
-        edit: ("L", &["abbrev pub zz : N"], &["pattern abbrev pub zz : N"]),
         two_libraries: false,
     },
     Case {

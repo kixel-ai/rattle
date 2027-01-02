@@ -588,7 +588,7 @@ fn without(keys: &[&str], v: &Value) -> Value {
 }
 
 /// The kinds of note that `antt report FILE` names.
-const THE_EIGHT: [&str; 8] = [
+const NAMED: [&str; 9] = [
     "internal",
     "large-solution",
     "probe-not-judged",
@@ -597,16 +597,17 @@ const THE_EIGHT: [&str; 8] = [
     "variable-like-a-constructor",
     "waiting-term",
     "waited-for",
+    "tactic-read-by-others",
 ];
 
-/// An entry of a project's report, with its notes as a file's report has them: no `warning`, and a `kind` for ten kinds alone.
+/// An entry of a project's report, with its notes as a file's report has them: no `warning`, and a `kind` for the kinds of [`NAMED`] alone.
 fn as_a_files_report_tells(entry: &Value) -> Value {
     let mut entry = entry.clone();
     for d in entry["declaration_reports"].as_array_mut().expect("a list") {
         for note in d["notes"].as_array_mut().expect("a list") {
             let note = note.as_object_mut().expect("a note");
             note.remove("warning");
-            if !THE_EIGHT.contains(&note["kind"].as_str().expect("every note has its kind")) {
+            if !NAMED.contains(&note["kind"].as_str().expect("every note has its kind")) {
                 note.remove("kind");
             }
         }
@@ -630,10 +631,10 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
             "src/F.antt",
             "from l.A use ℕ, zero, suc\n\nabbrev pub one : ℕ\none = suc zero\n",
         ),
-        // (a warning: `zero` is imported as `z0` alone, so the nested `zero` binds a variable)
+        // (a note of a kind that a file's report names: a tactic's term stands in an `abbrev`)
         (
             "src/G.antt",
-            "from l.A use ℕ, suc\nfrom l.A use zero as z0\n\nabbrev pub p : ℕ → ℕ\np = elim [ z0 ↦ z0 | suc zero ↦ z0 ]\n",
+            "from l.A use ℕ\n\nabbrev pub p : ℕ → ℕ\np n = choose_data search\n",
         ),
         // (a note of a kind that a file's report does not name: an idle name on an `unfolding` line)
         (
@@ -755,9 +756,7 @@ fn each_module_is_told_as_its_own_report_and_its_importers_tell_it() {
         .flat_map(|d| list(&d["notes"]))
         .map(|n| n["kind"].as_str().expect("every note has its kind"))
         .collect();
-    assert_eq!(kinds, ["variable-like-a-constructor", "unfolds-nothing"]);
-    let warning = &module(&doc, "l.G")["declaration_reports"][0]["notes"][0];
-    assert_eq!(warning["warning"], json!(true), "{warning}");
+    assert_eq!(kinds, ["tactic-read-by-others", "unfolds-nothing"]);
     let noted = list(&module(&doc, "l.H")["declaration_reports"]).last();
     let idle = &noted.expect("a report")["notes"][0];
     assert!(

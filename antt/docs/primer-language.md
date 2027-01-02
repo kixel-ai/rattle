@@ -654,6 +654,9 @@ It does not reach a child file, nor a module that `M` passes on without argument
 An `unfoldable pub from` line lists only names that can be unfolded; the others go on a line without the mark.
 
 `mod X (params) where`, with declarations indented below it, is a named block.
+On its first opening a brace with no type is a level, so there `{u}` is refused: write `{u : P}` for an implicit parameter and `{u ≥ 0}` for a level.
+So it is on a file's own `mod` line; after `mod _`, which nothing opens again, `{u}` stays a level.
+A level's name needs no bound: one that begins with `ℓ` or `𝓁`, or `κ`, `μ` or `ν` with a number or primes.
 Below it write `X.f`, or bring names back with `from X use f`; so too its instances, which are not looked up outside it until a line names them.
 Another file brings the block by `use lib.M.X`, also where it has the type `X` by `from lib.M use X`.
 In all its openings a name means one thing: what a later opening declares hides an outer name in the earlier ones too, a library or a child of that name included (write `package.`).

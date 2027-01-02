@@ -947,34 +947,34 @@ h156x = w
 
 -- rejected NoProofFound
 h157x : (n : ℕ) → Spec flag n
-h157x = λ n. search +-zero
+h157x = λ n. choose_data (search +-zero)
 
 -- rejected NoProofFound
 abbrev h158x : (n : ℕ) → Spec flag n
-h158x = λ n. search +-zero
+h158x = λ n. choose_data (search +-zero)
 
 -- rejected NoProofFound
 h159x : (n : ℕ) → Spec flag n
 unfolding dbl
-h159x = λ n. search +-zero
+h159x = λ n. choose_data (search +-zero)
 
 -- rejected NoProofFound
 h160x : Bool → (n : ℕ) → Spec flag n
-h160x true = λ n. search +-zero
+h160x true = λ n. choose_data (search +-zero)
 h160x false = λ n. search +-zero
 
 module _ (s2 : ℕ) where
   unfolding id
   -- rejected NoProofFound
   h161x : (n : ℕ) → Spec flag n
-  h161x = λ n. search +-zero
+  h161x = λ n. choose_data (search +-zero)
 
 -- rejected NoProofFound
 h162x : (n : ℕ) → Spec flag n
 h162x = w
   where
     w : (n : ℕ) → Spec flag n
-    w = λ n. search +-zero
+    w = λ n. choose_data (search +-zero)
 
 -- rejected RewriteNeedsPath
 h163x : (n : ℕ) → Spec flag n
@@ -4899,7 +4899,7 @@ w : T → ℕ
 w q = zero
 === 03/U4.antt
 use small.Base.{ℕ, zero, suc, Bool, true, false, Mag, nat, D, mk, s, k1}
-module {a}
+module {a ≥ 0}
 use (small.L {0, 0} ℕ) as L0
 use (small.L {0, a} ℕ) as La
 use (small.L {1, 0} (Type 0)) as L1
@@ -4977,7 +4977,7 @@ use (small.P nat (k1 {A = Id ℕ s zero} (unfold s in refl))) as PU
 z : ℕ
 z = PU.just_n
 
-use (small.P nat (search zero)) as PS
+use (small.P nat (choose_data (search zero))) as PS
 
 w : ℕ
 w = PS.just_n

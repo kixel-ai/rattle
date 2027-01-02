@@ -626,7 +626,7 @@ fn a_tactic_follows_the_parent() {
     let far = chain(200).replace("x0 : ℕ\n\n", "x0 : ℕ\n  found : At (suc zero)\n\n");
     let large = "record L0 : Type 1 where\n  T : Type 0\n  t : T\n\nrecord L1 : Type 1 where\n  before : L0\n  open before use *\n  n : ℕ\n\n";
     let c = check(&format!(
-        "{far}{large}g : C200 → At (suc zero)\ng c = search\nh : (c : L1) → c.T\nh c = search\n"
+        "{far}{large}g : C200 → At (suc zero)\ng c = choose_data search\nh : (c : L1) → c.T\nh c = choose_data search\n"
     ));
     admitted(&c, "g");
     admitted(&c, "h");
@@ -641,7 +641,7 @@ fn a_tactic_takes_the_chain_as_one_record() {
     });
     let steps = steps.replace("x0 : ℕ\n\n", "x0 : ℕ\n  first : First\n\n");
     let c = check(&format!(
-        "{inner}{steps}g : C60 → At (suc zero)\ng c = search\n"
+        "{inner}{steps}g : C60 → At (suc zero)\ng c = choose_data search\n"
     ));
     admitted(&c, "g");
 }
@@ -656,7 +656,7 @@ fn a_tactic_comes_deep_into_the_newest_step() {
     });
     let steps = steps.replace("x60 : ℕ", "x60 : Last");
     let c = check(&format!(
-        "{inner}{steps}g : C60 → At (suc zero)\ng c = search\n"
+        "{inner}{steps}g : C60 → At (suc zero)\ng c = choose_data search\n"
     ));
     admitted(&c, "g");
 }
@@ -673,12 +673,12 @@ fn the_walk_keeps_its_bounds_along_chains() {
     let empty =
         "record E0 : Type 0 where\n\nrecord E1 : Type 0 where\n  p : E0\n  open p use *\n\n";
     let c = check(&format!(
-        "{first}{empty}record O : Type 0 where\n{}  first : First\n\ng : O → At (suc zero)\ng c = search\n",
+        "{first}{empty}record O : Type 0 where\n{}  first : First\n\ng : O → At (suc zero)\ng c = choose_data search\n",
         many("E1", 132)
     ));
     admitted(&c, "g");
     let c = check(&format!(
-        "{}record O : Type 0 where\n{}\ng : O → At (suc zero)\ng c = search\n",
+        "{}record O : Type 0 where\n{}\ng : O → At (suc zero)\ng c = choose_data search\n",
         chain(1000),
         many("C1000", 120)
     ));
@@ -776,7 +776,7 @@ short c = c.holds
 long : (c : Two) → At c.p.before.before.start
 long c = c.q.holds
 found : (c : Two) → At c.start
-found c = search
+found c = choose_data search
 shown : (c : Two) → At (c.q.pick c.p.last)
 shown c = ?
 record Numbered : Type 0 where

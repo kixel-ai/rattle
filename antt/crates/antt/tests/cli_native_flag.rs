@@ -149,13 +149,13 @@ fn enabling_an_extension_moves_no_step_of_a_file_that_imports_nothing() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A call of `omega`, `grind` or `grind_qf` imports the extension, so one cache serves runs with the flag and without.
+/// A call of `omega`, `choose_data grind` or `choose_data grind_qf` imports the extension, so one cache serves runs with the flag and without.
 #[test]
 fn a_call_of_a_tactic_of_arithmetic_imports_the_extension() {
     for (name, call) in [
-        ("Omega", "first_of (omega, assumption)"),
-        ("Grind", "grind"),
-        ("GrindQf", "first_of (grind_qf, assumption)"),
+        ("Omega", "first_of (omega, choose_data assumption)"),
+        ("Grind", "choose_data grind"),
+        ("GrindQf", "first_of (choose_data grind_qf, choose_data assumption)"),
     ] {
         let dir = std::env::temp_dir().join(format!("antt-call-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

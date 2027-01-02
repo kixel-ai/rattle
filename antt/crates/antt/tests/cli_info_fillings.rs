@@ -407,8 +407,8 @@ same x = x
         ),
         // (a spelling that nothing shares: `Cols` has one `red`, which a variable of the file's is spelled like, so that no line can bring it)
         (
-            "from scratch.Cols use Col, Red, r, same\n\nabbrev pub keep : Col → Col\nkeep red = red\n\nabbrev pub b : Red\nb = same r\n",
-            "from scratch.Cols use Col, Red, r, same\n\nabbrev pub keep : Col → Col\nkeep red = red\n\nabbrev pub b : Red\nb = same {c = Col.red} r\n",
+            "from scratch.Cols use Col, Red, r, same\n\nabbrev pub keep : (red : Col) → Col\nkeep = λ red. red\n\nabbrev pub b : Red\nb = same r\n",
+            "from scratch.Cols use Col, Red, r, same\n\nabbrev pub keep : (red : Col) → Col\nkeep = λ red. red\n\nabbrev pub b : Red\nb = same {c = Col.red} r\n",
         ),
         // (brought bare, and declared again by a module that comes later in the session)
         (

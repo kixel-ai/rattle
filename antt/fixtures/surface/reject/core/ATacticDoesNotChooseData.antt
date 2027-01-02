@@ -1,0 +1,37 @@
+-- expect: reject [TacticRefused] by-search
+-- message: the goal may carry data
+-- also: [TacticRefused] by-assumption
+-- also: [TacticRefused] in-first-of
+-- also: [TacticRefused] at-a-stuck-family
+-- also: [TacticRefused] at-a-sum
+-- also: [TacticRefused] inside-list-arg
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- Any natural number is an answer here, so each tactic would pick one that the text does not show. The tactics with `choose` in their
+-- name do pick one: accept/core/ATacticChoosesDataOnRequest.
+data ℕ : Type 0 where
+  zero : ℕ
+  suc : ℕ → ℕ
+
+infixr 20 ◌⊎◌
+data ◌⊎◌ (A B : Type 0) : Type 0 where
+  inl : A → A ⊎ B
+  inr : B → A ⊎ B
+
+abbrev by-search : ℕ → ℕ
+by-search n = search
+
+abbrev by-assumption : ℕ → ℕ
+by-assumption n = assumption
+
+abbrev in-first-of : ℕ → ℕ
+in-first-of n = first_of (assumption, search)
+
+abbrev at-a-stuck-family : (F : ℕ → Type 0) (n : ℕ) → F n → F n → F n
+at-a-stuck-family F n x y = assumption
+
+abbrev at-a-sum : (A : Type 0) → A → A ⊎ A
+at-a-sum A a = search (inl a, inr a)
+
+abbrev inside-list-arg : (ℕ → ℕ) → ℕ → ℕ
+inside-list-arg f n = choose_data (search (f search))

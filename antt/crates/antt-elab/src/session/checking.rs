@@ -2601,6 +2601,9 @@ impl<'a> Checking<'a, '_> {
                         reason = "asked after a module is loaded, for the report's depends_on_holes, which is settled anew in every run and never stored"
                     )]
                     let declared = self.table.items_declared_since(file, mark);
+                    // (a set rests on what its members rest on, and those of other modules may not have been looked up)
+                    let sets = declared.iter().filter_map(|it| it.3).collect();
+                    self.hands_on(graph, k, sets)?;
                     // (A report counts its declaration's helpers too: a lifted `where` function, a compiled case. The kernel names them behind the declaration.)
                     let mut helpers = helpers_by_declaration(
                         (&*self.globals, &*self.table),
@@ -2610,7 +2613,7 @@ impl<'a> Checking<'a, '_> {
                     );
                     let told: crate::hash::Set<(String, Span)> =
                         (decls.iter().map(|d| (d.name.clone(), d.span))).collect();
-                    for (n, (name, kind, at)) in declared.into_iter().enumerate() {
+                    for (n, (name, kind, at, _)) in declared.into_iter().enumerate() {
                         nth.insert((name.clone(), at), n);
                         if !told.contains(&(name.clone(), at)) {
                             decls.push(DeclReport {
@@ -2647,9 +2650,54 @@ impl<'a> Checking<'a, '_> {
                 let rests_on = match m.artifact.as_ref().map(CachedFile::head) {
                     Some(head) if head.part().is_none() => head.rests_on().to_vec(),
                     _ => {
+                        let mut sets: Vec<GlobalId> = Vec::new();
+                        let mut passed_rows: Vec<GlobalId> = Vec::new();
+                        if let Some(Ok(exports)) = &self.done[k] {
+                            for it in exports.and_its_blocks() {
+                                for i in &it.names {
+                                    if let Some(row) = self.table.as_it_is(i.global) {
+                                        if row.kernel == crate::elab::KernelRef::Set
+                                            && (i.public || row.site.file == file)
+                                        {
+                                            sets.push(i.global);
+                                        } else if i.public && row.site.file != file {
+                                            passed_rows.push(i.global);
+                                        }
+                                    }
+                                    if i.public {
+                                        passed_rows.extend(i.passes.rows().map(GlobalId));
+                                    }
+                                }
+                                for row in &it.modules {
+                                    if row.public {
+                                        passed_rows
+                                            .extend(row.table.taken_at.rows().map(GlobalId));
+                                    }
+                                }
+                            }
+                        }
+                        #[expect(
+                            clippy::disallowed_methods,
+                            reason = "a part carries rulesets with no kernel item, whose members may hold axioms"
+                        )]
+                        for (_, _, _, set) in self.table.items_declared_since(file, mark) {
+                            if let Some(g) = set {
+                                sets.push(g);
+                            }
+                        }
+                        if !sets.is_empty() {
+                            self.hands_on(graph, k, sets.clone())?;
+                            passed_rows.extend(self.table.set_contents(sets));
+                        }
+                        let passed_on: Vec<antt_terms::globals::ItemRef> = passed_rows
+                            .into_iter()
+                            .filter_map(|g| {
+                                crate::by_need::stands_for(self.table.as_it_is(g)?.kernel)
+                            })
+                            .collect();
                         let session = (&*self.globals, &*self.table);
                         let own = own_since(session, came_from, &|of| of == m.text.name);
-                        self.rests_on_holes.axioms(session, own, false)
+                        self.rests_on_holes.of_a_module(session, &own, &passed_on)
                     }
                 };
                 // (and what was skipped in it)

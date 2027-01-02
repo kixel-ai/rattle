@@ -35,10 +35,10 @@ Stored-lines : (len : ℕ) (second store : Inst) (w : Width) (to : Addr) (source
     → len ≤ 5
     → Stores len second store (Stored.By w to source)
     → StoredLines w to len second store (source_of source)
-Stored-lines len second store w to (Source.Byte v) lo hi h = h
-Stored-lines len second store w to (Source.Loaded from d) lo hi h =
+Stored-lines len second _ w to (Source.Byte v) lo hi h = h
+Stored-lines len second _ w to (Source.Loaded from d) lo hi h =
     let not_four : len ≢ 4 = h.0 in (omega, h.1, h.2)
-Stored-lines len second store w to (Source.Reread from d) lo hi h =
+Stored-lines len second _ w to (Source.Reread from d) lo hi h =
     let not_four : len ≢ 4 = h.0 in (omega, h.1, h.2)
 
 pub turns-find-returns : goal.turns-find-returns-goal

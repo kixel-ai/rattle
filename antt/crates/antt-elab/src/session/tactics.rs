@@ -12,7 +12,9 @@ use antt_tree::{Item, Tree};
 use std::cell::RefCell;
 
 /// The prelude's tactics that may make a last attempt.
-const TRY_AGAIN: [&str; 7] = ["rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega"];
+const TRY_AGAIN: [&str; 7] = [
+    "rw", "rw⁻¹", "simp", "search", "grw", "cc", "omega",
+];
 
 pub(super) struct Calls<'h> {
     /// with whether it is one of [`TRY_AGAIN`]
@@ -42,6 +44,7 @@ fn row_of(name: &str, code: &dyn crate::tactic::Tactic) -> Option<Tactic> {
             false,
         ),
         Runs::OrElse => (Form::OrElse, &[][..], Reads::OfTheRest, false, true),
+        Runs::Choose => (Form::Choose, &[][..], Reads::OfTheRest, false, false),
         Runs::Code {
             subjects,
             reads,
@@ -194,6 +197,7 @@ mod tests {
             ("assumption", Task, OfTheRest, "che", lists),
             ("cap", Cap, OfTheRest, "n", "S!"),
             ("cc", Task, Applied, "mhp", lists),
+            ("choose_data", Choose, OfTheRest, "", "R"),
             ("first_of", FirstOf, OfTheRest, "", "L"),
             ("grind", Task, OfTheRest, "ch", lists),
             ("grind_qf", Task, OfTheRest, "h", lists),

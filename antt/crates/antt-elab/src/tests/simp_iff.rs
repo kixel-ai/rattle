@@ -1492,7 +1492,7 @@ mod _ (P A B C : Type 0) (e : P ↔ A × B) (f : ℕ → ℕ) (a : ℕ) where
   in-a-pair = simp (itself, curry)
 
   by-search : A × (B × C → P) ↔ A × (B → C → P)
-  by-search = simp (itself, curry) search
+  by-search = simp (itself, curry) (choose_data search)
 
   bare : Some ((x : ℕ) × f x ≡ f a)
   bare = simp (hit, curry) tt
@@ -1956,13 +1956,13 @@ data Even : ℕ → Type 0 where
 
 mod _ (R S : Type 0) (T : Type 1) (r : R) (t : T) (f g : ℕ → ℕ) (step : (n : ℕ) → S ⊎ Even n → f n ≡ g n) where
   left : R ⊎ S
-  left = search inl
+  left = choose_data (search inl)
 
   at-another-level : S ⊎ T
-  at-another-level = search inr
+  at-another-level = choose_data (search inr)
 
   at-two-instances : (S ⊎ R) ⊎ T
-  at-two-instances = search (inl, inr)
+  at-two-instances = choose_data (search (inl, inr))
 
   no-field : All Even []
   no-field = search all-nil
@@ -1978,10 +1978,10 @@ mod _ (X : Type 0) where
     box : X → Box
 
   in-its-block : X → Box
-  in-its-block x = search box
+  in-its-block x = choose_data (search box)
 
 outside-its-block : ℕ → Box ℕ
-outside-its-block n = search box
+outside-its-block n = choose_data (search box)
 
 data Red : Type 0 where
   mk : ℕ → Red
@@ -1990,21 +1990,21 @@ data Blue : Type 0 where
   mk : ℕ → Blue
 
 a-shared-name : ℕ → Red × Blue
-a-shared-name n = (search mk, search mk)
+a-shared-name n = (choose_data (search mk), choose_data (search mk))
 
 data One : Type 0 where
   mk : One
 
 -- one of those that share the name takes no argument
 a-shared-name-with-no-argument : One
-a-shared-name-with-no-argument = search mk
+a-shared-name-with-no-argument = choose_data (search mk)
 
 -- it is a given too: it fills an argument of exactly its type
 a-given : (f : ℕ → ℕ) (k : ((n : ℕ) → Even n → Even (suc (suc n))) → ℕ) (e : (h : (n : ℕ) → Even n → Even (suc (suc n))) → f zero ≡ k h) → f zero ≡ k even-step
 a-given f k e = simp (e, even-step) refl
 
 abbrev found-whole : ℕ → ℕ
-found-whole = search suc
+found-whole = choose_data (search suc)
 
 it-is-suc : found-whole zero ≡ suc zero
 it-is-suc = refl
@@ -2046,16 +2046,16 @@ sq x y = λ i. glue x y i
 
 mod _ (A : Type 0) (B : Type 1) (a b : Q A) (c d : Q B) (f g : ℕ → ℕ) where
   its-own : a ≡ b
-  its-own = search glue
+  its-own = choose_data (search glue)
 
   at-another-level : c ≡ d
-  at-another-level = search glue
+  at-another-level = choose_data (search glue)
 
   of-the-prelude : (x y : ∥ A ∥₁) → x ≡ y
-  of-the-prelude x y = search squash₁
+  of-the-prelude x y = choose_data (search squash₁)
 
   with-no-argument : base ≡ base
-  with-no-argument = search loop
+  with-no-argument = choose_data (search loop)
 
   a-premise : (step : a ≡ b → f zero ≡ g zero) → f zero ≡ g zero
   a-premise step = search glue
@@ -2066,10 +2066,10 @@ mod _ (X : Type 0) where
     same : (x y : Glued) → x ≡ y
 
   in-its-block : (x y : Glued) → x ≡ y
-  in-its-block x y = search same
+  in-its-block x y = choose_data (search same)
 
 outside-its-block : (x y : Glued ℕ) → x ≡ y
-outside-its-block x y = search same
+outside-its-block x y = choose_data (search same)
 
 data Halves : Type 0 where
   half : ℕ → Halves
@@ -2286,119 +2286,119 @@ step n t = ts n t
         (
             "by-rw : (a b : ℕ) → a ≡ b → T a → T b",
             "by-rw a b e t = let u : T b = rw e at t in ",
-            "search",
+            "choose_data search",
             "u",
         ),
         // a `let` whose value names a variable that a later binder hides
         (
             "hidden : (a : ℕ) → T a → ℕ → T a",
             "hidden a p k = let u : T a = p in let p : ℕ = k in ",
-            "search",
+            "choose_data search",
             "u",
         ),
         // a tuple pattern of a λ
         (
             "of-a-pair : T zero × ℕ → ℕ",
             "of-a-pair = λ (x, y). ",
-            "search",
+            "choose_data search",
             "y",
         ),
         // such a hypothesis written in the list
         (
             "listed : (a b : ℕ) → a ≡ b → T a → T b",
             "listed a b e t = let u : T b = rw e at t in ",
-            "search u",
+            "choose_data (search u)",
             "u",
         ),
         // under a rule: the premise's proof is written so too
         (
             "applied : (n : ℕ) (f : T n → T (suc n)) → T n → T (suc n)",
             "applied n f t = let u : T n = t in ",
-            "search",
+            "choose_data search",
             "f u",
         ),
         // a rule that a `let` bound to a λ
         (
             "by-a-let : (n : ℕ) → T n → T (suc n)",
             "by-a-let n t = let f : T n → T (suc n) = ts n in let u : T n = t in ",
-            "search",
+            "choose_data search",
             "f u",
         ),
         // a `let` that gives a function another name
         (
             "renamed : (n : ℕ) (g : T n → T (suc n)) → T n → T (suc n)",
             "renamed n g t = let f : T n → T (suc n) = g in ",
-            "search",
+            "choose_data search",
             "f t",
         ),
         // under a declared lemma
         (
             "by-a-lemma : (n : ℕ) → T n → T (suc n)",
             "by-a-lemma n t = let u : T n = t in ",
-            "search step",
+            "choose_data (search step)",
             "step n u",
         ),
         // two hypotheses of two types and one value
         (
             "one-value : (g : L ℕ → L (T zero) → T zero) → T zero",
             "one-value g = let u : L ℕ = nil in let w : L (T zero) = nil in ",
-            "search",
+            "choose_data search",
             "g u w",
         ),
         // under a λ that the search itself makes
         (
             "entered : (n : ℕ) → T n → ℕ → T n",
             "entered n t = let u : T n = t in ",
-            "search",
+            "choose_data search",
             "λ x. u",
         ),
         // under a listed constructor
         (
             "under-a-constructor : T (suc zero)",
             "under-a-constructor = let u : T zero = tz in ",
-            "search ts",
+            "choose_data (search ts)",
             "ts 0 u",
         ),
         // a proof in which no hypothesis stands is shown as it reads back
         (
             "of-constructors : T (suc zero)",
             "of-constructors = ",
-            "search (ts, tz)",
+            "choose_data (search (ts, tz))",
             "ts 0 tz",
         ),
         // under a listed constructor, the three kinds of value that cannot be written: the kernel's syntax,
         (
             "c-by-rw : (a b : ℕ) → a ≡ b → T a → T (suc b)",
             "c-by-rw a b e t = let u : T b = rw e at t in ",
-            "search ts",
+            "choose_data (search ts)",
             "ts b u",
         ),
         // a variable that a later binder hides,
         (
             "c-hidden : (n : ℕ) → T n → ℕ → T (suc n)",
             "c-hidden n p k = let u : T n = p in let p : ℕ = k in ",
-            "search ts",
+            "choose_data (search ts)",
             "ts n u",
         ),
         // a component of a variable that the text does not name
         (
             "c-of-a-pair : (n : ℕ) → T n × ℕ → T (suc n)",
             "c-of-a-pair n = λ (x, y). ",
-            "search ts",
+            "choose_data (search ts)",
             "ts n x",
         ),
         // under a listed constructor and a λ that the search itself makes
         (
             "c-entered : (n : ℕ) → T n → ℕ → ℕ → T (suc n)",
             "c-entered n p k = let u : T n = p in let p : ℕ = k in ",
-            "search ts",
+            "choose_data (search ts)",
             "λ x. ts n u",
         ),
         // under a listed term that is no variable and no definition
         (
             "under-a-term : (r : ((m : ℕ) → T m → T (suc m)) × ℕ) (n : ℕ) → T n → ℕ → T (suc n)",
             "under-a-term r n p k = let u : T n = p in let p : ℕ = k in ",
-            "search r.0",
+            "choose_data (search r.0)",
             "r.0 n u",
         ),
     ];
@@ -2469,7 +2469,7 @@ same : (n : ℕ) → Same zero n
 same n = tz
 
 abbrev computes : (n : ℕ) → ℕ → Same zero n
-computes n k = let n : ℕ = k in search same
+computes n k = let n : ℕ = k in choose_data (search same)
 
 between : (n : ℕ) → (Same n n → T zero) → T n → T (suc n)
 between n f t = ts n t
@@ -2571,14 +2571,14 @@ implicitly {n} t = ts n t
             "(q : ℕ × ℕ) → T q.0 → T (suc q.0)",
             "= λ (x, y) t. ",
             "",
-            "search ts",
+            "choose_data (search ts)",
             "ts _ t",
         ),
         (
             "T two → ℕ → T (suc two)",
-            "t two = ",
+            "= λ t two. ",
             "",
-            "search ts",
+            "choose_data (search ts)",
             "ts _ t",
         ),
         // (told by the goal alone. `a` and `b` have one value at two types, and the proof names neither.)
@@ -2586,42 +2586,42 @@ implicitly {n} t = ts n t
             "(p : ℕ) → ℕ → W (inl p)",
             "p k = let a : Sum ℕ (T zero) = inl p in let b : Sum ℕ ℕ = inl p in let p : ℕ = k in ",
             "",
-            "search wk",
+            "choose_data (search wk)",
             "wk _",
         ),
         (
             "(n : ℕ) → T n → E",
             "n t = elim n [ zero ↦ ",
             " | suc m ↦ mk zero tz ]",
-            "search mk",
+            "choose_data (search mk)",
             "mk _ t",
         ),
         (
             "{A : Type 0} → A → Sum A A",
             "a = ",
             "",
-            "search keep",
+            "choose_data (search keep)",
             "keep _ a",
         ),
         (
             "{n : ℕ} → T n → T (suc (suc n))",
             "t = ",
             "",
-            "search step",
+            "choose_data (search step)",
             "step _ (step _ t)",
         ),
         (
             "{n : ℕ} → T n → T (suc (suc n))",
             "t = ",
             "",
-            "search ts",
+            "choose_data (search ts)",
             "ts _ (ts _ t)",
         ),
         (
             "{n : ℕ} → ℕ → W (inl n)",
             "= ",
             "",
-            "search wk",
+            "choose_data (search wk)",
             "λ x. wk _",
         ),
     ] {
@@ -2642,8 +2642,7 @@ implicitly {n} t = ts n t
         with(&text(&format!("({shown})")), |c| admitted(c, &["it"]));
     }
     // (a blank that the print leaves out is not explained)
-    let left_out =
-        "abbrev it : (q : ℕ × ℕ) → T q.0 → T (suc q.0)\nit = λ (x, y) t. search implicitly\n";
+    let left_out = "abbrev it : (q : ℕ × ℕ) → T q.0 → T (suc q.0)\nit = λ (x, y) t. choose_data (search implicitly)\n";
     with(&format!("{pre}{left_out}"), |c| {
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
         let said = |words: &str| d.notes.iter().any(|(_, note)| note.contains(words));
@@ -2689,7 +2688,7 @@ sample (suc n) = ts n (sample n)
         (
             "whole",
             "abbrev whole : ℕ → T zero → T zero\nwhole zero t = t\nwhole (suc k) t = CALL\n",
-            "search (whole k t)",
+            "choose_data (search (whole k t))",
             "whole k t",
             true,
         ),
@@ -2697,14 +2696,14 @@ sample (suc n) = ts n (sample n)
         (
             "under-a-rule",
             "abbrev under-a-rule : (n : ℕ) → T n\nunder-a-rule zero = tz\nunder-a-rule (suc k) = CALL\n",
-            "search (ts, under-a-rule k)",
+            "choose_data (search (ts, under-a-rule k))",
             "ts k (under-a-rule k)",
             true,
         ),
         (
             "by-rw",
             "abbrev by-rw : (a b : ℕ) → a ≡ b → T a → T (suc b)\nby-rw a b e t = CALL\n",
-            "search (ts, rw e at t)",
+            "choose_data (search (ts, rw e at t))",
             "ts b (rw e at t)",
             true,
         ),
@@ -2712,7 +2711,7 @@ sample (suc n) = ts n (sample n)
         (
             "settles-an-unknown",
             "abbrev settles-an-unknown : (tr : (a b c : ℕ) → R a b → R b c → R a c) (a b c : ℕ) → R a b → R b c → ℕ → R a c\nsettles-an-unknown tr a b c p q k = let u : R a b = p in let p : ℕ = k in CALL\n",
-            "search (same a b u)",
+            "choose_data (search (same a b u))",
             "tr a b c (same a b u) q",
             true,
         ),
@@ -2720,14 +2719,14 @@ sample (suc n) = ts n (sample n)
         (
             "a-projection",
             "abbrev a-projection : (n : ℕ) (r : T n × ℕ) → T (suc n)\na-projection n r = CALL\n",
-            "search (ts, r.0)",
+            "choose_data (search (ts, r.0))",
             "ts n r.0",
             true,
         ),
         (
             "as-it-reads-back",
             "abbrev as-it-reads-back : (n : ℕ) (f : ℕ → T n) (k : ℕ) → T (suc n)\nas-it-reads-back n f k = let g : ℕ → T n = f in CALL\n",
-            "search (ts, g k)",
+            "choose_data (search (ts, g k))",
             "ts n (f k)",
             true,
         ),
@@ -2735,7 +2734,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-search-inside",
             "abbrev a-search-inside : (n : ℕ) → T n → T (suc n)\na-search-inside n t = CALL\n",
-            "search (ts, let h : T n = search in h)",
+            "choose_data (search (ts, let h : T n = choose_data search in h))",
             "ts n t",
             true,
         ),
@@ -2743,7 +2742,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-search-is-all",
             "abbrev a-search-is-all : (n : ℕ) → T n → T n\na-search-is-all n t = CALL\n",
-            "search (let h : T n = search in h)",
+            "choose_data (search (let h : T n = choose_data search in h))",
             "t",
             true,
         ),
@@ -2751,7 +2750,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-search-is-the-body",
             "abbrev a-search-is-the-body : (n : ℕ) → T n → ℕ → T n\na-search-is-the-body n t = CALL\n",
-            "search (let h : T n = search in h)",
+            "choose_data (search (let h : T n = choose_data search in h))",
             "λ x. t",
             true,
         ),
@@ -2759,7 +2758,7 @@ sample (suc n) = ts n (sample n)
         (
             "entered",
             "abbrev entered : (n : ℕ) (f : ℕ → T n) (x : ℕ) → (f : ℕ) → T (suc n)\nentered n f x = CALL\n",
-            "search (ts, f x)",
+            "choose_data (search (ts, f x))",
             "λ f'. ts n (f x)",
             true,
         ),
@@ -2767,7 +2766,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-text-entered",
             "abbrev a-text-entered : (n : ℕ) → (a-text-entered : ℕ) → T n\na-text-entered zero = λ _. tz\na-text-entered (suc k) = CALL\n",
-            "search (ts, a-text-entered k zero)",
+            "choose_data (search (ts, a-text-entered k zero))",
             "λ a-text-entered'. ts k (a-text-entered k zero)",
             false,
         ),
@@ -2775,7 +2774,7 @@ sample (suc n) = ts n (sample n)
         (
             "escaped",
             "abbrev escaped : (n : ℕ) → (escaped : ℕ) → T n\nescaped zero = λ _. tz\nescaped (suc k) = CALL\n",
-            "search (ts, «escaped» k zero)",
+            "choose_data (search (ts, «escaped» k zero))",
             "λ escaped'. ts k («escaped» k zero)",
             false,
         ),
@@ -2783,7 +2782,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-tactic-entered",
             "abbrev a-tactic-entered : (n : ℕ) → (t : T n) → T (suc n)\na-tactic-entered zero = λ _. ts zero tz\na-tactic-entered (suc k) = let g : T (suc k) = a-tactic-entered k (sample k) in CALL\n",
-            "search (ts, let h : T (suc k) = search in h)",
+            "choose_data (search (ts, let h : T (suc k) = choose_data search in h))",
             "λ t. ts (suc k) g",
             true,
         ),
@@ -2792,7 +2791,7 @@ sample (suc n) = ts n (sample n)
         (
             "carried-under-a-binder",
             "abbrev carried-under-a-binder : (f : ℕ → ℕ) (k : ℕ) → n0 ≡ s0\ncarried-under-a-binder f k = CALL\n",
-            "search (m0, f k)",
+            "choose_data (search (m0, f k))",
             "λ i. m0 (f k) i",
             true,
         ),
@@ -2800,7 +2799,7 @@ sample (suc n) = ts n (sample n)
         (
             "a-text-carried",
             "abbrev a-text-carried : (f : ℕ → ℕ) (a : ℕ) → ℕ → n0 ≡ s0\na-text-carried f a k = let u : ℕ = a in let a : ℕ = k in CALL\n",
-            "search (m0, f u)",
+            "choose_data (search (m0, f u))",
             "λ i. m0 (f u) i",
             false,
         ),
@@ -2808,7 +2807,7 @@ sample (suc n) = ts n (sample n)
         (
             "long",
             "abbrev long : (a-long-name-for-an-argument another-long-name-for-one : ℕ) → ℕ → T zero → T zero\nlong a-long-name-for-an-argument another-long-name-for-one zero t = t\nlong a-long-name-for-an-argument another-long-name-for-one (suc k) t = CALL\n",
-            "search (long a-long-name-for-an-argument another-long-name-for-one k t)",
+            "choose_data (search (long a-long-name-for-an-argument another-long-name-for-one k t))",
             "long a-long-name-for-an-argument another-long-name-for-one k t",
             true,
         ),
@@ -2906,13 +2905,13 @@ fn a_proof_with_a_private_field_is_not_offered() {
     let src = "from lib.Other use R, At, On\n
 mod _ (A : Type 0) (P : A → Type 0) (S : R A → Type 0) (p : (a : A) → P a) (s : (r : R A) → S r) (f : A → R A) (a : A) where
   abbrev projected : At A P (f a)
-  projected = search
+  projected = choose_data search
 
   abbrev built : On A S a
-  built = search
+  built = choose_data search
 
   abbrev public : P (f a).seen
-  public = search
+  public = choose_data search
 ";
     let offered = antt_terms::with_large_stack(move |stack| {
         use crate::session::{CheckOptions, MemoryModules, check_with};
@@ -2946,7 +2945,7 @@ fn a_proof_that_names_a_lemma_by_its_whole_path_is_offered() {
             d.notes.iter().map(|it| it.1.clone()).collect::<String>()
         })
     };
-    let said = note("search all");
+    let said = note("choose_data (search all)");
     assert!(
         said.contains("read: `lib.Rules.any (A × A)`.") && said.contains("write that term"),
         "{said}"
@@ -2967,15 +2966,18 @@ abbrev c : (A : Type 0) → Empty → A\nc A e = {c}\n"
         )
     };
     let shown = ["t (Path A x x)", "λ i. box (p i)", "elim e as (λ x. A) [ ]"];
-    with(&text(["search t", "search", "search"]), move |c| {
-        for (name, shown) in ["a", "b", "c"].into_iter().zip(shown) {
-            let d = (c.decls.iter().find(|d| d.name == name)).expect("a report");
-            let offered = |note: &String| {
-                note.contains(&format!("read: `{shown}`.")) && note.contains("write that term")
-            };
-            assert!(d.notes.iter().any(|it| offered(&it.1)), "{:?}", d.notes);
-        }
-    });
+    with(
+        &text(["choose_data (search t)", "choose_data search", "choose_data search"]),
+        move |c| {
+            for (name, shown) in ["a", "b", "c"].into_iter().zip(shown) {
+                let d = (c.decls.iter().find(|d| d.name == name)).expect("a report");
+                let offered = |note: &String| {
+                    note.contains(&format!("read: `{shown}`.")) && note.contains("write that term")
+                };
+                assert!(d.notes.iter().any(|it| offered(&it.1)), "{:?}", d.notes);
+            }
+        },
+    );
     with(&text(shown), |c| admitted(c, &["a", "b", "c"]));
 }
 
@@ -3089,7 +3091,7 @@ in-simp : (n : ℕ) (h : H → ℕ) → h (a0 n) ≡ h (b0 n)
 in-simp n h = simp (ab n) refl
 
 in-search : (n : ℕ) (P : H → Type 0) (f : a0 n ≡ b0 n → P (a0 n)) → P (a0 n)
-in-search n P f = search (ab n)
+in-search n P f = choose_data (search (ab n))
 
 same : {A : Type 0} → A → A
 same x = x
@@ -3163,7 +3165,7 @@ between-two-sides : sp ≡ sq
 between-two-sides = λ i j. ss i j
 
 as-the-refusal-advises : sp ≡ sq
-as-the-refusal-advises = search between-two-sides
+as-the-refusal-advises = choose_data (search between-two-sides)
 
 as-it-advises-in-rw : (P : sa ≡ sb → Type 0) → P sq → P sp
 as-it-advises-in-rw P t = rw between-two-sides t

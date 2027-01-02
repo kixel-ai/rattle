@@ -315,10 +315,10 @@ pub t : N
 t = u
 == T.D
 use L.O.{N}
-mod D {l k} (v : N) where
+mod D {(l ≥ 0) (k ≥ 0)} (v : N) where
 pub use L.K {l, k} as Q
 == K
-mod K {l k} where
+mod K {(l ≥ 0) (k ≥ 0)} where
 pub f : {A : Type l} {B : Type k} → A → B → A
 f a _ = a
 == A
@@ -368,7 +368,7 @@ pub use H z as W
 == T
 from L.O use N
 mod T (o : N) where
-pub mod Map {l} (V : Type l) (v : N) where
+pub mod Map {l ≥ 0} (V : Type l) (v : N) where
   abbrev pub f : N
   f = v
   pub mod In (w : N) where
@@ -403,7 +403,7 @@ pub from Up.Map z use g
 == T
 from L.O use N
 mod T (o : N) where
-pub mod Map {l} where
+pub mod Map {l ≥ 0} where
   pub g : Type (l + 1)
   g = Type l
 == A
@@ -412,8 +412,8 @@ use L.T z as Up
 from Up.Map {0} use g
 ### two-steps-too-many-levels no 2 given
 == T
-mod T {l} where
-pub mod Map {k} (V : Type k) where
+mod T {l ≥ 0} where
+pub mod Map {k ≥ 0} (V : Type k) where
   abbrev pub g : Type k
   g = V
 == A
@@ -640,7 +640,7 @@ mod _ (n : N) where
   b = ⟨ n ⟩
 ### levels-alias-again ok
 == V
-mod V {u} where
+mod V {u ≥ 0} where
 abbrev pub T : Type (u + 1)
 T = Type u
 == A
@@ -839,7 +839,7 @@ mod _ (a : A) where
     g = b
 ### other-levels-are-not-the-same no another name
 == V
-mod V {u} where
+mod V {u ≥ 0} where
 abbrev pub T : Type (u + 1)
 T = Type u
 == A
@@ -1715,12 +1715,12 @@ h = refl
 ### levels ok
 == A
 from L.O use N, z, s
-pub mod X {u} (A : Type u) where
+pub mod X {u ≥ 0} (A : Type u) where
   abbrev pub T : Type u
   T = A
   abbrev pub idf : A → A
   idf x = x
-pub mod V {u} where
+pub mod V {u ≥ 0} where
   abbrev pub U : Type (u + 1)
   U = Type u
 from X {0} N use T
@@ -2117,8 +2117,8 @@ mod X where
 ### partial-lev ok
 == A
 from L.O use N, z, s
-mod A {u} where
-pub mod X {v} where
+mod A {u ≥ 0} where
+pub mod X {v ≥ 0} where
   abbrev pub T : Type ((u ⊔ v) + 1)
   T = Type (u ⊔ v)
 from X {0} use T
@@ -2468,7 +2468,7 @@ k2 = refl
 == A
 from L.O use N, z, s
 mod A (n : N) where
-mod Y {u} where
+mod Y {u ≥ 0} where
   pub T : Type (u + 1)
   T = Type u
 use Y {0} as W
@@ -2491,7 +2491,7 @@ k = L.A.c
 ### empty-levels ok
 == A
 from L.O use N, z, s
-mod A {u} where
+mod A {u ≥ 0} where
 pub mod X where
   abbrev pub T : Type (u + 1)
   T = Type u
@@ -3037,7 +3037,7 @@ get ⦃i⦄ = i.v
 mod W (p : N) where
   instance pub i : C
   i = nope
-mod Y {u} (A : Type u) where
+mod Y {u ≥ 0} (A : Type u) where
   from W use i
   pub t : N
   t = get
@@ -3074,7 +3074,7 @@ b = T.f
 ### ports-form-line ok
 == A
 from L.O use N, z, s
-mod A {w} where
+mod A {w ≥ 0} where
 pub mod Q where
   pub record Q : Type 0 where
     pub a : N
@@ -4795,7 +4795,7 @@ pub mod Y ⦃p : N⦄ where
   c = bx p
 instance abbrev pub i : N
 i = z
-mod W {v} where
+mod W {v ≥ 0} where
   pub ruleset ws = (i)
 ### set-under-the-files-line no where no parameters stand
 == A
@@ -4827,14 +4827,14 @@ pub mod W where
 pub mod X where
   pub ruleset xs = (W.ws)
 abbrev a : Bx
-a = search only X.xs
+a = choose_data (search only X.xs)
 t : Id Bx a (bx (s z))
 t = refl
 == B
 from L.O use N, z, s
 from L.A use Bx, bx, i
 abbrev a : Bx
-a = search only L.A.X.xs
+a = choose_data (search only L.A.X.xs)
 t : Id Bx a (bx (s z))
 t = refl
 ### set-below-its-block ok
@@ -4870,12 +4870,12 @@ mod X (q : N) where
   mod Z (n : N) where
     ruleset zs = (xs)
     abbrev a : Bx
-    a = search only zs
+    a = choose_data (search only zs)
     t : Id Bx a (bx q)
     t = refl
 mod X q where
   abbrev b : Bx
-  b = search only xs
+  b = choose_data (search only xs)
   u : Id Bx b (bx q)
   u = refl
 ### private-set-by-paths ok
@@ -4892,11 +4892,11 @@ mod X (q : N) where
   from Y ⦃p = q⦄ use c
   ruleset xs = (c)
   abbrev a : Bx
-  a = search only X.xs
+  a = choose_data (search only X.xs)
   t : Id Bx a (bx q)
   t = refl
   abbrev b : Bx
-  b = search only L.A.X.xs
+  b = choose_data (search only L.A.X.xs)
   u : Id Bx b (bx q)
   u = refl
 ### private-set-stays no private

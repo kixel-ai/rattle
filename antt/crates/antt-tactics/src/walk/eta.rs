@@ -52,6 +52,11 @@ impl<S: Seeker> Walk<'_, S> {
     ) -> Res<Option<Tm>> {
         tc.m.meter.probe();
         let ty = Self::former(tc, p);
+        if let Some(r) = crate::fields::declared_record(tc.m, ty)
+            && crate::fields::private_field(tc, r).is_some()
+        {
+            return Ok(None);
+        }
         if !is_a_record(tc, ty) || paths.is_some_and(|it| it.is_empty()) {
             return Ok(None);
         }

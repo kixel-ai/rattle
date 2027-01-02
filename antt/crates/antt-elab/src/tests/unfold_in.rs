@@ -905,7 +905,7 @@ fn a_dropped_try_leaves_no_reading_behind() {
     let c = run("k : {A : Type 0} → (A → ℕ) → A → ℕ\nk f a = f a\n\nl : (n : ℕ) → n ≡ suc n → ℕ ≡ ℕ\nl n e = refl\n
 t : ℕ → ℕ
 t zero = zero
-t (suc n) = first_of (rw (l n (unfold ◌+◌ in assumption)), assumption)
+t (suc n) = first_of (rw (l n (unfold ◌+◌ in assumption)), choose_data assumption)
 
 u : ℕ × ℕ → ℕ → ℕ
 u p zero = zero

@@ -22,8 +22,8 @@ struct Turns {
     cx: Cx,
     e: TmId,
     goal: Goal,
-    /// each with whether it is written in a row inside
-    calls: Vec<(TmId, CallId, bool)>,
+    /// each with whether it is written in a row inside and whether `choose_data` wraps it
+    calls: Vec<(TmId, CallId, bool, bool)>,
     /// the call in hand, and the first after which all list bare names alone
     next: usize,
     names_after: usize,
@@ -69,7 +69,7 @@ impl El<'_, '_> {
         reserve: Option<TmId>,
     ) -> Res<Out> {
         let calls = self.calls_of_a_row(e, reserve.is_some())?;
-        let more = |it: &(TmId, CallId, bool)| !self.lists_names_alone(it.1);
+        let more = |it: &(TmId, CallId, bool, bool)| !self.lists_names_alone(it.1);
         let row = Turns {
             cx,
             e,
@@ -89,23 +89,35 @@ impl El<'_, '_> {
     }
 
     /// `inside`: it is the first term of a call, so the calls of a row count as written in a row inside.
-    fn calls_of_a_row(&mut self, e: TmId, inside: bool) -> Res<Vec<(TmId, CallId, bool)>> {
-        let (mut calls, mut work) = (Vec::new(), vec![(e, u32::from(inside))]);
-        while let Some((t, depth)) = work.pop() {
+    fn calls_of_a_row(&mut self, e: TmId, inside: bool) -> Res<Vec<(TmId, CallId, bool, bool)>> {
+        let (mut calls, mut work) = (Vec::new(), vec![(e, u32::from(inside), false)]);
+        while let Some((t, depth, may_choose)) = work.pop() {
             let refuse = TacticRefused::NoCallWithListsAlone.at(self.tree.at(t));
             let call = match self.tree[t] {
                 Text::Call(call) if self.is_a_call_with_lists_alone(t) => call,
                 _ => return Err(refuse),
             };
             self.mark_read(t);
-            if self.met(t, call)?.0.form != Form::FirstOf {
-                calls.push((t, call, depth > 1));
-                continue;
+            match self.met(t, call)?.0.form {
+                Form::Choose => {
+                    let arg = self.tree[self.tree[call].args][0];
+                    work.push((arg, depth, true));
+                    continue;
+                }
+                Form::FirstOf => {}
+                _ => {
+                    calls.push((t, call, depth > 1, may_choose));
+                    continue;
+                }
             }
             let from = work.len();
             for &list in &self.tree[self.tree[call].args] {
                 self.takes_apart(list);
-                work.extend(self.listed(list).into_iter().map(|it| (it.0, depth + 1)));
+                work.extend(
+                    self.listed(list)
+                        .into_iter()
+                        .map(|it| (it.0, depth + 1, may_choose)),
+                );
             }
             if work.len() == from {
                 return Err(refuse);
@@ -163,9 +175,14 @@ impl El<'_, '_> {
     }
 
     fn call_in_hand(&mut self, row: &Turns) -> Res<(Met, Vec<(usize, TmId)>)> {
-        let (e, call, _) = row.calls[row.next];
+        let (e, call, _, may_choose) = row.calls[row.next];
         let goal = (!self.met(e, call)?.1.states).then_some(row.goal);
-        let (mut met, lists) = self.begin_call(row.cx, e, call, goal)?;
+        let cx = if may_choose && !self.standing(row.cx).may_choose {
+            self.with_standing(row.cx, |it| it.may_choose = true)
+        } else {
+            row.cx
+        };
+        let (mut met, lists) = self.begin_call(cx, e, call, goal)?;
         (met.row, met.stands.tried) = (Some(row.number), true);
         Ok((met, lists))
     }

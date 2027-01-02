@@ -64,7 +64,7 @@ pub sum_is_lem : (s : Size) (wd : Width) (m n y sum : ℕ)
     → y ≡ (m + n) % 2 ^ 64
     → sum ≡ y % 2 ^ bits (width wd)
     → sum ≡ (m + n) % 2 ^ 64 % P s
-sum_is_lem s wd m n y sum is_wd is_y is_sum =
+sum_is_lem s wd m n y _ is_wd is_y is_sum =
     let cut_is : width wd ≡ size s = rw is_wd (width-size s) in rw (cut_is, is_y) at is_sum
 
 -- a number cut to the size
@@ -88,9 +88,9 @@ pub sum_folded : (out : Func) (v : Values) (s : Size) (a from : Operand) (n m su
     → DefIs (Inst.Bin BinOp.Add s d from (Operand.Imm m)) out v a
     → sum ≡ (m + n) % 2 ^ 64 % P s
     → SameSum out v s a n from sum
-sum_folded out v s (Operand.Imm x) from n m sum d def is fs sc k has =
+sum_folded out v s (Operand.Imm x) from n m _ d def is fs sc k has =
     absurd (Bin-not_nop BinOp.Add s d from (Operand.Imm m) def)
-sum_folded out v s (Operand.Reg r) from n m sum d def is fs sc k has =
+sum_folded out v s (Operand.Reg r) from n m _ d def is fs sc k has =
     let shown = def_Shown fs sc out v r _ k has def tt in
     (shown.1.0,
       λ area ρ ρ' ε g under.

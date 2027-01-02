@@ -610,12 +610,21 @@ impl KernelRef {
 /// For each place, and each name declared there: the last ADMITTED row's kernel object (`Unadmitted`
 /// if there is none), and whether a refused row stands there ([`Table::kernel_by_place`]). (Rows are kept by name as well as by place, because a
 /// host can fill a whole module at one place.)
-pub(crate) struct ByPlace(Map<Span, Map<String, (KernelRef, bool)>>);
+pub(crate) struct ByPlace(
+    Map<Span, Map<String, (KernelRef, bool)>>,
+    Map<Span, Map<String, GlobalId>>,
+);
 
 impl ByPlace {
-    fn of_rows<'t>(rows: impl Iterator<Item = &'t Global>) -> ByPlace {
+    fn of_rows<'t>(rows: impl Iterator<Item = (GlobalId, &'t Global)>) -> ByPlace {
+        let mut sets: Map<Span, Map<String, GlobalId>> = Map::default();
         let mut at: Map<Span, Map<String, (KernelRef, bool)>> = Map::default();
-        for g in rows {
+        for (id, g) in rows {
+            if g.kernel == KernelRef::Set {
+                sets.entry(g.site.span)
+                    .or_default()
+                    .insert(g.name.clone(), id);
+            }
             let here = at.entry(g.site.span).or_default();
             if !here.contains_key(&g.name) {
                 here.insert(g.name.clone(), (g.kernel, false));
@@ -626,7 +635,11 @@ impl ByPlace {
                 held => *admitted = held,
             }
         }
-        ByPlace(at)
+        ByPlace(at, sets)
+    }
+
+    pub(crate) fn set_at(&self, place: Span, name: &str) -> Option<GlobalId> {
+        self.1.get(&place)?.get(name).copied()
     }
 
     /// What the kernel holds for the report of `name` at `place`; `stands`: it is admitted, or
@@ -2277,6 +2290,27 @@ impl Table {
         assert!(kept.is_ok(), "said when the row comes, before anybody asks");
     }
 
+    /// All kernel rows referred to by sets, including the terms passed
+    /// through module applications. Visit shared nested sets only once.
+    pub(crate) fn set_contents(&self, mut todo: Vec<GlobalId>) -> Vec<GlobalId> {
+        let (mut seen, mut leaves) = (Set::new(), Vec::new());
+        while let Some(g) = todo.pop() {
+            if !seen.insert(g) {
+                continue;
+            }
+            let row = self.whether_it_waits_or_not(g);
+            if row.kernel != KernelRef::Set {
+                leaves.push(g);
+                continue;
+            }
+            for entry in row.set.iter() {
+                todo.push(entry.member);
+                todo.extend(entry.passes.rows().map(GlobalId));
+            }
+        }
+        leaves
+    }
+
     /// The sets among `rows`, and among their members, whose members have not been looked up; and the unopened modules in which these lie.
     #[expect(clippy::disallowed_methods, reason = "the table's own code")]
     pub(crate) fn sets_that_wait(&self, mut rows: Vec<GlobalId>) -> (Vec<GlobalId>, Vec<usize>) {
@@ -2963,33 +2997,37 @@ impl Table {
     pub(crate) fn kernel_by_place(&self, file: crate::scope::FileId) -> ByPlace {
         #[cfg(test)]
         (self.rows_walked_by_place).set(self.rows_walked_by_place.get() + self.rows.len() as u64);
-        let rows = self.rows_with(Some(file)).map(|(_, g)| g);
-        ByPlace::of_rows(rows.filter(|g| g.site.file == file))
+        ByPlace::of_rows(
+            self.rows_with(Some(file))
+                .filter(|(_, g)| g.site.file == file),
+        )
     }
 
-    /// The definitions, data types and records that a text or a host declared among the rows of `file` filled since `mark`, in the order in which they were filled: each row's name, what
-    /// kind of declaration it is, and its place. For the reports of a module that has just been loaded from its checked file, which has none of its own for them
+    /// The definitions, data types, records and sets that a text or a host declared among the rows of `file` filled since `mark`, in the order in which they were filled: each row's name, what
+    /// kind of declaration it is, its place, and the row if it is a set, whose members may not have been looked up. For the reports of a module that has just been loaded from its checked file, which has none of its own for them
     /// ([`Self::kernel_by_place_since`] finds each one's item again). The cost follows the number of those rows, not the size of the table.
     #[expect(clippy::disallowed_methods, reason = "the table's own code")]
     pub(crate) fn items_declared_since(
         &self,
         file: crate::scope::FileId,
         mark: RowMark,
-    ) -> Vec<(String, crate::report::DeclKind, Span)> {
+    ) -> Vec<(String, crate::report::DeclKind, Span, Option<GlobalId>)> {
         use crate::report::DeclKind;
         #[expect(clippy::disallowed_methods, reason = "the table's own code")]
         let since = self.entered_since(mark);
         (since.iter())
-            .filter_map(|g| self.as_it_is(*g))
-            .filter(|g| g.site.file == file)
-            .filter_map(|g| {
+            .filter_map(|id| Some((*id, self.as_it_is(*id)?)))
+            .filter(|(_, g)| g.site.file == file)
+            .filter_map(|(id, g)| {
                 let kind = match g.kernel {
                     KernelRef::Def(_) | KernelRef::Sealed(_) => DeclKind::Definition,
                     KernelRef::Sort(_) => DeclKind::Data,
                     KernelRef::Record(_) => DeclKind::Record,
+                    KernelRef::Set => DeclKind::Set,
                     _ => return None,
                 };
-                Some((g.name.clone(), kind, g.site.span))
+                let set = (g.kernel == KernelRef::Set).then_some(id);
+                Some((g.name.clone(), kind, g.site.span, set))
             })
             .collect()
     }
@@ -3006,8 +3044,8 @@ impl Table {
         let since = self.entered_since(mark);
         #[cfg(test)]
         (self.rows_walked_by_place).set(self.rows_walked_by_place.get() + since.len() as u64);
-        let filled = since.iter().filter_map(|g| self.as_it_is(*g));
-        ByPlace::of_rows(filled.filter(|g| g.site.file == file))
+        let filled = since.iter().filter_map(|g| Some((*g, self.as_it_is(*g)?)));
+        ByPlace::of_rows(filled.filter(|(_, g)| g.site.file == file))
     }
 
     /// Correct a filled row's name (a record's field becomes `R.f` once the record is admitted).

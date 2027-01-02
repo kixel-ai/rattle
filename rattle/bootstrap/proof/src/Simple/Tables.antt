@@ -167,7 +167,7 @@ mod _ {linked : Linked} {this : Activation linked} where
   any_found : (locals : Locals) (source : GenericArg) (witness : Concrete)
       → read_any this.context locals source ≡ some witness
       → read_generic this.context locals source ≡ some witness
-  any_found locals source witness found =
+  any_found locals source _ found =
       let (own, is_read, rest) = bind_found (read_generic this.context locals source) _ found in
       let (impl, _, last) = bind_found (impl_of this.context.declarations own) _ rest in
       is_read ∙ ap some (only_if_found _ own last).1

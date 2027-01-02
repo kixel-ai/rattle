@@ -4,7 +4,8 @@
 //! `pattern abbrev`: a marked definition heads a pattern, which is read as what its call computes to.
 
 use super::axioms::{Room, over, run_over};
-use crate::session::{LibraryChecked, Status};
+use crate::session::{DeclReport, LibraryChecked, Status};
+use crate::span::Span;
 
 const LOW: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ
 
@@ -607,8 +608,21 @@ fn the_builder_and_the_formatter_say_what_the_text_says() {
     );
 }
 
-/// The text at the place of each warning of the module `Top`, over `Low` and `Bad`.
-fn warned(top: &str) -> (LibraryChecked, Vec<String>) {
+/// What is said of each misread pattern in the reports: by an error, or by a warning beside one.
+fn misread<'d>(reports: impl IntoIterator<Item = &'d DeclReport>) -> Vec<(Span, String)> {
+    let mut all = Vec::new();
+    for d in reports {
+        all.extend(d.errors.iter().map(|e| (e.span, e.words().into_owned())));
+        all.extend(d.notes.iter().cloned());
+    }
+    all.retain(|(_, said)| crate::report::is_a_warning(said));
+    all.sort_by_key(|it| it.0.start);
+    all.dedup_by_key(|it| it.0);
+    all
+}
+
+/// The text at the place of each misread pattern of the module `Top`, over `Low` and `Bad`.
+fn told_at(top: &str) -> (LibraryChecked, Vec<String>) {
     let bad = "from Low use Bit, ℕ\n\npattern abbrev pub Off : Bit\nOff = nowhere\n\nabbrev pub few : ℕ\nfew = nowhere\n";
     let c = run_over(
         &[("Low", LOW), ("Bad", bad), ("Top", top)],
@@ -616,20 +630,19 @@ fn warned(top: &str) -> (LibraryChecked, Vec<String>) {
         |opts| opts,
     );
     let rows = &c.module("Top").expect("reported").decls;
-    let warnings = (rows.iter().flat_map(|d| &d.noted)).filter(|n| n.kind.is_a_warning());
-    let at = warnings.map(|n| n.at.text(top).to_string()).collect();
+    let at = Vec::from_iter(misread(rows).iter().map(|it| it.0.text(top).to_string()));
     (c, at)
 }
 
 #[test]
-fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_warned_of() {
+fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_refused() {
     let f = |x: &str, body: &str| format!("f : Bit → ℕ → ℕ\nf {x} n = {body}\n");
     let one = "abbrev one : Bit\none = i\n\n";
     let on = "pattern abbrev Lit1 : Bit\nLit1 = i\n\n";
     let takes =
         "abbrev flip : Bit → Bit\nflip b = b\n\npattern abbrev Wrap : ℕ → ℕ\nWrap n = suc n\n\n";
     let head = "from Low use ℕ, suc, Bit, i, None\n\n";
-    for (text, warnings) in [
+    for (text, refused_at) in [
         (format!("{head}{}", f("Off", "n")), vec!["Off"]),
         (format!("from Low use ℕ, Bit\n\n{}", f("Off", "n")), vec![]),
         (format!("{head}{one}{}", f("one", "n")), vec!["one"]),
@@ -637,12 +650,15 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_warned_of() {
         (format!("{head}{on}{}", f("Lit2", "n")), vec!["Lit2"]),
         (format!("{head}{}", f("Nane", "n")), vec!["Nane"]),
         (format!("{head}{takes}{}", f("flip", "n")), vec![]),
-        (format!("{head}{takes}{}", f("wrap", "n")), vec![]),
+        (format!("{head}{takes}{}", f("wrap", "n")), vec!["wrap"]),
         (format!("{head}{}", f("tr", "n")), vec![]),
-        (format!("{head}{one}{}", f("one", "search")), vec![]),
+        (
+            format!("{head}{one}{}", f("one", "choose_data search")),
+            vec!["one"],
+        ),
         (
             format!(
-                "from Low use ℕ, Bit, i\n\n{one}f : Bit → ℕ → ℕ\nf i m = assumption\nf one n = n\n"
+                "from Low use ℕ, Bit, i\n\n{one}f : Bit → ℕ → ℕ\nf i m = choose_data assumption\nf one n = n\n"
             ),
             vec!["one"],
         ),
@@ -664,7 +680,7 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_warned_of() {
             vec!["𝟙"],
         ),
         (
-            format!("{head}𝟙 : Bit\n𝟙 = i\n\n{}", f("𝟙", "assumption")),
+            format!("{head}𝟙 : Bit\n𝟙 = i\n\n{}", f("𝟙", "choose_data assumption")),
             vec!["𝟙"],
         ),
         (format!("{head}g : Bit → Bit\ng 𝟙 = 𝟙\n"), vec![]),
@@ -680,9 +696,9 @@ fn an_unused_variable_that_may_have_been_meant_as_a_pattern_is_warned_of() {
             vec![],
         ),
     ] {
-        let (c, at) = warned(&text);
-        assert!(c.accepted(), "{text}");
-        assert_eq!(at, warnings, "{text}");
+        let (c, at) = told_at(&text);
+        assert_eq!(c.accepted(), refused_at.is_empty(), "{text}");
+        assert_eq!(at, refused_at, "{text}");
     }
 }
 
@@ -696,7 +712,7 @@ abbrev pub plain : K\nplain = good
 ";
 
 #[test]
-fn an_unused_variable_spelled_like_a_pattern_behind_a_modules_name_is_warned_of() {
+fn an_unused_variable_spelled_like_a_pattern_behind_a_modules_name_is_refused() {
     let other =
         "from Specs use K\n\npattern abbrev pub all_fine : K → K\nall_fine k = Specs.wrap k\n";
     let child = "from Specs use K\n\npattern abbrev pub kid : K\nkid = Specs.bad\n";
@@ -739,17 +755,16 @@ fn an_unused_variable_spelled_like_a_pattern_behind_a_modules_name_is_warned_of(
             ("Top.C", child),
         ];
         let c = run_over(&texts, &["Top"], |opts| opts);
-        assert!(c.accepted(), "{top}");
+        assert_eq!(c.accepted(), write.is_none(), "{top}");
         let rows = &c.module("Top").expect("reported").decls;
-        let noted = (rows.iter().flat_map(|d| &d.noted)).filter(|n| n.kind.is_a_warning());
-        let said: Vec<String> = noted.map(|n| n.words()).collect();
+        let said = Vec::from_iter(misread(rows).into_iter().map(|it| it.1));
         let advised = |path| said.len() == 1 && said[0].contains(&format!("write `{path}`;"));
         assert!(write.map_or(said.is_empty(), advised), "{top}: {said:?}");
     }
 }
 
 #[test]
-fn a_hosts_unused_variable_behind_a_lent_module_is_warned_of() {
+fn a_hosts_unused_variable_behind_a_lent_module_is_refused() {
     use crate::session::entry::{Entry, GuestScope, ImportLine};
     use crate::span::Span;
     let said = antt_terms::with_large_stack(|stack| {
@@ -777,8 +792,8 @@ fn a_hosts_unused_variable_behind_a_lent_module_is_warned_of() {
         g.clause(crate::build::Lhs::Alias, body, Vec::new(), place("f"));
         let f = names.name(&super::nm("f"), place("f")).expect("a name");
         let submitted = entry.submit(&names, &g.function(f, ty).expect("closes"));
-        assert_eq!(submitted.reports[0].status, Status::Admitted);
-        submitted.reports[0].notes.clone()
+        assert_eq!(submitted.reports[0].status, Status::Rejected);
+        misread(&submitted.reports)
     });
     assert!(
         matches!(&said[..], [(_, one)] if one.contains("write `Specs.all_fine`;")),
@@ -788,7 +803,7 @@ fn a_hosts_unused_variable_behind_a_lent_module_is_warned_of() {
 
 #[test]
 fn a_definition_that_does_not_scope_keeps_its_marks() {
-    let (c, _) = warned(
+    let (c, _) = told_at(
         "from Low use ℕ, zero, Bit\nfrom Bad use Off, few\n\nf : Bit → ℕ\nf Off = zero\n\ng : ℕ\nunfolding few\ng = zero\n",
     );
     assert_eq!(said(&c, "f").0, Status::Skipped);

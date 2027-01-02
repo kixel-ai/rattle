@@ -183,7 +183,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
           → Walk H.old G G' e ls c'
           → (o : Option Effect) → effect area ρ m i ≡ o
           → Handle m (apply (ls, e) ρ area m o)
-      lined i ls e ρ m c' agree bytes becomes walk none p = tt
+      lined i ls e ρ m c' agree bytes becomes _ none p = tt
       lined i ls e ρ m c' agree bytes becomes walk (some nothing) p = λ cont.
           flowing _ m (becomes area ρ t.regs m nothing agree bytes p) λ t' m' s.
             stands_still (cont (λ k. 0) t' m' (Stands-Related c' e ls ρ area m t' m' s bytes walk))
@@ -209,7 +209,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
           → Walk H.old G G' e ls c'
           → (o : Option Effect) → effect area ρ m i ≡ o
           → Handle m (apply (map plain is ++ ls, e) ρ area m o)
-      lagged i is ls e ρ m c' turned walk none p = tt
+      lagged i is ls e ρ m c' turned _ none p = tt
       lagged i is ls e ρ m c' turned walk (some nothing) p = λ cont.
           stands_still
             (cont (λ k. 0) t m (lagging is ls e ρ area c' refl same (turned nothing p 0) walk))
@@ -335,7 +335,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
             → Related (k z) m' t' n'
             → Replies X (meaning G') Q (Phase.before true) t' n')
         → Target t n
-    lag_go i is ls e ρ area m m' t n c' k same turned walk none p act cont =
+    lag_go i is ls e ρ area m m' t n c' k same turned _ none p act cont =
         absurd (acts_differ act tt)
     lag_go i is ls e ρ area m m' t n c' k same turned walk (some nothing) p act cont =
         let (ks, ms) = go_same act in
@@ -423,7 +423,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
           λ t' h.
             subst (Handle X Q may_stop t' m) (subst (λ (y : State). act y m ≡ calling g ws k) at e)
               h need cont
-    call_from s m t n g ws k held allowed (lagging (i ∷ is) ls e₀ ρ area c' at same turned walk) e
+    call_from s m t n g ws k held allowed (lagging (i ∷ is) ls e₀ ρ area c' at same turned _) e
           need cont =
         absurd (
           no_call (map plain is ++ ls, e₀) ρ area m (effect area ρ m i) g ws k
@@ -445,7 +445,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
           walk (subst (λ y. Allowed X Q may_stop y m) at allowed)
           λ t' h.
             subst (Handle X Q may_stop t' m) (subst (λ (y : State). act y m ≡ ret rs) at e) h q
-    ret_from s m t n rs held allowed (lagging (i ∷ is) ls e₀ ρ area c' at same turned walk) e q =
+    ret_from s m t n rs held allowed (lagging (i ∷ is) ls e₀ ρ area c' at same turned _) e q =
         absurd (
           no_ret (map plain is ++ ls, e₀) ρ area m (effect area ρ m i) rs
             (subst (λ (y : State). act y m ≡ ret rs) at e))

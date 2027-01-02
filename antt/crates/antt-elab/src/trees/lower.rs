@@ -166,6 +166,7 @@ pub(crate) fn lower_a_type(
                 slot,
                 origin,
                 instance,
+                pun: false,
             },
         );
     }
@@ -468,6 +469,7 @@ impl<'a, 't> Lowering<'a, 't> {
                 slot,
                 origin,
                 instance,
+                pun: self.tk.tokens().is_a_pun(self.tk.src(), t),
             },
         )
     }

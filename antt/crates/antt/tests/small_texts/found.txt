@@ -227,7 +227,7 @@ in_a_look_up p = let m : B = _ in rw (e m (us z)) (tell m Id.refl p)
 
 -- unsolved
 in_an_inner_call : P z → P k
-in_an_inner_call p = let m : B = _ in rw (e m (two (hl {_} c) (assumption only (hl {0} c)))) (tell m Id.refl p)
+in_an_inner_call p = let m : B = _ in rw (e m (two (hl {_} c) (choose_data (assumption only (hl {0} c))))) (tell m Id.refl p)
 
 -- unsolved
 used_by_rw : (n : N) → P n → P (g n)
@@ -301,7 +301,7 @@ unused : N → N
 unused n = assumption (hl c)
 
 dropped : P k → P k
-dropped p = first_of (assumption, search (pn c))
+dropped p = first_of (choose_data assumption, search (pn c))
 === 06/antt-project.json
 {"name": "small", "src": "."}
 === 06/Lib.antt
@@ -1228,10 +1228,10 @@ dep a n t m = refl
 
 -- rejected NoProofFound
 t : (a : ℕ) → a ≡ a
-t a = first_of (cc, cc only (let u : ℕ = unfold shut in shut in dep a (assumption only) (λ q. a a) u))
+t a = first_of (cc, cc only (let u : ℕ = unfold shut in shut in dep a (choose_data (assumption only)) (λ q. a a) u))
 
 later : (a : ℕ) → a ≡ a
-later a = first_of (cc, cc only (dep a (assumption only) (λ q. a) (unfold shut in shut)))
+later a = first_of (cc, cc only (dep a (choose_data (assumption only)) (λ q. a) (unfold shut in shut)))
 === 09/A914.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -1297,7 +1297,7 @@ k3 _ _ _ = refl
 
 -- rejected RewriteUndetermined
 at_an_open_goal : Bool → ℕ → ℕ
-at_an_open_goal b h = first_of (cc (k3 _ b assumption), assumption)
+at_an_open_goal b h = first_of (cc (k3 _ b (choose_data assumption)), assumption)
 === 09/A931.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -1348,7 +1348,7 @@ ps x = suc x
 t : ℕ → ℕ
 t zero = zero
 t (suc zero) = zero
-t (suc (suc m)) = assumption only (t (ps m))
+t (suc (suc m)) = choose_data (assumption only (t (ps m)))
 === 09/A947.antt
 use Prim.{Id, refl as irefl}
 data ℕ : Type 0 where
@@ -1375,10 +1375,10 @@ m _ = refl
 tl : (n k : ℕ) → Id ℕ n k → ℕ → ℕ
 tl _ _ _ a = a
 written : ℕ → ℕ
-written h = let x : ℕ = h in tl x h irefl (first_of (cc (m cc, l (unfold one in refl)), assumption only h))
+written h = let x : ℕ = h in tl x h irefl (first_of (cc (m cc, l (unfold one in refl)), choose_data (assumption only h)))
 
 late : ℕ → ℕ
-late h = let x : ℕ = _ in let y : ℕ = first_of (cc (m cc, l (unfold one in refl)), assumption only h) in tl x h irefl y
+late h = let x : ℕ = _ in let y : ℕ = first_of (cc (m cc, l (unfold one in refl)), choose_data (assumption only h)) in tl x h irefl y
 === 09/A963.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -1615,7 +1615,7 @@ t_vproj_names i B e x (q n) = λ u. n
 t_vproj_hole : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ × ℕ) B) (x : V i (ℕ × ℕ) B e) (f : [ i = 0 ] → P x.0) → ℕ
 t_vproj_hole i B e x f = ?
 t_vproj_search : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ × ℕ) B) (x : V i (ℕ × ℕ) B e) (f : [ i = 0 ] → P x.0) (a : ℕ) → ℕ
-t_vproj_search i B e x f a = search
+t_vproj_search i B e x f a = choose_data search
 -- rejected TacticRefused
 t_vproj_grind : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ × ℕ) B) (x : V i (ℕ × ℕ) B e) (f : [ i = 0 ] → P x.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_vproj_grind i B e x f a b w = grind_qf
@@ -1669,7 +1669,7 @@ t_vapp_names i B e x (q n) = λ u. n
 t_vapp_hole : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ → ℕ) B) (x : V i (ℕ → ℕ) B e) (f : [ i = 0 ] → P (x zero)) → ℕ
 t_vapp_hole i B e x f = ?
 t_vapp_search : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ → ℕ) B) (x : V i (ℕ → ℕ) B e) (f : [ i = 0 ] → P (x zero)) (a : ℕ) → ℕ
-t_vapp_search i B e x f a = search
+t_vapp_search i B e x f a = choose_data search
 -- rejected TacticRefused
 t_vapp_grind : (i : 𝕀) (B : Type 0) (e : [ i = 0 ] → Equiv (ℕ → ℕ) B) (x : V i (ℕ → ℕ) B e) (f : [ i = 0 ] → P (x zero)) (a b : ℕ) → a ≡ b → b ≡ a
 t_vapp_grind i B e x f a b w = grind_qf
@@ -1723,7 +1723,7 @@ t_vin_names i B e x (q n) = λ u. n
 t_vin_hole : (i : 𝕀) (B : Type 0) (e : Equiv (ℕ × ℕ) B) (x : ℕ × ℕ) (f : let v : V i (ℕ × ℕ) B e = vin i x (e.0 x) in [ i = 0 ] → P v.0) → ℕ
 t_vin_hole i B e x f = ?
 t_vin_search : (i : 𝕀) (B : Type 0) (e : Equiv (ℕ × ℕ) B) (x : ℕ × ℕ) (f : let v : V i (ℕ × ℕ) B e = vin i x (e.0 x) in [ i = 0 ] → P v.0) (a : ℕ) → ℕ
-t_vin_search i B e x f a = search
+t_vin_search i B e x f a = choose_data search
 -- rejected TacticRefused
 t_vin_grind : (i : 𝕀) (B : Type 0) (e : Equiv (ℕ × ℕ) B) (x : ℕ × ℕ) (f : let v : V i (ℕ × ℕ) B e = vin i x (e.0 x) in [ i = 0 ] → P v.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_vin_grind i B e x f a b w = grind_qf
@@ -1777,7 +1777,7 @@ t_vinelim_names i B e x (q n) = λ u. n
 t_vinelim_hole : (i : 𝕀) (B : Type 0) (e : Equiv ℕ B) (x : ℕ) (f : let v : V i ℕ B e = vin i x (e.0 x) in [ i = 0 ] → G v) → ℕ
 t_vinelim_hole i B e x f = ?
 t_vinelim_search : (i : 𝕀) (B : Type 0) (e : Equiv ℕ B) (x : ℕ) (f : let v : V i ℕ B e = vin i x (e.0 x) in [ i = 0 ] → G v) (a : ℕ) → ℕ
-t_vinelim_search i B e x f a = search
+t_vinelim_search i B e x f a = choose_data search
 -- rejected TacticRefused
 t_vinelim_grind : (i : 𝕀) (B : Type 0) (e : Equiv ℕ B) (x : ℕ) (f : let v : V i ℕ B e = vin i x (e.0 x) in [ i = 0 ] → G v) (a b : ℕ) → a ≡ b → b ≡ a
 t_vinelim_grind i B e x f a b w = grind_qf
@@ -1831,7 +1831,7 @@ t_hcomty_names i x (q n) = λ u. n
 t_hcomty_hole : (i : 𝕀) (x : hcom 0 1 ℕ [ i = 0 ↦ _. ℕ ]) (f : [ i = 0 ] → G x) → ℕ
 t_hcomty_hole i x f = ?
 t_hcomty_search : (i : 𝕀) (x : hcom 0 1 ℕ [ i = 0 ↦ _. ℕ ]) (f : [ i = 0 ] → G x) (a : ℕ) → ℕ
-t_hcomty_search i x f a = search
+t_hcomty_search i x f a = choose_data search
 -- rejected TacticRefused
 t_hcomty_grind : (i : 𝕀) (x : hcom 0 1 ℕ [ i = 0 ↦ _. ℕ ]) (f : [ i = 0 ] → G x) (a b : ℕ) → a ≡ b → b ≡ a
 t_hcomty_grind i x f a b w = grind_qf
@@ -1885,7 +1885,7 @@ t_box_names i x (q n) = λ u. n
 t_box_hole : (i : 𝕀) (x : ℕ × ℕ) (f : let v : hcom 0 1 (ℕ × ℕ) [ i = 0 ↦ _. ℕ × ℕ ] = ([ i = 0 ↦ x ], coe 1 0 (_. ℕ × ℕ) x) in [ i = 0 ] → G v.0) → ℕ
 t_box_hole i x f = ?
 t_box_search : (i : 𝕀) (x : ℕ × ℕ) (f : let v : hcom 0 1 (ℕ × ℕ) [ i = 0 ↦ _. ℕ × ℕ ] = ([ i = 0 ↦ x ], coe 1 0 (_. ℕ × ℕ) x) in [ i = 0 ] → G v.0) (a : ℕ) → ℕ
-t_box_search i x f a = search
+t_box_search i x f a = choose_data search
 -- rejected TacticRefused
 t_box_grind : (i : 𝕀) (x : ℕ × ℕ) (f : let v : hcom 0 1 (ℕ × ℕ) [ i = 0 ↦ _. ℕ × ℕ ] = ([ i = 0 ↦ x ], coe 1 0 (_. ℕ × ℕ) x) in [ i = 0 ] → G v.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_box_grind i x f a b w = grind_qf
@@ -1936,7 +1936,7 @@ t_path_names i B p x (q n) = λ u. n
 t_path_hole : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ × ℕ) B) (x : p i) (f : [ i = 0 ] → P x.0) → ℕ
 t_path_hole i B p x f = ?
 t_path_search : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ × ℕ) B) (x : p i) (f : [ i = 0 ] → P x.0) (a : ℕ) → ℕ
-t_path_search i B p x f a = search
+t_path_search i B p x f a = choose_data search
 -- rejected TacticRefused
 t_path_grind : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ × ℕ) B) (x : p i) (f : [ i = 0 ] → P x.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_path_grind i B p x f a b w = grind_qf
@@ -1990,7 +1990,7 @@ t_pathapp_names i B p x (q n) = λ u. n
 t_pathapp_hole : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ → ℕ) B) (x : p i) (f : [ i = 0 ] → G (x zero)) → ℕ
 t_pathapp_hole i B p x f = ?
 t_pathapp_search : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ → ℕ) B) (x : p i) (f : [ i = 0 ] → G (x zero)) (a : ℕ) → ℕ
-t_pathapp_search i B p x f a = search
+t_pathapp_search i B p x f a = choose_data search
 -- rejected TacticRefused
 t_pathapp_grind : (i : 𝕀) (B : Type 0) (p : Path1 (ℕ → ℕ) B) (x : p i) (f : [ i = 0 ] → G (x zero)) (a b : ℕ) → a ≡ b → b ≡ a
 t_pathapp_grind i B p x f a b w = grind_qf
@@ -2044,7 +2044,7 @@ t_partial_names i x (q n) = λ u. n
 t_partial_hole : (i : 𝕀) (x : [ i = 0 ] → ℕ × ℕ) (f : [ i = 0 ] → G x.0) → ℕ
 t_partial_hole i x f = ?
 t_partial_search : (i : 𝕀) (x : [ i = 0 ] → ℕ × ℕ) (f : [ i = 0 ] → G x.0) (a : ℕ) → ℕ
-t_partial_search i x f a = search
+t_partial_search i x f a = choose_data search
 -- rejected TacticRefused
 t_partial_grind : (i : 𝕀) (x : [ i = 0 ] → ℕ × ℕ) (f : [ i = 0 ] → G x.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_partial_grind i x f a b w = grind_qf
@@ -2162,7 +2162,7 @@ t_sysproj_names i x (q n) = λ u. n
 t_sysproj_hole : (i : 𝕀) (x : ℕ × ℕ) (f : [ i = 0 ] → G (let v : ℕ × ℕ = [ i = 0 ↦ x ] in v.0)) → ℕ
 t_sysproj_hole i x f = ?
 t_sysproj_search : (i : 𝕀) (x : ℕ × ℕ) (f : [ i = 0 ] → G (let v : ℕ × ℕ = [ i = 0 ↦ x ] in v.0)) (a : ℕ) → ℕ
-t_sysproj_search i x f a = search
+t_sysproj_search i x f a = choose_data search
 -- rejected TacticRefused
 t_sysproj_grind : (i : 𝕀) (x : ℕ × ℕ) (f : [ i = 0 ] → G (let v : ℕ × ℕ = [ i = 0 ↦ x ] in v.0)) (a b : ℕ) → a ≡ b → b ≡ a
 t_sysproj_grind i x f a b w = grind_qf
@@ -2216,7 +2216,7 @@ t_sub_names i B x (q n) = λ u. n
 t_sub_hole : (i : 𝕀) (B : Type 0 [ i = 0 ↦ ℕ × ℕ ]) (x : idT B) (f : [ i = 0 ] → G x.0) → ℕ
 t_sub_hole i B x f = ?
 t_sub_search : (i : 𝕀) (B : Type 0 [ i = 0 ↦ ℕ × ℕ ]) (x : idT B) (f : [ i = 0 ] → G x.0) (a : ℕ) → ℕ
-t_sub_search i B x f a = search
+t_sub_search i B x f a = choose_data search
 -- rejected TacticRefused
 t_sub_grind : (i : 𝕀) (B : Type 0 [ i = 0 ↦ ℕ × ℕ ]) (x : idT B) (f : [ i = 0 ] → G x.0) (a b : ℕ) → a ≡ b → b ≡ a
 t_sub_grind i B x f a b w = grind_qf
@@ -2806,7 +2806,7 @@ module _ {a (b ≥ a)} (A : Type a) where
   rewritten x = simp lem (λ _. x)
 
   found : A → E
-  found u = search c
+  found u = choose_data (search c)
 
   below : E → Type b
   below x = E.Below (λ _. E) x
@@ -2825,7 +2825,7 @@ module _ {a (b ≥ a)} (A : Type a) where
     q (c u) = c u
     q (n x) = p x
 === 09/BoundsM.antt
-module {k (h ≥ k + 1)}
+module {(k ≥ 0) (h ≥ k + 1)}
 
 pub data M (A : Type h) : Type h where
   mk : A → M A
@@ -2949,31 +2949,31 @@ data V : N → Type 0 where
 g : N → N
 g n = n
 -- rejected NotYetSupported
-f : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N
+f : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N
 f i o p u = λ x. z
 -- rejected NotYetSupported
-f2 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → V (unfold g in g z) → N
+f2 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → V (unfold g in g z) → N
 f2 i o p u = λ x y. z
 -- rejected NotYetSupported
-f3 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → V (unfold g in g z) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f3 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → V (unfold g in g z) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f3 i o p u y = λ x. z
 -- rejected NotYetSupported
-f4 : (i : 𝕀) (o : N) (p : Path (Type 0) N D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g assumption) → N
+f4 : (i : 𝕀) (o : N) (p : Path (Type 0) N D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (choose_data assumption)) → N
 f4 i o p u = λ x. z
-f5 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f5 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f5 i o p u = λ x. unfold g in g z
 -- rejected NotYetSupported
 f6 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → N
-f6 i o p u = let h : [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N = λ x. z in z
-f7 : (i : 𝕀) (o : C) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N
+f6 i o p u = let h : [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N = λ x. z in z
+f7 : (i : 𝕀) (o : C) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N
 f7 i o = λ x. z
-f8 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f8 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f8 i o p u = λ x. z
 -- rejected NotYetSupported
-f9 : (i : 𝕀) (o : N → N) (p : Path (Type 0) (N → N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N → N = assumption in k z)) → N
+f9 : (i : 𝕀) (o : N → N) (p : Path (Type 0) (N → N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N → N = choose_data assumption in k z)) → N
 f9 i o p u = λ x. z
 -- rejected NotYetSupported
-f10 : (i : 𝕀) (o : N × N) (p : Path (Type 0) (N × N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N × N = search in k.0)) → N
+f10 : (i : 𝕀) (o : N × N) (p : Path (Type 0) (N × N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N × N = choose_data search in k.0)) → N
 f10 i o p u = λ x. z
 === 09/CallBesideAFormAtOne.antt
 data N : Type 0 where
@@ -2987,31 +2987,31 @@ data V : N → Type 0 where
 g : N → N
 g n = n
 -- rejected NotYetSupported
-f : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N
+f : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N
 f i o p u = λ x. z
 -- rejected NotYetSupported
-f2 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → V (unfold g in g z) → N
+f2 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → V (unfold g in g z) → N
 f2 i o p u = λ x y. z
 -- rejected NotYetSupported
-f3 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → V (unfold g in g z) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f3 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → V (unfold g in g z) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f3 i o p u y = λ x. z
 -- rejected NotYetSupported
-f4 : (i : 𝕀) (o : N) (p : Path (Type 0) N D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g assumption) → N
+f4 : (i : 𝕀) (o : N) (p : Path (Type 0) N D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (choose_data assumption)) → N
 f4 i o p u = λ x. z
-f5 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f5 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f5 i o p u = λ x. unfold g in g z
 -- rejected NotYetSupported
 f6 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → N
-f6 i o p u = let h : [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N = λ x. z in z
-f7 : (i : 𝕀) (o : C) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v assumption)) → N
+f6 i o p u = let h : [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N = λ x. z in z
+f7 : (i : 𝕀) (o : C) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (C.v (choose_data assumption))) → N
 f7 i o = λ x. z
-f8 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v assumption) → N
+f8 : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (C.v (choose_data assumption)) → N
 f8 i o p u = λ x. z
 -- rejected NotYetSupported
-f9 : (i : 𝕀) (o : N → N) (p : Path (Type 0) (N → N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N → N = assumption in k z)) → N
+f9 : (i : 𝕀) (o : N → N) (p : Path (Type 0) (N → N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N → N = choose_data assumption in k z)) → N
 f9 i o p u = λ x. z
 -- rejected NotYetSupported
-f10 : (i : 𝕀) (o : N × N) (p : Path (Type 0) (N × N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N × N = search in k.0)) → N
+f10 : (i : 𝕀) (o : N × N) (p : Path (Type 0) (N × N) D) (u : p i) → [ i = 0 ∨ i = 1 ] → V (unfold g in g (let k : N × N = choose_data search in k.0)) → N
 f10 i o p u = λ x. z
 === 09/Capture.antt
 data ℕ : Type 0 where
@@ -4058,7 +4058,7 @@ qz a b = qq a b
 
 r1 : (n : N) → Tr → N
 r1 n ta = z
-r1 n y = ap1 (λ (x : (let j : N = _ in Q j assumption)). two) (qq z z)
+r1 n y = ap1 (λ (x : (let j : N = _ in Q j (choose_data assumption))). two) (qq z z)
 
 -- rejected NotYetSupported
 r2 : (n : N) → Tr → N
@@ -4077,14 +4077,14 @@ r4 n y = let j : N = _ in let h = λ (x : Q n assumption). two in let e : Eq {A 
 
 r5 : (n : N) → Tr → N
 r5 n ta = z
-r5 n y = let j : N = _ in ap1 (λ (u : N). let h = λ (x : Q n assumption). two in z) (ix (ann (P j) (pp two)))
+r5 n y = let j : N = _ in ap1 (λ (u : N). let h = λ (x : Q n (choose_data assumption)). two in z) (ix (ann (P j) (pp two)))
 
 -- rejected NotYetSupported
 r6 : (n : N) (i j : 𝕀) → [ i = 0 ∨ j = 0 ] → N
 r6 n i j = let l : N = _ in let h = λ (x : Q n assumption). two in let e : Eq {A = N} l z = rf in two
 
 r7 : (n : N) (i j : 𝕀) → [ i = 0 ∨ j = 0 ] → N
-r7 n i j = let l : N = _ in ap1 (λ (x : Q n assumption). two) (let e : Eq {A = N} l z = rf in qq n _)
+r7 n i j = let l : N = _ in ap1 (λ (x : Q n (choose_data assumption)). two) (let e : Eq {A = N} l z = rf in qq n _)
 
 -- rejected NotYetSupported
 r8 : (n : N) → Tr → N
@@ -4103,7 +4103,7 @@ r10 : (n : N) → Tr → N
 r10 n ta = two
 r10 n y = two
   where
-    g : (m : _) → Eq {A = N} m m → P assumption
+    g : (m : _) → Eq {A = N} m m → P (choose_data assumption)
     g m e = pp _
 
 -- rejected NotYetSupported
@@ -4119,9 +4119,9 @@ record R12 (n : N) : Type 0 where
   x : P assumption
   e : Eq {A = N} m m
 data D13 (n : N) : N → Type 0 where
-  d13 : (m : _) → Eq {A = N} m m → D13 n assumption
+  d13 : (m : _) → Eq {A = N} m m → D13 n (choose_data assumption)
 data D14 (n : N) : N → Type 0 where
-  d14 : (m : _) → D14 n (fst assumption m)
+  d14 : (m : _) → D14 n (fst (choose_data assumption) m)
 === 09/ClosedTypes.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -4530,129 +4530,129 @@ data V : N → Type 0 where
 g : N → N
 g n = n
 plain_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-plain_assumption_two i o p u = λ (x y : V (C.v assumption)). z
+plain_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 under_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-under_assumption_two i o p u = unfold g in λ (x y : V (C.v assumption)). z
+under_assumption_two i o p u = unfold g in λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 inside_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-inside_assumption_two i o p u = λ (x y : V (C.v assumption)). unfold g in g z
+inside_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). unfold g in g z
 -- rejected NotYetSupported
 before_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-before_assumption_two i o p u = let w : N = unfold g in g z in λ (x y : V (C.v assumption)). z
+before_assumption_two i o p u = let w : N = unfold g in g z in λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 idle_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
 unfolding g
-idle_assumption_two i o p u = λ (x y : V (C.v assumption)). unfold g in g z
+idle_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). unfold g in g z
 line_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
 unfolding g
-line_assumption_two i o p u = λ (x y : V (C.v assumption)). z
+line_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 wh_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-wh_assumption_two i o p u = λ (x y : V (C.v assumption)). h
+wh_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). h
   where
   h : N
   h = unfold g in g z
 abbrev ab_assumption_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-ab_assumption_two i o p u = λ (x y : V (C.v assumption)). z
+ab_assumption_two i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 sig_assumption_two : V (unfold g in g z) → (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-sig_assumption_two k i o p u = λ (x y : V (C.v assumption)). z
+sig_assumption_two k i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected TypeMismatch
 plain_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-plain_assumption_one i o p u = λ (x y : V (C.v assumption)). z
+plain_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 under_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-under_assumption_one i o p u = unfold g in λ (x y : V (C.v assumption)). z
+under_assumption_one i o p u = unfold g in λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 inside_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-inside_assumption_one i o p u = λ (x y : V (C.v assumption)). unfold g in g z
+inside_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). unfold g in g z
 -- rejected NotYetSupported
 before_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-before_assumption_one i o p u = let w : N = unfold g in g z in λ (x y : V (C.v assumption)). z
+before_assumption_one i o p u = let w : N = unfold g in g z in λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 idle_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
 unfolding g
-idle_assumption_one i o p u = λ (x y : V (C.v assumption)). unfold g in g z
+idle_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). unfold g in g z
 -- rejected TypeMismatch
 line_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
 unfolding g
-line_assumption_one i o p u = λ (x y : V (C.v assumption)). z
+line_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 wh_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-wh_assumption_one i o p u = λ (x y : V (C.v assumption)). h
+wh_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). h
   where
   h : N
   h = unfold g in g z
 -- rejected TypeMismatch
 abbrev ab_assumption_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-ab_assumption_one i o p u = λ (x y : V (C.v assumption)). z
+ab_assumption_one i o p u = λ (x y : V (C.v (choose_data assumption))). z
 -- rejected NotYetSupported
 sig_assumption_one : V (unfold g in g z) → (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-sig_assumption_one k i o p u = λ (x y : V (C.v assumption)). z
+sig_assumption_one k i o p u = λ (x y : V (C.v (choose_data assumption))). z
 plain_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-plain_search_two i o p u = λ (x y : V (C.v search)). z
+plain_search_two i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 under_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-under_search_two i o p u = unfold g in λ (x y : V (C.v search)). z
+under_search_two i o p u = unfold g in λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 inside_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-inside_search_two i o p u = λ (x y : V (C.v search)). unfold g in g z
+inside_search_two i o p u = λ (x y : V (C.v (choose_data search))). unfold g in g z
 -- rejected NotYetSupported
 before_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-before_search_two i o p u = let w : N = unfold g in g z in λ (x y : V (C.v search)). z
+before_search_two i o p u = let w : N = unfold g in g z in λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 idle_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
 unfolding g
-idle_search_two i o p u = λ (x y : V (C.v search)). unfold g in g z
+idle_search_two i o p u = λ (x y : V (C.v (choose_data search))). unfold g in g z
 line_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
 unfolding g
-line_search_two i o p u = λ (x y : V (C.v search)). z
+line_search_two i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 wh_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-wh_search_two i o p u = λ (x y : V (C.v search)). h
+wh_search_two i o p u = λ (x y : V (C.v (choose_data search))). h
   where
   h : N
   h = unfold g in g z
 abbrev ab_search_two : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-ab_search_two i o p u = λ (x y : V (C.v search)). z
+ab_search_two i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 sig_search_two : V (unfold g in g z) → (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V (C.v u)) → N
-sig_search_two k i o p u = λ (x y : V (C.v search)). z
+sig_search_two k i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected TypeMismatch
 plain_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-plain_search_one i o p u = λ (x y : V (C.v search)). z
+plain_search_one i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 under_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-under_search_one i o p u = unfold g in λ (x y : V (C.v search)). z
+under_search_one i o p u = unfold g in λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 inside_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-inside_search_one i o p u = λ (x y : V (C.v search)). unfold g in g z
+inside_search_one i o p u = λ (x y : V (C.v (choose_data search))). unfold g in g z
 -- rejected NotYetSupported
 before_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-before_search_one i o p u = let w : N = unfold g in g z in λ (x y : V (C.v search)). z
+before_search_one i o p u = let w : N = unfold g in g z in λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 idle_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
 unfolding g
-idle_search_one i o p u = λ (x y : V (C.v search)). unfold g in g z
+idle_search_one i o p u = λ (x y : V (C.v (choose_data search))). unfold g in g z
 -- rejected TypeMismatch
 line_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
 unfolding g
-line_search_one i o p u = λ (x y : V (C.v search)). z
+line_search_one i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 wh_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-wh_search_one i o p u = λ (x y : V (C.v search)). h
+wh_search_one i o p u = λ (x y : V (C.v (choose_data search))). h
   where
   h : N
   h = unfold g in g z
 -- rejected TypeMismatch
 abbrev ab_search_one : (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-ab_search_one i o p u = λ (x y : V (C.v search)). z
+ab_search_one i o p u = λ (x y : V (C.v (choose_data search))). z
 -- rejected NotYetSupported
 sig_search_one : V (unfold g in g z) → (i : 𝕀) (o : C) (p : Path (Type 0) C D) (u : p i) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-sig_search_one k i o p u = λ (x y : V (C.v search)). z
+sig_search_one k i o p u = λ (x y : V (C.v (choose_data search))). z
 same : (i : 𝕀) (o : C) → (x : V o.v) → [ i = 0 ] → (y : V o.v) → N
-same i o = unfold g in λ (x y : V (C.v assumption)). z
+same i o = unfold g in λ (x y : V (C.v (choose_data assumption))). z
 === 09/FaceEnds.antt
 data N : Type 0 where
   z : N
@@ -5105,7 +5105,7 @@ abbrev ab : N → N → N
 ab a b = p z z
 
 d0x0 : (a147 a148 a151 a152 a153 a155 a156 a158 : N) → (a159 a161 : N) → (b162 : Is (p z (ab (mkC z (ann (z ⊕ z) (λ _. z))).out z))) → (b172 : Sg → N) → (b173 : Is (p z (ab z (ix b162)))) → Path Sg (pt (z ⊕ z)) (pt (p z (six b173)))
-d0x0 a147 a148 a151 a152 a153 a155 a156 (p (s k188) k189) a159 a161 b162 b172 b173 = λ i259. let y296 : N = p z (let v265 : R2 = record { r = (record { x = (let r267 : N = b172 (idf (d0x0 z z z z z z z (p k188 z) z z (is _) b172 (is _)) i259) in let y270 : N = _ in let u269 : C z = assumption in p z (let e272 : (Is y270) → N = λ (w274 : Is z). z in z)); y = z }); w = z } in let v279 : D = record { a = _; w = (is (g (six b173) v265.w)); b = z } in let u283 : C z = unfold ◌⊗◌ in (mkC z v279.a) in z) in hcom 0 1 (pt z) [ i259 = 0 ↦ i297. ln z (z ⊕ z) i297 | i259 = 1 ↦ i297. ln z (p z (six b173)) i297 ]
+d0x0 a147 a148 a151 a152 a153 a155 a156 (p (s k188) k189) a159 a161 b162 b172 b173 = λ i259. let y296 : N = p z (let v265 : R2 = record { r = (record { x = (let r267 : N = b172 (idf (d0x0 z z z z z z z (p k188 z) z z (is _) b172 (is _)) i259) in let y270 : N = _ in let u269 : C z = choose_data assumption in p z (let e272 : (Is y270) → N = λ (w274 : Is z). z in z)); y = z }); w = z } in let v279 : D = record { a = _; w = (is (g (six b173) v265.w)); b = z } in let u283 : C z = unfold ◌⊗◌ in (mkC z v279.a) in z) in hcom 0 1 (pt z) [ i259 = 0 ↦ i297. ln z (z ⊕ z) i297 | i259 = 1 ↦ i297. ln z (p z (six b173)) i297 ]
 d0x0 a147 a148 a151 a152 a153 a155 a156 a158 a159 a161 b162 b172 b173 = λ i400. hcom 0 1 (pt z) [ i400 = 0 ↦ i430. ln z (z ⊕ z) i430 | i400 = 1 ↦ i430. ln z (p z (six b173)) i430 ]
 === 09/FormHoleInBranches.antt
 infixl 6 ◌+◌
@@ -5522,7 +5522,7 @@ module _ (g : B → U → U) (l : (c : B) (f : Fb c → B) (a : Rc f) (x : U) �
   rest bad y p = simp (l, bad) p
 
   searched : Rc {D = Fb ff → B} (elim z [ z ↦ λ _. tt | s w ↦ λ _. ff ]) → (y : U) → P y → P (g tt y)
-  searched bad y p = search (l, bad)
+  searched bad y p = choose_data (search (l, bad))
 
   by_rw : Rc {D = Fb ff → B} (elim z [ z ↦ λ _. tt | s w ↦ λ _. ff ]) → (y : U) → P y → P (g tt y)
   by_rw bad y p = rw (l, bad) p
@@ -5548,7 +5548,7 @@ axiom Le : ℕ → Type 0
 e2 : ℕ
 e2 = let w : ℕ = _ in let a : Le w = ? in let x : ℕ = ? in let e : w ≡ suc x = refl in let b : Le x = ? in zero
 
--- has-holes
+-- rejected Scope
 k : (a b : ?) → Id _ a b → ℕ
 k a b refl = ?w
 
@@ -6256,7 +6256,7 @@ closing a b e = simp e
 
 -- rejected NoProofFound
 searched : (P : ℕ → Type 0) (a b : ℕ) → Path ℕ a ? → P b → P a
-searched P a b e g = search e
+searched P a b e g = choose_data (search e)
 
 -- has-holes
 by_rw : (P : ℕ → Type 0) (a b : ℕ) → Path ℕ a ? → P b → P a
@@ -6292,15 +6292,15 @@ by_assumption n = let m : ℕ = ? in let k : ℕ = m in let p : Path ℕ k n = a
 
 -- rejected RewriteUndetermined
 a_type : ℕ → ℕ
-a_type n = let T : Type 0 = ? in let p : T = search in zero
+a_type n = let T : Type 0 = ? in let p : T = choose_data search in zero
 
 -- has-holes
 for_all : (P : ℕ → Type 0) → ((k : ℕ) → P k) → ℕ
-for_all P x = let m : ℕ = ? in let p : P m = search in zero
+for_all P x = let m : ℕ = ? in let p : P m = choose_data search in zero
 
 -- has-holes
 at_hand : (P : ℕ → Type 0) → ℕ
-at_hand P = let m : ℕ = ? in let h : P m = ? in let p : P m = assumption in zero
+at_hand P = let m : ℕ = ? in let h : P m = ? in let p : P m = choose_data assumption in zero
 
 pick : ℕ → ℕ → ℕ
 pick a b = a
@@ -6729,16 +6729,16 @@ module _ (nat : E → ℕ) (m : ℕ) (e : Path ℕ m m) (dep : (n : ℕ) → T n
 
   -- rejected ConstructorOfWrongType
   wrong_case : Bool → Path ℕ m m
-  wrong_case b = first_of (assumption, cc (dep2 (search only nat) (elim b [ true ↦ K refl (suc true) | false ↦ refl ])))
+  wrong_case b = first_of (assumption, cc (dep2 (choose_data (search only nat)) (elim b [ true ↦ K refl (suc true) | false ↦ refl ])))
 
   right_case : Bool → Path ℕ m m
-  right_case b = first_of (assumption, cc (dep2 (search only nat) (elim b [ true ↦ refl | false ↦ refl ])))
+  right_case b = first_of (assumption, cc (dep2 (choose_data (search only nat)) (elim b [ true ↦ refl | false ↦ refl ])))
 
   cases_that_wait : Bool → Path ℕ m m
-  cases_that_wait b = first_of (cc (dep (search only nat) (elim b [ true ↦ 0 | false ↦ λ x. x ])), assumption)
+  cases_that_wait b = first_of (cc (dep (choose_data (search only nat)) (elim b [ true ↦ 0 | false ↦ λ x. x ])), assumption)
 
   calls_in_cases : Bool → Path ℕ m m
-  calls_in_cases b = first_of (cc (dep (search only nat) (elim b [ true ↦ assumption | false ↦ search ])), assumption)
+  calls_in_cases b = first_of (cc (dep (choose_data (search only nat)) (elim b [ true ↦ assumption | false ↦ search ])), assumption)
 === 09/InfoOverLets.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -7583,7 +7583,7 @@ step x = let T : Type 0 = _ in let g = λ (r : T). let f : C → ℕ = λ c. eli
 
 -- unsolved
 abbrev call : ℕ → C → ℕ
-call x = let T : Type 0 = _ in let g = λ (r : T). let f : C → ℕ = λ c. elim c [ k0 ↦ zero | _ ↦ two (U {_}) assumption ] in let t : Id (Type 0) T ℕ = refl in let e : Id (C → ℕ) f (λ c. elim c [ k0 ↦ zero | k1 ↦ two (U {0}) r | k2 ↦ two (U {1}) r ]) = refl in f in g x
+call x = let T : Type 0 = _ in let g = λ (r : T). let f : C → ℕ = λ c. elim c [ k0 ↦ zero | _ ↦ two (U {_}) (choose_data assumption) ] in let t : Id (Type 0) T ℕ = refl in let e : Id (C → ℕ) f (λ c. elim c [ k0 ↦ zero | k1 ↦ two (U {0}) r | k2 ↦ two (U {1}) r ]) = refl in f in g x
 
 -- unsolved
 abbrev blank : ℕ → C → ℕ
@@ -7873,9 +7873,11 @@ pub mod A931
 === 09/Like.antt
 use package.small.LikeLow.{ℕ, zero, suc, Opt, Eq, Color, Maybe, By, In}
 
+-- rejected Scope
 l1 : Opt ℕ → ℕ
 l1 none = zero
 
+-- rejected Scope
 l2 : (a b : ℕ) → Eq ℕ a b → ℕ
 l2 a b same = a
 
@@ -7883,25 +7885,32 @@ l3 : (a b : ℕ) → Id ℕ a b → ℕ → ℕ
 l3 a b refl zero = a
 l3 a b refl (suc n) = b
 
+-- rejected Scope
 l4 : Maybe ℕ → ℕ
 l4 none = zero
 
+-- rejected Scope
 l5 : By zero → ℕ → ℕ
 l5 none zero = zero
 l5 none (suc n) = n
 
+-- rejected Scope
 l6 : Opt ℕ × ℕ → ℕ
 l6 = λ (none, n). n
 
+-- rejected Scope
 l7 : Opt ℕ × ℕ → ℕ
 l7 p = let (none, n) = p in n
 
+-- rejected Scope
 l8 : Opt (Opt ℕ) → ℕ
 l8 o = elim o [ Opt.none ↦ zero | Opt.some none ↦ zero ]
 
+-- rejected Scope
 l9 : {o : Opt ℕ} → ℕ → ℕ
 l9 {o = none} n = n
 
+-- rejected Scope
 l10 : ℕ → ℕ
 l10 n = g Opt.none
   where
@@ -7909,38 +7918,46 @@ l10 n = g Opt.none
     g none = n
 
 mutual
+  -- rejected
   l11 : ℕ → Opt ℕ → ℕ
   l11 zero o = zero
   l11 (suc n) none = l12 n Opt.none
 
+  -- rejected Scope
   l12 : ℕ → Opt ℕ → ℕ
   l12 zero none = zero
   l12 (suc n) o = l11 n o
 
 module _ (A : Type 0) where
+  -- rejected Scope
   l13 : In A → ℕ
   l13 inside = zero
 
+  -- rejected Scope
   l14 : Opt A → ℕ
   l14 none = zero
 
+-- rejected Scope
 l15 {ℓ} : {A : Type ℓ} → Opt A → ℕ
 l15 none = zero
 
+-- rejected Scope
 l16 : (i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → Opt ℕ → ℕ
 l16 i none = zero
 
+-- rejected Scope
 l17 : Opt ℕ → ℕ
 l17 non = zero
 
+-- rejected Scope
 l18 : Color zero → ℕ
 l18 Green = zero
 
--- has-holes
+-- rejected Scope
 l19 : Opt ℕ → ℕ
 l19 none = ?
 
--- unsolved
+-- rejected Scope
 l20 : Opt ℕ → ℕ
 l20 none = _
 
@@ -8021,31 +8038,38 @@ abbrev Same : B → Type 0
 Same tt = C
 Same ff = C
 
+-- rejected Scope
 g1 : (b : B) → U b → N
 g1 tt blue = z
 g1 b bleu = s z
 
+-- rejected Scope
 g2 : (b : B) → V b → N
 g2 tt Red = z
 g2 b Blak = s z
 
+-- rejected Scope
 g3 : (b : B) → V b → N
 g3 tt Red = z
 g3 b White = s z
 
+-- rejected Scope
 g4 : (b : B) → W b → N
 g4 tt blue = z
 g4 ff Red = z
 g4 b gren = s z
 
+-- rejected Scope
 g5 : (b : B) → N → U b → N
 g5 tt z blue = z
 g5 b n bleu = n
 
+-- rejected Scope
 g6 : (b : B) → Same b → N
 g6 tt gren = z
 g6 ff gren = z
 
+-- rejected Scope
 g7 : (b : B) → Same b → N → N
 g7 tt x z = z
 g7 b gren n = n
@@ -9048,19 +9072,19 @@ By zero = ℕ
 By (suc n) = ℕ × ℕ
 
 behind_an_alias : ℕ → ℕ → Same ℕ
-behind_an_alias a b = assumption
+behind_an_alias a b = choose_data assumption
 
 behind_a_match : ℕ → ℕ → By zero
-behind_a_match a b = assumption
+behind_a_match a b = choose_data assumption
 
 behind_a_let : ℕ → ℕ → ℕ
-behind_a_let a b = let T : Type 0 = Same ℕ in let x : T = assumption in x
+behind_a_let a b = let T : Type 0 = Same ℕ in let x : T = choose_data assumption in x
 
 in_a_row : ℕ → ℕ → Same ℕ
-in_a_row a b = first_of (assumption, hlevel)
+in_a_row a b = first_of (choose_data assumption, hlevel)
 
 behind_a_blank : ℕ → ℕ → ℕ
-behind_a_blank a b = let T : Type 0 = _ in let e : Eq T (Same ℕ) = rf in let x : T = assumption in x
+behind_a_blank a b = let T : Type 0 = _ in let e : Eq T (Same ℕ) = rf in let x : T = choose_data assumption in x
 === 09/NotesAtOtherTypes.antt
 data N : Type 0 where
   z : N
@@ -9088,17 +9112,17 @@ module _ (W : Type 0 → Type 0) (W2 : N → Type 0 → Type 0) (Q : N → N →
 
   -- rejected NoProofFound
   again : ((m : N) (k : T (s m) → N) → W (W2 (s m) (((x : T (s m)) → Q (k x) z) × ((x : T (s m)) → Q (k x) z)))) → W (W2 (s z) (((x : T (s z)) → Q (less (x z)) z) × ((x : T z) → Q (s z) z)))
-  again lem = search lem
+  again lem = choose_data (search lem)
 
   -- rejected NoProofFound
   sides : ((m : Bool) (e : Id Bool m true) (y : T1 m) (n : N) → W ((x : Path (T1 m) y y) (p : Path (Id Bool m true) e e) → Q (less (cast1 m (p 0) (x 0))) n)) → W ((x : Path (T1 false) (λ a. a) (λ a. a)) (p : Path (Id Bool true true) refl refl) → Q (s z) z)
-  sides lem = search lem
+  sides lem = choose_data (search lem)
 
 abbrev at0 : (A : Type 0) (a b : A) → Path A a b → A
 at0 A a b p = p 0
 
 ends : (W : Type 0 → Type 0) (Q : N → N → Type 0) (u v : N) → ((a b : N × N) (c : N) → W ((p : Path (N × N) a b) → Q (at0 (N × N) a b p).0 c)) → W ((p : Path (N × N) (u, v) (v, u)) → Q u z)
-ends W Q u v lem = search lem
+ends W Q u v lem = choose_data (search lem)
 === 09/OneConstant.antt
 data N : Type 0 where
   z : N
@@ -9724,7 +9748,7 @@ data Dlamc (m : N) : (F : Type 0) → F → Type 1 where
   clamc : Dlamc m _ (λ w. assumption)
   llamc : (i : 𝕀) → Dlamc m (N → N) (λ w. w) [ i = 0 ↦ clamc | i = 1 ↦ clamc ]
 data Elamc (m : N) : (F : Type 0) → F → Type 1 where
-  elamc : Elamc m (N → N) (λ w. assumption)
+  elamc : Elamc m (N → N) (λ w. choose_data assumption)
 -- rejected ExpectedFunctionType
 data Flamc (m : N) : (F : Type 0) → F → Type 1 where
   flamc : Flamc m _ (λ w. assumption) → Flamc m (N → N) (λ w. w)
@@ -9797,11 +9821,11 @@ b3_under P n i j l = (s (unfold g in g n), record {})
 bd_under : (P : Path (Type 0) U N) (n : N) (i j : 𝕀) → hcom 0 1 U [ i = 0 ↦ k. P k | i = 1 ↦ k. P k ]
 bd_under P n i j = (s (unfold g in g n), record {})
 b2_call : (P : Path (Type 0) U N) (n : N) (i j : 𝕀) → hcom 0 1 U [ i = 0 ↦ k. P k | j = 0 ↦ k. P k ]
-b2_call P n i j = (assumption, record {})
+b2_call P n i j = (choose_data assumption, record {})
 b3_call : (P : Path (Type 0) U N) (n : N) (i j l : 𝕀) → hcom 0 1 U [ i = 0 ↦ k. P k | j = 0 ↦ k. P k | l = 0 ∨ l = 1 ↦ k. P k ]
-b3_call P n i j l = (assumption, record {})
+b3_call P n i j l = (choose_data assumption, record {})
 bd_call : (P : Path (Type 0) U N) (n : N) (i j : 𝕀) → hcom 0 1 U [ i = 0 ↦ k. P k | i = 1 ↦ k. P k ]
-bd_call P n i j = (assumption, record {})
+bd_call P n i j = (choose_data assumption, record {})
 -- rejected NotYetSupported
 b2_tycall : (P : Path (Type 0) U N) (n : N) (i j : 𝕀) → hcom 0 1 U [ i = 0 ↦ k. P k | j = 0 ↦ k. P k ]
 b2_tycall P n i j = (let h = λ (k : _) (x : Q assumption) (e : Id N k k). z in n, record {})
@@ -10159,7 +10183,7 @@ partial i n = {! partial i n !}
 
 -- has-holes
 abbrev called : Type _
-called = Path ℕ zero {! assumption !}
+called = Path ℕ zero {! choose_data assumption !}
 
 -- has-holes
 itself : ℕ → ℕ
@@ -10187,7 +10211,7 @@ leveled = elim (with (box Prim.tt)) [ box v ↦ ? ]
 
 -- has-holes
 abbrev searched : Type _
-searched = Box (Path ℕ zero {! search !})
+searched = Box (Path ℕ zero {! choose_data search !})
 
 mutual
   -- has-holes
@@ -10276,7 +10300,7 @@ konst : {A : Type 0} → A → ℕ → A
 konst a n = a
 -- rejected TypeMismatch type-of-a-term
 gave_way : (d : (m : ℕ) → X m) (k : ℕ) → ℕ
-gave_way d k = same (konst d assumption) xc
+gave_way d k = same (konst d (choose_data assumption)) xc
 === 09/ReadWhole.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -10785,7 +10809,7 @@ in_a_lambda : N
 in_a_lambda = app (λ x. two e x) pt
 
 by_search : A
-by_search = search e
+by_search = choose_data (search e)
 
 pair : A × A
 pair = id (e, c z)
@@ -11474,7 +11498,7 @@ record Rec (A : Type 0) (n : N) : Type 0 where
 data T3 {k l m : N} (a : Rec B k) (b : Rec B l) (c : Rec B m) : Type 0 where
   t3 : T3 a b c
 
-z5 : (y : Rec B z) → (a b c : let w : N = _ in Rec (let e : Id N w z = refl in B) search) → T3 a b c → N
+z5 : (y : Rec B z) → (a b c : let w : N = _ in Rec (let e : Id N w z = refl in B) (choose_data search)) → T3 a b c → N
 z5 y a b c t = z
 late : {A : Type 0} → (A → N) → A → N
 late f x = f x
@@ -11762,7 +11786,7 @@ by_rw φ A x c y R P' e t = rw e t
 by_simp : (i : 𝕀) (f : [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bool ]) (a b : ℕ) → a ≡ b → suc a ≡ suc b
 by_simp i f a b e = simp e refl
 by_search : (i : 𝕀) (f : [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bool ]) (a : ℕ) → ℕ
-by_search i f a = search
+by_search i f a = choose_data search
 by_cc : (i : 𝕀) (f : [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bool ]) (a b : ℕ) → a ≡ b → b ≡ a
 by_cc i f a b e = cc
 -- rejected TacticRefused
@@ -11954,7 +11978,7 @@ module _ (a : ℕ) (s : _) (x : P (elim s [ tt ↦ assumption | ff ↦ a ]) → 
   -- rejected CannotInfer
   h_pi : Id B s s → ℕ
   h_pi e = a
-module _ (a : ℕ) (x : At _ (suc assumption)) where
+module _ (a : ℕ) (x : At _ (suc (choose_data assumption))) where
 
   closed : ℕ
   closed = a
@@ -11988,7 +12012,7 @@ S c2 = B
 -- rejected NotYetSupported
 or_elim : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → P (elim s [ tt ↦ assumption | ff ↦ a ]) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ
 or_elim a i n s x e e' = a
-sig_elim : (a : ℕ) (n : _) (s : _) → P (elim s [ tt ↦ assumption | ff ↦ a ]) → Id ℕ n n → Id B s s → ℕ
+sig_elim : (a : ℕ) (n : _) (s : _) → P (elim s [ tt ↦ choose_data assumption | ff ↦ a ]) → Id ℕ n n → Id B s s → ℕ
 sig_elim a n s x e e' = a
 -- rejected NotYetSupported
 cp_elim : ℕ → C → ℕ
@@ -12033,7 +12057,7 @@ wh_elim a c = a
 -- rejected NotYetSupported
 gr_elim : (a : ℕ) (n : _) (s : _) (x y : P (elim s [ tt ↦ assumption | ff ↦ a ])) → Id ℕ n n → Id B s s → ℕ
 gr_elim a n s x y e e' = a
-lo_elim : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (elim s [ tt ↦ assumption | ff ↦ a ]) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
+lo_elim : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (elim s [ tt ↦ choose_data assumption | ff ↦ a ]) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
 lo_elim a i f = a
 -- rejected ExpectedFunctionType
 or_lam : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → At s (λ z. let r : ℕ = assumption in r) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (Type 0) s (ℕ → ℕ) → ℕ
@@ -12194,7 +12218,7 @@ lo_rec a i f = a
 -- rejected NotYetSupported
 or_pat : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → P (let (u, w) = s in assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ × ℕ) s s → ℕ
 or_pat a i n s x e e' = a
-sig_pat : (a : ℕ) (n : _) (s : _) → P (let (u, w) = s in assumption) → Id ℕ n n → Id (ℕ × ℕ) s s → ℕ
+sig_pat : (a : ℕ) (n : _) (s : _) → P (let (u, w) = s in choose_data assumption) → Id ℕ n n → Id (ℕ × ℕ) s s → ℕ
 sig_pat a n s x e e' = a
 -- rejected NotYetSupported
 cp_pat : ℕ → C → ℕ
@@ -12239,12 +12263,12 @@ wh_pat a c = a
 -- rejected NotYetSupported
 gr_pat : (a : ℕ) (n : _) (s : _) (x y : P (let (u, w) = s in assumption)) → Id ℕ n n → Id (ℕ × ℕ) s s → ℕ
 gr_pat a n s x y e e' = a
-lo_pat : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (let (u, w) = s in assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ × ℕ) s s → ℕ) → ℕ
+lo_pat : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (let (u, w) = s in choose_data assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ × ℕ) s s → ℕ) → ℕ
 lo_pat a i f = a
 -- rejected NotYetSupported
 or_step : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → P (s.f assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id G s s → ℕ
 or_step a i n s x e e' = a
-sig_step : (a : ℕ) (n : _) (s : _) → P (s.f assumption) → Id ℕ n n → Id G s s → ℕ
+sig_step : (a : ℕ) (n : _) (s : _) → P (s.f (choose_data assumption)) → Id ℕ n n → Id G s s → ℕ
 sig_step a n s x e e' = a
 -- rejected NotYetSupported
 cp_step : ℕ → C → ℕ
@@ -12289,7 +12313,7 @@ wh_step a c = a
 -- rejected NotYetSupported
 gr_step : (a : ℕ) (n : _) (s : _) (x y : P (s.f assumption)) → Id ℕ n n → Id G s s → ℕ
 gr_step a n s x y e e' = a
-lo_step : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (s.f assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id G s s → ℕ) → ℕ
+lo_step : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → P (s.f (choose_data assumption)) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id G s s → ℕ) → ℕ
 lo_step a i f = a
 -- rejected NotYetSupported
 or_app : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → s assumption → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ → Type 0) s s → ℕ
@@ -12338,12 +12362,12 @@ wh_app a c = a
 -- rejected NotYetSupported
 gr_app : (a : ℕ) (n : _) (s : _) (x y : s assumption) → Id ℕ n n → Id (ℕ → Type 0) s s → ℕ
 gr_app a n s x y e e' = a
-lo_app : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → s assumption → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ → Type 0) s s → ℕ) → ℕ
+lo_app : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → s (choose_data assumption) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id (ℕ → Type 0) s s → ℕ) → ℕ
 lo_app a i f = a
 -- rejected NotYetSupported
 or_annot : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → F (λ (z : P (elim s [ tt ↦ assumption | ff ↦ a ])). a) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ
 or_annot a i n s x e e' = a
-sig_annot : (a : ℕ) (n : _) (s : _) → F (λ (z : P (elim s [ tt ↦ assumption | ff ↦ a ])). a) → Id ℕ n n → Id B s s → ℕ
+sig_annot : (a : ℕ) (n : _) (s : _) → F (λ (z : P (elim s [ tt ↦ choose_data assumption | ff ↦ a ])). a) → Id ℕ n n → Id B s s → ℕ
 sig_annot a n s x e e' = a
 -- rejected NotYetSupported
 cp_annot : ℕ → C → ℕ
@@ -12388,12 +12412,12 @@ wh_annot a c = a
 -- rejected NotYetSupported
 gr_annot : (a : ℕ) (n : _) (s : _) (x y : F (λ (z : P (elim s [ tt ↦ assumption | ff ↦ a ])). a)) → Id ℕ n n → Id B s s → ℕ
 gr_annot a n s x y e e' = a
-lo_annot : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → F (λ (z : P (elim s [ tt ↦ assumption | ff ↦ a ])). a) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
+lo_annot : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → F (λ (z : P (elim s [ tt ↦ choose_data assumption | ff ↦ a ])). a) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
 lo_annot a i f = a
 -- rejected NotYetSupported
 or_inlet : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → (let w : ℕ = zero in P (elim s [ tt ↦ assumption | ff ↦ a ])) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ
 or_inlet a i n s x e e' = a
-sig_inlet : (a : ℕ) (n : _) (s : _) → (let w : ℕ = zero in P (elim s [ tt ↦ assumption | ff ↦ a ])) → Id ℕ n n → Id B s s → ℕ
+sig_inlet : (a : ℕ) (n : _) (s : _) → (let w : ℕ = zero in P (elim s [ tt ↦ choose_data assumption | ff ↦ a ])) → Id ℕ n n → Id B s s → ℕ
 sig_inlet a n s x e e' = a
 -- rejected NotYetSupported
 cp_inlet : ℕ → C → ℕ
@@ -12438,7 +12462,7 @@ wh_inlet a c = a
 -- rejected NotYetSupported
 gr_inlet : (a : ℕ) (n : _) (s : _) (x y : (let w : ℕ = zero in P (elim s [ tt ↦ assumption | ff ↦ a ]))) → Id ℕ n n → Id B s s → ℕ
 gr_inlet a n s x y e e' = a
-lo_inlet : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → (let w : ℕ = zero in P (elim s [ tt ↦ assumption | ff ↦ a ])) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
+lo_inlet : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (let w : ℕ = zero in (n : _) (s : _) → (let w : ℕ = zero in P (elim s [ tt ↦ choose_data assumption | ff ↦ a ])) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ) → ℕ
 lo_inlet a i f = a
 -- rejected NotYetSupported
 or_form : (a : ℕ) (i : 𝕀) → [ i = 0 ∨ i = 1 ] → (n : _) (s : _) → P (elim s [ tt ↦ unfold k in k a | ff ↦ a ]) → Id ([ i = 0 ↦ ℕ | i = 1 ↦ B ]) n n → Id B s s → ℕ
@@ -12501,15 +12525,15 @@ data G : Type 0 where
 
 nested : ℕ → ℕ → ℕ → ℕ
 nested a b zero = a
-nested a b (suc n) = first_of (assumption, search (nested _ (nested _ b n) n))
+nested a b (suc n) = first_of (choose_data assumption, search (nested _ (nested _ b n) n))
 
 with_a_universe : ℕ → ℕ → ℕ → ℕ
 with_a_universe a b zero = a
-with_a_universe a b (suc n) = first_of (assumption, search (with_a_universe _ (let u : Type 7 = Type 6 in b) n))
+with_a_universe a b (suc n) = first_of (choose_data assumption, search (with_a_universe _ (let u : Type 7 = Type 6 in b) n))
 
 under_a_binder : ℕ → ℕ → ℕ → ℕ
 under_a_binder a b zero = a
-under_a_binder a b (suc n) = first_of (assumption, search (λ (x : ℕ). under_a_binder _ (suc x) n))
+under_a_binder a b (suc n) = first_of (choose_data assumption, search (λ (x : ℕ). under_a_binder _ (suc x) n))
 
 module _ (g : ℕ → G) (p q : (m : ℕ) → g m ≡ v m) where
   abbrev E : ℕ → Type 0
@@ -12534,7 +12558,7 @@ module _ (h : ℕ → ℕ) where
 
 on_a_face : ℕ → ℕ → ℕ → ℕ
 on_a_face a b zero = a
-on_a_face a b (suc n) = first_of (assumption, search (λ (x : ℕ). (let f : (i : 𝕀) → [ i = 0 ] → ℕ = λ i. on_a_face _ x n in x)))
+on_a_face a b (suc n) = first_of (choose_data assumption, search (λ (x : ℕ). (let f : (i : 𝕀) → [ i = 0 ] → ℕ = λ i. on_a_face _ x n in x)))
 
 data T : Type 0 where
   lf : T
@@ -13023,7 +13047,7 @@ an_instance_with_a_hole = p.value
     instance key : Key
     key = ?
     p : Packed
-    p = first_of (search by_key, search by_l)
+    p = first_of (choose_data (search by_key), search by_l)
 
 record CL {l} : Type l where
   k : N
@@ -13036,7 +13060,7 @@ abbrev mk : ⦃c : CL {0}⦄ → DL
 mk ⦃c⦄ = record { v = c.k; w = λ i. c.k }
 
 level_open : CL {0} → CL {0} → DL
-level_open u x = let f : CL {_} → N → DL = λ y. let instance y = y in λ y. search mk in f u z
+level_open u x = let f : CL {_} → N → DL = λ y. let instance y = y in λ y. choose_data (search mk) in f u z
 
 took_the_instance : (u x : CL {0}) → Path N (level_open u x).v u.k
 unfolding level_open
@@ -13103,7 +13127,7 @@ level_gone_past n = first_of (hlevel (the Unit df), assumption)
 
 -- rejected CannotInfer
 level_dropped_inside : (n : N) → N
-level_dropped_inside n = first_of (assumption, search (dear (search (the Unit df))))
+level_dropped_inside n = first_of (choose_data assumption, search (dear (search (the Unit df))))
 
 -- rejected CannotInfer
 level_where_it_is_made : (n : N) → N
@@ -13152,26 +13176,26 @@ data Qn (n : N) (x : Dn z) : Type 0 where
 
 -- rejected NotYetSupported
 abbrev shared_let : (u : Dn z) → Qn (s z) u → Qn z u → N
-shared_let u = λ (x y : let n : N = _ in let h : Dn n = d1 in Qn n assumption). z
+shared_let u = λ (x y : let n : N = _ in let h : Dn n = d1 in Qn n (choose_data assumption)). z
 
 -- rejected TypeMismatch
 abbrev shared_let_apart : (u : Dn z) → Qn (s z) u → Qn z u → N
-shared_let_apart u = λ (x : let n : N = _ in let h : Dn n = d1 in Qn n assumption) (y : let n : N = _ in let h : Dn n = d1 in Qn n assumption). z
+shared_let_apart u = λ (x : let n : N = _ in let h : Dn n = d1 in Qn n (choose_data assumption)) (y : let n : N = _ in let h : Dn n = d1 in Qn n (choose_data assumption)). z
 
 -- rejected NotYetSupported
 abbrev shared_let_own : (u : Dn z) → Qn (s z) u → Qn z d1 → N
-shared_let_own u = λ (x y : let n : N = _ in let h : Dn n = d1 in Qn n assumption). z
+shared_let_own u = λ (x y : let n : N = _ in let h : Dn n = d1 in Qn n (choose_data assumption)). z
 
-shared_alike : (u : Dn z) (x y w : Qn z assumption) → Path (Qn z u) x y → Path (Qn z u) y w → N
+shared_alike : (u : Dn z) (x y w : Qn z (choose_data assumption)) → Path (Qn z u) x y → Path (Qn z u) y w → N
 shared_alike u x y w p q = z
 
-shared_in_a_row : (u : Dn z) (x y : Qn z (first_of (cc, assumption))) → Path (Qn z u) x y → N
+shared_in_a_row : (u : Dn z) (x y : Qn z (first_of (cc, choose_data assumption))) → Path (Qn z u) x y → N
 shared_in_a_row u x y p = z
 
 data SharedCons (u : Dn z) : Type 0 where
-  c1 c2 : Qn z assumption → SharedCons u
+  c1 c2 : Qn z (choose_data assumption) → SharedCons u
 
-record SharedParams (u : Dn z) (x y : Qn z assumption) : Type 0 where
+record SharedParams (u : Dn z) (x y : Qn z (choose_data assumption)) : Type 0 where
   f1 : Path (Qn z u) x y
 === 09/WaveF.antt
 module (F : Type 0 → Type 0) (a : (X : Type 0) → F X)
@@ -13577,7 +13601,7 @@ mutual
   f5 zero = zero
   f5 (suc n) = g5 n
   g5 : ℕ → ℕ
-  g5 zero = search bad
+  g5 zero = choose_data (search bad)
   g5 (suc n) = f5 n
 mutual
   -- rejected
@@ -13699,27 +13723,27 @@ keep u v = w (nd (pl u) (pl v))
 
 abbrev by_assumption : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 by_assumption a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = choose_data (assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 abbrev by_search : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 by_search a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = search (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = choose_data (search (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 abbrev in_a_row : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 in_a_row a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = first_of (cc, assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = first_of (cc, choose_data (assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 abbrev beside_simp : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 beside_simp a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = simp e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = choose_data (assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = simp e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 abbrev only : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 only a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = assumption only (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = choose_data (assumption only (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 shut : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
 shut a b h e u =
-    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
+    obs (let t : T = _ in same (mk t (lf a)) (let x : W (nd (h a) (ix (same (elim b [ zero ↦ keep (mk (lf a) (lf a)) (let y : W (lf a) = choose_data (assumption (let r : T = _ in same (mk r (lf a)) (mk (lf a) (lf a)))) in y) | suc k ↦ (mk (lf a) (lf a)) ]) (mk (lf a) (lf a))))) = rw e (pr (mk (lf a) (lf a)) (mk (lf a) (lf a))) in x))
 
 -- rejected RewriteNoOccurrence
 abbrev in_a_subject : (a b : ℕ) (h : ℕ → T) (e : h a ≡ lf a) (u : W (lf a)) → T
@@ -14364,10 +14388,10 @@ yes : Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)
 yes = right omega
 
 ends_early : Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)
-ends_early = first_of (assumption (idt (Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)) (left (first_of (grind, omega, grind_qf (yes))))), assumption (yes))
+ends_early = first_of (assumption (idt (Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)) (left (first_of (grind, omega, grind_qf (yes))))), choose_data (assumption (yes)))
 
 ends_early_nested : Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)
-ends_early_nested = first_of (assumption (idt (Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)) (left (first_of (grind_qf, first_of (omega, grind))))), assumption (yes))
+ends_early_nested = first_of (assumption (idt (Or ((k : ℕ) → k ≤ 3) (0 ≤ 0)) (left (first_of (grind_qf, first_of (omega, grind))))), choose_data (assumption (yes)))
 
 module _ (g h : ℕ → ℕ) (gh : (n : ℕ) → Path ℕ (g n) (h n)) where
 
@@ -14446,7 +14470,7 @@ all_written : P z → P k
 all_written p = rw (e t (hl {0} c)) p
 
 in_a_list_that_is_dropped : P k → P k
-in_a_list_that_is_dropped p = first_of (assumption, rw (e t (hl {_} c)))
+in_a_list_that_is_dropped p = first_of (choose_data assumption, rw (e t (hl {_} c)))
 === 13/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 13/GenTwins1.antt
@@ -14484,7 +14508,7 @@ head3_ok (suc n) k = ap suc (head3_ok n k)
 
 -- has-holes
 idle_hole : (P : Type 0) → (let v : ℕ = ? in P → P)
-idle_hole = grind
+idle_hole = choose_data grind
 === 13/GenTwins2.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -14514,7 +14538,7 @@ abbrev R : ℕ → ℕ → Type 0
 R a m = a + 3 ≤ m
 
 found : (up : (x : ℕ) → (m : ℕ) × R x m) (a : ℕ) → (m : ℕ) × R a m
-found up a = grind up
+found up a = choose_data (grind up)
 
 record K : Type 0 where
   w : ℕ
@@ -14596,7 +14620,7 @@ found_ok : ℕ → ⦃c : D⦄ → Bool → ℕ
 found_ok = λ x. elim [ true ↦ getd | false ↦ zero ]
 
 abbrev nearest : ℕ → ⦃c : ℕ⦄ → ℕ → ℕ
-nearest = λ x. elim [ zero ↦ assumption | suc m ↦ m ]
+nearest = λ x. elim [ zero ↦ choose_data assumption | suc m ↦ m ]
 
 nearest_ok : Id ℕ (nearest zero ⦃c = suc zero⦄ zero) (suc zero)
 nearest_ok = refl
@@ -14626,7 +14650,7 @@ id a = a
 
 -- rejected NoProofFound
 no_words : (P : Type 0) → P
-no_words P = id search
+no_words P = id (choose_data search)
 
 shut : ℕ
 shut = zero
@@ -14679,7 +14703,7 @@ module _ (g : ℕ → ℕ → ℕ) (cm : (x y : ℕ) → Path ℕ (g x y) (g y x
       q zero = zero
       q (suc m) = m
       go : P (g (q n) (p n)) b → P (g (p n) (q n)) a
-      go k = search (cm, d, k)
+      go k = choose_data (search (cm, d, k))
 === 13/S.antt
 pub data B : Type 0 where
   b0 b1 : B
@@ -14954,7 +14978,7 @@ w15 Q n = ?
 
 -- rejected RewriteUndetermined
 w16 : (Q : ℕ → Type 0) (k : (a : ℕ) → Q a → ℕ) → ℕ
-w16 Q k = k _ search
+w16 Q k = k _ (choose_data search)
 
 sh : ℕ
 sh = zero
@@ -14965,7 +14989,7 @@ w21 (suc n) = n
 
 -- has-holes
 w17 : (Q : ℕ → Type 0) → Q 300 → ℕ → ℕ
-w17 Q x a = let u : Q 300 = ?h in assumption
+w17 Q x a = let u : Q 300 = ?h in choose_data assumption
 === 14/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 14/Lib.antt
@@ -15160,7 +15184,7 @@ wrong2 : ℕ
 wrong2 = let p : big ≡ big + zero = λ _. big in ℕ
 
 chose : ℕ → T big
-chose n = assumption
+chose n = choose_data assumption
 
 by_clauses : ℕ → big ≡ big + zero
 by_clauses zero = λ _. big
@@ -15269,7 +15293,7 @@ module _ (n : ℕ) (x : Pf {a = n} {b = n} (search refl')) where
   record MR : Type 0 where
     mr : ℕ
 
-module _ (n : ℕ) (x : P assumption) where
+module _ (n : ℕ) (x : P (choose_data assumption)) where
   m3 : ℕ
   m3 = n
 
@@ -15278,27 +15302,27 @@ module _ (n : ℕ) (x : P assumption) where
 
 data D1 (n : ℕ) : Type 0 where
   d1 : Pf {a = n} {b = n} (search refl') → D1 n
-  d2 d3 : P assumption → D1 n
+  d2 d3 : P (choose_data assumption) → D1 n
 
 record R1 (n : ℕ) : Type 0 where
   r1 : Pf {a = n} {b = n} cc
-  r2 : P assumption
+  r2 : P (choose_data assumption)
 
 -- axiom
-axiom a1 : (n : ℕ) → P assumption
+axiom a1 : (n : ℕ) → P (choose_data assumption)
 
 mutual
-  ev : (n : ℕ) → P assumption → ℕ
+  ev : (n : ℕ) → P (choose_data assumption) → ℕ
   ev zero x = zero
   ev (suc n) x = od n
 
   od : ℕ → ℕ
-  od zero = search zero
+  od zero = choose_data (search zero)
   od (suc n) = ev n p
 
 abbrev mutual
   ev2 : ℕ → ℕ
-  ev2 zero = search zero
+  ev2 zero = choose_data (search zero)
   ev2 (suc n) = od2 n
 
   od2 : ℕ → ℕ
@@ -15307,60 +15331,60 @@ abbrev mutual
 
 c1 : ℕ → ℕ → ℕ
 c1 zero m = m
-c1 n m = assumption
+c1 n m = choose_data assumption
 
 shut : Type 0
 shut = ℕ
 
 c2 : ℕ → shut
-c2 n = unfold shut in assumption
+c2 n = unfold shut in choose_data assumption
 
 c3 : ℕ → ℕ
-c3 n = first_of (search (refl'), assumption)
+c3 n = first_of (choose_data (search (refl')), assumption)
 
 -- rejected RewriteUndetermined
 c4 : (n : ℕ) → ℕ
 c4 n = rw refl' (assumption)
 
 c5 : ℕ → ℕ → ℕ
-c5 n = λ (m : let k : ℕ = assumption in ℕ). m
+c5 n = λ (m : let k : ℕ = choose_data assumption in ℕ). m
 
 -- has-holes
 c6 : ℕ → ℕ × ℕ
-c6 n = (assumption, ?)
+c6 n = (choose_data assumption, ?)
 
 -- rejected TypeMismatch
 c7 : ℕ → ℕ × ℕ
-c7 n = (assumption, ℕ)
+c7 n = (choose_data assumption, ℕ)
 
 -- unsolved
 c8 : ℕ → ℕ × ℕ
-c8 n = (assumption, _)
+c8 n = (choose_data assumption, _)
 
 -- has-holes
 c9 : ℕ → ℕ
-c9 n = {! assumption !}
+c9 n = {! choose_data assumption !}
 
 c10 : (i : 𝕀) → ℕ → [ (i = 0) ∨ (i = 1) ] → ℕ
-c10 i n = assumption
+c10 i n = choose_data assumption
 
 c11 : ℕ → ℕ
-c11 n = elim n [ zero ↦ search zero | suc m ↦ assumption ]
+c11 n = elim n [ zero ↦ choose_data (search zero) | suc m ↦ choose_data assumption ]
 
 -- rejected NoProofFound
 c12 : ℕ → Type 1
-c12 n = search ℕ
+c12 n = choose_data (search ℕ)
 
 c13 : (A : Type 0) → Type 0
-c13 A = assumption
+c13 A = choose_data assumption
 
 c14 : (f : ℕ → ℕ) → ℕ → ℕ
-c14 f = assumption
+c14 f = choose_data assumption
 
 c15 : (x : ℕ × ℕ) → ℕ × ℕ
-c15 x = assumption
+c15 x = choose_data assumption
 
-c16 : (x y : P (search zero)) → ℕ
+c16 : (x y : P (choose_data (search zero))) → ℕ
 c16 x y = zero
 
 data E : ℕ → Type 0 where
@@ -15370,20 +15394,20 @@ c17 : (n : ℕ) → E (suc n) → ℕ
 c17 n x = elim x [ ]
   where
     go : ℕ
-    go = assumption
+    go = choose_data assumption
 
 c18 : (n : ℕ) → E n → ℕ
 c18 zero x = zero
 c18 n x = elim x [ ]
   where
     go : ℕ → ℕ
-    go k = assumption
+    go k = choose_data assumption
 
 pattern abbrev one : ℕ
-one = suc (search zero)
+one = suc (choose_data (search zero))
 
 c19 : ℕ → ℕ
-c19 n = hcom 0 1 assumption [ ]
+c19 n = hcom 0 1 (choose_data assumption) [ ]
 
 c20 : ℕ → [ 0 = 1 ] → ℕ
 c20 n = assumption
@@ -15478,9 +15502,9 @@ w1 n = f
 w2 : ℕ → ℕ
 w2 n = f
   where
-    open mk {n = n} (assumption) use {f}
+    open mk {n = n} (choose_data assumption) use {f}
 
-open mk {n = zero} (search zero) use {f as f9}
+open mk {n = zero} (choose_data (search zero)) use {f as f9}
 === 15/Stand.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -15791,6 +15815,7 @@ idle4 : ℕ
 unfolding holed
 idle4 = zero
 
+-- rejected Scope
 like : ℕ → ℕ
 like Zero = zero
 
@@ -16411,10 +16436,10 @@ again zero a = a
 again (suc n) a = again n (spin 100000 (suc a))
 
 chosen : ℕ → ℕ
-chosen n = let p : Id ℕ (again 9 0) 9 = refl in assumption
+chosen n = let p : Id ℕ (again 9 0) 9 = refl in choose_data assumption
 
 abbrev read : ℕ → ℕ
-read n = let p : Id ℕ (again 9 0) 9 = refl in search (n)
+read n = let p : Id ℕ (again 9 0) 9 = refl in choose_data (search (n))
 
 -- has-holes
 holed : ℕ → ℕ
@@ -16562,4 +16587,4 @@ mod _ (k : N → N → N) (f g : N → N) (y : N) (U : N → Type 0) (d : (n : N
   at-a-hypothesis : (G → G) → G → G
   at-a-hypothesis i hh = first_of (assumption only (i (simp (c, cd, dbl) at hh steps 20000000)), assumption only hh)
   read-next : (X : H → Type 0) (Q : Type 0) (p0 : H) → X p0 → ((p : H) → X p → Q) → Q → Q
-  read-next X Q p0 hx i hh = first_of (assumption only (i (simp (c, cd) steps 20000000) hx), assumption only hh)
+  read-next X Q p0 hx i hh = first_of (assumption only (i (simp (c, cd) steps 20000000) hx), choose_data (assumption only hh))

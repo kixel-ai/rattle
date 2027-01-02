@@ -73,14 +73,14 @@ fn verdict(text: &str) -> (Status, Option<EK>) {
 fn a_bundle_that_is_a_sealed_constant() {
     for text in [
         // (a variable, as it always was)
-        "it : (R : Type 0) (b : Ops R) (x y : R) → Q R b x → Q R b y → Q R b (b.op x y)\nit R b x y p q = search qa",
-        "it : (x y : D) → Q D D·ops x → Q D D·ops y → Q D D·ops (D·ops.op x y)\nit x y p q = search qa",
+        "it : (R : Type 0) (b : Ops R) (x y : R) → Q R b x → Q R b y → Q R b (b.op x y)\nit R b x y p q = choose_data (search qa)",
+        "it : (x y : D) → Q D D·ops x → Q D D·ops y → Q D D·ops (D·ops.op x y)\nit x y p q = choose_data (search qa)",
         // (a constant that takes an argument; and each behind an abbreviation)
-        "it : {C : Type 0} (x y : F C) → Q (F C) F·ops x → Q (F C) F·ops y → Q (F C) F·ops (F·ops.op x y)\nit x y p q = search qa",
-        "it : (x y : D) → Q D D·ops x → Q D D·ops y → Q D D·ops (plus x y)\nit x y p q = search qa",
-        "it : {C : Type 0} (x y : F C) → Q (F C) F·ops x → Q (F C) F·ops y → Q (F C) F·ops (plus2 x y)\nit x y p q = search qa",
+        "it : {C : Type 0} (x y : F C) → Q (F C) F·ops x → Q (F C) F·ops y → Q (F C) F·ops (F·ops.op x y)\nit x y p q = choose_data (search qa)",
+        "it : (x y : D) → Q D D·ops x → Q D D·ops y → Q D D·ops (plus x y)\nit x y p q = choose_data (search qa)",
+        "it : {C : Type 0} (x y : F C) → Q (F C) F·ops x → Q (F C) F·ops y → Q (F C) F·ops (plus2 x y)\nit x y p q = choose_data (search qa)",
         // (a parent bundle made from a sealed one: the goal shows it for `𝓡`, and the conversion confirms that its `.op` is the sealed one's)
-        "it : (x y : D) → Q D (small Big·D) x → Q D (small Big·D) y → Q D (small Big·D) (Big·D.op x y)\nit x y p q = search qa",
+        "it : (x y : D) → Q D (small Big·D) x → Q D (small Big·D) y → Q D (small Big·D) (Big·D.op x y)\nit x y p q = choose_data (search qa)",
     ] {
         assert_eq!(verdict(text), (Status::Admitted, None), "{text}");
     }
@@ -91,8 +91,8 @@ fn a_bundle_that_is_a_sealed_constant() {
 #[test]
 fn a_bundle_that_unfolds_and_that_the_goal_shows() {
     for text in [
-        "it : (x y : D) → Q D D·lit x → Q D D·lit y → Q D D·lit (dop x y)\nit x y p q = search qa",
-        "it : {C : Type 0} (x y : F C) → Q (F C) F·lit x → Q (F C) F·lit y → Q (F C) F·lit (fop x y)\nit x y p q = search qa",
+        "it : (x y : D) → Q D D·lit x → Q D D·lit y → Q D D·lit (dop x y)\nit x y p q = choose_data (search qa)",
+        "it : {C : Type 0} (x y : F C) → Q (F C) F·lit x → Q (F C) F·lit y → Q (F C) F·lit (fop x y)\nit x y p q = choose_data (search qa)",
     ] {
         assert_eq!(verdict(text), (Status::Admitted, None), "{text}");
     }
@@ -107,7 +107,7 @@ fn a_bundle_that_unfolds_and_a_lemma_at_any_level() {
                 abbrev Ol·lit : Ol D\nOl·lit = record { op = dop }\n";
     assert_eq!(
         verdict(&format!(
-            "{more}\nit : (x y : D) → Tl D Ol·lit x → Tl D Ol·lit y → Tl D Ol·lit (dop x y)\nit x y p q = search tl"
+            "{more}\nit : (x y : D) → Tl D Ol·lit x → Tl D Ol·lit y → Tl D Ol·lit (dop x y)\nit x y p q = choose_data (search tl)"
         )),
         (Status::Admitted, None)
     );
@@ -115,7 +115,7 @@ fn a_bundle_that_unfolds_and_a_lemma_at_any_level() {
     for former in ["×", "→"] {
         let text = format!(
             "{more}\nabbrev Ty : Ol (Type 0)\nTy = record {{ op = λ A B. A {former} B }}\n
-it : (A B : Type 0) → Tl (Type 0) Ty A → Tl (Type 0) Ty B → Tl (Type 0) Ty (A {former} B)\nit A B p q = search tl"
+it : (A B : Type 0) → Tl (Type 0) Ty A → Tl (Type 0) Ty B → Tl (Type 0) Ty (A {former} B)\nit A B p q = choose_data (search tl)"
         );
         assert_eq!(verdict(&text), (Status::Admitted, None), "{former}");
     }
@@ -131,7 +131,7 @@ fn a_note_of_another_type_is_not_computed_with() {
     // (the right type)
     assert_eq!(
         verdict(&format!(
-            "{more}\nit : (x y : D) → T So·lit (dop x y)\nit x y = search ta"
+            "{more}\nit : (x y : D) → T So·lit (dop x y)\nit x y = choose_data (search ta)"
         )),
         (Status::Admitted, None)
     );
@@ -139,7 +139,7 @@ fn a_note_of_another_type_is_not_computed_with() {
     for bundle in ["N·lit", "O·lit"] {
         assert_eq!(
             verdict(&format!(
-                "{more}\nit : (x y : D) → T {bundle} (dop x y)\nit x y = search ta"
+                "{more}\nit : (x y : D) → T {bundle} (dop x y)\nit x y = choose_data (search ta)"
             )),
             (Status::Rejected, Some(EK::NoProofFound)),
             "{bundle}"
@@ -167,17 +167,20 @@ fn a_bundle_that_unfolds_in_four_tactics() {
             &[
                 "rw app_op",
                 "simp app_op",
-                "search app_op",
+                "choose_data (search app_op)",
                 "cc (app_op _ _ _)",
             ][..],
         ),
         (
             "Path D (app row x (pick x y)) x",
-            &["rw app_pick", "simp app_pick", "search app_pick"],
+            &["rw app_pick", "simp app_pick", "choose_data (search app_pick)"],
         ),
-        ("Late D (dop x y) row", &["search late", "search later"]),
-        ("With {0} g (dop x y) D·lit (g x)", &["search with"]),
-        ("At row (pick x y)", &["search at"]),
+        (
+            "Late D (dop x y) row",
+            &["choose_data (search late)", "choose_data (search later)"],
+        ),
+        ("With {0} g (dop x y) D·lit (g x)", &["choose_data (search with)"]),
+        ("At row (pick x y)", &["choose_data (search at)"]),
     ] {
         for proof in proofs {
             let text = format!("{more}\nit : (x y : D) → {goal}\nit x y = {proof}");
@@ -211,7 +214,7 @@ axiom l{k} : (R : Row) → P R → P (w{k} R)\naxiom m{k} : (R : Row) → P R �
             );
             (row, list) = (format!("(w{k} {row})"), format!("m{k}, l{k}, {list}"));
         }
-        src += &format!("\nit : P {row}\nit = search ({list}) depth 60\n");
+        src += &format!("\nit : P {row}\nit = choose_data (search ({list}) depth 60)\n");
         let (status, steps) = antt_terms::with_large_stack(move |_| {
             let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
             let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
@@ -228,8 +231,8 @@ axiom l{k} : (R : Row) → P R → P (w{k} R)\naxiom m{k} : (R : Row) → P R �
 #[test]
 fn what_a_bundle_that_unfolds_does_not_give() {
     for text in [
-        "dop2 : D → D → D\ndop2 x y = y\n\nit : (x y : D) → Q D D·lit x → Q D D·lit y → Q D D·lit (dop2 x y)\nit x y p q = search qa",
-        "axiom P : D → Type 0\naxiom pa : (𝓡 : Ops D) (a b : D) → P a → P b → P (𝓡.op a b)\n\nit : (x y : D) → P x → P y → P (dop x y)\nit x y p q = search pa",
+        "dop2 : D → D → D\ndop2 x y = y\n\nit : (x y : D) → Q D D·lit x → Q D D·lit y → Q D D·lit (dop2 x y)\nit x y p q = choose_data (search qa)",
+        "axiom P : D → Type 0\naxiom pa : (𝓡 : Ops D) (a b : D) → P a → P b → P (𝓡.op a b)\n\nit : (x y : D) → P x → P y → P (dop x y)\nit x y p q = choose_data (search pa)",
     ] {
         assert_eq!(
             verdict(text),

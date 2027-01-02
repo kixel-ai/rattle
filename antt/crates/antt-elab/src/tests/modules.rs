@@ -45,12 +45,12 @@ pub(super) fn run_as(files: &[(&str, &str)], name: &str, entry: &str) -> Checked
 #[test]
 fn a_header_does_not_go_through_the_modules_that_it_names() {
     let low = (0..500).map(|k| format!("pub t{k} : Type 1\nt{k} = Type 0\n\n"));
-    let low = format!("mod Low {{u}} where\n\n{}", low.collect::<String>());
+    let low = format!("mod Low {{u ≥ 0}} where\n\n{}", low.collect::<String>());
     let up = |k: usize| format!("use lib.Low {{1}} as L\n\npub f{k} : L.t1 → L.t2\nf{k} x = x\n");
     let walked = |files: usize, divided: bool| {
         let named = (0..files).map(|k| (format!("lib.Up{k}"), up(k)));
         let face = (0..500).map(|k| format!("pub from lib.Piece {{u}} use t{k}\n"));
-        let face = format!("mod Low {{u}} where\n{}", face.collect::<String>());
+        let face = format!("mod Low {{u ≥ 0}} where\n{}", face.collect::<String>());
         let below = match divided {
             true => vec![
                 ("lib.Low".to_string(), face),
@@ -2285,12 +2285,12 @@ fn a_module_fetched_beneath_one_that_nothing_needs_yet_goes_by_name() {
 fn a_call_behind_a_name_that_a_star_may_lend_is_read_ahead() {
     let text = "data T : Type 0 where\n  o : T\n\nrecord Ops : Type 0 where\n  infixl 4 ◌⊕◌\n  ◌⊕◌ : T → T → T\n\nrecord Up : Type 0 where\n  p : Ops\n  open p use *\n  law : {! Path T (o ⊕ rw o (lib.Far.id o)) o !}\n\n\
                 g : T → {A : Type 0} → A → T\ng a b = a\n\nh : T → T → {A : Type 0} → A → T\nh a b c = a\n\nrecord Up' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (g assumption {A = lib.Other.U → T} (λ _. x)) x\n\n\
+                law : (x : T) → Path T (g (choose_data assumption) {A = lib.Other.U → T} (λ _. x)) x\n\n\
                 infixl 1 ◌>>=◌\n◌>>=◌ : T → (T → T) → T\na >>= k = k a\n\nf : T → T → T\nf a b = a\n\nrecord Up'' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (do\n    y ← x\n    f assumption (f o (← lib.Third.id y))) x\n\n\
+                law : (x : T) → Path T (do\n    y ← x\n    f (choose_data assumption) (f o (← lib.Third.id y))) x\n\n\
                 ⌈◌⌉ : T → T\n⌈ a ⌉ = a\n\ninfix 5 ◌≈◌\n◌≈◌ : T → T → T\na ≈ b = a\n\nrecord Up''' : Type 0 where\n  p : Ops\n  open p use *\n  \
-                law : (x : T) → Path T (x ≈ x ⊕ x ≈ g ⌈ x ⌉ {A = T} x) (x ≈ x ⊕ x ≈ h ⌈ x ⌉ assumption {A = lib.Fourth.U → T} (λ _. x))\n\n\
-                mod _ (p : Ops) where\n  open p use ◌⊕◌\n\n  t : T → T\n  t x = x ⊕ h ⌈ x ⌉ assumption {A = lib.Fifth.U → T} (λ _. x)\n";
+                law : (x : T) → Path T (x ≈ x ⊕ x ≈ g ⌈ x ⌉ {A = T} x) (x ≈ x ⊕ x ≈ h ⌈ x ⌉ (choose_data assumption) {A = lib.Fourth.U → T} (λ _. x))\n\n\
+                mod _ (p : Ops) where\n  open p use ◌⊕◌\n\n  t : T → T\n  t x = x ⊕ h ⌈ x ⌉ (choose_data assumption) {A = lib.Fifth.U → T} (λ _. x)\n";
     let files = [
         ("antt-project.json", r#"{"name":"lib"}"#),
         ("src/Far.antt", "pub id : {A : Type 0} → A → A\nid a = a\n"),
@@ -2391,9 +2391,9 @@ fn an_operator_that_is_not_in_scope_renames_no_variable() {
 /// The list is the same from source, from the record of what was judged and from the file, and a file without it is made again.
 #[test]
 fn the_calls_of_tactics_are_listed_by_declaration() {
-    let app = "from Prim use search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (look go, cc)\n  where\n    go : B\n    go = look t\n\n\
-               abbrev open' : B\nopen' = search t\n\nsaid : Path B (search t) t\nsaid = cc\n\nnone : B\nnone = t\n\n\
-               mutual\n  one : B → B\n  one t = t\n\n  two : B → B\n  two t = search t\n\nrecord R : Type 0 where\n  x : B\n\nmk : B → R\nmk b = record { x = b }\n\nopen mk (search t) use x\n";
+    let app = "from Prim use search as look\n\ndata B : Type 0 where\n  t : B\n\nshut : B\nshut = first_of (choose_data (look go), cc)\n  where\n    go : B\n    go = choose_data (look t)\n\n\
+               abbrev open' : B\nopen' = choose_data (search t)\n\nsaid : Path B (choose_data (search t)) t\nsaid = cc\n\nnone : B\nnone = t\n\n\
+               mutual\n  one : B → B\n  one t = t\n\n  two : B → B\n  two t = choose_data (search t)\n\nrecord R : Type 0 where\n  x : B\n\nmk : B → R\nmk b = record { x = b }\n\nopen mk (choose_data (search t)) use x\n";
     let files = [
         ("antt-project.json", r#"{"name":"lib"}"#),
         ("src/App.antt", app),
@@ -2424,12 +2424,17 @@ fn the_calls_of_tactics_are_listed_by_declaration() {
     };
     let all = [
         "shut Prim.first_of true first_of",
+        "shut Prim.choose_data true choose_data",
         "shut Prim.search true look",
         "shut Prim.cc true cc",
+        "open' Prim.choose_data false choose_data",
         "open' Prim.search false search",
+        "said Prim.choose_data false choose_data",
         "said Prim.search false search",
         "said Prim.cc true cc",
+        "two Prim.choose_data true choose_data",
         "two Prim.search true search",
+        "x.@generated Prim.choose_data false choose_data",
         "x.@generated Prim.search false search",
     ];
     assert_eq!(calls(|_| false).0, None);
@@ -6310,29 +6315,28 @@ fn what_the_file_cannot_write_is_not_advised() {
         line.expect("refused")
             .contains("`home.A.g` is not in scope")
     );
-    let (none, notes) = said("u : face.S.WW → face.S.T\nu w0 = face.S.t0\n");
-    assert_eq!(none, None);
-    let [warning] = &notes[..] else {
-        panic!("{notes:?}")
-    };
+    let (warning, _) = said("u : face.S.WW → face.S.T\nu w0 = face.S.t0\n");
+    let warning = warning.expect("refused");
     assert!(
         warning.contains("`w0` matches every `‹out of reach home.A.W›` here, not only the constructor. This file cannot write that constructor; to bind a variable, give it another name"),
         "{warning}"
     );
     assert!(!warning.contains("behind its type"), "{warning}");
     // (the facade passes on the constructor `v0`, and not its type: then that is what to write; below it is written, and read)
-    let (_, notes) = said("u : face.S.VV → face.S.T\nu v0 = face.S.t0\n");
+    let (warning, _) = said("u : face.S.VV → face.S.T\nu v0 = face.S.t0\n");
+    let warning = warning.expect("refused");
     assert!(
-        notes[0].contains(
+        warning.contains(
             "not only the constructor. To match that, write `face.S.v0`; to bind a variable"
         ),
-        "{notes:?}"
+        "{warning}"
     );
     // (in the tuple pattern of a λ no constructor can stand: the advice is to match elsewhere)
-    let (_, notes) = said("u : face.S.VV × face.S.T → face.S.T\nu = λ (v0, n). n\n");
+    let (warning, _) = said("u : face.S.VV × face.S.T → face.S.T\nu = λ (v0, n). n\n");
+    let warning = warning.expect("refused");
     assert!(
-        notes[0].contains("or write clauses, with the pattern `face.S.v0`; to bind a variable"),
-        "{notes:?}"
+        warning.contains("or write clauses, with the pattern `face.S.v0`; to bind a variable"),
+        "{warning}"
     );
     // (The facade passes `k` on with a plain `pub use`. It is stated through the facade; whether a line can name it so is not known, and is not promised.)
     let (through, _) = said("u : face.S.T\nu = face.S.take face.S.t0\n");
@@ -7088,7 +7092,7 @@ fn a_shared_constructor_spelled_like_a_derived_definition_is_printed_behind_its_
             .collect::<Vec<_>>()
     };
     // A variable is spelled like the qualifier: a line is supposed. One that is spelled like the constructor hides nothing of a dotted name.
-    let body = "g0 : (Low : lib.Low.W2) → lib.Low.QW lib.Low.W.below\ng0 Low = ?h\n\ng1 : (below : Low.W2) → Low.QW Low.W.below\ng1 below = ?h\n";
+    let body = "g0 : (Low : lib.Low.W2) → lib.Low.QW lib.Low.W.below\ng0 Low = ?h\n\ng1 : (below : Low.W2) → Low.QW Low.W.below\ng1 = λ below. ?h\n";
     assert_eq!(
         goals(&[("lib.Low", low)], &format!("use lib.Low\n\n{body}")),
         ["QW W.below | from lib.Low use QW, W", "Low.QW Low.W.below"]
@@ -10257,7 +10261,7 @@ fn a_brought_item_gives_way_to_a_pattern_variable_in_a_faces_refusal() {
         &[("lib.Low", LOW)],
         "lib.App",
         "from lib.Low use ℕ, zero, suc, two\n\ndata E : Type 0 where\n  ef : ℕ → E\n  el : (n : ℕ) (i : 𝕀) → E [ i = 0 ↦ ef n | i = 1 ↦ ef n ]\n\n\
-         abbrev h1 : E → ℕ\nh1 (ef n) = two\nh1 (el two i) = zero\n\nabbrev h2 : E → ℕ\nh2 (ef n) = two\nh2 (el m i) = zero\n",
+         abbrev h1 : E → ℕ\nh1 (ef n) = two\nh1 (el two i) = two\n\nabbrev h2 : E → ℕ\nh2 (ef n) = two\nh2 (el m i) = zero\n",
     );
     let (_, said) = first_error(&c, "h1");
     assert!(said.contains("where `lib.Low.two` is wanted"), "{said}");
@@ -10280,7 +10284,7 @@ fn a_brought_item_gives_way_to_a_pattern_variable_in_a_faces_refusal() {
          mutual\n  data E : Type 0 where\n    ez : E\n    es : O → E\n  data O : Type 0 where\n    os : E → O\n\n\
          mutual\n  me : E → P two\n  me ez = ?\n  me (es o) = mo o\n  mo : O → P two\n  mo (os two) = me two\n\n\
          abbrev after : P two\nafter = ?\n\n\
-         abbrev both : ℕ → P Low.two\nboth two = ?\n  where\n    aux : ℕ → ℕ\n    aux m = m\n\n\
+         abbrev both : ℕ → P Low.two\nboth two = ?\n  where\n    aux : ℕ → ℕ\n    aux m = two\n\n\
          mod _ (two : ℕ) where\n  abbrev inside : P two → ℕ\n  inside q = ?\n\n\
          mutual\n  f : ℕ → ℕ\n  f two = two\n  g : ℕ → ℕ\n  g n = nope\n\n\
          abbrev after-a-refused-block : P two\nafter-a-refused-block = ?\n\n\
@@ -11204,7 +11208,7 @@ fn an_own_item_gives_way_to_a_pattern_variable_in_a_faces_refusal() {
         "lib.App",
         "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev two : ℕ\ntwo = suc (suc zero)\n\n\
          data E : Type 0 where\n  ef : ℕ → E\n  el : (n : ℕ) (i : 𝕀) → E [ i = 0 ↦ ef n | i = 1 ↦ ef n ]\n\n\
-         abbrev h1 : E → ℕ\nh1 (ef n) = two\nh1 (el two i) = zero\n\nabbrev h2 : E → ℕ\nh2 (ef n) = two\nh2 (el m i) = zero\n\n\
+         abbrev h1 : E → ℕ\nh1 (ef n) = two\nh1 (el two i) = two\n\nabbrev h2 : E → ℕ\nh2 (ef n) = two\nh2 (el m i) = zero\n\n\
          abbrev h3 : E → ℕ\nh3 (ef n) = n\nh3 (el two i) = suc two\n",
     );
     let (_, said) = first_error(&c, "h1");
@@ -11232,7 +11236,7 @@ fn an_own_item_gives_way_to_a_variable_that_all_the_cases_clauses_name_alike() {
              data E : Type 0 where\n  ef : ℕ → E\n  el : (n : ℕ) (i : 𝕀) → E [ i = 0 ↦ ef n | i = 1 ↦ ef n ]\n\n\
              data B (e : E) : Type 0 where\n  b0 : B e\n  b1 : B e\n\n\
              g : (e : E) → B e → ℕ\ng (ef n) b0 = plus n two\ng (ef n) b1 = plus n two\n\
-             g (el two i) b0 = zero\ng (el {second} i) b1 = zero\n"
+             g (el two i) b0 = two\ng (el {second} i) b1 = {second}\n"
         )
     };
     let said = |second: &str| first_error(&run_as(&[], "lib.App", &text(second)), "g").1;
@@ -13514,12 +13518,12 @@ fn a_files_own_whole_path_names_an_item_past_a_nearer_name() {
                a-member : lib.Own.B\na-member = lib.Own.B.c\n\n\
                in-a-pattern : lib.Own.B → lib.Own.B\nin-a-pattern lib.Own.b = c\nin-a-pattern lib.Own.c = b\n\n\
                sealed : B\nsealed = b\n\n\
-               on-a-line : (sealed : B) → Path B lib.Own.sealed b\nunfolding lib.Own.sealed\non-a-line sealed = λ i. b\n\n\
-               in-an-unfold : (sealed : B) → Path B lib.Own.sealed b\nin-an-unfold sealed = unfold lib.Own.sealed in λ i. b\n\n\
+               on-a-line : (sealed : B) → Path B lib.Own.sealed b\nunfolding lib.Own.sealed\non-a-line = λ sealed i. b\n\n\
+               in-an-unfold : (sealed : B) → Path B lib.Own.sealed b\nin-an-unfold = λ sealed. unfold lib.Own.sealed in λ i. b\n\n\
                data N : Type 0 where\n  z : N\n  s : N → N\n\ndata Same (a : N) : N → Type 0 where\n  same : Same a a\n\nabbrev two : N\ntwo = s (s z)\n\n\
                abbrev past-a-where : N\npast-a-where = lib.Own.two\n  where\n    two : N\n    two = z\n\n\
                the-item-and-not-the-where-function : Same past-a-where (s (s z))\nthe-item-and-not-the-where-function = same\n\n\
-               abbrev beside-a-variable : (two : N) → N\nbeside-a-variable two = lib.Own.two\n\n\
+               abbrev beside-a-variable : (two : N) → N\nbeside-a-variable = λ two. lib.Own.two\n\n\
                the-item-and-not-the-variable : Same (beside-a-variable z) (s (s z))\nthe-item-and-not-the-variable = same\n\n\
                both-hidden : (N s : Type 0) → lib.Own.N\nboth-hidden = λ N s. lib.Own.N.s lib.Own.N.z\n\n\
                record R : Type 0 where\n  fld : N\n\nabbrev r : R\nr = record { fld = two }\n\n\
@@ -13607,7 +13611,7 @@ fn a_file_that_names_its_own_items_by_the_path_is_taken_from_its_checked_file() 
                 "data Two : Type 0 where\n  ff tt : Two\n\ndata Same (a : Two) : Two → Type 0 where\n  same : Same a a\n\n\
                  abbrev top : Two\ntop = ff\n\n\
                  mod _ (a : Two) where\n  abbrev f : Two → Two\n  f x = a\n\n\
-                 \x20 at-others : (top : Two) → Same (toy.Toy.f toy.Toy.top tt) ff\n  at-others top = same\n",
+                 \x20 at-others : (top : Two) → Same (toy.Toy.f toy.Toy.top tt) ff\n  at-others = λ top. same\n",
             ),
         ],
     );
@@ -14715,7 +14719,7 @@ fn search_finds_the_same_in_every_order_of_the_lines_that_share_a_name() {
     let files = [HOLD, ("A", &*a), ("B", &*b), ("C", &*c)];
     let finds = |above: &str, ty: &str| {
         let text = format!(
-            "from H use H, hold\n{above}\nabbrev u : H\nu = search (hold, c)\n\nabbrev is : Id H u (hold {ty} c)\nis = refl\n"
+            "from H use H, hold\n{above}\nabbrev u : H\nu = choose_data (search (hold, c))\n\nabbrev is : Id H u (hold {ty} c)\nis = refl\n"
         );
         let c = run(&files, &text);
         assert!(c.accepted(), "{text}{:?} {:?}", c.stopped, c.decls);
@@ -14740,7 +14744,7 @@ fn the_order_of_a_shared_names_constructors_is_the_same_over_a_cache() {
         )
     };
     let [lines, swapped] = both_orders("from L use c\n", "from L use d as c\n").map(|lines| {
-        format!("from H use H, hold\n{lines}\nabbrev pub u : H\nu = search (hold, c)\n")
+        format!("from H use H, hold\n{lines}\nabbrev pub u : H\nu = choose_data (search (hold, c))\n")
     });
     let held = |dir: &std::path::Path, (low, main): (&str, &str)| {
         let c = check_over(dir, &[HOLD, ("L", low), ("M", main)]);
@@ -15375,7 +15379,7 @@ fn a_place_that_only_binds_takes_no_constructors_name() {
         "abbrev f : ℕ × ℕ → ℕ\nf = λ (f , y). y\n",
         // (the function being defined hides the prelude's constructor)
         "abbrev tt : ℕ × ℕ → ℕ\ntt = λ (tt , y). y\n",
-        "abbrev f : ℕ × ℕ → ℕ\nf = let g : ℕ → ℕ × ℕ → ℕ = λ zero. λ (zero , y). y in g zero\n",
+        "abbrev f : ℕ × ℕ → ℕ\nf = λ (n , m). let g : ℕ → (ℕ → ℕ) × ℕ → ℕ = λ zero. λ (zero , y). y in g zero (suc , m)\n",
     ] {
         let c = run(&files, &format!("{head}{text}"));
         assert!(c.accepted(), "{text}: {:?} {:?}", c.stopped, c.decls);
@@ -23627,7 +23631,7 @@ last x = g2
 abbrev pub t : G
 t =
   let e : Path Bool (even big) true = λ i. true in
-  first_of (search (cheap) steps 4000, search (dear, last))
+  first_of (choose_data (search (cheap) steps 4000), choose_data (search (dear, last)))
 ";
     let m = "from lib.E use G, g2\nfrom lib.A use t\n\npub chk : Id G t g2\nchk = refl\n";
     let files = [
@@ -29998,7 +30002,7 @@ fn a_kept_note_follows_a_member_that_comes_to_cover_its_text() {
     let has = |member: &str| format!("pub data AA : Type 0 where\n  {member} : AA\n");
     for (through, to_q) in [("Q", "Q"), ("R", "R.Q")] {
         let user = format!(
-            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\npub g : N\ng = search (by_p, c)\n\npub k : Type 1\nk = {to_q}.o\n"
+            "from lib.Base use N\nfrom lib.F use c, by_p\nuse lib.{through}\n\nabbrev pub g : N\ng = choose_data (search (by_p, c))\n\npub k : Type 1\nk = {to_q}.o\n"
         );
         let tree = Tree::new(
             &format!("covered-note-{through}"),

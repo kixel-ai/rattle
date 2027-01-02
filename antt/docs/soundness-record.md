@@ -8,7 +8,7 @@ Paths are under `docs/` and `crates/`; dates are of 2026.
 The figures on Rattle come from an earlier, unpublished version of it.
 **"The kernel" on this page is the old one** (not published), which gave the verdicts until December; section 1a has the main one (`kernels/judge`), which the rows call new, and the proved one (`kernels/proved`).
 The reference checker is not published.
-Rows that name `rw`, `simp`, `grw`, `search`, `omega`, `cc`, `grind`, `grind_qf` and `first_of` were drawn on those tactics as they stood until Dec 15. They have been replaced since. The rows' texts were run again on the new ones: five open rows are shut by that, and no cured row on limits, axioms or seals is back; the others are left as they stood. Known of the new tactics, with no row and not counted: where a goal or a premise asks for data, `grind` and `grind_qf` above all, and calls that go through them, can take a value or an instance that nothing forces, or another value past a count, in part with no note. It shows where others read the term: in a statement, an `abbrev`, or a body that an `unfolding` line opens.
+Rows that name `rw`, `simp`, `grw`, `search`, `omega`, `cc`, `grind`, `grind_qf` and `first_of` were drawn on those tactics as they stood until Dec 15. They have been replaced since. The rows' texts were run again on the new ones: five open rows are shut by that, and no cured row on limits, axioms or seals is back; the others are left as they stood. Known of the new tactics, with no row and not counted: where a goal or a premise asks for data, `grind` and `grind_qf` above all, and calls that go through them, could take a value or an instance that nothing forces, or another value past a count, in part with no note. It shows where others read the term: in a statement, an `abbrev`, or a body that an `unfolding` line opens. Since Dec 29 `search`, `assumption`, `grind` and `grind_qf` refuse a goal that may carry data, so of a goal this is left of `choose_data` alone, by which the text asks for it.
 
 Kinds: **F** a false statement was admitted as checked; **S** the item was well typed, but stale or not what the text meant; **N** a rule was not enforced, and nothing false followed; **Q** a query gave a wrong answer, and nothing was admitted.
 
@@ -120,7 +120,7 @@ These were found in the new elaborator alone, on made-up text, and reached the t
 | R10 | Dec 11 | an instance is filled with no look-up | N | open (listed) |
 | R11 | Dec 11 | in a sketch a hole is spared or met late, or hides a level past its bound | N | open (listed) |
 | R12 | Dec 11 | what a host passes to a module's name is dropped where a `let` stands round it | S | Dec 11 |
-| R13 | Dec 11 | a plug-in's tactic is handed no hypothesis once 64 are in reach | S | open (listed) |
+| R13 | Dec 11 | a plug-in's tactic is handed no hypothesis once 64 are in reach | S | Dec 29: every hypothesis in reach is handed over, however many |
 | R14 | Dec 11 | `simp L at h` has its last word past an entry with an outer blank, and states another type | S | open (listed) |
 | R15 | Dec 11 | a library gives one verdict by its folder and another by its interface | S | open (listed) |
 | R16 | Dec 11 | a trial that is kept loses the elaborator's own refusal, so a plug-in's or-else goes past it | N | open (listed) |
@@ -205,21 +205,21 @@ These were found in the new elaborator alone, on made-up text, and reached the t
 | R95 | Dec 12 | past 4,096 rounds of a tail recursion `rw` no longer sees the call at its end, and rewrites a later place | S | open (listed) |
 | R96 | Dec 12 | the terms that a line gives to a named block are put for a sibling block's parameter in a set's member, so a tactic takes another term | S | Dec 12 |
 | R97 | Dec 12 | after a refusal in a block's first opening the second reads the header with later instances in scope | N | open (listed) |
-| R98 | Dec 12 | in the last attempt of `search` a value at data may come from an instance that is looked up, past a listed term | S | open (listed) |
+| R98 | Dec 12 | in the last attempt of `search` a value at data may come from an instance that is looked up, past a listed term | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | R99 | Dec 12 | in named blocks three small rules are not held: one name for a module, the end of a line's right to unfold, and a built-in sign above the block's own operator | N | open (listed) |
 | R100 | Dec 12 | a look-up is refused alone and passes after another that has computed its part, in two shapes | N | open (listed): narrowed on Dec 12 |
 | R101 | Dec 12 | a line that goes through a type's name brings another constructor than the term means, or passes above the line that brings the type | S | open (listed) |
 | R102 | Dec 12 | a `pub` signature with two `unfold … in`, the second's type naming the first, shows a private name | N | open (listed) |
 | R103 | Dec 12 | an instance that is passed on at given arguments loses them when a host lends it to a snippet, so another value is admitted | S | open (listed): narrowed on Dec 12 |
 | R104 | Dec 12 | where the stage of `simp` in the cases is cut at its count, a later attempt leaves another goal, so a value at data turns on the count | S | open (listed) |
-| R105 | Dec 12 | the course of `grind` that runs as `grind_qf` gives a value at data that differs from its twin's at a variable relation | S | open (listed): also in everyday shape, where it makes up a field of the goal that nothing tells, an error or a result, alone or as an early entry of `first_of`; a note tells that this course gave the term |
-| R106 | Dec 12 | a plug-in that hands its call on to `grind` gets fewer hypotheses once 64 names are in reach, so a value turns on idle ones | S | open (listed) |
+| R105 | Dec 12 | the course of `grind` that runs as `grind_qf` gives a value at data that differs from its twin's at a variable relation | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
+| R106 | Dec 12 | a plug-in that hands its call on to `grind` gets fewer hypotheses once 64 names are in reach, so a value turns on idle ones | S | Dec 29: every hypothesis in reach is handed over, however many |
 | R107 | Dec 12 | joins of levels that a walk leaves behind are counted for each copy, so the matcher passes over a place by a count | S | open (listed) |
 | R108 | Dec 12 | a plug-in's tactic that checks a text before it looks up an instance gets one over a variable with no type, and takes another course | S | open (listed) |
 | R109 | Dec 12 | `antt fmt` reads a block's lines as the header's, so an alias that is spelled like the library changes a term | S | Dec 12 |
 | R110 | Dec 12 | behind applied names a glob drops a module's names in silence, so the prelude's are meant | S | Dec 12 |
 | R111 | Dec 12 | a glob's row that is spelled like the library covers the first name of a line below the header | S | open (listed) |
-| R112 | Dec 12 | the last attempt of `search` may guess a composition at a sealed type that hides data, so the guess picks a value | S | open (listed) |
+| R112 | Dec 12 | the last attempt of `search` may guess a composition at a sealed type that hides data, so the guess picks a value | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | R113 | Dec 12 | `rw` looks up no class at a place whose type has one element, so it passes over that place, and rewrites a later one | S | open (listed) |
 | R114 | Dec 13 | a blank is solved by a path at a dimension that the path ignores, so a constant takes an idle dimension; and through a `coe` a statement still goes by what has run | S | open (listed) |
 | R115 | Dec 13 | behind an applied name a child's line that gives one level is dropped, so a module is taken at another level | S | Dec 13 |
@@ -239,14 +239,14 @@ These were found in the new elaborator alone, on made-up text, and reached the t
 | R129 | Dec 13 | at a family whose index is a coercion over a path field, a compiled case names the outer variable for its own, so a clause means another term | S | open (fix) |
 | R130 | Dec 13 | past a share of steps a blank takes another spelling, which matches, derived definitions and the rule for fields read as text, so an eliminator or a type turns on a count | S | open (listed) |
 | R131 | Dec 13 | behind an applied name a library that is mounted there gets nothing from the line, so its instance is looked up anew, and the type is another | S | open (listed) |
-| R132 | Dec 14 | in the last try of `search` with its goal written out, a count at the default depth can choose the value at data | S | open (listed): also at a path in a type with loops, or in a universe, with no count and no note |
+| R132 | Dec 14 | in the last try of `search` with its goal written out, a count at the default depth can choose the value at data | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | R133 | Dec 14 | a look-up counts a candidate as apart by a premise with no fit, which the goal may yet name, or names in a more general text, so a text and its instance take different instances | S | open (listed) |
 | R134 | Dec 14 | the start of a list in the syntax tree is cut to 32 bits, so in a group of some 300 GB a constructor reads an earlier list, and a statement means another term (shown only with narrowed counters) | S | Dec 14 |
-| R135 | Dec 14 | the memo of tactics' calls goes by a hash that two chosen numerals can share, so a second call at data takes the first one's term on one road and not on another | S | open (fix) |
+| R135 | Dec 14 | the memo of tactics' calls goes by a hash that two chosen numerals can share, so a second call at data takes the first one's term on one road and not on another | S | Dec 29: the memo goes by the whole text of the call and its task |
 | R136 | Dec 15 | a costly comparison is put off, so the rule that a case of `elim v` may not name `v` is not enforced, and the unmatched value is admitted | N | open (listed) |
 | R137 | Dec 15 | for a host, a plug-in's call that waits for its goal goes on as if it stood outside a type, so a module counts as accepted beside a hole in an alternative that was dropped; the admitted term has none | N | open (listed) |
 | R138 | Dec 15 | an operator that an `open` finds through another record's `*` takes the fixity of another line, so a false equation of every ring passes as written | S | Dec 15 |
-| R139 | Dec 15 | under more than 64 variables `rw` does not see that a blank is still open, so its choice decides a value outside its call | S | open (listed) |
+| R139 | Dec 15 | under more than 64 variables `rw` does not see that a blank is still open, so its choice decides a value outside its call | S | Dec 29: every hypothesis in reach is handed over, however many, so the blanks of their types are seen |
 
 ## 2. The other layers
 
@@ -458,7 +458,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E27 | Nov 17 | In a λ, `{n = z}` binds a variable spelled like a constructor, where a clause would match it | S | Nov 17 |
 | E28 | Nov 18 | A later field can mention a numbered field before a dot, against the stated rule | N | Nov 24 |
 | E29 | by Oct 30 | elim x is a fold, not a case split: uses of x by other names in cases compute unexpected values | S | open (as designed) |
-| E30 | Nov 6 | A pattern's word can bind a variable where a constructor was meant; the warning misses some cases (found in Rattle's review; users met it on Nov 24, and a nested case on Nov 27) | S | open (as designed): it warns and admits; those cases are warned of since Nov 25 and 27, but a misspelled pattern abbreviation gets no warning inside a block or under the file's own `mod` line |
+| E30 | Nov 6 | A pattern's word can bind a variable where a constructor was meant; the warning misses some cases (found in Rattle's review; users met it on Nov 24, and a nested case on Nov 27) | S | Dec 29: refused, whatever the name's length, also inside a block, beside a tactic or a hole, and near a `pattern abbrev` |
 | E31 | Oct 26 | Implicit found only inside a term of a type like Unit passes the check but no use infers it | N | Dec 10: a signature need not determine its implicits |
 | E32 | Oct 31 | Some recursive calls get the wrong verdict: a right sketch refused, wrong sketches accepted | N | open (listed) |
 | E33 | Nov 6 | A signature is admitted whose implicit path has a face that holds everywhere, and no use infers it | N | Dec 10: a signature need not determine its implicits |
@@ -467,7 +467,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E36 | Nov 13 | A λ handed to a function or a tactic can bind an implicit position; two right sections are refused | S | open (as designed): implicits stand in declared signatures alone |
 | E37 | Nov 13 | A name that the prelude brings is still passed over, in silence, for an operator with that part | S | open (listed) |
 | E38 | Nov 14 | A prelude name above an `open` line that brings that spelling still means the prelude's, unsaid | S | Nov 25 for the prelude's names; found wider that day, and cured for any name |
-| E39 | Nov 17 | `search` and `grind` choose a term at a goal that is data, so a statement can misread (met by users, in an audit of Rattle's) | S | open (listed) |
+| E39 | Nov 17 | `search` and `grind` choose a term at a goal that is data, so a statement can misread (met by users, in an audit of Rattle's) | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | E40 | Nov 17 | A name that a declaration binds elsewhere means an outer item of that name, with no word | S | open (listed) |
 | E41 | Nov 18 | A longer operator that repeats its first part takes a chain from the shorter one, in silence | S | open (listed) |
 | E42 | Nov 18 | In a few corners two readings of a tactic's call in a type can still give two terms | S | open (listed): one corner is left since Nov 25 |
@@ -535,7 +535,7 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E104 | Nov 28 | `simp` asks "no step" of the place as written, so under a listed loop or automorphism a closed value moves with an abbreviation | S | open (listed) |
 | E105 | Nov 28 | an `open` over a bare name looks its instance up again at each use, so a use can be the field of another value than the line opened | S | Nov 28: the instance; a refusal stays |
 | E106 | Nov 28 | a value that `grind` or `grind_qf` finds at a sum moves with `--step-limit` alone | S | Nov 28 |
-| E107 | Nov 28 | the value that `grind`, `grind_qf` or `search` chooses at a goal with several inhabitants moves with an `abbrev`, with η or with the place of binders | S | open (listed) |
+| E107 | Nov 28 | the value that `grind`, `grind_qf` or `search` chooses at a goal with several inhabitants moves with an `abbrev`, with η or with the place of binders | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | E108 | Nov 28 | an edit that `antt info` hands out brings an instance, which moves the statement of another declaration that has a hole | S | Nov 28 |
 | E109 | Nov 28 | a `let` round a dimension or a cofibration, as an entry of a tactic's list, reaches no kernel; an over-large level passes | N | Nov 28 |
 | E110 | Nov 28 | `simp` orders two `where` functions by their numbers as metavariables, so their order or an unused `let` moves a statement or a verdict | S | Nov 28 |
@@ -607,9 +607,9 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E176 | Dec 11 | an entry of `first_of` that is no call passes where it waits | N | Dec 11: gone with the old elaborator |
 | E177 | Dec 11 | an instance whose type is an `abbrev` for a function type gets its mark | N | open (listed) |
 | E178 | Dec 11 | under `--allow-holes` an instance's mark, its privacy or a forced place is judged otherwise than once the hole is filled | N | open (listed) |
-| E179 | Dec 11 | `rw` updates, and `grind` projects, a field that is private to another module | N | open (listed) |
+| E179 | Dec 11 | `rw` updates, and `grind` projects, a field that is private to another module | N | Dec 29: `rw` and `grind` take no field of a record that has one private to another module, unless a term already shows its fields |
 | E180 | Dec 11 | `first_of` drops a call that refuses before it reads its list, so a hole and an ill-typed term pass | N | Dec 11: gone with the old elaborator |
-| E181 | Dec 11 | `pub use` of a `ruleset` that lists an unaccepted axiom passes with none listed | N | open (listed) |
+| E181 | Dec 11 | `pub use` of a `ruleset` that lists an unaccepted axiom passes with none listed | N | Dec 29: a check follows a `ruleset` to the axioms that its entries rest on |
 | E182 | Dec 11 | a clause on a path constructor is dropped where an index forces the value on its boundary, so a later clause wins | S | open (listed) |
 | E183 | Dec 11 | a blank in a constructor that is short of a field, or in a section, is solved by the missing binder | S | Dec 11: gone with the old elaborator |
 | E184 | Dec 11 | the bare name of a refused definition in the list of a call that `first_of` doesn't make is never read | N | open (listed) |
@@ -721,9 +721,9 @@ Outputs of two states of the sources, mixed by a build, are left to the build.
 | E290 | Dec 14 | paths are written raw, so control characters in a folder's real name can forge or hide lines of a check or a print on a terminal | N | open (listed) |
 | E291 | Dec 14 | a path at which AnTT can't look (too long, behind too many links, or closed to the reader) is taken as it is written, or for nothing there: a mount is served another library's folder, or an interface stands for a text that is there, so an allowed axiom reads otherwise and ⊥ is accepted; a module's second file is not read | F | open (listed): narrowed on Dec 14 to files that lie very deep, behind many links, in closed folders or below a module that does not parse |
 | E296 | Dec 14 | `antt fmt` writes through a link into another project's file by this project's fixities, so a term there changes | S | open (fix) |
-| E297 | Dec 14 | beside an instance that was refused, or stopped at a limit, a tactic's look-up goes on without it, so a row takes another entry; the run fails, but the rows of the modules above say accepted, also of ⊥ under an allowed axiom | N | open (fix) |
-| E300 | Dec 15 | `mod X {h} where` is both a first opening with a level and a later opening over an implicit parameter, so a hypothesis can read as a level, and a text reads as a proof of ⊥; where the first opening is out of reach the line begins a new block, and an axiom there loses its hypothesis | S | as specified; `antt info` shows the first opening's line |
-| E301 | Dec 15 | `assumption` tries a goal in rounds (no fields, the fields within a count, all fields), and a round that can build a record does so before the next looks, so unused fields can change the value that is found; at data a note says so | S | as specified |
+| E297 | Dec 14 | beside an instance that was refused, or stopped at a limit, a tactic's look-up goes on without it, so a row takes another entry; the run fails, but the rows of the modules above say accepted, also of ⊥ under an allowed axiom | N | Dec 29: a look-up is refused while an instance in scope is not admitted |
+| E300 | Dec 15 | `mod X {h} where` is both a first opening with a level and a later opening over an implicit parameter, so a hypothesis can read as a level, and a text reads as a proof of ⊥; where the first opening is out of reach the line begins a new block, and an axiom there loses its hypothesis | S | Dec 29: on a first opening, and on a file's own line, `{h}` is refused unless `h` is a level's name by its letters, as `ℓ` or `κ₁` is; `{h : P}` is a hypothesis, `{h ≥ 0}` a level |
+| E301 | Dec 15 | `assumption` tries a goal in rounds (no fields, the fields within a count, all fields), and a round that can build a record does so before the next looks, so unused fields can change the value that is found; at data a note says so | S | Dec 29: refused at a goal that may hold data; `choose_data`, which asks for a value, still takes one so |
 | E302 | Dec 15 | operators behind a path go by their spelling, in which the keyword `package` and a block named `«package»` are alike, so beside that block's operator a library's takes the block's meaning: a statement that is false as written passes, and under an allowed axiom ⊥ is accepted from source | S | open (listed) |
 | E303 | Dec 15 | a header line that applies a module and brings the name of one of the file's own parameters is passed over in silence, so the name means the parameter | S | open (listed) |
 | E304 | Dec 15 | the refusal of an operator's part that is also a name in scope forgets operators behind a module, so such a text passes in silence | N | open (listed) |

@@ -43,20 +43,20 @@ fn what_is_asked_at_the_calls_own_goal_is_asked_at_each_part() {
     let src = format!(
         "{PRE}
 by-the-closure : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
-by-the-closure x y z e f = search p
+by-the-closure x y z e f = choose_data (search p)
 
 each-by-itself : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
-each-by-itself x y z e f = (search p, search p)
+each-by-itself x y z e f = (choose_data (search p), search p)
 
 record Both (x z : ℕ) : Type 0 where
   one : P
   two : x ≡ z
 
 a-declared-record : (x y z : ℕ) → x ≡ y → y ≡ z → Both x z
-a-declared-record x y z e f = search p
+a-declared-record x y z e f = choose_data (search p)
 
 a-pair-in-a-pair : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × (Q × (z ≡ x))
-a-pair-in-a-pair x y z e f = search (p, q)
+a-pair-in-a-pair x y z e f = choose_data (search (p, q))
 "
     );
     with(&src, |c| {
@@ -84,17 +84,17 @@ fn the_refusal_tells_what_the_parts_own_searches_came_to() {
     let src = format!(
         "{PRE}
 the-second : (x y z : ℕ) → x ≡ y → P × (x ≡ z)
-the-second x y z e = search p
+the-second x y z e = choose_data (search p)
 
 the-first : (x y z : ℕ) → x ≡ y → (x ≡ z) × P
-the-first x y z e = search p
+the-first x y z e = choose_data (search p)
 
 record Both (x z : ℕ) : Type 0 where
   one : P
   two : x ≡ z
 
 two-deep : (x y z : ℕ) → x ≡ y → Q × Both x z
-two-deep x y z e = search (p, q)
+two-deep x y z e = choose_data (search (p, q))
 "
     );
     with(&src, |c| {
@@ -130,10 +130,10 @@ fn it_comes_last() {
     let src = format!(
         "{PRE}
 by-the-engine : P × Q
-by-the-engine = search (p, q)
+by-the-engine = choose_data (search (p, q))
 
 by-a-hypothesis : P × Q → P × Q
-by-a-hypothesis h = search
+by-a-hypothesis h = choose_data search
 
 no-record : (x z : ℕ) → x ≡ z
 no-record x z = search
@@ -158,24 +158,24 @@ fn an_entry_is_idle_if_no_part_made_use_of_it() {
 axiom r : ℕ
 
 each-serves-a-part : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × Q
-each-serves-a-part x y z e f = search (p, q)
+each-serves-a-part x y z e f = choose_data (search (p, q))
 
 one-serves-none : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × Q
-one-serves-none x y z e f = search (p, q, r)
+one-serves-none x y z e f = choose_data (search (p, q, r))
 
 axiom Flat : Type 0
 axiom mk : (x z : ℕ) → Flat → P × (x ≡ z)
 
 one-fitted-the-whole : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
-one-fitted-the-whole x y z e f = search (p, mk)
+one-fitted-the-whole x y z e f = choose_data (search (p, mk))
 
 axiom wild : (n : ℕ) → n ≡ zero
 
 one-rewrites-nothing : (x y z : ℕ) → x ≡ y → y ≡ z → (P × (x ≡ z)) × Q
-one-rewrites-nothing x y z e f = search (p, q, wild)
+one-rewrites-nothing x y z e f = choose_data (search (p, q, wild))
 
 one-rewrites-nothing-and-it-is-refused : (x y z : ℕ) → x ≡ y → (P × (x ≡ z)) × Q
-one-rewrites-nothing-and-it-is-refused x y z e = search (p, q, wild)
+one-rewrites-nothing-and-it-is-refused x y z e = choose_data (search (p, q, wild))
 "
     );
     with(&src, |c| {
@@ -239,44 +239,44 @@ fn the_parts_that_were_left_come_first() {
     let src = format!(
         "{PRE}
 t : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
-t x y z e f = search p
+t x y z e f = choose_data (search p)
 
 u : (x y z : ℕ) → x ≡ y → y ≡ z → P × ((x ≡ z) × P)
-u x y z e f = search p
+u x y z e f = choose_data (search p)
 
 behind : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × (P × Q)
-behind x y z e f = search (p, q)
+behind x y z e f = choose_data (search (p, q))
 
 second : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z) × (z ≡ x)
-second x y z e f = search p
+second x y z e f = choose_data (search p)
 
 axiom At : ℕ → Type 0
 
 refused : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × ((z ≡ x) × At x)
-refused x y z e f = search
+refused x y z e f = choose_data search
 
 axiom from-a-path : (m n : ℕ) → suc m ≡ suc n → At m × At n
 
 by-a-later-search : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × (At x × At y)
-by-a-later-search x y z e f = search (from-a-path x y)
+by-a-later-search x y z e f = choose_data (search (from-a-path x y))
 
 axiom both : (n : ℕ) → P → At n × At (suc n)
 
 whole : (x y z : ℕ) → x ≡ y → y ≡ z → P × ((x ≡ z) × (P × (At x × At (suc x))))
-whole x y z e f = search (p, both)
+whole x y z e f = choose_data (search (p, both))
 
 axiom U : Type 0
 axiom from-u : U → P
 
 forward : (x y z : ℕ) → x ≡ y → y ≡ z → U → (x ≡ z) × (At x × At (suc x))
-forward x y z e f u = search (both x, from-u) depth 1
+forward x y z e f u = choose_data (search (both x, from-u) depth 1)
 
 record Pt : Type 0 where
   px : ℕ
   py : ℕ
 
 abbrev value : (x y z : ℕ) (c : Pt) → x ≡ y → y ≡ z → (x ≡ z) × ((z ≡ x) × Pt)
-value x y z c e f = search
+value x y z c e f = choose_data search
 
 keeps : (x y z : ℕ) (c : Pt) (e : x ≡ y) (f : y ≡ z) → (value x y z c e f).1.1 ≡ c
 keeps x y z c e f = λ _. c
@@ -304,7 +304,7 @@ keeps x y z c e f = λ _. c
 fn a_call_bounds_the_levels_of_parts() {
     let row = |name: &str, goal: &str, parts: u32| {
         format!(
-            "{name} : (x y z : ℕ) → x ≡ y → y ≡ z → {goal}\n{name} x y z e f = search p parts {parts}\n\n"
+            "{name} : (x y z : ℕ) → x ≡ y → y ≡ z → {goal}\n{name} x y z e f = choose_data (search p parts {parts})\n\n"
         )
     };
     let (flat, nested) = ("P × (x ≡ z)", "P × (P × (x ≡ z))");
@@ -342,7 +342,7 @@ fn where_others_read_the_proof_one_note_shows_the_whole() {
     let src = format!(
         "{PRE}
 abbrev t : (x y z : ℕ) → x ≡ y → y ≡ z → P × (x ≡ z)
-t x y z e f = search p
+t x y z e f = choose_data (search p)
 "
     );
     with(&src, |c| {
@@ -363,17 +363,17 @@ fn a_field_on_which_a_later_one_depends_is_not_guessed() {
     let src = format!(
         "{PRE}
 any-number-would-do : (x y : ℕ) → (a : ℕ) × (a ≡ a)
-any-number-would-do x y = search
+any-number-would-do x y = choose_data search
 
 record Cfg : Type 0 where
   size : ℕ
   ok : size ≡ size
 
 a-record-of-data : (x y : ℕ) → Cfg
-a-record-of-data x y = search
+a-record-of-data x y = choose_data search
 
 another-choice-would-do : (f : ℕ → ℕ) (x c d w : ℕ) → f x ≡ d → d ≡ c → (m : ℕ) × (f m ≡ c)
-another-choice-would-do f x c d w e g = search
+another-choice-would-do f x c d w e g = choose_data search
 
 written-out : (f : ℕ → ℕ) (x c d w : ℕ) → f x ≡ d → d ≡ c → (m : ℕ) × (f m ≡ c)
 written-out f x c d w e g = (x, search)
@@ -403,10 +403,10 @@ fn under_a_bound_of_0_no_record_is_built() {
     let src = format!(
         "{PRE}
 depth-0 : P → Q → P × Q
-depth-0 a b = search depth 0
+depth-0 a b = choose_data (search depth 0)
 
 fits-0 : P → Q → P × Q
-fits-0 a b = search fits 0
+fits-0 a b = choose_data (search fits 0)
 "
     );
     with(&src, |c| {
@@ -426,7 +426,7 @@ fn a_field_that_was_proved_by_itself_is_not_told_as_left() {
 axiom Flat : Type 0
 
 t : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × Flat
-t x y z e f = search
+t x y z e f = choose_data search
 "
     );
     with(&src, |c| {
@@ -449,7 +449,7 @@ axiom wild : (n : ℕ) → n ≡ zero
 axiom wildr : (n : ℕ) → zero ≡ n
 
 refused : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × Flat
-refused x y z e f = search (wild, ← wildr)
+refused x y z e f = choose_data (search (wild, ← wildr))
 
 proved : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × (z ≡ x)
 proved x y z e f = search (wild, ← wildr)
@@ -490,17 +490,17 @@ axiom h1 : G1 → G0
 axiom h2 : G2 → G0
 
 the-depth : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × G0
-the-depth x y z e f = search (g1, g2, g3) depth 2
+the-depth x y z e f = choose_data (search (g1, g2, g3) depth 2)
 
 the-count : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × G0
-the-count x y z e f = search (g1, h1, h2, g2, g3) fits 2
+the-count x y z e f = choose_data (search (g1, h1, h2, g2, g3) fits 2)
 
 axiom fn : ℕ → ℕ
 axiom T : ℕ → Type 0
 axiom loop : (n : ℕ) → fn n ≡ fn (suc n)
 
 a-rewriting-that-was-stopped : (x y z : ℕ) → x ≡ y → y ≡ z → (x ≡ z) × T (fn zero)
-a-rewriting-that-was-stopped x y z e f = search (loop)
+a-rewriting-that-was-stopped x y z e f = choose_data (search (loop))
 "
     );
     with(&src, |c| {
@@ -573,13 +573,13 @@ no-proof x y z u e f = search
 fn a_guess_that_is_held_back_is_told() {
     let src = "data Ok {A B : Type 0} (f : A → B) : Type 0 where\n  ok : Ok f\n\n\
         comp : {A B C : Type 0} {g : B → C} {f : A → B} → Ok g → Ok f → Ok λ x. g (f x)\ncomp p q = ok\n\n\
-        shut : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok g → Ok λ x. g (f x)\nshut f g p q = search comp\n\n\
-        abbrev read : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok g → Ok λ x. g (f x)\nread f g p q = search comp\n\n\
-        abbrev unwanted : {A B : Type 0} (f g : A → B) → Ok f → Ok g\nunwanted f g p = search\n\n\
-        tried : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok λ x. g (f x)\ntried f g p = search comp\n\n\
+        shut : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok g → Ok λ x. g (f x)\nshut f g p q = choose_data (search comp)\n\n\
+        abbrev read : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok g → Ok λ x. g (f x)\nread f g p q = choose_data (search comp)\n\n\
+        abbrev unwanted : {A B : Type 0} (f g : A → B) → Ok f → Ok g\nunwanted f g p = choose_data search\n\n\
+        tried : {A B : Type 0} (f : A → B) (g : B → A) → Ok f → Ok λ x. g (f x)\ntried f g p = choose_data (search comp)\n\n\
         data Ix {A B : Type 0} : (A → B) → Type 0 where\n  ix : (f : A → B) → Ix f\n  xi : (f : A → B) → Ix f\n\n\
         compx : {A B C : Type 0} {g : B → C} {f : A → B} → Ix g → Ix f → Ix λ x. g (f x)\ncompx p q = ix _\n\n\
-        named : {A B : Type 0} (f : A → B) (g : B → A) → Ix f → Ix g → Ix λ x. g (f x)\nnamed f g p q = let r : Ix (λ x. g (f x)) = search compx in r\n";
+        named : {A B : Type 0} (f : A → B) (g : B → A) → Ix f → Ix g → Ix λ x. g (f x)\nnamed f g p q = let r : Ix (λ x. g (f x)) = choose_data (search compx) in r\n";
     with(src, |c| {
         let of = |name: &str| {
             let d = (c.decls.iter().find(|d| d.name == name)).expect("declared");

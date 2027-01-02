@@ -279,10 +279,6 @@ k_marked_where = zero
     instance w : {n : ℕ} → Cl One
     w = record { tag = 1 }
 
--- refuse ImplicitNotDetermined
-instance k_marked_face : (i : 𝕀) → Cl Ring
-k_marked_face i = record { tag = 1 }
-
 -- admit
 instance k_marked_level {ℓ} : Cl Sig
 k_marked_level = record { tag = 1 }
@@ -542,15 +538,15 @@ k_group_of_instances = zero
 k_group_across_an_instance : Tg (want ℕ) → ⦃u : Cl ℕ⦄ → Tg (want ℕ ⦃c = shut_nat⦄) → ℕ
 k_group_across_an_instance = λ (x y : Tg (want ℕ)). zero
 
--- refuse DependsOnUnadmitted
+-- refuse ImplicitRequired
 k_group_across_other : Tg (want One ⦃c = one_cl⦄) → ⦃u : Cl One⦄ → Tg (want One) → ℕ
 k_group_across_other = λ (x y : Tg (want One)). zero
 
--- refuse DependsOnUnadmitted
+-- refuse ImplicitRequired
 k_group_sees_no_later : ℕ → ⦃u : Cl One⦄ → ℕ → ℕ
 k_group_sees_no_later = λ (x y : Ko (found One)). zero
 
--- refuse DependsOnUnadmitted
+-- refuse ImplicitRequired
 k_group_in_a_signature : (x y : Ko (found One)) ⦃u : Cl One⦄ → ℕ
 k_group_in_a_signature x y = zero
 
@@ -558,10 +554,16 @@ k_group_in_a_signature x y = zero
 abbrev k_group_value : ℕ → ⦃u : Cl ℕ⦄ → ℕ → ℕ
 k_group_value = λ (x y : Kn (found ℕ)). zero
 
--- refuse DependsOnUnadmitted
+-- refuse ImplicitRequired
 k_group_own : ⦃x y : Ko2 (found One)⦄ → ℕ
 k_group_own = zero
 
 -- admit
 k_behind_a_cases_pattern : (n : ℕ) ⦃a : Cl One⦄ (m : ℕ) → ℕ
 k_behind_a_cases_pattern = elim [ zero ↦ λ m. want One | suc n ↦ elim [ zero ↦ want One | suc m ↦ zero ] ]
+
+-- (Last, since a refused instance keeps every later look-up from an answer.)
+
+-- refuse ImplicitNotDetermined
+instance k_marked_face : (i : 𝕀) → Cl Ring
+k_marked_face i = record { tag = 1 }

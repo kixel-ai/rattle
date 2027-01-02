@@ -9,6 +9,8 @@ use super::{
     Blank, Finding, KernelKind, Kind, Limit, Meets, Meta, Place, Said, Shown, ShownLevel, Stopped,
     Thing, Why,
 };
+use crate::ids::Sort;
+use crate::syntax::Var;
 
 super::matters! {
     BoundaryMismatch {
@@ -511,6 +513,10 @@ super::matters! {
         /// A name that catches the cases which the clauses above leave is spelled as a constructor of such a case's type, which is hidden
         /// there or not imported.
         CatchAllNamedLikeAConstructor = "catch-all-named-like-a-constructor" { variable: Thing, constructor: Thing },
+        /// A pattern binds a variable that may have been meant for a constructor of its type, a data type.
+        PatternVariableLikeAConstructor = "pattern-variable-like-a-constructor" { variable: Var, data_type: Sort, in_a_match: bool },
+        /// The same is not known, since the variable's type takes too long to compute.
+        PatternVariableAtADearType = "pattern-variable-at-a-dear-type" { variable: Var },
         /// A field tail helper of a constructor is named at a position that has none.
         NoTailHelperAtThePosition = "no-tail-helper-at-the-position" { constructor: Thing, position: u32 },
         /// A record's pattern takes apart a value of a declared record, and the file may not name some of the record's fields.

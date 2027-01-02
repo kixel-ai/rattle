@@ -538,15 +538,15 @@ same_bytes :
     → SameVector R Lanes from to
     → (bind (becomes_bytes from) (read before old) ≡ bind (becomes_bytes to) (read after new))
       ⊎ ((ty : Ty) (nans : ℕ) → plan_for before old ty nans from ≡ none)
-same_bytes before _ old _ reads (same_reinterpret r) = elim (reads _ _ r) [
+same_bytes _ _ old _ reads (same_reinterpret r) = elim (reads _ _ r) [
   | was_faulty p ↦ inr λ ty nans. rw p
   | unchanged p ↦ inl p
 ]
-same_bytes before _ old _ reads (same_masked_store _ _ r) = elim (reads _ _ r) [
+same_bytes _ _ old _ reads (same_masked_store _ _ r) = elim (reads _ _ r) [
   | was_faulty p ↦ inr λ ty nans. rw p
   | unchanged p ↦ inl p
 ]
-same_bytes before _ old _ reads (same_scatter _ _ r) = elim (reads _ _ r) [
+same_bytes _ _ old _ reads (same_scatter _ _ r) = elim (reads _ _ r) [
   | was_faulty p ↦ inr λ ty nans. rw p
   | unchanged p ↦ inl p
 ]

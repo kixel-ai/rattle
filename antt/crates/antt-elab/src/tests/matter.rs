@@ -709,9 +709,9 @@ fn another_data_type_that_a_call_gives_late_is_told_as_two_types() {
         "data Ty : Type 0 where\n  base : Ty\n\ndata List (A : Type 0) : Type 0 where\n  lcons : A → List A → List A\n\n\
          data P : Ty → Type 0 where\n  p : P base\n\ndata Two (A B : Type 0) : Type 0 where\n  two : A → B → Two A B\n\n\
          abbrev at : (A : Type 0) → A → Ty\nat A a = base\n\n\
-         fewer : Ty → List Ty → Ty\nfewer B G = (λ (x : _). at (search (Ty)) (lcons B x)) G\n\n\
-         more : Ty → List Ty → Ty\nmore B G = (λ (x : _). at (search (Two Ty Ty)) (lcons B x)) G\n\n\
-         indexed : Ty → List Ty → Ty\nindexed B G = (λ (x : _). at (search (P base)) (lcons B x)) G\n",
+         fewer : Ty → List Ty → Ty\nfewer B G = (λ (x : _). at (choose_data (search (Ty))) (lcons B x)) G\n\n\
+         more : Ty → List Ty → Ty\nmore B G = (λ (x : _). at (choose_data (search (Two Ty Ty))) (lcons B x)) G\n\n\
+         indexed : Ty → List Ty → Ty\nindexed B G = (λ (x : _). at (choose_data (search (P base))) (lcons B x)) G\n",
     );
     for (name, given) in [
         ("fewer", "Ty"),

@@ -2826,6 +2826,9 @@ fn scope(t: &mut T<'_, '_, '_, '_>, it: &f::Scope) -> sc::Finding {
                 constructor,
             }
         }
+        S::PatternVariableLikeAConstructor { .. } | S::PatternVariableAtADearType { .. } => {
+            unreachable!("told in the words of the note")
+        }
         S::NoTailHelperAtThePosition {
             constructor,
             position,
@@ -4137,6 +4140,19 @@ fn said(t: &mut T<'_, '_, '_, '_>, it: &Finding) -> ElabError {
         }
         Matter::BySession(k) => return ElabError::from(t.back.refused[n(*k)].clone()),
         Matter::NotYetSupported(it) => not_yet(t, place, it).into(),
+        Matter::Scope(f::Scope::PatternVariableLikeAConstructor {
+            variable,
+            data_type,
+            in_a_match,
+        }) => {
+            let sort = crate::trees::rows::old_sort(*data_type);
+            let said = t.like_a_constructor(*variable, sort, *in_a_match);
+            return ElabError::new(EK::Scope, at, said);
+        }
+        Matter::Scope(f::Scope::PatternVariableAtADearType { variable }) => {
+            let said = crate::report::at_a_dear_type_note(t.el.text(t.tok(*variable)));
+            return ElabError::new(EK::Scope, at, said);
+        }
         Matter::Scope(it) => scope(t, it).into(),
         Matter::ConstructorArity(it) => match *it {
             f::ConstructorArity::InAFace {

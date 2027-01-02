@@ -27,7 +27,7 @@ use crate::span::Span;
 use crate::token::TokIx;
 use crate::trees::lower::Back;
 use antt_terms::level::{Level, LevelParam};
-use antt_terms::syntax::{DefId, Ix, MetaId, Name, Tm, TmId};
+use antt_terms::syntax::{DefId, Ix, MetaId, Name, SortRef, Tm, TmId};
 use antt_text::copy::Referent;
 use antt_text::door::FIRST_BLANK;
 use antt_text::refusal::Refusal;
@@ -2789,6 +2789,16 @@ impl<'t, 'a, 'g, 'v> Teller<'t, 'a, 'g, 'v> {
 
     // ---- notes and hovers
 
+    /// What is said of a pattern's variable that may have been meant for a constructor.
+    fn like_a_constructor(&self, var: Var, sort: SortRef, in_a_match: bool) -> String {
+        let tok = self.tok(var);
+        let bound_in = match in_a_match {
+            true => super::BoundIn::AMatch,
+            false => super::BoundIn::ATupleOfNames,
+        };
+        self.el.said_at_a_data_type(tok, sort, bound_in)
+    }
+
     fn notes(&mut self) {
         use antt_tree::made::NoteKind as Kind;
         for it in &self.made.notes {
@@ -2807,12 +2817,10 @@ impl<'t, 'a, 'g, 'v> Teller<'t, 'a, 'g, 'v> {
                     sort,
                     in_a_match,
                 } => {
-                    let (tok, sort) = (self.tok(var), crate::trees::rows::old_sort(sort));
-                    let bound_in = match in_a_match {
-                        true => super::BoundIn::AMatch,
-                        false => super::BoundIn::ATupleOfNames,
-                    };
-                    self.el.warns_at_a_data_type(tok, sort, bound_in);
+                    let sort = crate::trees::rows::old_sort(sort);
+                    let said = self.like_a_constructor(var, sort, in_a_match);
+                    let kind = NoteKind::VariableLikeAConstructor;
+                    self.el.note_once(Note::new(span(it.place), kind, said));
                     continue;
                 }
                 Kind::VariableAtADearType(var) => {

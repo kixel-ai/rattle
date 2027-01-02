@@ -3437,7 +3437,7 @@ fn what_counts_as_a_modules_name_is_not_asked_over_parts() {
     let bb = || {
         vec![(
             "Bb.Top",
-            "from Aa.Nat use N\nuse Aa.Nat as Qq\n\nabbrev pub t : N\nt = search (Qq.z)\n"
+            "from Aa.Nat use N\nuse Aa.Nat as Qq\n\nabbrev pub t : N\nt = choose_data (search (Qq.z))\n"
                 .to_string(),
         )]
     };

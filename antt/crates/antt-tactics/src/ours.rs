@@ -32,8 +32,54 @@ macro_rules! by_spelling {
         }
     )*};
 }
-by_spelling!(assumption(), cc(), grind(ground), grw(), hlevel());
-by_spelling!(omega(), reify(), rw(back), search(), simp());
+by_spelling!(cc(), grw(), hlevel());
+by_spelling!(omega(), reify(), rw(back), simp());
+
+/// Check the original goal, before the tactic enters any of its binders. A
+/// successful search is not permission to choose data, even inside first_of.
+/// If the goal still mentions an unsolved blank or level, let `run` refuse it as
+/// `NotDeterminedYet` (preserving `open`) rather than misreporting it as data.
+fn proof(tc: &mut Tc, advice: &'static str, run: impl FnOnce(&mut Tc) -> Res<Made>) -> Res<Made> {
+    tc.by_spelling(|tc| {
+        if tc.asked_to_choose {
+            return run(tc);
+        }
+        let (cx, goal) = (tc.cx, tc.goal);
+        let Ok(goal) = tc.determined(cx, goal) else {
+            return run(tc);
+        };
+        tc.goal = goal;
+        if !(tc.is_a_statement(cx, goal) || antt_refiner::is_plainly_a_statement(tc.m, cx, goal)) {
+            Err(crate::No::in_words(tc.name_at, advice))
+        } else {
+            run(tc)
+        }
+    })
+}
+
+pub fn search(tc: &mut Tc, given: Given) -> Res<Made> {
+    proof(
+        tc,
+        "the goal may carry data. Write the witness or wrap the call in `choose_data`",
+        |tc| search::search(tc, given),
+    )
+}
+
+pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
+    proof(
+        tc,
+        "the goal may carry data. Write the witness or wrap the call in `choose_data`",
+        |tc| assumption::assumption(tc, given),
+    )
+}
+
+pub fn grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
+    proof(
+        tc,
+        "the goal may carry data. Write the witness or wrap the call in `choose_data`",
+        |tc| grind::grind(tc, given, ground),
+    )
+}
 
 pub use {grind::OPTIONS as OF_GRIND, search::OPTIONS as OF_SEARCH};
 

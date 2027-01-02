@@ -430,7 +430,7 @@ mod _ {rows : Listing} {values : List Datum} {labels : ℕ} where
           → IsNested rows × (length rows ≤ 2 ^ 31)
           → AgreeBelow old new start
           → IsPast rows old new more start (end + 1)
-      past_body last (nested, short) kept =
+      past_body last (nested, _) kept =
           let is_end : IsEnd rows start end = (ends.if_last last, ends.closer.1) in
           let next : end + 1 ≡ suc end = omega only in
           rw next (record {
@@ -476,7 +476,7 @@ mod _ (r : Reader) (s : Handle) (can : CanRead r s) where
       → position < row_total r
       → (opens (op_at (rows_of r s) position) ≡ true) × ¬ (op_at (rows_of r s) position ≡ Op.switch)
       → let from = position + 1 in (position < from) × HasBodies (rows_of r s) position 1 from
-  is_closed position inside (is, other) =
+  is_closed position _ (is, other) =
       let next : position + 1 ≡ suc position = omega only in
       rw next (omega only, has_body is_nested position is other)
 

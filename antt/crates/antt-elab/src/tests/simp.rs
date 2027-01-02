@@ -4799,7 +4799,7 @@ mod _ (next : ℕ → ℕ → ℕ × ℕ) (cost spent g : ℕ × ℕ → ℕ) (d
     goal : P (done (cost (next a b))) → P (cost (a, b))\n    goal t = simp e t
     closed : cost (a, b) ≡ done (cost (next a b))\n    closed = simp e
     at_a_term : P (cost (a, b)) → P (done (cost (next a b)))\n    at_a_term t = simp e at t
-    searched : P (done (cost (next a b))) → P (cost (a, b))\n    searched t = search e
+    searched : P (done (cost (next a b))) → P (cost (a, b))\n    searched t = choose_data (search e)
     beside : Q (done (cost (next a b))) p.0 → Q (cost (a, b)) (g p)\n    beside t = simp (e, l) t
     nested : P (next p.0 a).0 → P (g (next (g p) a))\n    nested t = simp l t
     a_condition : ((x y : ℕ) → cost (x, y) ≡ done (cost (next x y)) → done (x + y) ≡ x) → P a → P (done (a + b))\n    a_condition c t = simp (c, e) t
@@ -4839,7 +4839,7 @@ fn a_second_call_is_named_where_it_goes_on() {
 
 mod _ (P : ℕ → ℕ → Type 0) (a b m : ℕ) (e : a ≡ b) where
   stops : P (add b (suc m)) b → P (add a (suc m)) a\n  stops t = simp e t
-  searched : P (add b (suc m)) b → P (add a (suc m)) a\n  searched t = simp e assumption
+  searched : P (add b (suc m)) b → P (add a (suc m)) a\n  searched t = simp e (choose_data assumption)
   twice : P (add b (suc m)) b → P (add a (suc m)) a\n  twice t = simp e (simp e t)
   in_vain : P (add m (suc m)) m → P (add m (suc m)) a\n  in_vain t = simp e t
   taken : P (add b (suc m)) m → P (add a (suc m)) a\n  taken t = simp e (simp e t)

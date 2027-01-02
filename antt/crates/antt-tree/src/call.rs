@@ -79,6 +79,8 @@ pub enum Form {
     FirstOf,
     /// for a plug-in's tactic of two terms: the core tries the first, and elaborates the second only if a call in the first finds nothing
     OrElse,
+    /// `choose_data`: permits tactics in its term to choose data witnesses
+    Choose,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -359,6 +361,8 @@ pub struct Stands {
     pub seeks: bool,
     /// in a probe; `true`: in the run for its notes
     pub probe: Option<bool>,
+    /// wrapped in `choose_data`, so data witnesses are permitted
+    pub may_choose: bool,
 }
 
 /// What may follow if the call is refused: a set of these. If it is empty, the refusal stands.
@@ -686,7 +690,7 @@ bytes_struct!(Shape {
     states
 });
 bytes_enum!(Takes { 0 List, 1 Subject, 2 Rest });
-bytes_enum!(Form { 0 Task, 1 Cap, 2 FirstOf, 3 OrElse });
+bytes_enum!(Form { 0 Task, 1 Cap, 2 FirstOf, 3 OrElse, 4 Choose });
 bytes_enum!(Reads { 0 Applied, 1 OfTheRest, 2 OnDemand });
 bytes_struct!(Task {
     nodes,
@@ -755,5 +759,6 @@ bytes_struct!(Stands {
     unread,
     in_a_type,
     seeks,
-    probe
+    probe,
+    may_choose
 });

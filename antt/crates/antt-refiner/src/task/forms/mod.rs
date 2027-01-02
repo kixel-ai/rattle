@@ -133,9 +133,10 @@ impl El<'_, '_> {
     /// Where the call's arguments are read.
     pub(super) fn in_its_lists(&mut self, met: &Met) -> Cx {
         match met.lists {
-            0 => met.cx,
+            0 if !self.standing(met.cx).may_choose => met.cx,
+            0 => self.with_standing(met.cx, |it| it.may_choose = false),
             lists => self.with_standing(met.cx, |it| {
-                (it.lists, it.tried, it.proves) = (lists, true, false)
+                (it.lists, it.tried, it.proves, it.may_choose) = (lists, true, false, false)
             }),
         }
     }

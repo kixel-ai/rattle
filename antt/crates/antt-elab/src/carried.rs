@@ -1524,7 +1524,21 @@ pub(crate) fn parts(
             for row in slice["globals"].as_array_mut().into_iter().flatten() {
                 row["span"] = json!([0, 0]);
             }
-            let below = c.rested_on(&items, &[]).into_iter();
+            let set_rows: Vec<GlobalId> = rows
+                .iter()
+                .copied()
+                .filter(|&r| table.filled(r).is_some_and(|gl| gl.kernel == KernelRef::Set))
+                .collect();
+            let set_items: Vec<ItemRef> = if set_rows.is_empty() {
+                Vec::new()
+            } else {
+                table
+                    .set_contents(set_rows)
+                    .into_iter()
+                    .filter_map(|r| stands_for(table.filled(r)?.kernel))
+                    .collect()
+            };
+            let below = c.rested_on(&items, &set_items).into_iter();
             named.rests_on.extend(below.map(|it| (it.module, it.name)));
             let bare = matches!(items[..], [ItemRef::Def(d)] if left_out.contains_key(&d));
             let kinds = Vec::from_iter(rows.iter().filter_map(|r| Some(table.filled(*r)?.kernel)));
@@ -1567,10 +1581,20 @@ pub(crate) fn parts(
             ))
         })?;
         if let Some((seen, children)) = shown[m].as_deref() {
-            let rows = (seen.and_its_blocks())
-                .flat_map(|it| (it.names.iter().map(|i| i.global)).chain(lines_of(it)));
-            let rows = rows.filter_map(|row| table.filled(row));
-            let passed_on: Vec<ItemRef> = (rows.filter_map(|gl| stands_for(gl.kernel)))
+            let mut all_rows: Vec<GlobalId> = (seen.and_its_blocks())
+                .flat_map(|it| (it.names.iter().map(|i| i.global)).chain(lines_of(it)))
+                .collect();
+            let set_rows: Vec<GlobalId> = all_rows
+                .iter()
+                .copied()
+                .filter(|&row| table.filled(row).is_some_and(|gl| gl.kernel == KernelRef::Set))
+                .collect();
+            if !set_rows.is_empty() {
+                all_rows.extend(table.set_contents(set_rows));
+            }
+            let passed_on: Vec<ItemRef> = all_rows
+                .into_iter()
+                .filter_map(|row| stands_for(table.filled(row)?.kernel))
                 .filter(|it| c.module_of(*it) != Some(m))
                 .collect();
             let below = c.rested_on(&[], &passed_on).into_iter();

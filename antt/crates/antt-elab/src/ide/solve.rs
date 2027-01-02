@@ -174,7 +174,7 @@ impl Surface {
         some.ok_or("antt can't fill any empty hole here".to_owned())
     }
 
-    /// The edit that fills the hole that touches `offset` with what `search` finds, over the terms in the hole: `{! a b !}` asks `search (a, b)`. If the term that it finds cannot be written there, the call itself
+    /// The edit that fills the hole that touches `offset` with what `search` finds, over the terms in the hole: `{! a b !}` asks `search (a, b)`, and `choose_data (search (a, b))` where the goal may be data. If the term that it finds cannot be written there, the call itself
     /// fills the hole. If `search` fails at an empty hole, the edit of [`Self::solve`] is tried. It mostly costs two or three checks. `Err`: why there is none, in words.
     pub fn auto(
         &self,
@@ -183,13 +183,22 @@ impl Surface {
         offset: u32,
     ) -> Result<Edit, String> {
         let (hole, goals, inside) = seen.hole_to_fill(text, offset)?;
-        let tactic = ("search".to_owned(), antt_ide::TokenKind::Keyword);
-        let is_hidden = ([hole.start, text.len() as u32].iter())
-            .any(|at| !seen.names_at(*at).contains(&tactic));
-        let search = if is_hidden { "Prim.search" } else { "search" };
-        let call = match parts(&inside, " ").join(", ") {
-            list if list.is_empty() => search.to_owned(),
-            list => format!("{search} ({list})"),
+        let list = match parts(&inside, " ").join(", ") {
+            list if list.is_empty() => list,
+            list => format!(" ({list})"),
+        };
+        let named = |tactic: &str| {
+            let token = (tactic.to_owned(), antt_ide::TokenKind::Keyword);
+            let is_hidden = ([hole.start, text.len() as u32].iter())
+                .any(|at| !seen.names_at(*at).contains(&token));
+            format!("{}{tactic}", if is_hidden { "Prim." } else { "" })
+        };
+        let proof = format!("{}{list}", named("search"));
+        // (the term is put before the author, who asked for one: so it may be data)
+        let call = if list.is_empty() {
+            format!("{} {proof}", named("choose_data"))
+        } else {
+            format!("{} ({proof})", named("choose_data"))
         };
         let (plain, span) = (recovery::without_comments(text), hole.into());
         let given = |term: &str| {
@@ -212,7 +221,10 @@ impl Surface {
             Err(_) => None,
         };
         let found = found.filter(|it| is_whole(it));
-        (found.and_then(|it| given(&it).ok())).map_or_else(|| given(&call).or_else(solved), Ok)
+        (found.and_then(|it| given(&it).ok())).map_or_else(
+            || given(&proof).or_else(|_| given(&call)).or_else(solved),
+            Ok,
+        )
     }
 
     /// Checks `text` with `edits`, and removes refused ones until the rest are accepted; returns that check and where each edit stands. In a refused declaration the edit nearest to the error goes first.

@@ -351,13 +351,13 @@ step : {y : ℕ} {l : List} → E l → E (cons y l)
 step x = e1 x
 k2 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k2 P {l = nil} ps p = p
-k2 P {l = cons y l} ps {b} p = search (picked, k2 P (tail ps) (picked P p (head ps)))
+k2 P {l = cons y l} ps {b} p = choose_data (search (picked, k2 P (tail ps) (picked P p (head ps))))
 k3 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k3 P {l = nil} ps p = p
-k3 P {l = cons y l} ps {b} p = search (k3 P (tail ps) (picked P p (head ps)))
+k3 P {l = cons y l} ps {b} p = choose_data (search (k3 P (tail ps) (picked P p (head ps))))
 k4 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k4 P {l = nil} ps p = p
-k4 P {l = cons y l} ps {b} p = search only (k4 P (tail ps) (picked P p (head ps)))
+k4 P {l = cons y l} ps {b} p = choose_data (search only (k4 P (tail ps) (picked P p (head ps))))
 k5 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k5 P {l = nil} ps p = p
 k5 P {l = cons y l} ps {b} p = k5 P (tail ps) (picked P p (head ps))
@@ -368,47 +368,47 @@ k6 P {l = cons y l} ps {b} p = cc (k6 P (tail ps) (picked P p (head ps)))
 -- rejected NoProofFound
 k7 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k7 P {l = nil} ps p = p
-k7 P {l = cons y l} ps {b} p = search only (k7 P ps (picked P p (head ps)))
+k7 P {l = cons y l} ps {b} p = choose_data (search only (k7 P ps (picked P p (head ps))))
 k8 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k8 P {l = nil} ps p = p
-k8 P {l = cons y l} ps {b} p = search only (k8 P (tail ps) {b = _} (picked P p (head ps)))
+k8 P {l = cons y l} ps {b} p = choose_data (search only (k8 P (tail ps) {b = _} (picked P p (head ps))))
 k9 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k9 P {l = nil} ps p = p
-k9 P {l = cons y l} ps {b} p = search only (k9 P {l = _} (tail ps) (picked P p (head ps)))
+k9 P {l = cons y l} ps {b} p = choose_data (search only (k9 P {l = _} (tail ps) (picked P p (head ps))))
 k10 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k10 P {l = nil} ps p = p
 k10 P {l = cons y l} ps {b} p = let h = k10 P (tail ps) (picked P p (head ps)) in h
 -- rejected NoProofFound
 k11 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k11 P {l = nil} ps p = p
-k11 P {l = cons y l} ps {b} p = search only (k11 P (tail ps) _)
+k11 P {l = cons y l} ps {b} p = choose_data (search only (k11 P (tail ps) _))
 -- rejected NoProofFound
 k12 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k12 P {l = nil} ps p = p
-k12 P {l = cons y l} ps {b} p = search only (k12 P _ (picked P p (head ps)))
+k12 P {l = cons y l} ps {b} p = choose_data (search only (k12 P _ (picked P p (head ps))))
 -- rejected NoProofFound
 k13 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 k13 P {l = nil} ps p = p
-k13 P {l = cons y l} ps {b} p = search only (picked, head, p, ps, k13 P (tail ps))
+k13 P {l = cons y l} ps {b} p = choose_data (search only (picked, head, p, ps, k13 P (tail ps)))
 data Is (a : ℕ) : Type 0 where
   is : Is a
 matched : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → Is (least b l)
 matched P {l = nil} ps p = is
-matched P {l = cons y l} ps {b = zero} p = search only (matched P (tail ps) (picked P p (head ps)))
+matched P {l = cons y l} ps {b = zero} p = choose_data (search only (matched P (tail ps) (picked P p (head ps))))
 matched P {l = cons y l} ps {b = suc b} p = is
 mutual
   m1 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
   m1 P {l = nil} ps p = p
-  m1 P {l = cons y l} ps {b} p = search only (m2 P (tail ps) (picked P p (head ps)))
+  m1 P {l = cons y l} ps {b} p = choose_data (search only (m2 P (tail ps) (picked P p (head ps))))
   m2 : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
   m2 P {l = nil} ps p = p
-  m2 P {l = cons y l} ps {b} p = search only (m1 P (tail ps) (picked P p (head ps)))
+  m2 P {l = cons y l} ps {b} p = choose_data (search only (m1 P (tail ps) (picked P p (head ps))))
 in_where : (P : ℕ → Type 0) {l : List} → All P l → {b : ℕ} → P b → P (least b l)
 in_where P ps p = go ps p
   where
     go : {l : List} → All P l → {b : ℕ} → P b → P (least b l)
     go {l = nil} ps p = p
-    go {l = cons y l} ps {b} p = search only (go (tail ps) (picked P p (head ps)))
+    go {l = cons y l} ps {b} p = choose_data (search only (go (tail ps) (picked P p (head ps))))
 === 01/BlocksLevelByAField.antt
 data N : Type 0 where
   z : N
@@ -541,7 +541,7 @@ beside_a_proof : (a b : N) → Path N a b → Path N a b
 beside_a_proof a b h = first_of (simp (k _ a b cc assumption), cc)
 -- rejected RewriteUndetermined
 beside_a_value : (a b : N) → Path N a b → Path N a b
-beside_a_value a b h = first_of (simp (l _ cc assumption), cc)
+beside_a_value a b h = first_of (simp (l _ cc (choose_data assumption)), cc)
 === 01/RowsBesideWhatIsOpen.antt
 abbrev Path : (A : Type 0) → A → A → Type 0
 Path A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
@@ -571,7 +571,7 @@ lists_that_wait_hold_up_no_term : N
 lists_that_wait_hold_up_no_term =
   let o : N = z in let m : N = _ in let v : N = _ in
   let g : T v = λ x. keep x (the (Path N m z) (λ i. z)) in
-  let u : N = first_of (assumption only o, cc (f-eq m)) in
+  let u : N = first_of (choose_data (assumption only o), cc (f-eq m)) in
   let e : Path N v u = λ i. u in m
 -- rejected ExpectedFunctionType lambda-at-an-open-type
 what_is_open_outside_is_not_given_up : (a : N) → N

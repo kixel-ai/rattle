@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The laws of a sum and its shares.
+-- The laws of a total and its shares.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Threads.Algebra.Carrier use is_algebra
 from Rattle.core.specs.Lemmas.Threads.Algebra.Owner use
@@ -18,18 +18,18 @@ from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- What `fits` tests.
-Holds : (sum count a more : ℕ) → Type 0
-Holds sum count a more = (a ≤ sum) × (more < count) × (suc more ≡ count → a ≡ sum)
+Holds : (total count a more : ℕ) → Type 0
+Holds total count a more = (a ≤ total) × (more < count) × (suc more ≡ count → a ≡ total)
 
 to_holds :
-    (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → Holds sum count a more
+    (total count a more : ℕ) → fits (total, count) (some (a, more)) ≡ true → Holds total count a more
 unfolding Holds
-to_holds sum count a more e = (grind, grind, λ all. grind)
+to_holds total count a more e = (grind, grind, λ all. grind)
 
 from_holds :
-    (sum count a more : ℕ) → Holds sum count a more → fits (sum, count) (some (a, more)) ≡ true
+    (total count a more : ℕ) → Holds total count a more → fits (total, count) (some (a, more)) ≡ true
 unfolding Holds
-from_holds sum count a more (x, y, z) = grind
+from_holds total count a more (x, y, z) = grind
 
 pub laws : IsAuthority authority
 laws = record {
@@ -60,52 +60,52 @@ laws = record {
     fits_parts x (some a) none e = grind
     fits_parts x (some a) (some b) e = grind
 
-empty_fits : (sum count : ℕ) → (count ≡ 0 → sum ≡ 0) → fits (sum, count) none ≡ true
-empty_fits sum zero starts = grind (starts refl)
+empty_fits : (total count : ℕ) → (count ≡ 0 → total ≡ 0) → fits (total, count) none ≡ true
+empty_fits total zero starts = grind (starts refl)
 empty_fits _ (suc _) _ = grind
 
-no_more : (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → a ≤ sum
-no_more sum count a more e = grind
+no_more : (total count a more : ℕ) → fits (total, count) (some (a, more)) ≡ true → a ≤ total
+no_more total count a more e = grind
 
 have_all :
-    (sum count a more : ℕ) → fits (sum, count) (some (a, more)) ≡ true → suc more ≡ count → a ≡ sum
-have_all sum count a more e all = grind
+    (total count a more : ℕ) → fits (total, count) (some (a, more)) ≡ true → suc more ≡ count → a ≡ total
+have_all total count a more e all = grind
 
-left_over : (sum count a more : ℕ)
-    → fits (sum, count) (some (a, more)) ≡ true
-    → fits (sum - a, count - suc more) none ≡ true
-left_over sum count a more e = grind
+left_over : (total count a more : ℕ)
+    → fits (total, count) (some (a, more)) ≡ true
+    → fits (total - a, count - suc more) none ≡ true
+left_over total count a more e = grind
 
-nothing_left : (sum count a more : ℕ)
-    → fits (sum, count) (some (a, more)) ≡ true
+nothing_left : (total count a more : ℕ)
+    → fits (total, count) (some (a, more)) ≡ true
     → count - suc more ≡ 0
-    → sum - a ≡ 0
-nothing_left sum count a more e all = grind
+    → total - a ≡ 0
+nothing_left total count a more e all = grind
 
-pub new_share : (sum count : ℕ) (others : Shares)
-    → fits (sum, count) (added none others) ≡ true
-    → fits (sum, count + 1) (added (some (0, 0)) others) ≡ true
-new_share sum count none e = grind
-new_share sum count (some b) e = grind
+pub new_share : (total count : ℕ) (others : Shares)
+    → fits (total, count) (added none others) ≡ true
+    → fits (total, count + 1) (added (some (0, 0)) others) ≡ true
+new_share total count none e = grind
+new_share total count (some b) e = grind
 
-pub both_grow : (sum count a more by : ℕ) (others : Shares)
-    → fits (sum, count) (added (some (a, more)) others) ≡ true
-    → fits (sum + by, count) (added (some (a + by, more)) others) ≡ true
-both_grow sum count a more by none e = grind
-both_grow sum count a more by (some b) e = grind
+pub both_grow : (total count a more by : ℕ) (others : Shares)
+    → fits (total, count) (added (some (a, more)) others) ≡ true
+    → fits (total + by, count) (added (some (a + by, more)) others) ≡ true
+both_grow total count a more by none e = grind
+both_grow total count a more by (some b) e = grind
 
-pub both_shrink : (sum count a more by : ℕ) (others : Shares)
+pub both_shrink : (total count a more by : ℕ) (others : Shares)
     → by ≤ a
-    → fits (sum, count) (added (some (a, more)) others) ≡ true
-    → fits (sum - by, count) (added (some (a - by, more)) others) ≡ true
-both_shrink sum count a more by none less e = grind
-both_shrink sum count a more by (some b) less e = grind
+    → fits (total, count) (added (some (a, more)) others) ≡ true
+    → fits (total - by, count) (added (some (a - by, more)) others) ≡ true
+both_shrink total count a more by none less e = grind
+both_shrink total count a more by (some b) less e = grind
 
-pub without_share : (sum count a more : ℕ) (others : Shares)
-    → fits (sum, count) (added (some (a, more)) others) ≡ true
-    → fits (sum - a, count - suc more) (added none others) ≡ true
-without_share sum count a more none e = grind
-without_share sum count a more (some b) e = grind
+pub without_share : (total count a more : ℕ) (others : Shares)
+    → fits (total, count) (added (some (a, more)) others) ≡ true
+    → fits (total - a, count - suc more) (added none others) ≡ true
+without_share total count a more none e = grind
+without_share total count a more (some b) e = grind
 
 -- ---- Of an `Element`
 

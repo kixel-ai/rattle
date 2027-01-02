@@ -26,15 +26,15 @@ const LIBRARY: [(&str, &str); 4] = [
     ("L", "pub mod Own\npub mod Face\npub mod Far\n"),
     (
         "L.Own",
-        "mod Own {l} where\n\npub Holds : Type 0\nHolds = Unit {0}\n",
+        "mod Own {l ≥ 0} where\n\npub Holds : Type 0\nHolds = Unit {0}\n",
     ),
     (
         "L.Face",
-        "mod Face {l} where\npub from L.Own {l + 1} use Holds as Up\npub from L.Far {l} use Far\n",
+        "mod Face {l ≥ 0} where\npub from L.Own {l + 1} use Holds as Up\npub from L.Far {l} use Far\n",
     ),
     (
         "L.Far",
-        "mod Far {l} where\n\npub Far : Type 0\nFar = Unit {0}\n",
+        "mod Far {l ≥ 0} where\n\npub Far : Type 0\nFar = Unit {0}\n",
     ),
 ];
 
@@ -158,7 +158,7 @@ fn a_plugin_learns_the_levels_at_which_its_syntax_was_brought() {
     let room = super::axioms::Room::new("syntax-levels");
     for (given, meant) in [("v + 2", "v + 2"), ("7", "v + 2"), ("7", "7"), ("v", "a")] {
         let user = format!(
-            "mod User {{v}} where\nfrom H.Goal {{{given}}} use syntax ⟦◌⟧\n\nt {{a}} : ⟦x⟧ → H.Goal.cited {{{meant}}}\nt x = x\n"
+            "mod User {{v ≥ 0}} where\nfrom H.Goal {{{given}}} use syntax ⟦◌⟧\n\nt {{a}} : ⟦x⟧ → H.Goal.cited {{{meant}}}\nt x = x\n"
         );
         let accepted = accepted_over(&room, Host(false, 1), user);
         assert_eq!(accepted, given == meant, "{given}, {meant}");

@@ -186,7 +186,7 @@ pub(crate) fn errors_in(
     libraries: &Paths,
     handles: &Handles,
 ) -> Vec<Error> {
-    let (is_own, file) = (file.is_some(), file.unwrap_or(NO_LOCATION));
+    let file = file.unwrap_or(NO_LOCATION);
     let error_at = |span: Span, message: String| {
         let (location_id, range) = match module.placed(span) {
             Placed::Host(handle) => (handles.location_id(handle.0), None),
@@ -260,10 +260,8 @@ pub(crate) fn errors_in(
         }
     }
 
-    if is_own {
-        let refused = notes_of(module).filter(|(_, note)| is_refused(note));
-        errors.extend(refused.map(|(span, note)| error_at(*span, note.clone())));
-    }
+    let refused = notes_of(module).filter(|(_, note)| is_refused(note));
+    errors.extend(refused.map(|(span, note)| error_at(*span, note.clone())));
 
     for axiom in &module.not_accepted {
         let message = format!("this rests on the axiom `{}`", axiom.whole_name());
@@ -283,8 +281,9 @@ fn notes_of(module: &ModuleReport) -> impl Iterator<Item = &(Span, String)> {
     fresh.chain(cached.iter().flat_map(|decl| &decl.notes))
 }
 
-/// antt only warns of a pattern that binds a variable where a constructor was likely meant. After a
-/// fault of its own, it may accept a definition and lose that warning.
+/// antt warns when it cannot check a used pattern variable against its type's constructors (for
+/// example at a slow type), and after a fault of its own may accept a definition and lose what
+/// else it had to say of it. Refuse both, in checked folders and steps alike.
 fn is_refused(note: &str) -> bool {
     is_a_warning(note) || note.starts_with(INTERNAL_NOTE)
 }

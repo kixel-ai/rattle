@@ -34,27 +34,27 @@ twice_good : Good twice
 twice_good = shown
 
 after_a_hypothesis : (g : ℕ → ℕ) → Good g → Good λ (x : ℕ). g (suc x)
-after_a_hypothesis g good = search (itself, next, after)
+after_a_hypothesis g good = choose_data (search (itself, next, after))
 
 after_a_lemma : Good λ (x : ℕ). twice (twice (suc x))
-after_a_lemma = search (itself, next, after, twice_good)
+after_a_lemma = choose_data (search (itself, next, after, twice_good))
 
 a_field : (f : ℕ → ℕ × ℕ) → Good f → Good λ (x : ℕ). suc (f x).0
-a_field f good = search (next, first)
+a_field f good = choose_data (search (next, first))
 
 an_argument : (f : ℕ → ℕ → ℕ) → Good f → Good λ (x : ℕ). suc (f x zero)
-an_argument f good = search (next, at)
+an_argument f good = choose_data (search (next, at))
 
 both : (f : ℕ → ℕ × ℕ) → Good f → Good λ (x : ℕ). (f (suc x)).0
-both f good = search (itself, next, after, first)
+both f good = choose_data (search (itself, next, after, first))
 
 fields_of_the_variable : Good λ (p : ℕ × (ℕ × ℕ)). p.1.0
-fields_of_the_variable = search (itself, first, second)
+fields_of_the_variable = choose_data (search (itself, first, second))
 
 a_hypothesis_as_the_rule : (l : (f : ℕ → ℕ × ℕ) → Good f → Good λ x. (f x).0) (g : ℕ → ℕ × ℕ)
     → Good g
     → Good λ x. suc (g x).0
-a_hypothesis_as_the_rule l g good = search next
+a_hypothesis_as_the_rule l g good = choose_data (search next)
 
 -- An instance that the middle type alone tells is looked up, behind a premise too.
 record Sized (A : Type 0) : Type 0 where
@@ -73,20 +73,20 @@ through : {A B C : Type 0} ⦃a : Sized A⦄ ⦃b : Sized B⦄ {c : Sized C} {f 
 through m n = fine
 
 an_instance : (g : ℕ → ℕ) → Fine sized g → Fine sized λ (x : ℕ). g (g x)
-an_instance g it = search through
+an_instance g it = choose_data (search through)
 
 -- A definition that the goal names short of arguments is written out, once.
 again : {A : Type 0} {f : A → ℕ} → Good f → Good λ (x : A). twice (f x)
 again n = shown
 
 with_no_binder : Good twice
-with_no_binder = search (itself, again)
+with_no_binder = choose_data (search (itself, again))
 
 below_a_binder : ℕ → Good twice
-below_a_binder = search (itself, again)
+below_a_binder = choose_data (search (itself, again))
 
 in_fields : Good twice × Good twice
-in_fields = search (itself, again)
+in_fields = choose_data (search (itself, again))
 
 record Join (A : Type 0) : Type 0 where
   join : A → A → A
@@ -102,7 +102,7 @@ joined :
 joined m n = shown
 
 short_of_one : {A : Type 0} ⦃j : Join A⦄ (a : A) → Good (join a)
-short_of_one a = search (itself, always, joined)
+short_of_one a = choose_data (search (itself, always, joined))
 
 -- A lemma that is stated with no binder keeps what it proves, also where it needs the last search.
 abbrev times : ℕ → (ℕ → ℕ) → ℕ → ℕ
@@ -113,7 +113,7 @@ repeated : {n : ℕ} {f : ℕ → ℕ} → Good f → Good (times n f)
 repeated it = shown
 
 as_it_stands : (n : ℕ) (f g : ℕ → ℕ) → Good f → Good g → Good (times n λ x. f (g x))
-as_it_stands n f g a b = search (repeated, after)
+as_it_stands n f g a b = choose_data (search (repeated, after))
 
 -- It is not written out at a value that others read, nor if no lemma's λ was read at a call: both rows take `h`.
 Count : (ℕ → ℕ) → Type 0
@@ -128,7 +128,7 @@ unfolding Count
 doubled n = suc n
 
 abbrev at_a_value : Count twice → Count twice
-at_a_value h = first_of (search only (none, doubled), assumption only h)
+at_a_value h = first_of (choose_data (search only (none, doubled)), choose_data (assumption only h))
 
 is_the_hypothesis : (h : Count twice) → Path (Count twice) (at_a_value h) h
 is_the_hypothesis h = λ i. h
@@ -137,7 +137,7 @@ abbrev Two : Type 0
 Two = Count (λ x. twice x) × Count λ x. x
 
 beside_an_idle_name : (Good twice → Two) → Good twice → Two
-beside_an_idle_name h = first_of (search only (none, doubled), assumption only h)
+beside_an_idle_name h = first_of (choose_data (search only (none, doubled)), choose_data (assumption only h))
 
 is_it_too : (h : Good twice → Two) → Path (Good twice → Two) (beside_an_idle_name h) h
 unfolding beside_an_idle_name

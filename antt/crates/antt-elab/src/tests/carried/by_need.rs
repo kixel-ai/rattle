@@ -710,7 +710,8 @@ fn the_extension_of_a_tactics_call_is_stated_for_the_steps_above() {
     let it = antt_terms::native::NativeRegistry::new(&ALL).select("has-the-set");
     let it = it.expect("the one extension");
     let room = Room::new("native-by-a-call");
-    let low = "from Aa.Nat use N\n\npub q : N → N\nq n = first_of (grind, assumption)\n";
+    let low =
+        "from Aa.Nat use N\n\npub q : N → N\nq n = first_of (choose_data grind, choose_data assumption)\n";
     let aa = [("Aa.Nat", HEAD), ("Aa.Low", low)];
     let aa: Library = aa.map(|(name, text)| (name, text.to_string())).into();
     let a = || step(&room, "Aa", &["Aa.Low"], vec![("Aa", aa.clone())], &[]);
@@ -1882,7 +1883,7 @@ fn a_literal_hashed_on_a_thread_holds_in_the_step_above() {
 #[test]
 fn a_module_that_takes_parameters_is_opened_late() {
     for (line, at) in [
-        ("mod Low {k} where\n", " {0}"),
+        ("mod Low {k ≥ 0} where\n", " {0}"),
         ("mod Low (n : Aa.Nat.N) where\n", " Aa.Nat.z"),
     ] {
         let room = Room::new("takes-and-waits");

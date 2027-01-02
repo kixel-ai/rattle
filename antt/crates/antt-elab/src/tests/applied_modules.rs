@@ -25,10 +25,10 @@ const OWN: &str = "mod Own {ℓ} where\nfrom lib.Base use ℕ, zero, ◌≡◌, 
 const FACE: &str = "mod Face {κ} where\npub from lib.Own {κ} use Fml, Holds, holds\npub from lib.Own {κ + 1} use Holds as HoldsUp, count, counts\npub use lib.Own {κ + 1} as Up\n";
 const FAR: &str =
     "mod Far {κ} where\npub use lib.Face {κ + 1} as Up\npub use lib.Face {κ} as Same\n";
-const PATHS: &str = "mod Paths {k} where\n\nabbrev pub P : {A : Type k} → A → A → Type k\nP {A = A} x y = Path A x y\n";
+const PATHS: &str = "mod Paths {k ≥ 0} where\n\nabbrev pub P : {A : Type k} → A → A → Type k\nP {A = A} x y = Path A x y\n";
 const MON: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl\n\npub record Mon {ℓ} (A : Type ℓ) : Type ℓ where\n  pub e : A\n  pub op : A → A → A\n  pub left : (x : A) → op e x ≡ x\n\nabbrev pub nat : Mon ℕ\nnat = record { e = zero; op = λ a b. b; left = λ x. refl }\n\npub other {ℓ} : {A : Type ℓ} → Mon A → Mon A\nother m = m\n";
 const PROPS: &str = "from lib.Base use ◌≡◌, Some, zero\nfrom lib.Mon use Mon\nmod Props {ℓ} {A : Type ℓ} (M : Mon A) where\n\ninfixl 7 ◌·◌\npub ◌·◌ : A → A → A\nx · y = M.op x y\n\npub ε : A\nε = M.e\n\npub ε-left : (x : A) → ε · x ≡ x\nunfolding ◌·◌ ε\nε-left x = M.left x\n\npub data W : Type ℓ where\n  w : A → W\n\npub record R : Type ℓ where\n  pub it : A\n\nabbrev pub twice {κ} : {B : Type κ} → B → A → A\ntwice b x = x · x\n\ninstance pub any : Some\nany = record { n = zero }\n\npub ruleset laws = ε-left\n";
-const NOTE: &str = "from lib.Mon use Mon, other\nmod Note {k} {Y : Type k} (T : Mon Y) where\npub from lib.Props (other T) use ε, ε-left, laws, ◌·◌ as ◌⋆◌\npub use lib.Props T as P\n\ninfixr 3 ◌⋆◌\n";
+const NOTE: &str = "from lib.Mon use Mon, other\nmod Note {k ≥ 0} {Y : Type k} (T : Mon Y) where\npub from lib.Props (other T) use ε, ε-left, laws, ◌·◌ as ◌⋆◌\npub use lib.Props T as P\n\ninfixr 3 ◌⋆◌\n";
 const SETS: &str = "mod Sets {κ} where\nfrom lib.Own {κ + 1} use count-zero\nuse lib.Own {3} as T\n\npub ruleset up = count-zero\n\npub ruleset three = T.count-zero\n";
 
 fn run(entry: &str) -> Checked {
@@ -73,33 +73,39 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "lib.Hid",
-            "from lib.Base use ℕ, suc\nmod In\nmod Hid {k} (j : ℕ) where\npub from In {k + 1} (suc j) use L, [], ◌∷◌, len, f, K, k, Law\n",
+            "from lib.Base use ℕ, suc\nmod In\nmod Hid {k ≥ 0} (j : ℕ) where\npub from In {k + 1} (suc j) use L, [], ◌∷◌, len, f, K, k, Law\n",
         ),
         (
             "lib.Hid.In",
-            "from lib.Base use ℕ, zero, suc, ◌≡◌\nmod In {l} (j : ℕ) where\n\ninfixr 5 ◌∷◌\npub data L : Type l where\n  [] : L\n  ◌∷◌ : ℕ → L → L\n\nabbrev pub len : L → ℕ\nlen [] = j\nlen (_ ∷ xs) = suc (len xs)\n\npub f : L → L\nf xs = xs\n\nabbrev pub K : ℕ → ℕ → ℕ\nK x y = x\n\npub k : ℕ\nk = j\n\nabbrev pub Law : Type 0\nLaw = K zero k ≡ zero\n",
+            "from lib.Base use ℕ, zero, suc, ◌≡◌\nmod In {l ≥ 0} (j : ℕ) where\n\ninfixr 5 ◌∷◌\npub data L : Type l where\n  [] : L\n  ◌∷◌ : ℕ → L → L\n\nabbrev pub len : L → ℕ\nlen [] = j\nlen (_ ∷ xs) = suc (len xs)\n\npub f : L → L\nf xs = xs\n\nabbrev pub K : ℕ → ℕ → ℕ\nK x y = x\n\npub k : ℕ\nk = j\n\nabbrev pub Law : Type 0\nLaw = K zero k ≡ zero\n",
         ),
         (
             "lib.Veil",
-            "mod In\nmod Veil {k} where\npub from In {k + 1} use T\npub from In {k + 2} use S as Up\npub from In {0} use S as Zero\n",
+            "mod In\nmod Veil {k ≥ 0} where\npub from In {k + 1} use T\npub from In {k + 2} use S as Up\npub from In {0} use S as Zero\n",
         ),
         (
             "lib.Veil.In",
-            "mod In {l} where\n\npub data T : Type l where\n  mk : T\n\npub data S : Type l where\n  s : S\n",
+            "mod In {l ≥ 0} where\n\npub data T : Type l where\n  mk : T\n\npub data S : Type l where\n  s : S\n",
         ),
         (
             "lib.Over",
-            "from lib.Base use ℕ, zero\nmod Over {k} where\nuse lib.Veil {k} as V\n\npub t : V.T\nt = V.T.mk\n\npub asks : (V.T → V.T.Below (λ _. ℕ) V.T.mk → V.Up → V.Zero → ℕ) → ℕ\nasks _ = zero\n",
+            "from lib.Base use ℕ, zero\nmod Over {k ≥ 0} where\nuse lib.Veil {k} as V\n\npub t : V.T\nt = V.T.mk\n\npub asks : (V.T → V.T.Below (λ _. ℕ) V.T.mk → V.Up → V.Zero → ℕ) → ℕ\nasks _ = zero\n",
         ),
         (
             "lib.One",
             "from lib.Base use ℕ, zero\n\npub one : ℕ\none = zero\n",
         ),
-        ("lib.Pass", "mod Pass {k} where\npub from lib.One use one\n"),
-        ("lib.Via", "mod Via {k} where\npub use lib.Pass {k} as P\n"),
+        (
+            "lib.Pass",
+            "mod Pass {k ≥ 0} where\npub from lib.One use one\n",
+        ),
+        (
+            "lib.Via",
+            "mod Via {k ≥ 0} where\npub use lib.Pass {k} as P\n",
+        ),
         (
             "lib.Rows",
-            "mod Rows {k} where\npub use lib.Boxed {k + 1} as Up\n",
+            "mod Rows {k ≥ 0} where\npub use lib.Boxed {k + 1} as Up\n",
         ),
         (
             "lib.Plain",
@@ -107,15 +113,15 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "lib.Boxed",
-            "mod Boxed {k} where\npub use lib.At (Type k) as A\n",
+            "mod Boxed {k ≥ 0} where\npub use lib.At (Type k) as A\n",
         ),
         (
             "lib.At",
-            "mod At {k} (A : Type k) where\n\npub it : Type k\nit = A\n",
+            "mod At {k ≥ 0} (A : Type k) where\n\npub it : Type k\nit = A\n",
         ),
         (
             "lib.Laws",
-            "mod Laws {k} where\nfrom lib.Base use ℕ, zero, ◌≡◌, refl\nfrom lib.Own {0} use count, count-zero\n\npub none : count ≡ zero\nnone = count-zero\n\npub it {j} : {A : Type j} → A → A\nit x = x\n\npub is {j} : {A : Type j} (x : A) → it x ≡ x\nunfolding it\nis x = refl\n\npub ruleset back = (← none)\n\npub ruleset all = (none, is)\n",
+            "mod Laws {k ≥ 0} where\nfrom lib.Base use ℕ, zero, ◌≡◌, refl\nfrom lib.Own {0} use count, count-zero\n\npub none : count ≡ zero\nnone = count-zero\n\npub it {j} : {A : Type j} → A → A\nit x = x\n\npub is {j} : {A : Type j} (x : A) → it x ≡ x\nunfolding it\nis x = refl\n\npub ruleset back = (← none)\n\npub ruleset all = (none, is)\n",
         ),
         (
             "lib.Given",
@@ -148,7 +154,7 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ("lib.Mon", MON),
         ("lib.Props", PROPS),
         ("lib.Note", NOTE),
-        ("lib.App.Kid", "mod Kid {a} where\n"),
+        ("lib.App.Kid", "mod Kid {a ≥ 0} where\n"),
         ("lib.Ax", "from lib.Base use ℕ\n\naxiom pub ax : ℕ\n"),
         (
             "lib.OnAx",
@@ -172,11 +178,11 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "lib.Unf",
-            "from lib.Base use ℕ, zero\nmod Unf {k} where\n\nunfoldable pub e : ℕ\ne = zero\n",
+            "from lib.Base use ℕ, zero\nmod Unf {k ≥ 0} where\n\nunfoldable pub e : ℕ\ne = zero\n",
         ),
         (
             "lib.UnfF",
-            "mod UnfF {k} where\npub from lib.Unf {k} use e\n",
+            "mod UnfF {k ≥ 0} where\npub from lib.Unf {k} use e\n",
         ),
         (
             "lib.Dots",
@@ -192,7 +198,7 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "lib.Levels",
-            "mod Levels {a b} where\npub from lib.Own {b} use holds\n\nabbrev pub T : Type ((a ⊔ b) + 1)\nT = Type (a ⊔ b)\n",
+            "mod Levels {(a ≥ 0) (b ≥ 0)} where\npub from lib.Own {b} use holds\n\nabbrev pub T : Type ((a ⊔ b) + 1)\nT = Type (a ⊔ b)\n",
         ),
         ("lib.LevelsDots", "pub from lib.Levels .. use T, holds\n"),
         ("lib.Holder", "use lib.Note .. as It\npub use It.P as Way\n"),
@@ -201,7 +207,7 @@ fn modules() -> Vec<(&'static str, &'static str)> {
         ("lib.Brings", "pub use lib.Brought .. as P\n"),
         (
             "lib.Lift",
-            "from lib.Mon use Mon, nat\nmod Lift {k} where\npub from lib.Props nat use R, ◌·◌ as ◌⋆◌\n",
+            "from lib.Mon use Mon, nat\nmod Lift {k ≥ 0} where\npub from lib.Props nat use R, ◌·◌ as ◌⋆◌\n",
         ),
     ]
 }
@@ -234,7 +240,7 @@ fn refusal(header: &str, text: &str) -> String {
 
 const MISMATCH: &str = "TypeMismatch";
 
-const TWO: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl\nmod App {a b} where\nfrom lib.Own {a} use Fml, emp, ◌∗◌, at, Box, Holds, holds, count, count-zero, counts\nuse lib.Own {b} as B\n";
+const TWO: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl\nmod App {(a ≥ 0) (b ≥ 0)} where\nfrom lib.Own {a} use Fml, emp, ◌∗◌, at, Box, Holds, holds, count, count-zero, counts\nuse lib.Own {b} as B\n";
 
 #[test]
 fn a_name_means_its_item_at_the_levels_of_the_line_that_brought_it() {
@@ -336,7 +342,7 @@ fn a_tactic_takes_a_lemma_and_a_set_at_those_levels() {
 
 #[test]
 fn the_members_that_simp_used_are_shown_at_what_the_line_passes_and_read_back() {
-    const LAWS: &str = "from lib.Base use zero, ◌≡◌, refl\nfrom lib.Mon use nat, other\nmod App {a} where\nfrom lib.Own {0} use count\nfrom lib.Laws {a} use it, all, back\nuse lib.Laws {a + 1} as Up\nuse lib.Props nat as N\nfrom lib.Props (other nat) use ◌·◌, ε, laws\n";
+    const LAWS: &str = "from lib.Base use zero, ◌≡◌, refl\nfrom lib.Mon use nat, other\nmod App {a ≥ 0} where\nfrom lib.Own {0} use count\nfrom lib.Laws {a} use it, all, back\nuse lib.Laws {a + 1} as Up\nuse lib.Props nat as N\nfrom lib.Props (other nat) use ◌·◌, ε, laws\n";
     const OVER: &str = "from lib.Base use ℕ, ◌≡◌\nfrom lib.Mon use Mon\nmod App (G : Mon ℕ) where\nfrom lib.Props G use ◌·◌, ε, laws\n";
     let reads_back = |header: &str, head: &str, set: &str, used: &str| {
         let text = |list: &str| format!("{head} = simp {list}\n");
@@ -596,7 +602,8 @@ fn what_a_goal_computes_to_is_written_by_the_names_of_its_lines() {
 
 #[test]
 fn what_a_private_module_has_is_written_by_a_line_that_applies_whoever_passes_it_on() {
-    let header = "from lib.Base use ℕ, zero, ◌≡◌\nmod App {a} where\nfrom lib.Over {a} use asks\n";
+    let header =
+        "from lib.Base use ℕ, zero, ◌≡◌\nmod App {a ≥ 0} where\nfrom lib.Over {a} use asks\n";
     let c = run(&format!("{header}\ng : ℕ\ng = asks ?\n"));
     let goal = &c.decls[0].goals[0];
     let shown = &goal.goal.as_ref().expect("a type").glued;
@@ -652,7 +659,7 @@ fn the_name_of_a_module_hovers_as_its_line() {
 
 #[test]
 fn the_lines_under_a_goal_give_the_levels_that_no_argument_tells() {
-    let header = "from lib.Base use ℕ\nmod App {a} where\n";
+    let header = "from lib.Base use ℕ\nmod App {a ≥ 0} where\n";
     for (stated, shown) in [
         (
             "lib.Own.Holds {a + 1} → lib.Own.Holds {a} → lib.Own.Holds {a + 1}",
@@ -686,7 +693,7 @@ fn the_lines_under_a_goal_give_the_levels_that_no_argument_tells() {
 fn the_line_that_is_advised_for_a_name_applies_its_module() {
     let nat = "from lib.Base use ℕ, ◌≡◌\nfrom lib.Mon use nat, Mon\n";
     for text in [
-        "mod App {a} where\nfrom lib.Own {a} use holds\n#\nabbrev T : Type 0\nT = Holds\n",
+        "mod App {a ≥ 0} where\nfrom lib.Own {a} use holds\n#\nabbrev T : Type 0\nT = Holds\n",
         "use lib.Own {1} as O\nfrom O use holds\n#\nabbrev T : Type 0\nT = Holds\n",
         "from lib.Props nat use ε\n#\ne : ℕ\ne = ε · ε\n",
         "use lib.Props nat as P\n#\ne : ℕ\ne = twice P.ε P.ε\n",
@@ -772,7 +779,7 @@ fn lines_that_are_refused() {
         ),
         ("from lib.Own {16777216 + 1} use holds\n", "larger than"),
         (
-            "mod App {a} where\nmod App {b} where\n",
+            "mod App {a ≥ 0} where\nmod App {b ≥ 0} where\n",
             "one line for its parameters",
         ),
         ("use (lib.Own).{holds}\n", "a module is applied as in"),
@@ -781,7 +788,7 @@ fn lines_that_are_refused() {
             "a module is applied as in",
         ),
         (
-            "mod App {a} where\nfrom lib.Own .. use holds\n",
+            "mod App {a ≥ 0} where\nfrom lib.Own .. use holds\n",
             "in place of `..`",
         ),
         (
@@ -840,11 +847,14 @@ fn an_instance_is_looked_up_at_those_levels() {
 fn a_path_constructor_is_stated_by_a_name_that_passes_its_level() {
     let text = "data C : Type a where\n  b : C\n  l : P b b\n";
     assert_eq!(
-        refusal("mod App {a} where\nfrom lib.Paths {a} use P\n", text),
+        refusal("mod App {a ≥ 0} where\nfrom lib.Paths {a} use P\n", text),
         ""
     );
     assert_eq!(
-        refusal("mod App {a} where\nfrom lib.Paths {a + 1} use P\n", text),
+        refusal(
+            "mod App {a ≥ 0} where\nfrom lib.Paths {a + 1} use P\n",
+            text
+        ),
         MISMATCH
     );
 }
@@ -856,7 +866,7 @@ fn the_module_line_takes_parameters() {
     assert_eq!(refusal(header, text), "");
 }
 
-const TERMS: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl, Some\nfrom lib.Mon use Mon, nat, other\nmod App {a} {X : Type a} (G : Mon X) where\nfrom lib.Props {a} G use ◌·◌, ε, ε-left, W, w, R, twice, laws, any\nuse lib.Props (other G) as O\nuse lib.Note nat as N\n";
+const TERMS: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl, Some\nfrom lib.Mon use Mon, nat, other\nmod App {a ≥ 0} {X : Type a} (G : Mon X) where\nfrom lib.Props {a} G use ◌·◌, ε, ε-left, W, w, R, twice, laws, any\nuse lib.Props (other G) as O\nuse lib.Note nat as N\n";
 
 /// The lines through which a name passes terms are read alike with a record pack and without ([`crate::incr::key::is_as_hashed`]).
 #[test]
@@ -893,11 +903,11 @@ fn a_name_means_its_item_at_the_terms_of_its_line() {
         ("p : (x : X) → ε · x ≡ x\np x = rw ε-left refl\n", ""),
         ("p : twice ε ε ≡ ε\np = simp (twice, ε-left)\n", ""),
         (
-            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = search (laws, O.laws)\n",
+            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = choose_data (search (laws, O.laws))\n",
             "",
         ),
         (
-            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = search laws\n",
+            "p : (x : X) → O.◌·◌ O.ε x ≡ x\np x = choose_data (search laws)\n",
             "NoProofFound",
         ),
         ("t : X → X\nt x = twice {0} zero x\n", ""),
@@ -967,7 +977,7 @@ fn a_line_among_declarations_holds_to_the_end_of_its_block() {
         ("from lib.Props nat use ε as e\n\ne : ℕ\ne = ε", "Scope"),
         // (what a public signature may not name, it may not name through a line)
         (
-            "m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np w = ε",
+            "m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np v = ε",
             "Scope",
         ),
         (
@@ -975,7 +985,7 @@ fn a_line_among_declarations_holds_to_the_end_of_its_block() {
             "Scope",
         ),
         (
-            "abbrev m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np w = ε",
+            "abbrev m : Mon ℕ\nm = nat\n\nuse lib.Props m as M\n\npub p : M.W → ℕ\np v = ε",
             "",
         ),
     ] {
@@ -1059,7 +1069,7 @@ fn the_path_of_an_empty_group_is_read() {
         ("pub from lib.Nope use\n\nu : Unit {0}\nu = tt\n", false),
         ("use lib.Base.{zero, Nope.{}}\n", false),
         ("from lib.Shut.In use\n", false),
-        ("from lib.Nope use\nmod App {a} where\n", false),
+        ("from lib.Nope use\nmod App {a ≥ 0} where\n", false),
         ("from lib.Base use\nmod App (lib : Type 0) where\n", true),
         ("from lib.Base use\nmod App (lib : Nope) where\n", false),
         ("from lib.Base {0} use\n", false),
@@ -1165,12 +1175,12 @@ fn printed(text: &str) -> String {
 #[test]
 fn lines_that_give_terms_are_printed_and_read_back() {
     const HEAD: &str = "from lib.Base use ℕ, zero, ◌≡◌, refl\nfrom lib.Mon use Mon, nat, other\n";
-    const LINE: &str = "mod Use {a} {X : Type a} (G : Mon X) where\n";
+    const LINE: &str = "mod Use {a ≥ 0} {X : Type a} (G : Mon X) where\n";
     for (text, parts) in [
         (
             "from lib.Props {a} G use ◌·◌, ε, W, w, R, twice, laws\nuse lib.Props (other G) as O\nuse lib.Note nat as N\n\np : (x : X) → ε · (ε · x) ≡ x\np x = simp laws\n\nq : (x : X) → O.◌·◌ O.ε x ≡ x\nq = O.ε-left\n\nf : R → W\nf r = w (R.it r)\n\nn : (x y : W) → Id W x y → Type a\nn = W.NoConfusion {0} X\n\ns : X → X\ns = ε ·◌\n\nt : X → X\nt x = twice {0} zero x\n\nu : N.P.ε ≡ lib.Props.ε nat\nu = refl\n",
             &[
-                "\nmod Use {a} {X : Type a} (G : Mon X) where\nfrom lib.Props {a} G use R, W, laws, twice, ε, ◌·◌\n",
+                "\nmod Use {a ≥ 0} {X : Type a} (G : Mon X) where\nfrom lib.Props {a} G use R, W, laws, twice, ε, ◌·◌\n",
                 "\nfrom lib.Props (other G) use ε as ε', ε-left, ◌·◌ as ◌·'◌\n",
                 "\nfrom lib.Note nat use P.ε as ε''\n\np :",
                 "(R.it r)",
@@ -1745,16 +1755,16 @@ fn a_hosts_modules_are_taken_at_levels_and_its_leaves_give_them() {
             ),
             ("L.Private", "use L.Props L.Mon.nat as N\npub from N use W\n".to_string()),
             ("L.Again", "pub from L.Private use W\n".to_string()),
-            ("L.Round", "mod Round {k} where\npub use H.Goals {k}\n".to_string()),
+            ("L.Round", "mod Round {k ≥ 0} where\npub use H.Goals {k}\n".to_string()),
             (
                 "L.Twin",
-                "mod Twin {k} where\n\npub data T : Type 0 where\n  c : T\n  n : T → T\n\npub data U : Type 0 where\n  c : U\n".to_string(),
+                "mod Twin {k ≥ 0} where\n\npub data T : Type 0 where\n  c : T\n  n : T → T\n\npub data U : Type 0 where\n  c : U\n".to_string(),
             ),
             ("L.Face", in_l(FACE)),
             ("L.Note", in_l(NOTE)),
             (
                 "L.Two",
-                "mod Two {a b} where\n\nabbrev pub T : Type ((a ⊔ b) + 1)\nT = Type (a ⊔ b)\n".to_string(),
+                "mod Two {(a ≥ 0) (b ≥ 0)} where\n\nabbrev pub T : Type ((a ⊔ b) + 1)\nT = Type (a ⊔ b)\n".to_string(),
             ),
             ("L.Zero", "pub from L.Own {0} use count-zero\n".to_string()),
             ("L.Mon", in_l(MON)),
@@ -1814,7 +1824,7 @@ fn a_hosts_modules_are_taken_at_levels_and_its_leaves_give_them() {
         "mod Face {ℓ} where\npub from L.Own {ℓ + 1} use holds\n"
     );
     for (module, line) in [
-        ("H.Answer", "\nmod Answer {w} where\n"),
+        ("H.Answer", "\nmod Answer {w ≥ 0} where\n"),
         ("H.Block", "\nmod _ {w} where\n"),
     ] {
         let (decls, print) = checked("", module);
@@ -1876,7 +1886,7 @@ fn a_hosts_modules_are_taken_at_levels_and_its_leaves_give_them() {
         "from H.Two {0, 1} use T\nuse H.Two\n\nt : T\nt = Type 0\n\nu : Two.T {1, 0}\nu = Type 0\n";
     assert_eq!(statuses(text), [true; 2]);
     assert!(statuses("use H.Empty {0} as goal\n").is_empty());
-    let text = "mod A {a} where\nuse H.Goals {a + 1} as goal\nfrom H.Face {a} use holds\n\nr : goal.read\nr = holds\n\nb : goal.built\nb = holds\n\nno : goal.read\nno = L.Own.holds {a}\n";
+    let text = "mod A {a ≥ 0} where\nuse H.Goals {a + 1} as goal\nfrom H.Face {a} use holds\n\nr : goal.read\nr = holds\n\nb : goal.built\nb = holds\n\nno : goal.read\nno = L.Own.holds {a}\n";
     assert_eq!(statuses(text), [true, true, false]);
     let print = checked("", "H.Over").1;
     let lines =

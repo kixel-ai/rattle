@@ -937,9 +937,9 @@ module _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zer
   w3 : P zero
   w3 = one (λ l. rw (e, l) at k) h
   w4 : P zero
-  w4 = one (λ l. search only (rw (e, l) at k)) h
+  w4 = one (λ l. choose_data (search only (rw (e, l) at k))) h
   w5 : P zero
-  w5 = one (λ l. first_of (search only (rw (e, l) at k), search only k)) h
+  w5 = one (λ l. first_of (choose_data (search only (rw (e, l) at k)), search only k)) h
 
   n1 : P w → P a
   n1 p = one (λ l. rw (e, l) p) w
@@ -950,9 +950,9 @@ module _ (a w : ℕ) (P : ℕ → Type 0) (e : a ≡ w) (k : P a) (h : w ≡ zer
   n3 : (g : ℕ → P zero) (t : P (suc a) → P zero) → P zero
   n3 g t = never (λ l. first_of (search only (t (search only (rw (e, l) at k))), search only (g l)))
   n4 : (t : a ≡ suc w → P a → P w) (g : ℕ → P zero) → P w → P a
-  n4 t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (search only k)), search only (p, g l)))) a w
+  n4 t g p = two (λ j l. rw (e, l) (first_of (search only (t (cc only j) (choose_data (search only k))), choose_data (search only (p, g l))))) a w
   n5 : P w
-  n5 = one (λ l. search only (rw (e, l) at k, let g = one {C = ℕ} (λ y. search only (y, a)) in g a)) a
+  n5 = one (λ l. choose_data (search only (rw (e, l) at k, let g = one {C = ℕ} (λ y. choose_data (search only (y, a))) in g a))) a
 
   -- rejected RewriteUndetermined
   no1 : P zero

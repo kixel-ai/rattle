@@ -154,7 +154,7 @@ mod _ (it : Loaded) (choices : Choices) where
         → unit_of it.program it.linked choices id table_unit ≡ position
         → type_at it.program it.linked choices address id count position ≡ some table
         → IsConstantAt whole address table
-    is_type_at address id table (some zero) (some position) has_count has_position found =
+    is_type_at address id _ (some zero) (some position) has_count has_position found =
         let start = it.linked.address (Symbol.Recipe id) in
         let (passes, same) =
           only_if_found (choices.has_recipe (type_item id) && eqb address (past start position)) _
@@ -175,7 +175,7 @@ mod _ (it : Loaded) (choices : Choices) where
           ≡ some table
         → IsConstantAt whole address table
     unfolding bind
-    is_built_in address _ table true passes found =
+    is_built_in address _ _ true passes found =
         subst (IsConstantAt whole address) (same_some found) (is_zero (grind_qf only passes))
     is_built_in address index table false _ found = by_scalar (get_elem? scalars index) refl found
       where

@@ -5645,7 +5645,7 @@ fn a_refusal_that_was_kept_with_no_help_does_not_serve_a_group_that_wants_it() {
 /// Where a host wants no advice, a tactic that found no proof tries nothing more to add some. The record of that refusal does not serve a group that wants the advice.
 #[test]
 fn a_tactics_refusal_that_wants_no_advice_is_made_in_one_run() {
-    let src = "data N : Type 0 where\n  z : N\n\ninfix 4 ◌≡◌\nabbrev ◌≡◌ : N → N → Type 0\na ≡ b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]\n\naxiom Q : Type 0\naxiom P : N → Type 0\naxiom f : N → N\naxiom f-is : (a : N) → P a → f a ≡ z\n\nrecord R (a : N) : Type 0 where\n  one : Q\n  two : P (f a)\n\np : (a : N) → R a\np a = search (f-is)\n";
+    let src = "data N : Type 0 where\n  z : N\n\ninfix 4 ◌≡◌\nabbrev ◌≡◌ : N → N → Type 0\na ≡ b = (i : 𝕀) → N [ i = 0 ↦ a | i = 1 ↦ b ]\n\naxiom Q : Type 0\naxiom P : N → Type 0\naxiom f : N → N\naxiom f-is : (a : N) → P a → f a ≡ z\n\nrecord R (a : N) : Type 0 where\n  one : Q\n  two : P (f a)\n\np : (a : N) → R a\np a = choose_data (search (f-is))\n";
     let run = |unhelped: bool, earlier: &[&[u8]]| {
         let spoil: Spoil = unhelped.then_some(("p", |g| g.sealing.no_help = true));
         let opts = CheckOptions::on(antt_terms::StackBudget::UNLIMITED);
@@ -6189,7 +6189,7 @@ fn a_host_lists_instances_for_a_term() {
     let lines = [ImportLine::new("M", Span::default())];
     let mut entry =
         Entry::open("Host", &lines, &mut modules, CheckOptions::on(UNLIMITED)).expect("opens");
-    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = assumption⦄ ; λ {w}. assumption ; {! assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
+    let src = "g a b c d e f h k m n p q r s t u v ; tag g.K ⦃c = choose_data assumption⦄ ; λ {w}. choose_data assumption ; {! choose_data assumption !} ; Over → N ; tag g.K ; g.c.tag ; g.run ; tag N ; tag (g.K) ⦃c = g.c⦄ ; λ {y}. tag g.K ; {y : N} → Id N (tag N) y ; twice ⦃c = at_n⦄ (g.c.tag) ; alone ; let w = D.set_by_fields in g.c.tag ;";
     let place = |x: &str| {
         let at = src.find(&format!("{x} ")).expect("in the text");
         Span::new(at, at + x.len())
@@ -6230,7 +6230,12 @@ fn a_host_lists_instances_for_a_term() {
         assert!(said.contains("leaves out `⦃c⦄`"), "{said}");
     }
     let mut g = builder.group(&[], &[]);
-    let refused = entry.term(&mut names, &mut g, place("λ {w}. assumption"), &listed);
+    let refused = entry.term(
+        &mut names,
+        &mut g,
+        place("λ {w}. choose_data assumption"),
+        &listed,
+    );
     let said = refused.expect_err("refused").message.to_string();
     assert!(said.contains("calls a tactic"), "{said}");
     // whether it is admitted, and how many nodes the term has
@@ -6269,9 +6274,9 @@ fn a_host_lists_instances_for_a_term() {
     let written = "tag (g.K) ⦃c = g.c⦄";
     assert_eq!(read("k", written, &listed), (true, 7));
     // (a tactic has the list, whatever else the term leaves out)
-    let calls = "tag g.K ⦃c = assumption⦄";
+    let calls = "tag g.K ⦃c = choose_data assumption⦄";
     assert!(read("q", calls, &bare).1 < read("r", calls, &listed).1);
-    let probe = "{! assumption !}";
+    let probe = "{! choose_data assumption !}";
     assert!(read("s", probe, &bare).1 < read("t", probe, &listed).1);
 }
 
@@ -6746,7 +6751,7 @@ fn a_hosts_term_does_not_go_through_the_modules_of_its_scope() {
     for (line, applied) in [
         ("", None),
         (
-            "mod Low {u} where\n\n",
+            "mod Low {u ≥ 0} where\n\n",
             Some((2, crate::ast::Passes::by([at_one]))),
         ),
     ] {
@@ -7937,10 +7942,10 @@ fn a_snippet_names_a_constructor_of_its_block() {
         ("Dz", "D.made", true),
         ("D", "P.c", true),
         ("N", "drop P.c", false),
-        ("Dz", "search only (S, w)", true),
+        ("Dz", "choose_data (search only (S, w))", true),
         ("Id Dz f7 w", "refl", true),
-        ("D", "search only S", true),
-        ("Dz", "search only S", false),
+        ("D", "choose_data (search only S)", true),
+        ("Dz", "choose_data (search only S)", false),
         ("Id Dz P.c P.c", "?", false),
     ];
     let src = format!("@|{}|", terms.map(|it| [it.0, it.1].join("|")).join("|"));

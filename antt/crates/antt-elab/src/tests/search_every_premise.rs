@@ -42,7 +42,7 @@ fn settled(text: &str) -> (usize, Status, Option<EK>) {
 fn a_later_premise_settles_what_the_first_settles_wrongly() {
     assert_eq!(
         settled(
-            "it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → Fits i\nit i n m p q r = search (scaled, ≤-trans)"
+            "it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → Fits i\nit i n m p q r = choose_data (search (scaled, ≤-trans))"
         ),
         (0, Status::Admitted, None)
     );
@@ -52,17 +52,19 @@ fn a_later_premise_settles_what_the_first_settles_wrongly() {
 #[test]
 fn that_search_is_made_last_and_only_at_need() {
     assert_eq!(
-        settled("it : (i n : ℕ) → i ≤ n → Small n → Fits i\nit i n p r = search (scaled, ≤-trans)"),
+        settled(
+            "it : (i n : ℕ) → i ≤ n → Small n → Fits i\nit i n p r = choose_data (search (scaled, ≤-trans))"
+        ),
         (0, Status::Admitted, None)
     );
     assert_eq!(
-        settled("it : (i n : ℕ) → Small n → Fits i\nit i n r = search (z≤)"),
+        settled("it : (i n : ℕ) → Small n → Fits i\nit i n r = choose_data (search (z≤))"),
         (0, Status::Rejected, Some(EK::NoProofFound))
     );
     // (it is made, and to no avail)
     assert_eq!(
         settled(
-            "it : (i n m : ℕ) → i ≤ n → Small m → Fits i\nit i n m p r = search (scaled, ≤-trans)"
+            "it : (i n m : ℕ) → i ≤ n → Small m → Fits i\nit i n m p r = choose_data (search (scaled, ≤-trans))"
         ),
         (1, Status::Rejected, Some(EK::NoProofFound))
     );
@@ -77,7 +79,7 @@ fn it_builds_records_and_credits_roots_and_the_refusal_asks_as_it_did() {
                 record Two (i : ℕ) : Type 0 where\n  one : Fits i\n  two : Fits zero\n\n";
     assert_eq!(
         settled(&format!(
-            "{more}it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → A1 m → D1 m → Fits i\nit i n m p q s a d = search (rk, ≤-trans)"
+            "{more}it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → A1 m → D1 m → Fits i\nit i n m p q s a d = choose_data (search (rk, ≤-trans))"
         )),
         (0, Status::Admitted, None)
     );
@@ -92,7 +94,7 @@ fn it_builds_records_and_credits_roots_and_the_refusal_asks_as_it_did() {
         })
     };
     let (status, notes, _) = told(
-        "it : (i n m k : ℕ) → i ≤ n → n ≤ m → (ℕ → Ln k m) → Fits i\nit i n m k p q l = search (scaled, ≤-trans, ls, l zero)".to_string(),
+        "it : (i n m k : ℕ) → i ≤ n → n ≤ m → (ℕ → Ln k m) → Fits i\nit i n m k p q l = choose_data (search (scaled, ≤-trans, ls, l zero))".to_string(),
     );
     assert_eq!(status, Status::Admitted);
     assert!(
@@ -100,7 +102,7 @@ fn it_builds_records_and_credits_roots_and_the_refusal_asks_as_it_did() {
         "{notes:?}"
     );
     let (status, _, said) = told(
-        "it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → Two i\nit i n m p q r = search (scaled, ≤-trans)".to_string(),
+        "it : (i n m : ℕ) → i ≤ n → n ≤ m → Small m → Two i\nit i n m p q r = choose_data (search (scaled, ≤-trans))".to_string(),
     );
     assert_eq!(status, Status::Rejected);
     assert!(

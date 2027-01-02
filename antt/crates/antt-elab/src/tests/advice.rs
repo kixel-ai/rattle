@@ -317,10 +317,10 @@ data ℕ : Type 0 where
   suc : ℕ → ℕ
 
 one : (P : ℕ → Type 0) (n : ℕ) → P n
-one P n = search
+one P n = choose_data search
 
 two : (P : ℕ → Type 0) (m n : ℕ) → P (suc m)
-two P m n = search
+two P m n = choose_data search
 ";
     let said = super::with_large_stack(move |_| {
         (check_file(SRC, antt_terms::StackBudget::UNLIMITED)

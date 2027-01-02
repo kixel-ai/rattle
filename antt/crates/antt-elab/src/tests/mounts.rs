@@ -814,23 +814,23 @@ fn what_is_kept_follows_a_line_that_passes_levels_on() {
     write("b/Goal.antt", "from over use t\n\nf : Type 0\nf = t ?\n");
     write(
         "home/Lib.antt",
-        "mod home {l} where\n\npub data S : Type l where\n",
+        "mod home {l ≥ 0} where\n\npub data S : Type l where\n",
     );
     let over = "use face\nfrom home {2} use S\n\npub t : S → Type 0\nt _ = Unit {0}\n";
     write("over/Lib.antt", over);
     for (line, at, want) in [
         (
-            "mod face {k} where\npub from home {k + 1} use S",
+            "mod face {k ≥ 0} where\npub from home {k + 1} use S",
             "face",
             "S (face {1})",
         ),
         (
-            "mod face {k} where\npub from home {k + 2} use S",
+            "mod face {k ≥ 0} where\npub from home {k + 2} use S",
             "face",
             "S (face {0})",
         ),
         (
-            "mod face {k} where\npub from home {k + 3} use S",
+            "mod face {k ≥ 0} where\npub from home {k + 3} use S",
             "face",
             "‹out of reach home.S› {2}",
         ),

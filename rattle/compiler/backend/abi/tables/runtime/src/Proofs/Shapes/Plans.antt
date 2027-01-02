@@ -110,7 +110,7 @@ mod _ {caller : Caller} (tables : Tables) {table : ℕ} {enum : Enum} (frames : 
       → words plan_word ≡ no_tag
       → words untagged_slot < max 1 enum.count
       → IsDraft enum.count words (with_no_tag x86_64 enum.cases)
-  no_tag_draft words one is_one size align has_niche tag kind is_low =
+  no_tag_draft words single is_one size align has_niche tag kind is_low =
       subst⁻¹ (λ it. IsDraft enum.count words (untagged_plan enum.cases it)) is_one
         (record {
           size =

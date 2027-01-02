@@ -1,0 +1,17 @@
+-- expect: reject [TacticRefused] by-grind
+-- message: the goal may carry data
+-- also: [TacticRefused] by-grind-qf
+-- also: [TacticRefused] at-a-stuck-family
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- Any natural number is an answer here, so the tactic would pick one that the text does not show. The twin: accept/GrindChoosesDataOnRequest.
+from Prim.Native.Nat use ℕ
+
+abbrev by-grind : ℕ → ℕ
+by-grind n = grind
+
+abbrev by-grind-qf : ℕ → ℕ
+by-grind-qf n = grind_qf
+
+abbrev at-a-stuck-family : (F : ℕ → Type 0) (n : ℕ) → F n → F n
+at-a-stuck-family F n x = grind

@@ -1,0 +1,17 @@
+-- expect: accept
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+-- The twin of reject/clauses/AMisspelledConstructorBindsNoVariable. A variable that the text goes on to use was meant as one, and so was one of
+-- a single letter.
+data Res : Type 0 where
+  Err : Res → Res
+  Top : Res
+
+abbrev used : Res → Res
+used Tpp = Tpp
+
+abbrev one-letter : Res → Res
+one-letter T = Top
+
+abbrev unused : Res → Res
+unused other = Top

@@ -169,6 +169,8 @@ pub struct VarInfo {
     pub origin: Origin,
     /// bound in `⦃ ⦄` or by `let instance`: a candidate for look-ups in its scope (s4 §4.11a)
     pub instance: bool,
+    /// written as `{x}`, short for `{x = x}`: the name is the signature's, so it is no misspelling
+    pub pun: bool,
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -1129,7 +1131,8 @@ bytes_struct!(VarInfo {
     at,
     slot,
     origin,
-    instance
+    instance,
+    pun
 });
 bytes_struct!(Passes { steps, fewest });
 bytes_struct!(Arg { kind, upto });

@@ -57,7 +57,7 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_later, at_mono,
     at_objective, at_seen, at_split, both_objective, comm, emp_objective, first, forget, from_view,
-    itself, mono, rotate, same, second, to_view, unchanged, under, update_beside, ⊆_refl, ◌⨾◌
+    itself, mono, rotate, same, second, to_view, under, update_beside, ⊆_refl, ◌⨾◌
 from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right, or_objective, seen_at
 from RattleSpecs.Proofs.SepGhost {𝓁} use named_objective, variable_objective
 from RattleSpecs.Proofs.SepMilestones {𝓁} use public_objective
@@ -632,7 +632,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Condvar) where
                 elim (dec_lt k y.0) [
                   | yes risen ↦
                       entailed (second _ ⨾ second _ ⨾ alone ⨾ mono itself (give risen ⨾ on_left _))
-                  | no unchanged ↦
+                  | no still ↦
                       entailed
                         (mono itself (mono (along (λ ms. counting ms z.0) s.position.parts) itself))
                       ▸ why_wait news y.0 z.0 z.1 _ s.position.passed late found omega

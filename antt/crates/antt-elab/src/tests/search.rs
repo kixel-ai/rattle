@@ -115,7 +115,7 @@ entered : (m n : ℕ) → m ≤ n → m ≤ suc n
 entered = search ≤-step
 
 a-hypothesis-that-is-a-function : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) (base : P zero) → P (suc (suc zero))
-a-hypothesis-that-is-a-function P step base = search base
+a-hypothesis-that-is-a-function P step base = choose_data (search base)
 
 a-path-whole : (m n : ℕ) → m ≡ n → suc (suc m) ≡ suc (suc n)
 a-path-whole m n p = search suc-path
@@ -188,10 +188,10 @@ by-refl : (n : ℕ) → suc n ≡ suc n
 by-refl n = search
 
 by-a-function : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) (base : P zero) → P (suc (suc zero))
-by-a-function P step base = search
+by-a-function P step base = choose_data search
 
 entered : (P Q : Type 0) → (P → Q) → P → Q
-entered P Q = search
+entered P Q = choose_data search
 
 the-last-argument : (f : (m n : ℕ) → m ≤ n → ℕ) (m n : ℕ) → m ≤ n → ℕ
 the-last-argument f m n h = f m n search
@@ -269,17 +269,17 @@ then-by-a-lemma : (a b : ℕ) → a ≤ b → a ≤ suc (suc b)
 then-by-a-lemma a b p = search (≤-trans, ≤-two)
 
 a-hypothesis-is-the-rule : (P : ℕ → Type 0) (Q : Type 0) (f : (n : ℕ) → P n → Q) (k : ℕ) → P k → Q
-a-hypothesis-is-the-rule P Q f k h = search
+a-hypothesis-is-the-rule P Q f k h = choose_data search
 
 two-at-once : (R : ℕ → ℕ → Type 0) (Q : Type 0) (f : (m n : ℕ) → R m n → Q) (a b : ℕ) → R a b → Q
-two-at-once R Q f a b h = search
+two-at-once R Q f a b h = choose_data search
 
 one-after-the-other : (P S : ℕ → Type 0) (Q : Type 0) (f : (m n : ℕ) → P m → S n → Q) (a b : ℕ) → P a → S b → Q
-one-after-the-other P S Q f a b h g = search
+one-after-the-other P S Q f a b h g = choose_data search
 
 -- the later of two is settled first
 out-of-order : (P S : ℕ → Type 0) (Q : Type 0) (f : (m n : ℕ) → S n → P m → Q) (a b : ℕ) → P a → S b → Q
-out-of-order P S Q f a b h g = search
+out-of-order P S Q f a b h g = choose_data search
 
 -- `Bound b a` does not depend on `b`, by computing, though it mentions it: it is proved, by a lemma, once `p` has settled `b`
 abbrev Bound : ℕ → ℕ → Type 0
@@ -331,7 +331,7 @@ no-lemma-at-an-unknown a = search (≤-trans, ≤-next)
 
 -- a premise that is the unknown itself would be closed by anything
 nothing-is-guessed : (Q : Type 0) (f : (A : Type 0) → A → Q) → ℕ → Q
-nothing-is-guessed Q f n = search
+nothing-is-guessed Q f n = choose_data search
 "
     );
     with(&src, |c| {
@@ -386,13 +386,13 @@ axiom Ent {{α β}} : As {{α}} → As {{β}} → Type (α ⊔ β)
 axiom via {{α β γ}} : (P : As {{α}}) (Q : As {{β}}) (R : As {{γ}}) → Ent P Q → Ent Q R → Ent P R
 
 the-middle {{κ}} : (P R : As {{0}}) (Q : As {{κ}}) → Ent P Q → Ent Q R → Ent P R
-the-middle P R Q h k = search via
+the-middle P R Q h k = choose_data (search via)
 
 goes-back {{κ}} : (P R : As {{0}}) (Q : As {{1}}) (S : As {{κ}}) → Ent P Q → Ent Q R → Ent P S → Ent P R
-goes-back P R Q S h k j = search via
+goes-back P R Q S h k j = choose_data (search via)
 
 twice {{κ}} : (P S : As {{0}}) (Q : As {{1}}) (R : As {{κ}}) → Ent P Q → Ent Q R → Ent R S → Ent P S
-twice P S Q R h k j = search via
+twice P S Q R h k j = choose_data (search via)
 
 by-grw {{κ}} : (P Q R : As {{κ}}) → Ent P Q → Ent Q R → Ent P R
 by-grw P Q R h k = grw (h, via) k
@@ -413,19 +413,19 @@ axiom Good : ℕ → Type 0
 axiom good {{κ}} : (n : ℕ) → Ent (top {{κ}}) (top {{κ}}) → Good n
 
 no-term-is-open {{κ}} : Ent (top {{κ}}) (top {{κ}}) → Good zero
-no-term-is-open h = search good
+no-term-is-open h = choose_data (search good)
 
 axiom Fixes {{κ}} : (ℕ → ℕ) → Type 0
 
 axiom fixes {{μ ν}} : Fixes {{μ ⊔ ν}} (λ y. y)
 
 in-a-join {{κ}} : Fixes {{κ}} (λ y. y)
-in-a-join = search fixes
+in-a-join = choose_data (search fixes)
 
 axiom equal {{α}} : (A : Type α) (x y : A) → x ≡ y → Good (suc zero) → Good zero
 
 by-a-type {{κ}} : (P Q : As {{κ}}) → P ≡ Q → Good (suc zero) → Good zero
-by-a-type P Q e g = search equal
+by-a-type P Q e g = choose_data (search equal)
 
 data Box {{κ}} : Type κ where
   box : ℕ → Box
@@ -433,10 +433,10 @@ data Box {{κ}} : Type κ where
 axiom boxed {{κ}} : (x : ℕ) → ◌≡◌ {{A = Box {{κ}}}} (box zero) (box x) → Good zero
 
 refl-tells-no-level : Good zero
-refl-tells-no-level = search boxed
+refl-tells-no-level = choose_data (search boxed)
 
 nothing-closes-it {{κ}} : Ent (top {{κ}}) (top {{0}}) → Good zero
-nothing-closes-it h = search good
+nothing-closes-it h = choose_data (search good)
 "
     );
     with(&src, |c| {
@@ -486,7 +486,7 @@ it-is-q a b p q = λ _. q
 -- the induction hypothesis has no name here
 abbrev not-the-hypothesis : ℕ → ℕ
 not-the-hypothesis zero = zero
-not-the-hypothesis (suc n) = search
+not-the-hypothesis (suc n) = choose_data search
 
 it-is-n : (n : ℕ) → not-the-hypothesis (suc n) ≡ n
 it-is-n n = λ _. n
@@ -509,14 +509,14 @@ hidden a b p = λ p. search
 
 -- an implicit argument that the text does not bind, and one that it binds
 unbound : {{n : ℕ}} → T n → ℕ
-unbound t = search
+unbound t = choose_data search
 
 bound : {{n : ℕ}} → T n → ℕ
-bound {{n = n}} t = search
+bound {{n = n}} t = choose_data search
 
 -- the scrutinee of an `elim` may not be written in its cases
 scrutinee : ℕ → ℕ
-scrutinee b = elim b [ zero ↦ search | suc _ ↦ zero ]
+scrutinee b = elim b [ zero ↦ choose_data search | suc _ ↦ zero ]
 
 -- a `where`-bound function is no variable
 helper : (a : ℕ) → ℕ → a ≤ a
@@ -582,7 +582,7 @@ data Holds (A : Type 0) : A → Type 0 where
   mk : (a : A) → Holds A a
 
 dear : (Q : Type 0) (f0 f1 f2 : ℕ → ℕ → ℕ) (t : (b : ℕ) → ((x : ℕ) → Holds ℕ (f0 x b)) → ((x : ℕ) → Holds ℕ (f1 x b)) → ((x : ℕ) → Holds ℕ (f2 x b)) → Q) (g0 g1 g2 : Q → Q) {} → Q
-dear Q f0 f1 f2 t g0 g1 g2 {} = search
+dear Q f0 f1 f2 t g0 g1 g2 {} = choose_data search
 ",
         hyps(&|n| format!("(h{n} : (x : ℕ) → Holds ℕ (f{} x x))", n % 3)),
         hyps(&|n| format!("h{n}")),
@@ -603,65 +603,65 @@ fn what_search_refuses() {
     let src = format!(
         "{PRE}
 nothing-fits : (m n : ℕ) → m ≤ n
-nothing-fits m n = search ≤-refl
+nothing-fits m n = choose_data (search ≤-refl)
 
 a-premise-fails : (m n : ℕ) → m ≤ suc n
-a-premise-fails m n = search ≤-step
+a-premise-fails m n = choose_data (search ≤-step)
 
 too-deep : (k : ℕ) → k ≤ suc (suc (suc (suc (suc k))))
-too-deep k = search (≤-step, ≤-refl)
+too-deep k = choose_data (search (≤-step, ≤-refl))
 
 nothing-shows-the-middle-term : (a c : ℕ) → a ≤ c
-nothing-shows-the-middle-term a c = search ≤-trans
+nothing-shows-the-middle-term a c = choose_data (search ≤-trans)
 
 many : (P : ℕ → Type 0) (f : ℕ → ℕ → ℕ → ℕ) (a b c d e : ℕ) (s : (n : ℕ) → P (f a n n) → P n) (t : (n : ℕ) → P (f b n n) → P n)
     (u : (n : ℕ) → P (f c n n) → P n) (v : (n : ℕ) → P (f d n n) → P n) (w : (n : ℕ) → P (f e n n) → P n) → P a
-many P f a b c d e s t u v w = search s
+many P f a b c d e s t u v w = choose_data (search s)
 
 -- six points, each `≤` each other, none `≤ c`: every field that closes `… ≤ ?` leads on to five more
 many-ways : (a b d e f g c : ℕ) → (a ≤ b) × (a ≤ d) × (a ≤ e) × (a ≤ f) × (a ≤ g) × (b ≤ a) × (b ≤ d) × (b ≤ e) × (b ≤ f) × (b ≤ g) × (d ≤ a) × (d ≤ b) × (d ≤ e) × (d ≤ f) × (d ≤ g) × (e ≤ a) × (e ≤ b) × (e ≤ d) × (e ≤ f) × (e ≤ g) × (f ≤ a) × (f ≤ b) × (f ≤ d) × (f ≤ e) × (f ≤ g) × (g ≤ a) × (g ≤ b) × (g ≤ d) × (g ≤ e) × (g ≤ f) → a ≤ c
-many-ways a b d e f g c h = search ≤-trans
+many-ways a b d e f g c h = choose_data (search ≤-trans)
 
 turned : (n : ℕ) → n ≤ n
-turned n = search (← ≤-refl)
+turned n = choose_data (search (← ≤-refl))
 
 -- the two ends convert at the start of the line of types, and the constant path is still ill typed
 over-a-line : (n : ℕ) (p : n ≡ n) (P : ℕ → Type 0) (x : P n) → (i : 𝕀) → P (p i) [ i = 0 ↦ x | i = 1 ↦ x ]
-over-a-line n p P x = search x
+over-a-line n p P x = choose_data (search x)
 
 -- there is no `Prop`: a goal that is data is proved like any other, and a note tells of the entry that was of no use
 data-too : (m n : ℕ) → ℕ
-data-too m n = search ≤-refl
+data-too m n = choose_data (search ≤-refl)
 
 -- in a signature the term found is part of what others read: a note shows it
 abbrev Fam : (n : ℕ) → n ≤ suc n → Type 0
 Fam n _ = ℕ
 
-in-a-signature : (n : ℕ) → Fam n (search (≤-step, ≤-refl))
+in-a-signature : (n : ℕ) → Fam n (choose_data (search (≤-step, ≤-refl)))
 in-a-signature n = n
 
 data Box : Type 0 where
-  box : (n : ℕ) → Fam n (search (≤-step, ≤-refl)) → Box
+  box : (n : ℕ) → Fam n (choose_data (search (≤-step, ≤-refl))) → Box
 
 record Rec : Type 0 where
   size : ℕ
-  held : Fam size (search (≤-step, ≤-refl))
+  held : Fam size (choose_data (search (≤-step, ≤-refl)))
 
 in-a-body : (n : ℕ) → n ≤ suc n
-in-a-body n = search (≤-step, ≤-refl)
+in-a-body n = choose_data (search (≤-step, ≤-refl))
 
 -- others compute with the body of an `abbrev`, its `where`-bound functions included: there too a note shows the term found
 abbrev in-an-abbrev : (n : ℕ) → n ≤ suc n
-in-an-abbrev n = search (≤-step, ≤-refl)
+in-an-abbrev n = choose_data (search (≤-step, ≤-refl))
 
 abbrev under-an-abbrev : (n : ℕ) → n ≤ suc n
 under-an-abbrev n = go
   where
     go : n ≤ suc n
-    go = search (≤-step, ≤-refl)
+    go = choose_data (search (≤-step, ≤-refl))
 
 -- (a call in the signature of an `abbrev` gets the note for signatures)
-abbrev an-abbrevs-signature : (n : ℕ) → Fam n (search (≤-step, ≤-refl))
+abbrev an-abbrevs-signature : (n : ℕ) → Fam n (choose_data (search (≤-step, ≤-refl)))
 an-abbrevs-signature n = n
 
 -- the mark of a `mutual` block stands on the block
@@ -674,20 +674,20 @@ mutual
 
 abbrev mutual
   in-an-abbrev-block : E → zero ≤ suc zero
-  in-an-abbrev-block ez = search (≤-step, ≤-refl)
+  in-an-abbrev-block ez = choose_data (search (≤-step, ≤-refl))
   in-an-abbrev-block (es o) = its-twin o
   its-twin : O → zero ≤ suc zero
   its-twin (os e) = in-an-abbrev-block e
 
 mutual
   in-an-abstract-block : E → zero ≤ suc zero
-  in-an-abstract-block ez = search (≤-step, ≤-refl)
+  in-an-abstract-block ez = choose_data (search (≤-step, ≤-refl))
   in-an-abstract-block (es o) = the-other o
   the-other : O → zero ≤ suc zero
   the-other (os e) = in-an-abstract-block e
 
 by-its-full-name : (n : ℕ) → n ≤ n
-by-its-full-name n = Prim.search ≤-refl
+by-its-full-name n = Prim.choose_data (Prim.search ≤-refl)
 "
     );
     with(&src, |c| {
@@ -1295,18 +1295,18 @@ fn read_beneath(text: &str) -> (usize, (Status, Option<EK>, String), u64) {
 #[test]
 fn what_stands_under_a_binder_is_read_in_a_last_pass() {
     for text in [
-        "it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = search (base, step)",
-        "it : (x y : ℕ) → Good (λ w. p x (p y (p x (p y w))))\nit x y = search (base, step)",
-        "it : (G : (W → W) → Type 0) (b : G (λ w. w)) (st : (n : ℕ) (f : W → W) → G f → G (λ w. p n (f w))) (x y : ℕ) → G (λ w. p x (p y w))\nit G b st x y = search",
+        "it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = choose_data (search (base, step))",
+        "it : (x y : ℕ) → Good (λ w. p x (p y (p x (p y w))))\nit x y = choose_data (search (base, step))",
+        "it : (G : (W → W) → Type 0) (b : G (λ w. w)) (st : (n : ℕ) (f : W → W) → G f → G (λ w. p n (f w))) (x y : ℕ) → G (λ w. p x (p y w))\nit G b st x y = choose_data search",
         // (under a Π)
-        "it : (Q : Type 0 → Type 0) (q : (n : ℕ) → Q ((m : ℕ) → n ≤ m)) (x : ℕ) → Q ((m : ℕ) → x ≤ m)\nit Q q x = search",
+        "it : (Q : Type 0 → Type 0) (q : (n : ℕ) → Q ((m : ℕ) → n ≤ m)) (x : ℕ) → Q ((m : ℕ) → x ≤ m)\nit Q q x = choose_data search",
         // (an argument after a premise is read where a listed term of exactly the premise's type fills that premise)
-        "it : (G : (W → W) → Type 0) (B : Type 0) (b : B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B b r x = search (b, r)",
+        "it : (G : (W → W) → Type 0) (B : Type 0) (b : B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B b r x = choose_data (search (b, r))",
         // (the pass takes no field of a record, but a field that is listed is a listed term)
-        "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = search (k.b, r)",
+        "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = choose_data (search (k.b, r))",
         // (nothing stands under a binder, or a search before it finds the proof)
-        "it : (Q : W → Type 0) (b : Q nil) (st : (n : ℕ) (w : W) → Q w → Q (p n w)) (x y : ℕ) → Q (p x (p y nil))\nit Q b st x y = search",
-        "it : (x y : ℕ) → Good (λ w. p x (p y w)) → Good (λ w. p x (p y w))\nit x y h = search (base, step)",
+        "it : (Q : W → Type 0) (b : Q nil) (st : (n : ℕ) (w : W) → Q w → Q (p n w)) (x y : ℕ) → Q (p x (p y nil))\nit Q b st x y = choose_data search",
+        "it : (x y : ℕ) → Good (λ w. p x (p y w)) → Good (λ w. p x (p y w))\nit x y h = choose_data (search (base, step))",
     ] {
         let (_, (status, kind, said), _) = read_beneath(text);
         assert_eq!(status, Status::Admitted, "{text}: {kind:?} {said}");
@@ -1319,7 +1319,7 @@ fn the_proof_found_under_a_binder_is_shown() {
     let src = format!(
         "{PRE}{WORDS}
 abbrev shown : (x y : ℕ) → Good (λ w. p x (p y w))
-shown x y = search (base, step)
+shown x y = choose_data (search (base, step))
 
 by-hand : (x y : ℕ) → shown x y ≡ step x (λ w. p y w) (step y (λ w. w) base)
 by-hand x y = λ i. shown x y
@@ -1347,7 +1347,7 @@ by-hand x y = λ i. shown x y
 fn what_the_pass_under_binders_refuses() {
     // (no base: every way is tried, by this reading too, and the lemma that fits by it is named)
     let (made, (status, kind, said), _) =
-        read_beneath("it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = search step");
+        read_beneath("it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = choose_data (search step)");
     assert_eq!(
         (made, status, kind),
         (1, Status::Rejected, Some(EK::NoProofFound)),
@@ -1360,19 +1360,19 @@ fn what_the_pass_under_binders_refuses() {
     );
     // (six words want six lemmas and the base)
     let (made, (status, _, said), _) = read_beneath(
-        "it : (x : ℕ) → Good (λ w. p x (p x (p x (p x (p x (p x w))))))\nit x = search (base, step)",
+        "it : (x : ℕ) → Good (λ w. p x (p x (p x (p x (p x (p x w))))))\nit x = choose_data (search (base, step))",
     );
     assert_eq!((made, status), (1, Status::Rejected), "{said}");
     assert!(said.contains("It stopped 5 lemmas deep"), "{said}");
     // (no binder anywhere: no pass, and no word of one)
     let (made, (status, _, said), _) = read_beneath(
-        "it : (Q : W → Type 0) (st : (n : ℕ) (w : W) → Q w → Q (p n w)) (x : ℕ) → Q (p x nil)\nit Q st x = search",
+        "it : (Q : W → Type 0) (st : (n : ℕ) (w : W) → Q w → Q (p n w)) (x : ℕ) → Q (p x nil)\nit Q st x = choose_data search",
     );
     assert_eq!((made, status), (0, Status::Rejected), "{said}");
     assert!(!said.contains("under binders"), "{said}");
     // (A proof that needs a field and a reading under a binder is not found, and the refusal says what to do.)
     let (made, (status, _, said), _) = read_beneath(
-        "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = search (k, r)",
+        "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = choose_data (search (k, r))",
     );
     assert_eq!((made, status), (1, Status::Rejected), "{said}");
     assert!(
@@ -1383,7 +1383,7 @@ fn what_the_pass_under_binders_refuses() {
     );
     // (What the reading notes is only proposed. Here it notes `f := λ w. w` for a lemma that says something else of `f`, and conversion refuses it.)
     let (made, (status, _, said), _) = read_beneath(
-        "it : (G : (W → W) → Type 0) (st : (n : ℕ) (f : W → W) → G (λ w. p n (f (f w)))) (x y : ℕ) → G (λ w. p x (p y w))\nit G st x y = search",
+        "it : (G : (W → W) → Type 0) (st : (n : ℕ) (f : W → W) → G (λ w. p n (f (f w)))) (x y : ℕ) → G (λ w. p x (p y w))\nit G st x y = choose_data search",
     );
     assert_eq!((made, status), (1, Status::Rejected), "{said}");
 }
@@ -1409,25 +1409,25 @@ IsProp A = (x y : A) → x ≡ y
 ×-prop p q x y = λ i. (p x.0 y.0 i, q x.1 y.1 i)
 
 arrow : (A B : Type 0) → IsProp B → IsProp (A → B)
-arrow A B p = search →-prop
+arrow A B p = choose_data (search →-prop)
 
 pi : (A : Type 0) (B : A → Type 0) → ((x : A) → IsProp (B x)) → IsProp ((x : A) → B x)
-pi A B p = search Π-prop
+pi A B p = choose_data (search Π-prop)
 
 times : (A B : Type 0) → IsProp A → IsProp B → IsProp (A × B)
-times A B p q = search ×-prop
+times A B p q = choose_data (search ×-prop)
 
 at-two-levels : (A : Type 0) (B : Type 1) → IsProp B → IsProp (A → B)
-at-two-levels A B p = search →-prop
+at-two-levels A B p = choose_data (search →-prop)
 
 at-open-levels {{ℓ ℓ'}} : (A : Type ℓ) (B : Type ℓ') → IsProp B → IsProp (A → B)
-at-open-levels A B p = search →-prop
+at-open-levels A B p = choose_data (search →-prop)
 
 nested : (A B C : Type 0) → IsProp C → IsProp (A → B → C)
-nested A B C p = search →-prop
+nested A B C p = choose_data (search →-prop)
 
 no-premise : (A B : Type 0) → IsProp (A → B)
-no-premise A B = search →-prop
+no-premise A B = choose_data (search →-prop)
 
 data One : Type 0 where
   one : One
@@ -1442,13 +1442,13 @@ other : {{B : Type 1}} {{C : Type 0}} → One → IsProp C → IsProp (ℕ → B
 other _ p f g = λ i n b. p (f n b) (g n b) i
 
 the-law-is-at-another-level : (M₀ : Mag ℕ) (B : Type 1) (C : Type 0) → IsProp C → IsProp (ℕ → B → C)
-the-law-is-at-another-level M₀ B C p = search (with-a-law, M₀)
+the-law-is-at-another-level M₀ B C p = choose_data (search (with-a-law, M₀))
 
 the-second-law-fits : (X : Type 1) (M₀ : Mag ℕ) (M₁ : Mag X) (B : Type 1) (C : Type 0) → IsProp C → IsProp (ℕ → B → C)
-the-second-law-fits X M₀ M₁ B C p = search (with-a-law, M₀, M₁)
+the-second-law-fits X M₀ M₁ B C p = choose_data (search (with-a-law, M₀, M₁))
 
 the-next-lemma-is-taken : (M₀ : Mag ℕ) (B : Type 1) (C : Type 0) → IsProp C → One → IsProp (ℕ → B → C)
-the-next-lemma-is-taken M₀ B C p u = search (with-a-law, other, M₀)
+the-next-lemma-is-taken M₀ B C p u = choose_data (search (with-a-law, other, M₀))
 "
     );
     with(&src, |c| {
@@ -1550,7 +1550,7 @@ twice : (k : ℕ) → k ≤ k
 twice k = search ≤-refl depth 1 depth 2
 
 loops : (P Q : Type 0) → (P → Q) → (Q → P) → P
-loops P Q f g = search depth 100000000 fits 100000000
+loops P Q f g = choose_data (search depth 100000000 fits 100000000)
 
 options-first : (k : ℕ) → k ≤ k
 options-first k = search depth 1 fits 2 ≤-refl
@@ -1645,7 +1645,7 @@ IsProp A = (x y : A) → x ≡ y
 Π-prop h f g = λ i x. h x (f x) (g x) i
 
 it : (B : Type 0) → IsProp (B × B) → IsProp ({arrows}B × B)
-it B b = search Π-prop depth 16"
+it B b = choose_data (search Π-prop depth 16)"
     );
     // (An element of a function type that ends in `B` serves no goal that ends in a path. So too with a pair type, a variable that
     // the search has entered, a field of a variable, and an axiom.)
@@ -1675,7 +1675,7 @@ by : {ty} → (x : {ty}) → D x
 by _ x = d x
 
 it : (x : {ty}) → D x
-it = search by"
+it = choose_data (search by)"
         ));
         assert_eq!(status, Status::Admitted, "{ty}: {said}");
     }
@@ -1703,7 +1703,7 @@ it = search (by, from)",
     assert_eq!(status, Status::Admitted, "{said}");
     // (a face is not entered to see what a type ends in)
     let (_, (_, kind, said), _) = read_beneath(
-        "data C : Type 0 where\n\nby : ([ 0 = 1 ] → ℕ) → C → W → C\nby _ c _ = c\n\nit : W → C\nit = search by",
+        "data C : Type 0 where\n\nby : ([ 0 = 1 ] → ℕ) → C → W → C\nby _ c _ = c\n\nit : W → C\nit = choose_data (search by)",
     );
     assert_eq!(kind, Some(EK::NoProofFound), "{said}");
     // (a type along a path may come to anything, so the first pass meets its bound, and the second try proves it)
@@ -1713,7 +1713,10 @@ it = search (by, from)",
     assert_eq!(status, Status::Admitted, "{said}");
     assert!((50_000..1_500_000).contains(&steps), "{steps} steps");
     // (the call's ceiling falls inside the second try: the refusal stands)
-    let (_, (_, kind, said), _) = read_beneath(&format!("{text} steps {}", steps - 100));
+    let (_, (_, kind, said), _) = read_beneath(&text.replace(
+        "depth 16)",
+        &format!("depth 16 steps {})", steps - 100),
+    ));
     assert_eq!(kind, Some(EK::NoProofFound), "{said}");
 }
 
@@ -1736,7 +1739,7 @@ slow (suc n) m = slow n m
 
 it : (G : (W → W) → Type 0) (s1 : (f : W → W) → G f → G (λ w. p (slow many zero) (f w)))
   (s2 : (f : W → W) → G f → G (λ w. p (slow many (suc (suc zero))) (f w))) → G (λ w. p (suc zero) w)
-it G s1 s2 = search",
+it G s1 s2 = choose_data search",
     );
     assert_eq!(
         (made, status, kind),
@@ -1808,7 +1811,7 @@ data Gd : ℕ → (W → W) → Type 0 where
 
 abbrev under : (k : ℕ) → Gd k (λ w. p k w)
 under zero = g0
-under (suc k) = search (under k, gr)
+under (suc k) = choose_data (search (under k, gr))
 
 data Gf : ℕ → ℕ → Type 0 where
   f0 : Gf zero zero
@@ -2214,7 +2217,7 @@ record H : Type 0 where
 
 deep : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → Good f) (x : ℕ)
      → Good (λ w. p x (p x (p x (p x (p x (p x (p x (p x w))))))))
-deep c via x = search step
+deep c via x = choose_data (search step)
 "
     );
     with(&src, |c| {
@@ -2276,7 +2279,7 @@ record H : Type 0 where
   f : c0 ≡ two
 
 abbrev under-binders-first : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → Good f) (x y : ℕ) → Good (λ w. p x (p y w))
-under-binders-first c via x y = search (base, step, bad)
+under-binders-first c via x y = choose_data (search (base, step, bad))
 
 data Q : ℕ → Type 0 where
   q2 : Q two
@@ -2291,7 +2294,7 @@ record R (xs : List ℕ) : Type 0 where
   r2 : Q two
 
 abbrev a-hypothesis-first : (xs : List ℕ) (h : length xs ≡ two) (c : R xs) → Q (length xs)
-a-hypothesis-first xs h c = search lem
+a-hypothesis-first xs h c = choose_data (search lem)
 
 infixl 6 ◌+◌
 abbrev ◌+◌ : ℕ → ℕ → ℕ
@@ -2434,7 +2437,7 @@ fn a_goal_that_is_a_record_is_proved_by_its_fields() {
         "it : (a b : ℕ) → a ≤ b → (c : ℕ) → b ≤ c → (a ≤ b) × (b ≤ c)\nit a b h = search",
         "it : (a b : ℕ) → (a ≤ b → a ≤ b) × (b ≤ a → b ≤ a)\nit a b = search",
         // (the first field is shown by the hypothesis that proves the second)
-        "it : (P : ℕ → Type 0) (k : ℕ) → P k → (n : ℕ) × P n\nit P k h = search",
+        "it : (P : ℕ → Type 0) (k : ℕ) → P k → (n : ℕ) × P n\nit P k h = choose_data search",
     ] {
         let (_, (status, kind, message), _) = built(text);
         assert_eq!(
@@ -2480,7 +2483,7 @@ fn what_the_pass_with_the_constructor_refuses() {
         assert_eq!(passes, 1, "{text}");
         message
     };
-    let one = refused("it : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nit a b p = search");
+    let one = refused("it : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nit a b p = choose_data search");
     assert!(one.contains("no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`; what is tried: "), "{one}");
     let two = refused("it : (a b : ℕ) → Both a b\nit a b = search");
     assert!(
@@ -2488,19 +2491,21 @@ fn what_the_pass_with_the_constructor_refuses() {
         "{two}"
     );
     // (no hypothesis shows the first field: nothing is guessed for it)
-    let none = refused("it : (P : ℕ → Type 0) (k : ℕ) → (n : ℕ) × P n\nit P k = search");
+    let none = refused("it : (P : ℕ → Type 0) (k : ℕ) → (n : ℕ) × P n\nit P k = choose_data search");
     assert!(!none.contains("Of the goal's own fields"), "{none}");
     // (five lemmas deep, the constructor counted as one: here the hypothesis `f`, and five pairs in its premise)
     let deep = "((((a ≤ b × a ≤ b) × a ≤ b) × a ≤ b) × a ≤ b) × a ≤ b";
-    let text =
-        format!("it : (G : Type 0) (a b : ℕ) → a ≤ b → ({deep} → G) → G\nit G a b p f = search");
+    let text = format!(
+        "it : (G : Type 0) (a b : ℕ) → a ≤ b → ({deep} → G) → G\nit G a b p f = choose_data search"
+    );
     let met = refused(&text);
     assert!(met.contains("It stopped 5 lemmas deep"), "{met}");
-    let (_, (status, ..), _) = built(&format!("{text} depth 6"));
+    let (_, (status, ..), _) =
+        built(&text.replace("choose_data search", "choose_data (search depth 6)"));
     assert_eq!(status, Status::Admitted);
     // (Six pairs as the call's own goal meet that bound too. Such a goal goes on to its parts, and each part has the call's depth to itself.)
     let (_, (status, ..), _) = built(&format!(
-        "it : (a b : ℕ) → a ≤ b → ({deep}) × a ≤ b\nit a b p = search"
+        "it : (a b : ℕ) → a ≤ b → ({deep}) × a ≤ b\nit a b p = choose_data search"
     ));
     assert_eq!(status, Status::Admitted);
 }
@@ -2510,7 +2515,7 @@ fn what_the_pass_with_the_constructor_refuses() {
 #[test]
 fn a_field_that_is_left_may_be_named_by_a_later_fields_type() {
     let (_, (status, kind, message), _) = built(
-        "abbrev Ig : {A : Type 0} → A → Type 0\nIg _ = ℕ\n\nit : (P : Type 0) → (a : P) × (Ig a ≡ Ig a)\nit P = search",
+        "abbrev Ig : {A : Type 0} → A → Type 0\nIg _ = ℕ\n\nit : (P : Type 0) → (a : P) × (Ig a ≡ Ig a)\nit P = choose_data search",
     );
     assert_eq!(
         (status, kind),
@@ -2546,7 +2551,7 @@ fn the_pass_with_the_constructor_breaks_off_in_words() {
         "Inf : ℕ → ℕ → Type 0\nInf zero m = ℕ\nInf (suc n) m = (zero ≤ m) × Inf n (suc m)\n\n\
          ten : ℕ\nten = suc (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))\n\n\
          add : ℕ → ℕ → ℕ\nadd zero m = m\nadd (suc n) m = suc (add n m)\n\n\
-         it : Inf (add ten (add ten ten)) zero\nunfolding Inf add ten\nit = search ≤-zero depth 40",
+         it : Inf (add ten (add ten ten)) zero\nunfolding Inf add ten\nit = choose_data (search ≤-zero depth 40)",
     );
     assert_eq!(
         (status, kind),
@@ -2573,7 +2578,7 @@ fn the_parts_are_searched_for_after_that_pass_broke_off() {
         "Inf : ℕ → ℕ → ℕ → ℕ → Type 0\nInf x z zero m = x ≡ z\nInf x z (suc n) m = (zero ≤ m) × Inf x z n (suc m)\n\n\
          ten : ℕ\nten = suc (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))\n\n\
          add : ℕ → ℕ → ℕ\nadd zero m = m\nadd (suc n) m = suc (add n m)\n\n\
-         it : (x y z : ℕ) → x ≡ y → y ≡ z → Inf x z (add ten (add ten ten)) zero\nunfolding Inf add ten\nit x y z e f = search ≤-zero depth 40",
+         it : (x y z : ℕ) → x ≡ y → y ≡ z → Inf x z (add ten (add ten ten)) zero\nunfolding Inf add ten\nit x y z e f = choose_data (search ≤-zero depth 40)",
     );
     assert_eq!((status, kind), (Status::Admitted, None), "{message}");
     assert!(steps < 2_000_000, "{steps} steps");
@@ -2603,10 +2608,10 @@ abbrev k9 : {{B : Type 0}} → (B → ℕ) → B → ℕ
 k9 f x = f x
 
 abbrev left-open : ℕ → ℕ
-left-open x = k9 (λ h. search) (suc zero)
+left-open x = k9 (λ h. choose_data search) (suc zero)
 
 abbrev written : ℕ → ℕ
-written x = k9 {{B = ℕ}} (λ h. search) (suc zero)
+written x = k9 {{B = ℕ}} (λ h. choose_data search) (suc zero)
 
 the-innermost : (x : ℕ) → left-open x ≡ suc zero
 the-innermost x = λ _. suc zero
@@ -2615,7 +2620,7 @@ as-written : (x : ℕ) → left-open x ≡ written x
 as-written x = λ _. left-open x
 
 abbrev by_first_of : ℕ → ℕ
-by_first_of x = k9 (λ h. first_of (first_of (search, assumption), assumption)) (suc zero)
+by_first_of x = k9 (λ h. first_of (first_of (choose_data search, assumption), assumption)) (suc zero)
 
 waits_for_its_calls : (x : ℕ) → by_first_of x ≡ suc zero
 waits_for_its_calls x = λ _. suc zero
@@ -2627,7 +2632,7 @@ unfoldable same_suc : (a b : ℕ) → same (suc a) ≡ suc a
 same_suc a b = λ _. suc a
 
 abbrev after_a_blank : ℕ → ℕ
-after_a_blank x = k9 (λ h. first_of (simp (same_suc _ _), search)) (suc zero)
+after_a_blank x = k9 (λ h. first_of (simp (same_suc _ _), choose_data search)) (suc zero)
 
 waits_after_a_blank : (x : ℕ) → after_a_blank x ≡ suc zero
 waits_after_a_blank x = λ _. suc zero
@@ -2636,7 +2641,7 @@ abbrev id : {{A : Type 0}} → A → A
 id a = a
 
 abbrev under-an-inner-call : ℕ → ℕ
-under-an-inner-call x = k9 (id (λ h. search)) (suc zero)
+under-an-inner-call x = k9 (id (λ h. choose_data search)) (suc zero)
 
 waits-past-the-inner-call : (x : ℕ) → under-an-inner-call x ≡ suc zero
 waits-past-the-inner-call x = λ _. suc zero
@@ -2661,7 +2666,7 @@ abbrev k18 : {{n : ℕ}} → (W (add n (suc zero)) → W (suc (suc zero))) → W
 k18 {{n}} f u = unw (f (w (add n (suc zero)) zero))
 
 abbrev stuck-on-what-is-open : W (suc (suc zero)) → W (suc zero) → ℕ
-stuck-on-what-is-open v u = k18 (λ h. search) u
+stuck-on-what-is-open v u = k18 (λ h. choose_data search) u
 
 takes-the-innermost : stuck-on-what-is-open (w _ (suc zero)) (w _ zero) ≡ zero
 takes-the-innermost = λ _. zero
@@ -2670,7 +2675,7 @@ abbrev k9b : {{B : Type 0}} → (B → ℕ → ℕ) → B → ℕ → ℕ
 k9b f b n = f b n
 
 abbrev listed-and-open : ℕ → ℕ → ℕ
-listed-and-open y u = k9b (λ h x. search h) u y
+listed-and-open y u = k9b (λ h x. choose_data (search h)) u y
 
 takes-what-is-listed : (y u : ℕ) → listed-and-open y u ≡ u
 takes-what-is-listed y u = λ _. u
@@ -2682,7 +2687,7 @@ abbrev k110 : (n : ℕ) → W n → n ≡ suc zero → ℕ
 k110 n u e = unw u
 
 abbrev a-listed-term-of-an-open-type : W (suc zero) → ℕ
-a-listed-term-of-an-open-type v = let m : ℕ = _ in k110 m (search (mkW m)) (λ _. suc zero)
+a-listed-term-of-an-open-type v = let m : ℕ = _ in k110 m (choose_data (search (mkW m))) (λ _. suc zero)
 
 takes-the-listed-term : a-listed-term-of-an-open-type (w _ (suc zero)) ≡ zero
 takes-the-listed-term = λ _. zero
@@ -2731,10 +2736,10 @@ k : {{B : Type 0}} → (B → ℕ) → B → ℕ
 k f x = f x
 
 left_open : (xs ys : L) → xs ≡ ys → ℕ → ℕ
-left_open xs ys p n = let e : long xs ≡ long ys = rw p (λ _. long ys) in k (λ h. search) xs
+left_open xs ys p n = let e : long xs ≡ long ys = rw p (λ _. long ys) in k (λ h. choose_data search) xs
 
 written : (xs ys : L) → xs ≡ ys → ℕ → ℕ
-written xs ys p n = let e : long xs ≡ long ys = rw p (λ _. long ys) in k {{B = L}} (λ h. search) xs
+written xs ys p n = let e : long xs ≡ long ys = rw p (λ _. long ys) in k {{B = L}} (λ h. choose_data search) xs
 "
     );
     with(&src, |c| {
@@ -2765,13 +2770,13 @@ data Two : Type 0 where
   one two : Two
 
 abbrev in-a-case : Two → ℕ → ℕ
-in-a-case t x = k9 (λ h. elim t [ one ↦ search | two ↦ search ]) (suc zero)
+in-a-case t x = k9 (λ h. elim t [ one ↦ choose_data search | two ↦ choose_data search ]) (suc zero)
 
 takes-the-innermost : (x : ℕ) → in-a-case one x ≡ suc zero
 takes-the-innermost x = λ _. suc zero
 
 abbrev in-a-case-of-a-case : Two → Two → ℕ → ℕ
-in-a-case-of-a-case t u x = k9 (λ h. elim t [ one ↦ elim u [ one ↦ search | two ↦ x ] | two ↦ x ]) (suc zero)
+in-a-case-of-a-case t u x = k9 (λ h. elim t [ one ↦ elim u [ one ↦ choose_data search | two ↦ x ] | two ↦ x ]) (suc zero)
 
 takes-the-innermost-there-too : (x : ℕ) → in-a-case-of-a-case one one x ≡ suc zero
 takes-the-innermost-there-too x = λ _. suc zero
@@ -2805,16 +2810,16 @@ k10 : {{B : Type 0}} → (B → ℕ) → ℕ
 k10 f = zero
 
 at-the-end : ℕ → ℕ
-at-the-end x = let c : ℕ = _ in let y : ℕ = k10 {{B = x ≤ c}} (λ h. search) in let e : c ≡ zero = λ _. zero in y
+at-the-end x = let c : ℕ = _ in let y : ℕ = k10 {{B = x ≤ c}} (λ h. choose_data search) in let e : c ≡ zero = λ _. zero in y
 
 in-no-application : (x : ℕ) → x ≤ zero → ℕ
-in-no-application x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. search in let e : c ≡ zero = λ _. zero in f
+in-no-application x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_data search in let e : c ≡ zero = λ _. zero in f
 
 never : ℕ → ℕ
-never x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. search in x
+never x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_data search in x
 
 sketch : ℕ → ℕ
-sketch x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. search in ?
+sketch x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. choose_data search in ?
 "
     );
     with(&src, |c| {
@@ -2844,7 +2849,7 @@ fn what_follows_from_passing_over_a_hypothesis_is_said_once() {
     let src = format!(
         "{PRE}
 three : ℕ → ℕ
-three x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. let a : ℕ = search in let b : ℕ = search in search in ?
+three x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. let a : ℕ = choose_data search in let b : ℕ = choose_data search in choose_data search in ?
 "
     );
     with(&src, |c| {
@@ -2873,31 +2878,31 @@ fn the_refusal_by_which_a_call_waits_is_data() {
     const OPEN: &str = "over : {B : Type 0} → (B → ℕ) → ℕ\nover f = zero\n";
     let rows: Vec<(String, &str, Value)> = vec![
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. search))"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_data (search (over (λ h. choose_data search)))"),
             "search",
             waits("search", "h", "type"),
         ),
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. cc))"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_data (search (over (λ h. cc)))"),
             "cc",
             waits("cc", "h", "type"),
         ),
         (
-            format!("{OPEN}t : ℕ → ℕ\nt x = search (over (λ h. omega))"),
+            format!("{OPEN}t : ℕ → ℕ\nt x = choose_data (search (over (λ h. omega)))"),
             "omega",
             waits("omega", "h", "type"),
         ),
         // (the value that a `let` has bound, where the type is known)
         (
             format!(
-                "{OPEN}t : ℕ → ℕ\nt x = search (let c : ℕ = _ in over {{B = ℕ}} (λ h. search))"
+                "{OPEN}t : ℕ → ℕ\nt x = choose_data (search (let c : ℕ = _ in over {{B = ℕ}} (λ h. choose_data search)))"
             ),
             "search",
             waits("search", "c", "value"),
         ),
         // (where others read the term, whatever the tactic)
         (
-            format!("{OPEN}abbrev t : ℕ → ℕ\nt x = over (λ h. search)"),
+            format!("{OPEN}abbrev t : ℕ → ℕ\nt x = over (λ h. choose_data search)"),
             "search",
             json!({
                 "code": "tactic-waits-where-its-term-is-read", "class": "not-determined-yet", "tactic": bare("search"),
@@ -3029,7 +3034,7 @@ fn refusals_as_data() {
             ),
         ),
         (
-            "t : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) → P (suc zero)\nt P step = search".into(),
+            "t : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) → P (suc zero)\nt P step = choose_data (search)".into(),
             "search",
             no_proof("P 1", with(json!({ "fitting": [{ "form": "hypothesis", "shown": "step" }] }), &no_list)),
         ),
@@ -3057,7 +3062,7 @@ fn refusals_as_data() {
             no_proof("a ≤ c", json!({ "fitting": [lemma("≤-trans")], "passes": [{ "form": "with-unknowns" }, fields(0, Value::Null), forward(), closure()] })),
         ),
         (
-            format!("{WORDS}t : (x y : ℕ) → Good (λ w. p x (p y w))\nt x y = search step"),
+            format!("{WORDS}t : (x y : ℕ) → Good (λ w. p x (p y w))\nt x y = choose_data (search step)"),
             "search step",
             no_proof(
                 "Good (λ w. p x (p y w))",
@@ -3109,7 +3114,7 @@ fn refusals_as_data() {
         ),
         // What a field that stands after one left unproved wanted is told.
         (
-            "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = search (cnd2-is, ≤-refl)".into(),
+            "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = choose_data (search (cnd2-is, ≤-refl))".into(),
             "search (cnd2-is, ≤-refl)",
             no_proof(
                 "R a",
@@ -3221,7 +3226,7 @@ fn refusals_as_data() {
         ),
         // the goal is open: the elaborator's refusal is held, whole. (That place of the elaborator's is not converted, so what is held has no matter yet.)
         (
-            "any : {A : Type 0} → A → ℕ\nany x = zero\nt : ℕ\nt = any (search ≤-refl)".into(),
+            "any : {A : Type 0} → A → ℕ\nany x = zero\nt : ℕ\nt = any (choose_data (search ≤-refl))".into(),
             "search ≤-refl",
             of("search-goal-is-not-determined", "not-determined-yet", json!({ "refusal": { "kind": "CannotInfer", "matter": "…" } })),
         ),
@@ -3289,10 +3294,10 @@ unfolding made
 same {names} i = made {names}
 
 by-a-lemma : Many {at}
-by-a-lemma = search made
+by-a-lemma = choose_data (search made)
 
 by-a-constructor : Many {at}
-by-a-constructor = search one
+by-a-constructor = choose_data (search one)
 
 by-an-equation : (P : Many {at} → Type 0) → P one → P (made {at})
 by-an-equation P p = simp same p
@@ -3329,7 +3334,7 @@ record R (a : ℕ) : Type 0 where
   f2 : Le (grow a) zero
 
 it : (a : ℕ) → R a
-it a = search (grow-more, le-refl)
+it a = choose_data (search (grow-more, le-refl))
 "
     );
     with(&src, |c| {
@@ -3420,15 +3425,15 @@ axiom ⊑-static : (a : L) → a ⊑ nil
 axiom ⊑-meet : (a b c : L) → a ⊑ b → a ⊑ c → a ⊑ b ++ c
 
 many : (a b c : L) → a ⊑ b → a ⊑ c → a ⊑ {parts}
-many a b c p q = search (⊑-refl, ⊑-static, ⊑-meet) depth 40 fits 20000
+many a b c p q = choose_data (search (⊑-refl, ⊑-static, ⊑-meet) depth 40 fits 20000)
 
 none : (a : L) (x : ℕ) → In x a
-none a x = search (⊑-refl, ⊑-static) depth 40 fits 20000
+none a x = choose_data (search (⊑-refl, ⊑-static) depth 40 fits 20000)
 
 -- `far` forces high passes, and the way down `round` comes to `cheap` before `dear` is tried at their height
 low : (A T U : Type 0) (B D : ℕ → Type 0) (far : A → B zero → T) (cheap : U → U → A) (dear : D zero → A) (round : A → A)
     (d e : (n : ℕ) → D (suc n) → D n) (b : (n : ℕ) → B (suc n) → B n) → B {twelve} → U → T
-low A T U B D far cheap dear round d e b end u = search depth 30
+low A T U B D far cheap dear round d e b end u = choose_data (search depth 30)
 "
     );
     antt_terms::with_large_stack(move |_| {
@@ -3465,10 +3470,10 @@ axiom whole : C → C → A → G
 
 -- `B` fails under `early`, is remembered under `whole`, and `C` is proved inside
 inside : A → G
-inside = search (from-a, from-b, early, whole) depth 9
+inside = choose_data (search (from-a, from-b, early, whole) depth 9)
 
 twice : (P : ℕ → Type 0) (l r : (n : ℕ) → P n → P (suc n)) → P {}
-twice P l r = search depth 30 fits 100000
+twice P l r = choose_data (search depth 30 fits 100000)
 ",
         (0..20).fold("zero".to_string(), |n, _| format!("(suc {n})"))
     );
@@ -3494,85 +3499,85 @@ fn what_a_later_field_wanted_is_told_as_it_was_wanted() {
     let rows: [Row; 14] = [
         // two earlier fields
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Q\n  f2 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Q\n  f2 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is, le-refl))",
             &["f0", "f1", "f2"],
             &["Q2 a"],
         ),
         // one, and the premise names the outermost variable: this was the panic
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd3 l) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd3-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd3 l) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd3-is, le-refl))",
             &["f0", "f1"],
             &["Q3 l"],
         ),
         // the same of a pair
         (
-            "it : (l : L) (a : ℕ) → Q × Le (cnd3 l) (suc zero)\nit l a = search (cnd3-is, le-refl)",
+            "it : (l : L) (a : ℕ) → Q × Le (cnd3 l) (suc zero)\nit l a = choose_data (search (cnd3-is, le-refl))",
             &["0", "1"],
             &["Q3 l"],
         ),
         // one, and the premise names an inner variable: `Q2 l` was told
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is, le-refl))",
             &["f0", "f1"],
             &["Q2 a"],
         ),
         // a set brings the equations, and a hypothesis is a record
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  fits : Q\n  f1 : Le (cnd3 l) (suc zero)\n  f2 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → Has l → R l a\nit l a h = search (conds, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  fits : Q\n  f1 : Le (cnd3 l) (suc zero)\n  f2 : Le (cnd2 a) (suc zero)\n\nit : (l : L) (a : ℕ) → Has l → R l a\nit l a h = choose_data (search (conds, le-refl))",
             &["fits", "f1", "f2"],
             &["Q3 l", "Q2 a"],
         ),
         // no field before it is left unproved: it stands in the call's own context, and its premise was told all along
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Le (cnd3 l) (suc zero)\n  f1 : Q\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd3-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Le (cnd3 l) (suc zero)\n  f1 : Q\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd3-is, le-refl))",
             &["f0", "f1"],
             &["Q3 l"],
         ),
         // an equation: as one writes it, it comes as the call of `≡`, whose arguments the memory goes into
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≡ suc zero\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≡ suc zero\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is))",
             &["f0", "f1"],
             &["Q2 a"],
         ),
         // THE FIELD'S TYPE NAMES THE EARLIER FIELD (nothing depends on it, by conversion): it cannot be shown in the call's context, and nothing is told. So of an equation,
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : K1 f0 ≡ cnd2 a\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : K1 f0 ≡ cnd2 a\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is))",
             &["f0", "f1"],
             &[],
         ),
         // and of a data type.
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (K1 f0)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (K1 f0)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is, le-refl))",
             &["f0", "f1"],
             &[],
         ),
         // a type that holds a λ, which names no earlier field
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : P2 (cnd2 a) (λ z. z)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : P2 (cnd2 a) (λ z. z)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is, le-refl))",
             &["f0", "f1"],
             &["Q2 a"],
         ),
         // (the same without the λ)
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : P3 (cnd2 a)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd2-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : P3 (cnd2 a)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd2-is, le-refl))",
             &["f0", "f1"],
             &["Q2 a"],
         ),
         // The premise that a later field wants is the very type of the earlier one: under the binder the variable that stands for `f0` proves it, so `f1` is not left, and nothing is noted.
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd a) zero\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd a) zero\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd-is, le-refl))",
             &["f0"],
             &[],
         ),
         // (so too where the type names `f0`)
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd a) (K0 f0)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd-is, le-refl)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd a) (K0 f0)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (cnd-is, le-refl))",
             &["f0"],
             &[],
         ),
         // With no equation in the list there is no memory: nothing is noted.
         (
-            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : W2\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (mk)",
+            "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : W2\n\nit : (l : L) (a : ℕ) → R l a\nit l a = choose_data (search (mk))",
             &["f0", "f1"],
             &[],
         ),
@@ -3617,8 +3622,8 @@ fn what_a_later_field_wanted_is_told_as_it_was_wanted() {
 #[test]
 fn a_goal_may_be_proved_after_the_loop_over_its_fields() {
     for text in [
-        "record R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n\nit : (a : ℕ) → Em → R a\nit a h = search (cnd2-is, le-refl)",
-        "it : (a : ℕ) → Em → Q × Le (cnd2 a) (suc zero)\nit a h = search (cnd2-is, le-refl)",
+        "record R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n\nit : (a : ℕ) → Em → R a\nit a h = choose_data (search (cnd2-is, le-refl))",
+        "it : (a : ℕ) → Em → Q × Le (cnd2 a) (suc zero)\nit a h = choose_data (search (cnd2-is, le-refl))",
     ] {
         let src = format!("{PRE}{LATER_FIELDS}\n{text}\n");
         antt_terms::with_large_stack(move |_| {
@@ -3636,7 +3641,7 @@ fn what_later_fields_wanted_is_told_once_and_three_at_the_most() {
     let rows: [(&str, &[&str], usize); 4] = [
         // five later fields
         (
-            "record R (a b c d e : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n  f2 : Le (cnd2 b) (suc zero)\n  f3 : Le (cnd2 c) (suc zero)\n  f4 : Le (cnd2 d) (suc zero)\n  f5 : Le (cnd2 e) (suc zero)\n\nit : (a b c d e : ℕ) → R a b c d e\nit a b c d e = search (cnd2-is, le-refl)",
+            "record R (a b c d e : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n  f2 : Le (cnd2 b) (suc zero)\n  f3 : Le (cnd2 c) (suc zero)\n  f4 : Le (cnd2 d) (suc zero)\n  f5 : Le (cnd2 e) (suc zero)\n\nit : (a b c d e : ℕ) → R a b c d e\nit a b c d e = choose_data (search (cnd2-is, le-refl))",
             &["Q2 a", "Q2 b", "Q2 c"],
             2,
         ),
@@ -3648,13 +3653,13 @@ fn what_later_fields_wanted_is_told_once_and_three_at_the_most() {
         ),
         // two later fields want one premise
         (
-            "record R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n  f2 : Le (cnd2 a) (suc (suc zero))\n\nit : (a : ℕ) → R a\nit a = search (cnd2-is, le-refl)",
+            "record R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n  f2 : Le (cnd2 a) (suc (suc zero))\n\nit : (a : ℕ) → R a\nit a = choose_data (search (cnd2-is, le-refl))",
             &["Q2 a"],
             0,
         ),
         // a later field wants what the first one wanted
         (
-            "record R (a : ℕ) : Type 0 where\n  f0 : Le (cnd2 a) (suc zero)\n  f1 : Le (cnd2 a) (suc (suc zero))\n\nit : (a : ℕ) → R a\nit a = search (cnd2-is, le-refl)",
+            "record R (a : ℕ) : Type 0 where\n  f0 : Le (cnd2 a) (suc zero)\n  f1 : Le (cnd2 a) (suc (suc zero))\n\nit : (a : ℕ) → R a\nit a = choose_data (search (cnd2-is, le-refl))",
             &["Q2 a"],
             0,
         ),
@@ -3682,11 +3687,11 @@ fn what_later_fields_wanted_is_told_once_and_three_at_the_most() {
     }
 }
 
-/// The note on chosen data is made also where a host's option puts a mark into the print.
+/// The note on what others read is made also where a host's option puts a mark into the print.
 #[test]
-fn a_note_on_chosen_data_may_hold_a_mark() {
+fn a_note_on_what_others_read_may_hold_a_mark() {
     let made = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub record G : Type 0 where\n  pub a : N\n  pub b : N\n  pub c : N\n\npub of : N → N → N → N\nof a b c = a\n";
-    let app = "from lib.Made use N, G, of\n\nt : G → N × N\nt g = search (of g.a g.b g.c)\n";
+    let app = "from lib.Made use N, G, of\n\nabbrev t : G → N × N\nt g = choose_data (search (of g.a g.b g.c))\n";
     antt_terms::with_large_stack(move |stack| {
         use crate::session::{CheckOptions, MemoryModules, check_with};
         let mut below = MemoryModules([("lib.Made".into(), made.into())].into_iter().collect());
@@ -3697,56 +3702,58 @@ fn a_note_on_chosen_data_may_hold_a_mark() {
         let c = check_with(app, "lib.App", &mut below, options);
         let t = c.decls.last().expect("t");
         assert_eq!(t.status, Status::Admitted, "{:?}", t.errors);
-        let marked = |it: &(_, String)| it.1.contains("that is data") && it.1.contains("‹g..›");
+        let marked =
+            |it: &(_, String)| it.1.contains("part of what others read") && it.1.contains("‹g..›");
         assert!(t.notes.iter().any(marked), "{:?}", t.notes);
     });
 }
 
+/// A call that says `choose_` is told only of what others read.
 #[test]
-fn a_note_tells_that_data_was_chosen() {
-    use crate::report::NoteKind::{TacticChoseData, TacticReadByOthers};
+fn no_note_tells_a_call_that_chooses_that_it_chose() {
+    use crate::report::NoteKind::TacticReadByOthers;
     let dear = (0..40).fold("suc zero".to_string(), |n, _| format!("twice ({n})"));
     let dups = (0..30).fold("zero".to_string(), |n, _| format!("dup ({n})"));
     let src = format!(
         "{PRE}
 data Or (A B : Type 0) : Type 0 where\n  l : A → Or A B\n  r : B → Or A B
 
-in-a-type : (i : ℕ) → (P : ℕ → Type 0) → P search → ℕ\nin-a-type i P p = i
+in-a-type : (i : ℕ) → (P : ℕ → Type 0) → P (choose_data search) → ℕ\nin-a-type i P p = i
 
-shut : ℕ → ℕ × ℕ\nshut n = search
+shut : ℕ → ℕ × ℕ\nshut n = choose_data search
 
-a-sum : (A B : Type 0) → A → Or A B\na-sum A B a = search (l, r)
+a-sum : (A B : Type 0) → A → Or A B\na-sum A B a = choose_data (search (l, r))
 
-with-a-proof : (n : ℕ) → ℕ × (n ≡ n)\nwith-a-proof n = search
+with-a-proof : (n : ℕ) → ℕ × (n ≡ n)\nwith-a-proof n = choose_data search
 
 abbrev Dear : ℕ → Type 0\nDear zero = ℕ\nDear (suc n) = Dear n
 
 abbrev twice : ℕ → ℕ\ntwice zero = zero\ntwice (suc n) = suc (suc (twice n))
 
-dear : (x : ℕ × Dear ({dear})) → ℕ × Dear ({dear})\ndear x = search
+dear : (x : ℕ × Dear ({dear})) → ℕ × Dear ({dear})\ndear x = choose_data search
 
-unfoldable larger : (A : Type 0) → A → A → A\nlarger A a b = search
+unfoldable larger : (A : Type 0) → A → A → A\nlarger A a b = choose_data search
 
-abbrev a-path : (n : ℕ) → n ≡ n\na-path n = search
+abbrev a-path : (n : ℕ) → n ≡ n\na-path n = choose_data search
 
 dup : {{A : Type 0}} → A → A × A\ndup a = (a, a)
 
 kk : {{A : Type 0}} → A → ℕ\nkk a = zero
 
-big : ℕ\nbig = search (kk ({dups}))
+big : ℕ\nbig = choose_data (search (kk ({dups})))
 "
     );
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         for (name, kinds) in [
-            ("in-a-type", &[TacticReadByOthers, TacticChoseData][..]),
-            ("shut", &[TacticChoseData]),
+            ("in-a-type", &[TacticReadByOthers][..]),
+            ("shut", &[]),
             ("a-sum", &[]),
             ("with-a-proof", &[]),
             ("dear", &[]),
             ("larger", &[TacticReadByOthers]),
             ("a-path", &[TacticReadByOthers]),
-            ("big", &[TacticChoseData]),
+            ("big", &[]),
         ] {
             let d = (c.decls.iter().find(|d| d.name == name)).expect("a report");
             assert_eq!(d.status, Status::Admitted, "{name}");
@@ -3754,9 +3761,6 @@ big : ℕ\nbig = search (kk ({dups}))
             let told: Vec<_> = told.filter(|kind| kind.name().is_some()).collect();
             assert_eq!(told, kinds, "{name}");
         }
-        let shut = (c.decls.iter().find(|d| d.name == "shut")).expect("a report");
-        let said = &shut.notes[0].1;
-        assert!(said.contains("that is data, `(n, n)`, where"), "{said}");
     });
 }
 
@@ -3772,12 +3776,12 @@ abbrev nat : Ty\nnat = record {{ D = ℕ }}
 axiom Q : (T : Ty) → T.D → Type 0
 axiom lem : (T : Ty) (x : T.D) → Q T x
 
-it : (n : ℕ) → Q nat n\nit n = search lem
+it : (n : ℕ) → Q nat n\nit n = choose_data (search lem)
 
 axiom P : (T : Ty) → {{A : Type 0}} → A → Type 0
 axiom at-its-type : (T : Ty) (x : T.D) → P T x
 
-no : (p : ℕ × ℕ) → P nat p\nno p = search at-its-type
+no : (p : ℕ × ℕ) → P nat p\nno p = choose_data (search at-its-type)
 "
     );
     antt_terms::with_large_stack(move |_| {
@@ -3901,7 +3905,7 @@ data T : Type 0 where
   sep : (ℕ → T) → T → T
 
 t : (n : ℕ) (v : W (back n)) (P : T → Type 0) → (let a0 : T = leaf (back n) v in {lets}P a24)
-t n v P = search back-is
+t n v P = choose_data (search back-is)
 "
     );
     with(&src, |c| {
@@ -3928,7 +3932,7 @@ Waits (suc n) = A n
 axiom waits : (n : ℕ) → A n → Waits n
 
 {}found : (n : ℕ) → A n → Waits n
-found = search ({}waits) depth 1
+found = choose_data (search ({}waits) depth 1)
 ",
         each(&|k| format!(
             "axiom l{k} : (a b c : ℕ) → a ≤ b → b ≤ c → A a → {}\n\n",
@@ -3959,10 +3963,10 @@ axiom by : (x : ℕ) → x ≤ x → R x
 axiom join : (x y : ℕ) → R x → R y → R (f x y)
 
 listed : (a b : ℕ) → a ≤ a → b ≤ b → R (f (f a b) a)
-listed a b p q = search (join, by a p, by b q)
+listed a b p q = choose_data (search (join, by a p, by b q))
 
 bound : (a b : ℕ) → a ≤ a → b ≤ b → R (f (f a b) a)
-bound a b p q = let r = by a p in let s = by b q in search join
+bound a b p q = let r = by a p in let s = by b q in choose_data (search join)
 "
     );
     with(&src, |c| {
@@ -3984,22 +3988,22 @@ data Node : Type 0 where
 
 mod _ (s : ℕ) (f : ℕ → ℕ) (Q : Type 0) (R : ℕ → Type 0) where
   a-premise : ((x : ℕ) → key s ≡ key x → Q) → Q
-  a-premise = search
+  a-premise = choose_data search
 
   turned : ((x : ℕ) → key x ≡ key s → ⊥) → Q
-  turned never = search
+  turned never = choose_data search
 
   a-field : (x : ℕ) × (y : ℕ) × (key s ≡ key x) × (f s ≡ y)
-  a-field = search
+  a-field = choose_data search
 
   another : ((x : ℕ) → obj s ≡ key x → Q) → Q
-  another = search
+  another = choose_data search
 
   bare : ((x y : ℕ) → x ≡ y → R y) → R s
-  bare = search
+  bare = choose_data search
 
   last : ((x : ℕ) → key s ≡ key x → Q) → ((x : ℕ) → R x → Q) → R s → Q
-  last by-refl by-a-fact r = search
+  last by-refl by-a-fact r = choose_data search
 "
     );
     with(&src, |c| {
@@ -4033,7 +4037,7 @@ data Each : Rows → Type 0 where
 table : Each {rows}\ntable = search (end, more, ≤-zero) depth 90 fits 10000
 
 listed : (P R : ℕ → Type 0) → ((n : ℕ) → P n → R n → P (suc n)) → ((n : ℕ) → R n) → P zero → P {nine}
-listed P R st r b = search (st, r) depth 10
+listed P R st r b = choose_data (search (st, r) depth 10)
 "
     );
     with(&src, |c| {
@@ -4063,7 +4067,7 @@ axiom op : ℕ → ℕ → ℕ\naxiom W : ℕ → Type 0\naxiom C : ℕ → Type
 axiom c : (b x t : ℕ) → {w}\naxiom one : (b x : ℕ) → {w} → C zero\naxiom other : (b x : ℕ) → {w} → C (suc zero)
 axiom both : C zero → C (suc zero) → W zero
 
-it : (b y0 : ℕ) → W zero\nit b y0 = {lets}search (both, one b y24, other b y24, c b y24 {long}) depth 4
+it : (b y0 : ℕ) → W zero\nit b y0 = {lets}choose_data (search (both, one b y24, other b y24, c b y24 {long}) depth 4)
 "
     );
     with(&src, |c| {
@@ -4120,7 +4124,7 @@ axiom G : Type 0
 axiom g : (n : ℕ) (h : suc n ≡ suc zero) ⦃i : C (K (suc n ≡ suc zero) h)⦄ (q : D ℕ i) → G
 
 by-refl : G
-by-refl = search g
+by-refl = choose_data (search g)
 
 axiom V : ℕ → Type 0
 axiom v : V zero
@@ -4134,7 +4138,7 @@ Drops X x = zero
 waits : (R : ℕ → Type 0 → Type 0) (P : ℕ → Type 0)
     (f : (n m : ℕ) (x : First (ℕ → V n) m) (y : P m) → R (Drops (ℕ → V n) x) (ℕ → V n))
     → (ℕ → V (suc zero)) → P zero → R (Drops (ℕ → V zero) (λ z. v)) (ℕ → V zero)
-waits R P f h p = search
+waits R P f h p = choose_data search
 "
     );
     with(&src, |c| {
@@ -4157,7 +4161,7 @@ axiom whole : S zero → (u : T) → V u
 axiom again : (u : T) → V u → V u
 
 it : (u : T) → V u
-it = search (by-refl, whole, again)
+it = choose_data (search (by-refl, whole, again))
 "
     );
     with(&src, |c| assert_eq!(verdict(c, "it").0, Status::Admitted));
@@ -4190,7 +4194,7 @@ fn a_listed_lemma_has_its_premises_under_a_face() {
 it : (c d : ℕ) (k g : ℕ → ℕ) (F : (x : ℕ) → c ≡ k x) (G S : ℕ → Type 0) (e : (n : ℕ) → G n → g n ≡ n)
     (h : (i : 𝕀) (n x : ℕ) → S (F x i) → G n) (mk : (j : 𝕀) (w : ℕ) → S w)
     (i : 𝕀) (P : ([ i = 0 ] → ℕ) → Type 0) → P ([ i = 0 ↦ d ]) → P ([ i = 0 ↦ g d ])
-it c d k g F G S e h mk i P t = search (e, h i, mk i)
+it c d k g F G S e h mk i P t = choose_data (search (e, h i, mk i))
 "
     );
     with(&src, |c| {
@@ -4207,13 +4211,13 @@ axiom L {{κ}} : Type 0
 axiom lower {{κ μ}} : L {{κ ⊔ μ}} → L {{κ}}
 
 a-join {{κ μ}} : L {{κ ⊔ μ}} → L {{κ}}
-a-join h = search lower
+a-join h = choose_data (search lower)
 
 abbrev K : {{A : Type 0}} → A → Type 0 → Type 0
 K a B = B
 
 a-field : (a b : ℕ) → (p : ℕ) × (q : ℕ) × K p (q ≡ b)
-a-field a b = search
+a-field a b = choose_data search
 "
     );
     with(&src, |c| {
@@ -4239,7 +4243,7 @@ axiom f : B → B
 axiom f-is : (b : B) → Ok b → f b ≡ b
 
 abbrev by-search : (n : ℕ) (x : Word zero) → Ok x
-by-search n x = search ok
+by-search n x = choose_data (search ok)
 
 at-zero : (n : ℕ) (x : Word zero) → by-search n x ≡ ok {{w = zero}} x
 at-zero n x = λ _. ok {{w = zero}} x

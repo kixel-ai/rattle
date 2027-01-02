@@ -200,7 +200,7 @@ fn lines_and_blocks_of_another_form_are_told_theirs() {
     below("use P as X", "is the name of a block here", &["use P as W"]);
     let again = |it: &str| {
         format!(
-            "mod Q {{l}} {{a b : N}} where\n  q : N\n  q = a\n\nmod Q {{l}} {it} where\n  r : N\n  r = b"
+            "mod Q {{l ≥ 0}} {{a b : N}} where\n  q : N\n  q = a\n\nmod Q {{l}} {it} where\n  r : N\n  r = b"
         )
     };
     below(&again("{a b}"), "braces of its own", &[&again("{a} {b}")]);

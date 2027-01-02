@@ -1,10 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A pattern's variable that is spelled like a constructor of the type that it is matched at draws a warning, and the text is admitted, unless the variable catches cases.
+//! A pattern's variable that is spelled like a constructor of the type that it is matched at refuses the declaration.
 
+use crate::elab::error::ElabErrorKind;
 use crate::hash::Map;
-use crate::session::{CheckOptions, Checked, MemoryModules, Status, check_with};
+use crate::session::{CheckOptions, Checked, DeclReport, MemoryModules, Status, check_with};
+use crate::span::Span;
 
 const NAT: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\npub record Pair : Type 0 where\n  pub first : ℕ\n  pub second : ℕ\n\nabbrev pub both : Pair\nboth = record { first = suc zero; second = zero }\n\nabbrev pub MyNat : Type 0\nMyNat = ℕ\n\nabbrev pub MyNat2 : Type 0\nMyNat2 = MyNat\n\npub Sealed : Type 0\nSealed = ℕ\n\nunfoldable pub Locked : Type 0\nLocked = ℕ\n\nabbrev pub Same : Type 0 → Type 0\nSame A = A\n\nabbrev pub Pick : ℕ → Type 0\nPick = elim [ zero ↦ ℕ | suc n ↦ Pair ]\n\npub data Vec (A : Type 0) : ℕ → Type 0 where\n  nil : Vec A zero\n  cons : {n : ℕ} → A → Vec A n → Vec A (suc n)\n\nabbrev pub Empty : Type 0 → Type 0\nEmpty A = Vec A zero\n\nmutual\n  pub data Tree : Type 0 where\n    leaf : Tree\n    node : Forest → Tree\n  pub data Forest : Type 0 where\n    none : Forest\n    more : Tree → Forest → Forest\n\npub data W : Type 0 where\n  below : W\n  up : W → W\n\npub data D : Type 0 where\n  diag : D\n  dn : D → D\n\npub data Both : Type 0 where\n  mk : ℕ × ℕ → Both\n\npub data Deep : Type 0 where\n  dp : (ℕ × ℕ) × ℕ → Deep\n";
 /// Types that a computation gives.
@@ -30,19 +32,42 @@ fn run_under(entry: &str, steps: Option<u64>) -> Checked {
     })
 }
 
-/// Of each declaration of `entry`: its name, its status, and the text at the place of each of its warnings.
-fn warned(entry: &str) -> Vec<(String, Status, Vec<String>)> {
+/// The places in `d` at which a pattern is said to be misread, each with what is said, in the order of the text: by an error at the first one that was
+/// found, and by an error or a warning at each other.
+fn misread(d: &DeclReport) -> Vec<(Span, String)> {
+    let errors = (d.errors.iter())
+        .filter(|e| e.kind == ElabErrorKind::Scope)
+        .map(|e| (e.span, e.words().into_owned()));
+    let notes = (d.noted.iter())
+        .filter(|note| note.kind == crate::report::NoteKind::VariableLikeAConstructor)
+        .inspect(|note| assert!(note.kind.is_a_warning(), "{note:?}"))
+        .map(|note| (note.at, note.words()));
+    let mut all: Vec<_> = (errors.chain(notes))
+        .filter(|(_, said)| crate::report::is_a_warning(said))
+        .collect();
+    all.sort_by_key(|it| it.0.start);
+    all.dedup_by_key(|it| it.0);
+    all
+}
+
+/// What is said of the misread patterns of `d`. An admitted declaration has none.
+fn said_of(d: &DeclReport) -> (Status, Vec<String>) {
+    let said = Vec::from_iter(misread(d).into_iter().map(|it| it.1));
+    (d.status, said)
+}
+
+/// Of each declaration of `entry`: its name, its status, and the text at the place of each of its misread patterns.
+fn told(entry: &str) -> Vec<(String, Status, Vec<String>)> {
     let c = run(entry);
     assert!(c.stopped.is_none(), "{entry}: {:?}", c.stopped);
+    let at = |d: &DeclReport| {
+        misread(d)
+            .iter()
+            .map(|it| it.0.text(entry).to_string())
+            .collect()
+    };
     (c.decls.iter())
-        .map(|d| {
-            let at = (d.noted.iter())
-                .filter(|note| note.kind == crate::report::NoteKind::VariableLikeAConstructor)
-                .inspect(|note| assert!(note.kind.is_a_warning(), "{note:?}"))
-                .map(|note| note.at.text(entry).to_string())
-                .collect();
-            (d.name.clone(), d.status, at)
-        })
+        .map(|d| (d.name.clone(), d.status, at(d)))
         .collect()
 }
 
@@ -65,15 +90,20 @@ fn entry(under: Under, text: &str) -> String {
     }
 }
 
-/// The declaration `p` of each text is admitted, with a warning at each of these names, in the order of the text. Every row that fails is named.
+/// The declaration `p` of each text is refused for these names, in the order of the text, and for nothing else; it is admitted if there are none. Every
+/// row that fails is named.
 #[track_caller]
-fn admitted_and_warned(rows: &[(&str, Under, &str, &[&str])]) {
+fn refused_at(rows: &[(&str, Under, &str, &[&str])]) {
     let mut wrong = Vec::new();
     for (what, under, text, at) in rows {
-        let all = warned(&entry(*under, text));
+        let all = told(&entry(*under, text));
         let p = all.iter().find(|(name, ..)| name == "p").expect("p");
-        if p.1 != Status::Admitted || p.2 != *at {
-            wrong.push(format!("{what}: {:?}, warned at {:?}", p.1, p.2));
+        let status = match at.is_empty() {
+            true => Status::Admitted,
+            false => Status::Rejected,
+        };
+        if p.1 != status || p.2 != *at {
+            wrong.push(format!("{what}: {:?}, told at {:?}", p.1, p.2));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("; "));
@@ -85,7 +115,7 @@ const ZERO: Under = Under::Field("zero");
 /// `elim` that is a split of the function; an `elim` that is none, flat and not flat; a tuple pattern.
 #[test]
 fn on_every_road_that_binds_a_patterns_variable() {
-    admitted_and_warned(&[
+    refused_at(&[
         (
             "one clause",
             ZERO,
@@ -162,9 +192,9 @@ fn on_every_road_that_binds_a_patterns_variable() {
     ]);
     // (all that is said of a `mutual` block stands in its first member's report)
     let text = "mutual\n  pub a : ℕ → ℕ\n  a z0 = z0\n  a (suc zero) = b zero\n\n  pub b : ℕ → ℕ\n  b z0 = z0\n  b (suc n) = a n\n";
-    let all = warned(&entry(ZERO, text));
+    let all = told(&entry(ZERO, text));
     assert!(
-        all.iter().all(|(_, status, _)| *status == Status::Admitted),
+        all.iter().all(|(_, status, _)| *status == Status::Rejected),
         "{all:?}"
     );
     assert_eq!(
@@ -179,7 +209,7 @@ fn on_every_road_that_binds_a_patterns_variable() {
 #[test]
 fn by_the_declared_names_of_the_constructors_of_the_matched_type() {
     let none = Under::Field("none");
-    admitted_and_warned(&[
+    refused_at(&[
         (
             "not imported; one clause",
             Under::NotAsZero,
@@ -207,18 +237,18 @@ fn by_the_declared_names_of_the_constructors_of_the_matched_type() {
         (
             "the other sort",
             none,
-            "abbrev pub p : Tree → ℕ\np none = z0\n",
+            "abbrev pub p : Tree → Tree\np none = none\n",
             &[],
         ),
     ]);
 }
 
-/// No warning: where the name is the constructor; at another type; of a hypothesis's name, which is matched at nothing; of a plain λ's and a plain
+/// Admitted: where the name is the constructor; at another type; of a hypothesis's name, which is matched at nothing; of a plain λ's and a plain
 /// `let`'s name, which are no patterns; at an abstract definition. AND WHAT IT MISSES: an alias that is hidden, which is spelled like no
 /// constructor.
 #[test]
-fn what_draws_none() {
-    admitted_and_warned(&[
+fn what_is_admitted() {
+    refused_at(&[
         (
             "the constructor",
             Under::All,
@@ -266,8 +296,8 @@ fn what_draws_none() {
 
 /// In a lone clause of variables the type is computed too.
 #[test]
-fn a_lone_clause_is_warned_at_a_type_that_has_to_be_computed() {
-    admitted_and_warned(&[
+fn a_lone_clause_is_refused_at_a_type_that_has_to_be_computed() {
+    refused_at(&[
         (
             "a type that a computation gives",
             ZERO,
@@ -361,7 +391,7 @@ fn at_a_type_that_a_computation_gives() {
         ),
         (
             "in the list of a call that is not made, which is read all the same",
-            "pub p : ℕ → ℕ\np z0 = z0\np (suc k) = first_of (assumption, search (p k, λ (r : El zero × ℕ). let (Square, n) = r in n))\n",
+            "pub p : ℕ → ℕ\np z0 = z0\np (suc k) = first_of (choose_data assumption, choose_data (search (p k, λ (r : El zero × ℕ). let (Square, n) = r in n)))\n",
             &["Square"],
         ),
         (
@@ -383,14 +413,14 @@ fn at_a_type_that_a_computation_gives() {
         ),
     ] {
         let text = format!("from lib.Sh use Circle, Opt, No, Yes, El, far\n\n{text}");
-        admitted_and_warned(&[(what, Under::All, &text, at)]);
+        refused_at(&[(what, Under::All, &text, at)]);
     }
     // (the exact spelling in a later case goes before a capital in an earlier one)
     let later = "from lib.Sh use Rev\n\nabbrev pub p : (n : ℕ) → Rev n → ℕ\np (suc (suc k)) r = z0\np n Square = z0\n";
-    let notes = run(&entry(Under::All, later)).decls.remove(0).notes;
+    let said = misread(&run(&entry(Under::All, later)).decls[0]);
     assert!(
-        matches!(&notes[..], [one] if one.1.contains("not only the constructor")),
-        "{notes:?}"
+        matches!(&said[..], [one] if one.1.contains("not only the constructor")),
+        "{said:?}"
     );
     let steps = |name: &str| {
         let lets = format!("let ({name}, n) = r in ").repeat(50);
@@ -400,25 +430,29 @@ fn at_a_type_that_a_computation_gives() {
         run(&entry(Under::All, &text)).decls[0].steps.elaboration
     };
     assert!(steps("Square") <= steps("square") + 8_300);
-    // (at a limit that the text just meets, it is admitted)
+    // (at a limit that the text just meets, the refusal is this one, and not that of the limit)
     let text = format!(
         "from lib.Sh use El, far\n\nabbrev pub p : El ({dear}) × ℕ → ℕ\np r = let (Square, n) = r in n\n"
     );
-    let notes = run(&entry(Under::All, &text)).decls.remove(0).notes;
-    let told = |it: &str| {
-        it.starts_with(crate::report::AT_A_DEAR_TYPE_NOTE)
-            && crate::report::note_kind(it) == Some("variable-like-a-constructor")
+    let at_a_dear_type = |c: &Checked| {
+        let told = |it: &str| {
+            it.starts_with(crate::report::AT_A_DEAR_TYPE_NOTE)
+                && crate::report::note_kind(it) == Some("variable-like-a-constructor")
+        };
+        matches!(&misread(&c.decls[0])[..], [one] if told(&one.1))
     };
-    assert!(matches!(&notes[..], [one] if told(&one.1)), "{notes:?}");
+    let c = run(&entry(Under::All, &text));
+    assert!(at_a_dear_type(&c), "{:?}", c.decls[0]);
     let small = text.replace("Square", "square");
     let passes = |text: &str, most| run_under(&entry(Under::All, text), Some(most)).accepted();
     let least = (1..40).map(|k| 100 * k).find(|most| passes(&small, *most));
-    assert!(passes(&text, least.expect("a limit that serves")));
+    let least = Some(least.expect("a limit that serves"));
+    assert!(at_a_dear_type(&run_under(&entry(Under::All, &text), least)));
 }
 
-/// A short name is near a constructor only if both begin with a capital.
+/// A name of two or three characters is near a constructor that is one edit away. Of two characters both, only if both begin with a capital.
 #[test]
-fn short_names_with_a_capital() {
+fn short_names() {
     let with = |con: &str, clause: &str| {
         format!(
             "pub data W : Type 0 where\n  {con}\n  other : W\n\nabbrev pub p : W → W\np other = other\n{clause}\n"
@@ -435,11 +469,17 @@ fn short_names_with_a_capital() {
         ("one", "A : W", "p B = other", None),
         ("used", "Fp8 : W", "p Fp9 = Fp9", None),
         ("far", "Fp8 : W", "p Xs = other", None),
-        ("a small constructor", "fp8 : W", "p Fp8 = other", None),
-        ("a small variable", "Fp8 : W", "p fp8 = other", None),
+        (
+            "a small constructor",
+            "fp8 : W",
+            "p Fp8 = other",
+            Some("Fp8"),
+        ),
+        ("a small variable", "Fp8 : W", "p fp8 = other", Some("fp8")),
+        ("two, with no capital", "u8 : W", "p u9 = other", None),
     ];
     for (what, con, clause, at) in rows {
-        admitted_and_warned(&[(what, Under::All, &with(con, clause), at.as_slice())]);
+        refused_at(&[(what, Under::All, &with(con, clause), at.as_slice())]);
     }
     // (near no constructor, at a type whose constructors all begin with a capital)
     let colors =
@@ -451,19 +491,20 @@ fn short_names_with_a_capital() {
         ("p Y = Red\n", &[]),
         ("p Γ' = Red\n", &[]),
     ] {
-        admitted_and_warned(&[(last, Under::All, &format!("{colors}{last}"), at)]);
+        refused_at(&[(last, Under::All, &format!("{colors}{last}"), at)]);
     }
     let fields = "pub data B : Type 0 where\n  Box : ℕ → B\n\nabbrev pub p : B → ℕ\np Other = z0\n";
-    admitted_and_warned(&[("no bare constructor", Under::All, fields, &[])]);
+    refused_at(&[("no bare constructor", Under::All, fields, &[])]);
     let first = |text: &str| run(&entry(Under::All, text)).decls.remove(1);
     let tie = first(&with("Fp8 Fp4 : W", "p Fp9 = other"));
-    assert!(tie.notes[0].1.contains("`Fp9` is near `Fp8`"), "{tie:?}");
+    let said = tie.errors[0].words();
+    assert!(said.contains("`Fp9` is near `Fp8`"), "{said}");
     let overlap = first(&with("Fp8 : W", "p Fp9 = other\np Fp8 = other"));
     let said = overlap.errors[0].words();
     assert!(said.contains("for the constructor write `Fp8`"), "{said}");
     let pun = "pub data W : Type 0 where\n  Fp8 : W\n\npub data P : W → Type 0 where\n  c : P Fp8\n\nabbrev pub p : {Fp9 : W} → P Fp9 → W\np {Fp9} y = Fp8\n";
     for text in [pun, &pun.replace("p {Fp9}", "p {Fp9 = Fp9}")] {
-        admitted_and_warned(&[("the signature's own name", Under::All, text, &[])]);
+        refused_at(&[("the signature's own name", Under::All, text, &[])]);
     }
 }
 
@@ -475,17 +516,17 @@ fn a_near_spelling_that_a_later_member_uses() {
             "mutual\n  pub a : ℕ → ℕ\n  a z0 = z0\n  a (suc n) = b n\n\n  pub b : ℕ → ℕ\n  b z0 = z0\n  b (suc zer0) = {body}\n"
         )
     };
-    let warnings = |body| {
-        let all = warned(&entry(Under::All, &block(body)));
+    let misread = |body| {
+        let all = told(&entry(Under::All, &block(body)));
         all.into_iter().flat_map(|it| it.2).count()
     };
-    assert_eq!([warnings("a zer0"), warnings("z0")], [0, 1]);
+    assert_eq!([misread("a zer0"), misread("z0")], [0, 1]);
 }
 
-/// A near spelling of a constructor that a bare word can match, by a variable that is not used.
+/// A near spelling of a constructor, by a variable that is not used.
 #[test]
 fn near_spellings() {
-    admitted_and_warned(&[
+    refused_at(&[
         (
             "one edit",
             Under::All,
@@ -502,19 +543,19 @@ fn near_spellings() {
             "near one that has fields",
             Under::All,
             "abbrev pub p : ℕ → ℕ\np succ = z0\n",
-            &[],
+            &["succ"],
         ),
         (
             "a short name",
             Under::All,
             "abbrev pub p : Vec ℕ z0 → ℕ\np nl = z0\n",
-            &[],
+            &["nl"],
         ),
         (
             "a short name in another case",
             Under::All,
             "abbrev pub p : Vec ℕ z0 → ℕ\np Nil = z0\n",
-            &[],
+            &["Nil"],
         ),
         (
             "a variable that is used",
@@ -540,7 +581,7 @@ fn near_spellings() {
         "abbrev pub p : ℕ → ℕ\np zer0 = z0\n",
     ));
     assert_eq!(
-        c.decls[0].notes[0].1,
+        c.decls[0].errors[0].words(),
         "this pattern binds a variable spelled like a constructor: `zer0` is near `zero`, but matches every `ℕ` here. To match `zero`, write `z0`; for a variable that is not used, write `_`"
     );
 }
@@ -580,7 +621,7 @@ fn beside_the_scope_checkers_note_on_a_refused_declaration() {
 /// The matched type is seen through definitions that unfold there, by looking alone: an abbreviation, an abbreviation of one, one with a parameter.
 #[test]
 fn through_the_abbreviations_that_the_type_stands_behind() {
-    admitted_and_warned(&[
+    refused_at(&[
         (
             "an abbreviation",
             ZERO,
@@ -614,9 +655,9 @@ fn through_the_abbreviations_that_the_type_stands_behind() {
     ]);
 }
 
-/// Eight texts that antt refused before the warning came stay refused, by the same kind of error. (It passes without the warning too: it pins them.)
+/// Eight texts that are refused for something else as well keep that error first.
 #[test]
-fn it_admits_nothing_that_was_refused() {
+fn another_error_of_the_text_goes_first() {
     use crate::elab::error::ElabErrorKind as EK;
     for (what, under, text, kind) in [
         (
@@ -681,9 +722,10 @@ fn the_words() {
     let text = entry(ZERO, "abbrev pub p : ℕ → ℕ\np zero = z0\n");
     let c = run(&text);
     let p = c.decls.iter().find(|d| d.name == "p").expect("p");
-    let [(_, said)] = &p.notes[..] else {
-        panic!("{:?}", p.notes)
+    let [error] = &p.errors[..] else {
+        panic!("{:?}", p.errors)
     };
+    let said = &*error.words();
     assert_eq!(
         said,
         "this pattern binds a variable spelled like a constructor: `zero` matches every `ℕ` here, not only the constructor. To match that, write it behind its type, `ℕ.zero`; to bind a variable, give it another name"
@@ -699,22 +741,18 @@ fn the_words() {
 }
 
 /// In the tuple pattern of a λ or a `let` the constructor cannot be written in the variable's place: such a pattern holds names, `_` and tuples alone. So
-/// there the warning says what can be written instead, and each thing that it says to write is admitted.
+/// there the refusal says what can be written instead, and each thing that it says to write is admitted.
 #[test]
 fn in_the_tuple_of_a_lambda_or_a_let_it_says_what_can_be_written() {
     let p_at = |ty: &str, body: &str| {
         let c = run(&format!("{NOT_AS_ZERO}abbrev pub p : {ty} → ℕ\n{body}\n"));
         assert!(c.stopped.is_none(), "{body}: {:?}", c.stopped);
         let p = c.decls.iter().find(|d| d.name == "p").expect("p");
-        let warnings: Vec<String> = (p.notes.iter())
-            .filter(|(_, said)| crate::report::is_a_warning(said))
-            .map(|(_, said)| said.clone())
-            .collect();
-        (p.status, warnings)
+        said_of(p)
     };
     let p_of = |body: &str| p_at("ℕ × ℕ", body);
     let words = "this pattern binds a variable spelled like a constructor: `zero` matches every `ℕ` here, not only the constructor. To match that, bind another name here and take it apart with `elim`, or write clauses, with the pattern `ℕ.zero`; to bind a variable, give it another name. (The pattern of a λ or a `let` matches no constructor.)";
-    for (ty, warned, refused) in [
+    for (ty, misread, refused) in [
         ("ℕ × ℕ", "p = λ (zero, n). n", "p = λ (ℕ.zero, n). n"),
         (
             "ℕ × ℕ",
@@ -729,9 +767,9 @@ fn in_the_tuple_of_a_lambda_or_a_let_it_says_what_can_be_written() {
         ),
     ] {
         assert_eq!(
-            p_at(ty, warned),
-            (Status::Admitted, vec![words.to_string()]),
-            "{warned}"
+            p_at(ty, misread),
+            (Status::Rejected, vec![words.to_string()]),
+            "{misread}"
         );
         // (why the other roads' advice is not given here)
         assert_eq!(p_at(ty, refused).0, Status::Rejected, "{refused}");
@@ -749,23 +787,19 @@ fn in_the_tuple_of_a_lambda_or_a_let_it_says_what_can_be_written() {
     ] {
         assert_eq!(p_of(followed), (Status::Admitted, Vec::new()), "{followed}");
     }
-    // A tuple in a CLAUSE or a CASE can hold a constructor, so there the warning says to write it behind its type, as on every other road. (The names
+    // A tuple in a CLAUSE or a CASE can hold a constructor, so there the refusal says to write it behind its type, as on every other road. (The names
     // of a case's field that holds names alone are bound by the same function as a λ's.) And that can be followed.
     let over = |ty: &str, con: &str, body: &str| {
         let head = format!("from lib.Nat use ℕ, suc, {ty}, {con}\nfrom lib.Nat use zero as z0\n\n");
         let c = run(&format!("{head}abbrev pub p : {ty} → ℕ\n{body}\n"));
         assert!(c.stopped.is_none(), "{body}: {:?}", c.stopped);
         let p = c.decls.iter().find(|d| d.name == "p").expect("p");
-        let warnings: Vec<String> = (p.notes.iter())
-            .filter(|(_, said)| crate::report::is_a_warning(said))
-            .map(|(_, said)| said.clone())
-            .collect();
-        (p.status, warnings)
+        said_of(p)
     };
     let both = |body: &str| over("Both", "mk", body);
     // (a tuple inside a case's field: the function that binds the names calls itself, and must go on saying where the pattern stands)
     let deep = |body: &str| over("Deep", "dp", body);
-    for (what, (status, warnings)) in [
+    for (what, (status, said)) in [
         ("a clause", p_of("p (zero, n) = n")),
         (
             "a tuple in a flat elim's field",
@@ -782,9 +816,9 @@ fn in_the_tuple_of_a_lambda_or_a_let_it_says_what_can_be_written() {
         ("a tail elim's field", both("p = elim [ mk (zero, n) ↦ n ]")),
         ("a clause's field", both("p (mk (zero, n)) = n")),
     ] {
-        assert_eq!((status, warnings.len()), (Status::Admitted, 1), "{what}");
+        assert_eq!((status, said.len()), (Status::Rejected, 1), "{what}");
         let old = "write it behind its type, `ℕ.zero`; to bind a variable, give it another name";
-        assert!(warnings[0].ends_with(old), "{what}: {}", warnings[0]);
+        assert!(said[0].ends_with(old), "{what}: {}", said[0]);
     }
     for followed in [
         "p b = elim b [ dp ((ℕ.zero, m), n) ↦ n | dp ((suc k, m), n) ↦ k ]",
@@ -837,16 +871,12 @@ fn what_it_says_to_write_is_read_where_the_constructor_is_spelled_like_a_derived
             ));
             assert!(c.stopped.is_none(), "{what}: {:?}", c.stopped);
             let p = c.decls.iter().find(|d| d.name == "p").expect("p");
-            let warnings: Vec<String> = (p.notes.iter())
-                .filter(|(_, said)| crate::report::is_a_warning(said))
-                .map(|(_, said)| said.clone())
-                .collect();
-            (p.status, warnings)
+            said_of(p)
         };
-        let (status, warnings) = p_of(&format!("c0 ↦ c0 | {next} {con} ↦ c0"));
-        assert_eq!((status, warnings.len()), (Status::Admitted, 1), "{what}");
+        let (status, said) = p_of(&format!("c0 ↦ c0 | {next} {con} ↦ c0"));
+        assert_eq!((status, said.len()), (Status::Rejected, 1), "{what}");
         let says = format!("write it behind its type, `{advised}`;");
-        assert!(warnings[0].contains(&says), "{what}: {}", warnings[0]);
+        assert!(said[0].contains(&says), "{what}: {}", said[0]);
         let followed = p_of(&format!(
             "c0 ↦ c0 | {next} {advised} ↦ c0 | {next} ({next} n) ↦ n"
         ));
@@ -854,8 +884,8 @@ fn what_it_says_to_write_is_read_where_the_constructor_is_spelled_like_a_derived
     }
 }
 
-/// The advice can be followed. Under each header the warning names the constructor behind its type, as the type can be written there. With just that in
-/// the pattern's place, in a match that is complete if it is the constructor, the text is admitted with no warning.
+/// The advice can be followed. Under each header the refusal names the constructor behind its type, as the type can be written there. With just that in
+/// the pattern's place, in a match that is complete if it is the constructor, the text is admitted.
 #[test]
 fn what_it_says_to_write_is_read_as_the_constructor() {
     let field = format!("{ALL}open both use first as zero\n\n");
@@ -877,16 +907,12 @@ fn what_it_says_to_write_is_read_as_the_constructor() {
                 "{head}abbrev pub p : {ty} → {ty}\np = elim [ {cases} ]\n"
             ));
             let p = c.decls.iter().find(|d| d.name == "p").expect("p");
-            let warnings: Vec<String> = (p.notes.iter())
-                .filter(|(_, said)| crate::report::is_a_warning(said))
-                .map(|(_, said)| said.clone())
-                .collect();
-            (p.status, warnings)
+            said_of(p)
         };
-        let (status, warnings) = p_of("z0 ↦ z0 | suc zero ↦ z0");
-        assert_eq!((status, warnings.len()), (Status::Admitted, 1), "{what}");
+        let (status, said) = p_of("z0 ↦ z0 | suc zero ↦ z0");
+        assert_eq!((status, said.len()), (Status::Rejected, 1), "{what}");
         let says = format!("write it behind its type, `{advised}`;");
-        assert!(warnings[0].contains(&says), "{what}: {}", warnings[0]);
+        assert!(said[0].contains(&says), "{what}: {}", said[0]);
         let followed = p_of(&format!("z0 ↦ z0 | suc {advised} ↦ z0 | suc (suc n) ↦ n"));
         assert_eq!(followed, (Status::Admitted, Vec::new()), "{what}");
     }
@@ -965,10 +991,12 @@ fn a_catch_all_spelled_like_a_constructor_is_refused() {
         assert!(words.contains("for the constructor write `"), "{words}");
     }
     assert_eq!(first("p : ℕ → ℕ\np (suc n) = n\np other = z0\n"), None);
-    assert_eq!(
-        first("p : ℕ → ℕ → ℕ\np (suc n) m = n\np _ zero = z0\n"),
-        None
-    );
+    // (one that does not catch what is left, since a clause above it takes every number there)
+    let (at, _) = first("p : ℕ → ℕ → ℕ\np (suc n) m = n\np _ zero = z0\n").expect("refused");
+    assert_eq!(at, "zero");
+    // (a prime says that another thing is meant: antt itself tells a variable from a constructor so, and what it prints reads back)
+    assert_eq!(first("p : ℕ → ℕ\np (suc n) = n\np zero' = z0\n"), None);
+    assert!(first("p : ℕ → ℕ\np (suc n) = n\np zer = z0\n").is_some());
 }
 
 /// `[x]` is a name, and `[ ]` a system: whoever meant a list is told.
@@ -981,14 +1009,17 @@ fn a_list_set_tight_or_empty_is_told() {
         ("l = let [x] = l in l", &["[x]"]),
         ("= λ [x]. []", &["[x]"]),
         ("= λ ([x] : L). []", &[]),
-        ("«[x]» = []", &[]),
+        ("«[x]» = «[x]»", &[]),
         ("a[i] = []", &[]),
     ] {
-        let told = warned(&format!("{list}p : L → L\np {clause}\n"));
+        let told = told(&format!("{list}p : L → L\np {clause}\n"));
         assert_eq!(
             (told[1].1, &told[1].2[..]),
             (
-                Status::Admitted,
+                match at.is_empty() {
+                    true => Status::Admitted,
+                    false => Status::Rejected,
+                },
                 at.iter()
                     .map(|it| it.to_string())
                     .collect::<Vec<_>>()

@@ -104,7 +104,9 @@ fn it_is_told_of_a_refusal_alone_and_of_that_declarations_own_patterns() {
     let (src, c) = check("mod _ (refl : ℕ) where\n  k : ℕ → ℕ\n  k refl = k\n");
     assert_eq!(decl(&c, "k").status, Status::Rejected);
     assert!(told(&src, decl(&c, "k")).is_empty());
-    let (src, c) = check("bad : ℕ\nbad = bad\n\ng : (n m : ℕ) → n ≡ m → ℕ\ng n m refl = bad\n");
+    let (src, c) = check(
+        "bad : ℕ\nbad = bad\n\ng : (n m : ℕ) → n ≡ m → (n ≡ m) × ℕ\ng n m refl = (refl , bad)\n",
+    );
     assert_eq!(
         decl(&c, "g").status,
         Status::Skipped,
@@ -114,7 +116,7 @@ fn it_is_told_of_a_refusal_alone_and_of_that_declarations_own_patterns() {
     assert!(told(&src, decl(&c, "g")).is_empty());
     // (nor a `mutual` block that was not checked, one member of which then counts as rejected, with no error of its own)
     let (src, c) = check(
-        "mutual\n  data Tree : Type 0 where\n    leaf : Tree\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\nbad : ℕ\nbad = bad\n\nmutual\n  sizeT : Tree → ℕ\n  sizeT leaf = bad\n  sizeT (node f) = sizeF f\n\n  sizeF : Forest → ℕ\n  sizeF nil = zero\n  sizeF (cons refl f) = sizeF f\n",
+        "mutual\n  data Tree : Type 0 where\n    leaf : Tree\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\nbad : ℕ\nbad = bad\n\nmutual\n  sizeT : Tree → ℕ\n  sizeT leaf = bad\n  sizeT (node f) = sizeF f\n\n  sizeF : Forest → ℕ\n  sizeF nil = zero\n  sizeF (cons refl f) = sizeT refl\n",
     );
     assert_eq!(
         (decl(&c, "sizeT").status, decl(&c, "sizeF").status),

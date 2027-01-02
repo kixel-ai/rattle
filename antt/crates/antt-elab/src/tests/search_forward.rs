@@ -100,12 +100,12 @@ fn yielded(text: &str) -> Option<u64> {
 #[test]
 fn a_listed_lemma_of_one_premise_is_run_forward() {
     for text in [
-        "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = search (and-l, and-r)",
-        "it : (a b c d : Bool) → T (a && b && c && d) → T c\nit a b c d t = search (and-l, and-r)",
-        "it : (a b c d : Bool) → T (a && b && c && d) → T b\nit a b c d t = search (and-l, and-r)",
+        "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = choose_data (search (and-l, and-r))",
+        "it : (a b c d : Bool) → T (a && b && c && d) → T c\nit a b c d t = choose_data (search (and-l, and-r))",
+        "it : (a b c d : Bool) → T (a && b && c && d) → T b\nit a b c d t = choose_data (search (and-l, and-r))",
         // (what it yields is a premise of another lemma; and a part of a pair that is built)
         "it : (m p : ℕ) (c d : Bool) → T (c && leb m p && d) → m ≤ p\nit m p c d t = search (and-l, and-r, leb→le)",
-        "it : (a b c : Bool) → T (a && b && c) → T c × T a\nit a b c t = search (and-l, and-r)",
+        "it : (a b c : Bool) → T (a && b && c) → T c × T a\nit a b c t = choose_data (search (and-l, and-r))",
     ] {
         let (_, (status, kind, message), _) = ran_forward(text);
         assert_eq!(
@@ -120,9 +120,9 @@ fn a_listed_lemma_of_one_premise_is_run_forward() {
 #[test]
 fn forward_through_a_definition_that_unfolds() {
     for text in [
-        "it : (a b : Bool) → T (a && b) → T b\nit a b t = search (and-l, and-r)",
-        "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = search (and-l, and-r)",
-        "it : (a b c d : Bool) → T (a && b && c && d) → T c\nit a b c d t = search (and-l, and-r)",
+        "it : (a b : Bool) → T (a && b) → T b\nit a b t = choose_data (search (and-l, and-r))",
+        "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = choose_data (search (and-l, and-r))",
+        "it : (a b c d : Bool) → T (a && b && c && d) → T c\nit a b c d t = choose_data (search (and-l, and-r))",
     ] {
         let src = format!(
             "{PRE}{}\n{text}\n",
@@ -148,7 +148,7 @@ fn what_a_given_has_settled_is_held_to_its_type() {
     let (_, (status, kind, message), _) = ran_forward(
         "record Mag {ℓ} (A : Type ℓ) : Type ℓ where\n  op : A → A → A\n\ndata Pp {ℓ} (B : Type ℓ) : Type ℓ where\n  pp : Pp B\n\n\
          data Qq : Type 0 where\n  qq : Qq\n\nlem {ℓ} : {A : Type ℓ} {B : Type ℓ} → (M : Mag A) → Pp B → Qq\nlem M p = qq\n\n\
-         it : (M₀ : Mag ℕ) → Pp (Type 0) → Qq\nit M₀ h = search (lem, M₀)",
+         it : (M₀ : Mag ℕ) → Pp (Type 0) → Qq\nit M₀ h = choose_data (search (lem, M₀))",
     );
     assert_eq!(
         (status, kind),
@@ -163,10 +163,10 @@ fn a_lemma_that_goes_round_does_not_fill_the_count() {
     let more = "cm : (a b : Bool) → T (a && b) → T (b && a)\nunfolding ◌&&◌\ncm true true t = t\ncm true false t = t\ncm false true t = t\ncm false false t = t\n\n\
                 idl : (a : Bool) → T a → T a\nidl a t = t\n\n";
     let (_, (status, kind, message), _) = ran_forward(&format!(
-        "{more}it : (a b c d e f g h : Bool) → T (a && b && c && d && e && f && g && h) → T a\nit a b c d e f g h t = search (and-l, and-r, cm, idl) depth 7"
+        "{more}it : (a b c d e f g h : Bool) → T (a && b && c && d && e && f && g && h) → T a\nit a b c d e f g h t = choose_data (search (and-l, and-r, cm, idl) depth 7)"
     ));
     assert_eq!((status, kind), (Status::Admitted, None), "{message}");
-    let text = format!("{more}it : (a b : Bool) → T a → T b\nit a b t = search idl");
+    let text = format!("{more}it : (a b : Bool) → T a → T b\nit a b t = choose_data (search idl)");
     assert_eq!(ran_forward(&text).1.0, Status::Rejected);
     assert_eq!(yielded(&text).unwrap_or(0), 0);
 }
@@ -175,25 +175,27 @@ fn a_lemma_that_goes_round_does_not_fill_the_count() {
 /// served has come is not told as of no use.
 #[test]
 fn a_bound_of_the_walk_is_told_and_a_root_is_credited() {
-    let four =
-        "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = search (and-l, and-r)";
-    let (_, (status, _, message), _) = ran_forward(&format!("{four} depth 1"));
+    let four = |opts: &str| {
+        if opts.is_empty() {
+            "it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = choose_data (search (and-l, and-r))".to_string()
+        } else {
+            format!("it : (a b c d : Bool) → T (a && b && c && d) → T a\nit a b c d t = choose_data (search (and-l, and-r) {opts})")
+        }
+    };
+    let (_, (status, _, message), _) = ran_forward(&four("depth 1"));
     assert_eq!(status, Status::Rejected, "{message}");
     assert!(
         message.contains("It stopped 1 lemma deep")
             && !message.contains("A deeper search would find nothing either"),
         "{message}"
     );
-    assert_eq!(
-        ran_forward(&format!("{four} depth 2")).1.0,
-        Status::Admitted
-    );
+    assert_eq!(ran_forward(&four("depth 2")).1.0, Status::Admitted);
     for none in ["depth 0", "fits 0"] {
-        let (passes, (status, ..), _) = ran_forward(&format!("{four} {none}"));
+        let (passes, (status, ..), _) = ran_forward(&four(none));
         assert_eq!((passes, status), (0, Status::Rejected), "{none}");
     }
     let src = format!(
-        "{PRE}{CONJUNCTS}\nit : (a b c : Bool) → (ℕ → T (a && b && c)) → T a\nit a b c g = search (and-l, and-r, g zero)\n"
+        "{PRE}{CONJUNCTS}\nit : (a b c : Bool) → (ℕ → T (a && b && c)) → T a\nit a b c g = choose_data (search (and-l, and-r, g zero))\n"
     );
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
@@ -210,11 +212,13 @@ fn a_bound_of_the_walk_is_told_and_a_root_is_credited() {
 /// The pass is the last, and is made only at need: not where an earlier search proves the goal, and not where no listed lemma yields anything.
 #[test]
 fn the_pass_forward_is_made_last_and_only_at_need() {
-    let (_, (status, ..), _) =
-        ran_forward("it : (a b : Bool) → T (a && b) → T a\nit a b t = search (and-l, and-r)");
+    let (_, (status, ..), _) = ran_forward(
+        "it : (a b : Bool) → T (a && b) → T a\nit a b t = choose_data (search (and-l, and-r))",
+    );
     assert_eq!(status, Status::Admitted);
-    let (passes, (status, kind, message), _) =
-        ran_forward("it : (a b : Bool) → T a → T (a && b)\nit a b t = search (and-l, and-r)");
+    let (passes, (status, kind, message), _) = ran_forward(
+        "it : (a b : Bool) → T a → T (a && b)\nit a b t = choose_data (search (and-l, and-r))",
+    );
     assert_eq!(
         (status, kind),
         (Status::Rejected, Some(EK::NoProofFound)),
@@ -222,7 +226,7 @@ fn the_pass_forward_is_made_last_and_only_at_need() {
     );
     assert_eq!(passes, 0);
     // (it yields, and to no avail: the refusal records how much was yielded)
-    let text = "it : (a b c : Bool) → T (a && b) → T c\nit a b c t = search (and-l, and-r)";
+    let text = "it : (a b c : Bool) → T (a && b) → T c\nit a b c t = choose_data (search (and-l, and-r))";
     let (passes, (status, kind, message), _) = ran_forward(text);
     assert_eq!(
         (status, kind),
@@ -243,7 +247,7 @@ fn a_low_fits_lowers_what_may_be_yielded() {
     let bs: String = (0..40).map(|i| format!(" b{i}")).collect();
     let with = |fits: u32| {
         yielded(&format!(
-            "it : (a{bs} : Bool) → {facts}T b0\nit a{bs}{names} = search (and-l, and-r) fits {fits} depth 3"
+            "it : (a{bs} : Bool) → {facts}T b0\nit a{bs}{names} = choose_data (search (and-l, and-r) fits {fits} depth 3)"
         ))
     };
     for (fits, so_many) in [(2000, 64), (1000, 64), (500, 32), (50, 6)] {
@@ -271,7 +275,7 @@ data Reach : V → V → Type 0 where
   trans : (x y z : V) → Reach x y → Reach y z → Reach x z
 
 it : Reach a d
-it = let p : T (edge a b) = triv in let q : T (edge c d) = triv in let r : T (edge b c) = triv in search (step, trans)";
+it = let p : T (edge a b) = triv in let q : T (edge c d) = triv in let r : T (edge b c) = triv in choose_data (search (step, trans))";
     let (_, (status, _, message), _) = ran_forward(text);
     assert_eq!(status, Status::Admitted, "{message}");
 }

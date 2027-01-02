@@ -710,7 +710,7 @@ fn a_built_in_module_that_declares_a_name_is_told() {
 /// `--no-advice` gives the same refusals at the same places, without what further runs add, and leaves the file's records alone.
 #[test]
 fn no_advice_drops_words_alone() {
-    let text = "from store.X use S, s\n\nf : S → S\nf x = x\n\nt : Id S (f s) s\nt = refl\n\nu : S\nu = tt\n\nv : S\nv = three\n\nw : (P Q : Type 0) → (Q → P) → P\nw P Q h = search\n";
+    let text = "from store.X use S, s\n\nf : S → S\nf x = x\n\nt : Id S (f s) s\nt = refl\n\nu : S\nu = tt\n\nv : S\nv = three\n\nw : (P Q : Type 0) → (Q → P) → P\nw P Q h = choose_data search\n";
     let has = "pub three : Unit {0}\nthree = tt\n";
     let files = [
         ("c/src/Lib.antt", text),

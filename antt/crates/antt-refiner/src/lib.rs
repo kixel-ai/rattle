@@ -73,8 +73,8 @@ pub use drive::{Items, Worker, group, limit_of};
 pub use reread::{LeftOut, Reread, There, reread};
 pub use solver::Solver;
 pub use task::{
-    has_one_element_at_sight, holds_data, holds_types, is_a_statement_at_sight, is_plainly_data,
-    may_hold_data,
+    has_one_element_at_sight, holds_data, holds_types, is_a_statement_at_sight,
+    is_plainly_a_statement, is_plainly_data, may_hold_data,
 };
 
 use antt_tree::call::Tactics;

@@ -401,6 +401,11 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     ),
     (
         "Table",
+        "set_contents",
+        "it serves the list of the axioms that a module rests on, which every check makes anew",
+    ),
+    (
+        "Table",
         "looks_up_the_members",
         "it completes a row as its file has it; a refusal makes the check start over",
     ),

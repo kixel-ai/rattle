@@ -410,8 +410,9 @@ check_collections() {
 check_refusals() {
     local folder=std/src/collections
 
-    edit $folder/btree_map/fallible.rt 'self.children.pop();' ''
-    edit $folder/btree_map/fallible.rt 'return Err((key, value, Some(gap)));' 'return Ok(None);'
+    edit $folder/btree_map/fallible.rt $'return false;\n        };\n        insert_for_last' \
+        $'self.children.as_mut_slice().reverse();\n            return false;\n        };\n        insert_for_last'
+    edit $folder/btree_map/fallible.rt 'return Err((key, value, Some(gap)));' 'return Ok(Some(value));'
     edit $folder/btree_map/room.rt $'!has_room {\n        return false;' $'!has_room {\n        out_of_memory();'
     edit $folder/btree_map/row.rt 'block.free(0, capacity as usize);' 'block.free(0, capacity as usize); self.len = kept as u16;'
     edit $folder/btree_set.rt 'return Ok(old.is_none())' 'return Ok(old.is_some())'

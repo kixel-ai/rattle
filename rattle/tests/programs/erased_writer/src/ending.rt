@@ -1,0 +1,55 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A formatter that hides its writer's type, and ends if its writer does.
+//!
+//! An unconditional `#[total]` is false: `ToOutput` fits the same type, and may never return. A `dyn`'s value says whether
+//! its code ends, and nothing is known of that value after a write, so this can't claim to end after a second one.
+
+use crate::format::Word;
+use crate::writers::{Capped, ToOutput};
+use std::fmt::{Result, Write};
+
+/// It has no clauses, since a `dyn` of a trait that has some can't be promised to end.
+pub trait Plain {
+    fn put(&mut self, text: &str) -> Result;
+}
+
+impl Plain for Capped {
+    #[total]
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+}
+
+impl Plain for ToOutput {
+    #[unconfined]
+    fn put(&mut self, text: &str) -> Result {
+        self.write_str(text)
+    }
+}
+
+#[derive(Drop)]
+pub struct PlainFormatter<'a> {
+    pub out: &'a mut dyn Plain,
+}
+
+/// A trait's method can't say when it ends, so each impl would have to.
+pub fn show(word: &Word, f: &mut PlainFormatter<'_>) -> Result
+    total_if { CallsEnd this-call f.old.out.old }
+    panics_only_if { ¬ (CallsNeverPanic f.old.out.old) }
+{
+    f.out.put(word.text.as_str())
+}
+
+/// Total code can erase a writer whose type it knows.
+#[total]
+pub fn show_capped(word: &Word, out: &mut Capped) -> Result {
+    show(word, &mut PlainFormatter { out })
+}
+
+/// The same function serves a writer that may never return.
+#[unconfined]
+pub fn show_output(word: &Word, out: &mut ToOutput) -> Result {
+    show(word, &mut PlainFormatter { out })
+}

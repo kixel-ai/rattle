@@ -16,7 +16,7 @@ from Rattle.std.crate.proofs.Collections.Ordered.Changes {𝓁} use
     alike_loses, dents, even_is_wide, is_wide, leaf_is_balanced, leaf_is_dented, leaf_is_settled,
     loose_child, loses, loses_settles, only_child
 from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use
-    child_of, empty_tree, full_child, has, is_inner, is_leaf, opened, parts, replaced, same_below,
+    child_of, empty_tree, full_child, has, is_empty, is_inner, is_leaf, opened, parts, replaced, same_below,
     shapes
 from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use
     not_past, set_after_remove, set_then_insert, still_there
@@ -341,12 +341,24 @@ collections-btree_map-node-impl-Node-K-V-2-shrink-returns-then-len-eq0-clause-sh
     let made = opened _ f.entries f.children f.is in
     (λ some. grind made, ap shape_of it.end-self)
 
+pub collections-btree_map-node-impl-Node-K-V-2-shrink-destroy_empty-requires :
+    needs.collections-btree_map-node-impl-Node-K-V-2-shrink-destroy_empty-requires-goal
+collections-btree_map-node-impl-Node-K-V-2-shrink-destroy_empty-requires _ it =
+    let f = it.fields_of-self in
+    let made = opened _ f.entries f.children f.is in
+    let whole = parts it.args.self.old in
+    let narrow : length f.children ≤ length f.entries + 1 = grind only (it.requires, made, whole) in
+    is_empty _ f.entries it.borrow-swap_remove.new it.replace.ensures.value grind
+      (grind (narrow, it.swap_remove-child.ensures.len))
+
 pub collections-btree_map-node-impl-Node-K-V-2-shrink-returns-clause-shape :
     needs.collections-btree_map-node-impl-Node-K-V-2-shrink-returns-clause-shape-goal
 collections-btree_map-node-impl-Node-K-V-2-shrink-returns-clause-shape _ it =
     let f = it.fields_of-self in
     let made = opened _ f.entries f.children f.is in
-    (grind made.0, rw it.end-self (child_of _ f.entries f.children 0 _ f.is it.swap_remove-self.ensures.value))
+    let child = child_of _ f.entries f.children 0 _ f.is it.swap_remove-child.ensures.value in
+    let stored : it.borrow-replace.new ≡ it.swap_remove-child.result = grind in
+    (grind made.0, rw (it.end-self, stored) child)
 
 pub collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-then-len-eq0-clause-settled :
     needs.collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-then-len-eq0-clause-settled-goal

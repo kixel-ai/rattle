@@ -1,0 +1,170 @@
+// Copyright 2026 Rattle contributors
+// SPDX-License-Identifier: Apache-2.0
+
+//! A `BTreeMap` can own values that can't be dropped. Its contracts say where each of them goes.
+
+ghost { from Rattle.core.specs.Traits.Cmp use nat_cmp };
+ghost { from Rattle.std.specs.Collections.BTree use altered, entries, lookup };
+
+mod deep;
+
+use std::collections::BTreeMap;
+
+/// An open half of a stream. Only `close` ends it, since it isn't `Drop`.
+pub struct Half {
+    id: u32,
+}
+
+#[total]
+fn open(id: u32) -> Half
+    ensures { result.id ≡ id }
+{
+    Half { id }
+}
+
+#[total]
+fn close(half: Half) -> u32
+    ensures { result ≡ half.id }
+{
+    let Half { id } = half;
+    id
+}
+
+/// Closes what a map no longer has, if it had any.
+#[total]
+fn close_any(half: Option<Half>) -> u32
+    ensures closes { (it : _) → half ≡ Some it → result ≡ it.id }
+    ensures none { half ≡ None → result ≡ 0 }
+{
+    match half {
+        Some(half) => close(half),
+        None => 0,
+    }
+}
+
+/// Every half that is left comes out, so what remains can be freed.
+#[total]
+fn close_all(mut map: BTreeMap<u32, Half>) -> usize
+    ensures { result ≡ length map }
+{
+    let count = map.len();
+    while let Some((_, half)) = map.pop_first() {
+        close(half);
+    }
+    map.destroy_empty();
+    count
+}
+
+#[total]
+fn close_all_backwards(mut map: BTreeMap<u32, Half>) {
+    while let Some((_, half)) = map.pop_last() {
+        close(half);
+    }
+    map.destroy_empty();
+}
+
+/// A new key gives nothing back, and a present one gives the old half.
+#[total]
+fn replaces() -> u32
+    ensures { result ≡ 10 }
+{
+    let mut map = BTreeMap::new();
+    let none = close_any(map.insert(1u32, open(10)));
+    let first = close_any(map.insert(1, open(11)));
+    close_all(map);
+    none + first
+}
+
+/// What is lent can be replaced, and then a removal gives the new half.
+#[total]
+fn lends() -> u32
+    ensures { result ≡ 9 }
+{
+    let mut map = BTreeMap::new();
+    close_any(map.insert(1u32, open(5)));
+    if let Some(half) = map.get_mut(&1) {
+        half.id = 7;
+    }
+    let seen = match map.get(&1) {
+        Some(half) => half.id,
+        None => 0,
+    };
+    let missing = close_any(map.remove(&2));
+    let taken = close_any(map.remove(&1));
+    close_all_backwards(map);
+    if seen == 7 && missing == 0 && taken == 7 {
+        9
+    } else {
+        0
+    }
+}
+
+/// `remove_entry` gives the key too, and nothing for a missing one.
+#[total]
+fn removes_entries() -> u32
+    ensures { result ≡ 23 }
+{
+    let mut map = BTreeMap::new();
+    close_any(map.insert(3u32, open(20)));
+    if let Some((_, half)) = map.remove_entry(&4) {
+        close(half);
+        close_all(map);
+        return 0;
+    }
+    let found = map.remove_entry(&3);
+    map.destroy_empty();
+    match found {
+        Some((key, half)) => key + close(half),
+        None => 0,
+    }
+}
+
+/// If there is no memory, the half comes back, and the map is as it was. No half is lost either way.
+#[total]
+fn puts(map: &mut BTreeMap<u32, Half>, key: u32, half: Half) -> Result<Option<Half>, Half>
+    ensures put {
+        (old : _) → result ≡ Ok old
+        → (old ≡ lookup (nat_cmp key) (entries map.old))
+          × (entries map.new ≡ altered (nat_cmp key) (Some (key, half)) (Some half) (entries map.old))
+    }
+    ensures refused {
+        (back : _) → result ≡ Err back
+        → (back ≡ half) × (map.new ≡ map.old) × (lookup (nat_cmp key) (entries map.old) ≡ None)
+    }
+{
+    match map.try_put(key, half) {
+        Ok(old) => Ok(old),
+        Err((_, back)) => Err(back),
+    }
+}
+
+/// Two fallible insertions of one key: the second finds the first one's half, or there never was room.
+#[total]
+fn puts_twice() -> bool
+    ensures { result ≡ true }
+{
+    let mut map = BTreeMap::new();
+    let answer = match puts(&mut map, 1, open(2)) {
+        Err(back) => close(back) == 2,
+        Ok(none) => {
+            let none = close_any(none);
+            // The key is present, so this needs no memory.
+            match puts(&mut map, 1, open(3)) {
+                Err(back) => {
+                    close(back);
+                    false
+                }
+                Ok(old) => close_any(old) == 2 && none == 0,
+            }
+        }
+    };
+    close_all(map);
+    answer
+}
+
+fn main() -> u8 {
+    if !puts_twice() || !deep::holds() {
+        return 1;
+    }
+    (replaces() + lends() + removes_entries()) as u8
+}

@@ -407,8 +407,8 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
         return Ok(Vec::new());
     }
     // Only skip a duplicate proof when there are no test-specific obligations to check.
-    let no_tests = arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)?;
-    if no_tests && arguments.only.is_empty() && !has_specs_for_tests(arguments)? {
+    let is_testless = arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)?;
+    if is_testless && arguments.only.is_empty() && !has_specs_for_tests(arguments)? {
         disk::write(arguments.output, &no_tests())?;
         return Ok(Vec::new());
     }
@@ -493,7 +493,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<Vec<String>, Fa
     std::mem::forget((bodies, mir, batches, session));
     let (proved, _) = proved?;
     disk::warn(&shown)?;
-    if no_tests {
+    if is_testless {
         disk::write(arguments.output, &no_tests())?;
         return Ok(warnings);
     }

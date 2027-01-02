@@ -1,0 +1,100 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- How `Told`s join, for any writer. A reviewer can skip them.
+
+from Prim.Native.Nat use ℕ
+from Rattle.erased_writer.specs use Told, just
+from Rattle.std.specs.Fmt use Fits, Formatter, Passes, Text, Writes, WritesSome, is_ok, is_stated, join
+from RattleGenerated.Prelude use Result
+from std.Bool use Bool, false, true
+from std.List use List, append_assoc, ◌++◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+either : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
+either true = inl refl
+either false = inr refl
+
+mod _ {W Error : Type 0} {written : W → Option (List ℕ)} {failed : W → Option Bool}
+    {so_far late : Result (Unit {0}) Error} where
+  -- A step that `?` let run.
+  pub ran : {text : Option Text} {before now : Formatter W}
+      → is_ok so_far ≡ true
+      → Passes failed before now late
+      → (is_stated text ≡ true → WritesSome written failed (Fits text) before now late)
+      → Told written failed so_far text before late now
+  ran fine passes writes =
+      record { passes = λ _. passes; adds = λ _. writes; stops = λ bad. absurd (cc only (fine, bad)) }
+
+  -- The same, after a call such as `write_str`.
+  pub wrote : {bytes : List ℕ} {before now : Formatter W}
+      → is_ok so_far ≡ true
+      → Writes written failed bytes before now late
+      → Told written failed so_far (just bytes) before late now
+  wrote {bytes} fine (passes, writes) = ran fine passes λ _. (passes, λ says plain ok.
+      let it = writes says plain ok in (it.0, (bytes, refl, it.1)))
+
+  pub less : {text other : Text} {before now : Formatter W}
+      → Told written failed so_far (some text) before late now
+      → ((bytes : List ℕ) → text bytes → other bytes)
+      → Told written failed so_far (some other) before late now
+  less told implies = record {
+    passes = told.passes;
+    adds = λ fine _.
+        let (passes, writes) = told.adds fine refl in
+        (passes, λ says plain ok.
+            let (still, (bytes, fits, appends)) = writes says plain ok in
+            (still, (bytes, implies bytes fits, appends)));
+    stops = told.stops;
+  }
+
+  pub unstated : {text : Option Text} {before now : Formatter W}
+      → Told written failed so_far text before late now
+      → Told written failed so_far none before late now
+  unstated told = record { passes = told.passes; adds = λ _ never. absurd (cc only never); stops = told.stops }
+
+  -- The one that joins two steps, whether they come from `?`, a derived impl, a builder or a loop.
+  pub then_told : {first second : Option Text} {early : Result (Unit {0}) Error} {start middle end : Formatter W}
+      → Told written failed so_far first start early middle
+      → Told written failed early second middle late end
+      → Told written failed so_far (join first second) start late end
+  then_told {first} {second} {early} {start} {middle} {end} one other = record {
+    passes = both_pass;
+    adds = λ fine. both_add first second (one.adds fine) fine other.adds;
+    stops = λ bad.
+        let (same, still_bad) = one.stops bad in
+        let (same', fails) = other.stops still_bad in
+        (same' ∙ same, fails);
+  } where
+    both_pass : is_ok so_far ≡ true → Passes failed start end late
+    both_pass fine says =
+        let a = one.passes fine says in
+        elim (either (is_ok early)) [
+          inl went_on ↦ let b = other.passes went_on a.1.0 in (b.0 ∙ a.0, b.1)
+        | inr bad ↦
+            let (same, _) = other.stops bad in
+            (ap (λ (it : Formatter W). it.out.new) same ∙ a.0,
+              (subst (λ (it : Formatter W). is_stated (failed it.out.old) ≡ true) (sym same) a.1.0,
+                λ _. ap (λ (it : Formatter W). failed it.out.old) same ∙ a.1.1 bad))
+        ]
+
+    both_add : (first second : Option Text)
+        → (is_stated first ≡ true → WritesSome written failed (Fits first) start middle early)
+        → is_ok so_far ≡ true
+        → (is_ok early ≡ true → is_stated second ≡ true → WritesSome written failed (Fits second) middle end late)
+        → is_stated (join first second) ≡ true
+        → WritesSome written failed (Fits (join first second)) start end late
+    both_add (some _) (some _) front_writes fine back_writes _ = (both_pass fine, λ says plain ok.
+        elim (either (is_ok early)) [
+          inl went_on ↦
+            let (still, (front, fits, appends)) = (front_writes refl).1 says plain went_on in
+            let stated = (one.passes fine says).1.0 in
+            let (ends, (back, fits', appends')) = (back_writes went_on refl).1 stated still ok in
+            (ends, (front ++ back, (front, back, fits, fits', refl),
+              λ held is. grind only (append_assoc, appends' _ (appends held is))))
+        | inr bad ↦ absurd (cc only (ok, (other.stops bad).1))
+        ])
+    both_add (some _) none _ _ _ never = absurd (cc only never)
+    both_add none _ _ _ _ never = absurd (cc only never)

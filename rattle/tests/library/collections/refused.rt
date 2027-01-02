@@ -85,6 +85,72 @@ fn fill<const N: usize>(key_at: impl Fn(u64) -> u64 + Drop) {
     }
 }
 
+/// An open half of a stream. It can't be dropped, so a map can only give it back.
+struct Half(u64);
+
+fn close(half: Half) -> u64 {
+    let Half(id) = half;
+    id
+}
+
+/// As `fill`, for values that can't be dropped. Each refusal gives the value back, and the tree keeps the others.
+fn fill_linear(stride: u64) {
+    const COUNT: u64 = 10_000;
+    let mut map: BTreeMap<u64, Half> = BTreeMap::new();
+    let mut halfway = 0;
+    for step in 0..COUNT {
+        let key = step * stride % COUNT;
+        let (mut half, mut ration) = (Half(key), 0);
+        loop {
+            let live = LIVE.load(Relaxed);
+            match rationed(ration, || map.try_put(key, half)) {
+                Ok(old) => {
+                    match old {
+                        Some(half) => panic!("{} was there", close(half)),
+                        None => break,
+                    }
+                }
+                Err((back, refused)) => {
+                    assert!(REFUSED.swap(0, Relaxed) == 1);
+                    assert!(back == key && refused.0 == key && map.len() as u64 == step && map.get(&key).is_none());
+                    half = refused;
+                }
+            }
+            if LIVE.load(Relaxed) > live {
+                (ration, halfway) = (0, halfway + 1);
+            } else {
+                ration += 1;
+            }
+        }
+    }
+    assert!(halfway > 0);
+
+    // A present key needs no memory, and its old value comes back.
+    match rationed(0, || map.try_put(7, Half(COUNT))) {
+        Ok(Some(half)) => assert!(close(half) == 7),
+        Ok(None) => panic!("7 was gone"),
+        Err((_, half)) => panic!("{} was refused", close(half)),
+    }
+    // Nodes of every level get too few entries, and the root gives way to its last child twice.
+    for step in 0..COUNT {
+        let key = step * stride % COUNT;
+        if key % 10 != 0 {
+            let half = map.remove(&key).unwrap();
+            assert!(close(half) == if key == 7 { COUNT } else { key });
+        }
+    }
+    let (mut low, mut high) = (0, COUNT);
+    while low < high {
+        let (first, half) = map.pop_first().unwrap();
+        assert!(first == low && close(half) == low);
+        low += 10;
+        high -= 10;
+        let (last, half) = map.pop_last().unwrap();
+        assert!(last == high && close(half) == high);
+    }
+    map.destroy_empty();
+}
+
 #[repr(align(64))]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Wide(u8);
@@ -94,6 +160,10 @@ fn main() {
     fill::<1>(|step| step);
     fill::<1>(|step| !step);
     fill::<5>(|step| step.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+
+    fill_linear(1);
+    fill_linear(9_999);
+    fill_linear(3_889);
 
     let mut set = BTreeSet::new();
     assert!(rationed(0, || set.try_put(Wide(1))) == Err(Wide(1)) && set.is_empty());

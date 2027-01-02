@@ -42,7 +42,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ track AnTT's `antt-value
 - [Fix AnTT kernel races, antt-values safe-Rust UB, antt-proved wire panics, and antt-meter fail-open](/quest/m2/harden-antt-judge-proved-values-and-meter.md) - sibling `m2` quest also modifying `antt-values/src/raw.rs` and `antt-judge/src/door.rs`
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - enforces the 27.2 GiB workstation cgroup RSS bounds that retained arenas must respect (and owns the `dev.bzl` fold from `#213`)
 - [Add --no-cache and native zstd compression for proof interfaces](/quest/m2/compress-proof-interfaces-and-no-cache.md) - owns the `_copy_to_iter` / `Blocks::read` fold from `#213`
-- [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - owns the optional `[tests.antt-oracles]` profile evaluation fold from `#213`
+- [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - owns the optional `antt/devloop.sh` oracle profile evaluation fold from `#213`
 
 ## Hosts
 

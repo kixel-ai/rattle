@@ -15,7 +15,7 @@ Decided 2027-01-01 (maintainer, `/quest-plan` vision backlog audit; split along 
     - Closure/value evaluation and structural/typed η-conversion (`Π`, records, `Id`, universes, cofibrations), mirroring [`antt/kernels/proved/kernel/src/{eval.rs,conv.rs,type_of.rs}`](/antt/kernels/proved/kernel/src/).
     - Cubical Kan operations (`coe`, `hcom`, `com`, `cap`) for `Π`, records, universes, and `Id`, mirroring [`antt/kernels/proved/kernel/src/{kan.rs,kan_type.rs}`](/antt/kernels/proved/kernel/src/).
 - **2. Differential conformance on core fixtures:**
-  - Extend `antt-kernel-check` to check core (`Π`/record/`Id`/Kan, non-inductive) wire declarations and run differential conformance tests against `antt/kernels/proved` and `antt/kernels/judge` (including negative type/conversion/Kan attack fixtures), asserting 100% agreement (`ok` / `refuse` / `limit`) and zero panics.
+  - Extend `antt-kernel-check` to check core (`Π`/record/`Id`/Kan, non-inductive) wire declarations and run differential conformance tests against `antt/kernels/proved` and `antt/kernels/judge` (including negative type/conversion/Kan attack fixtures). Take `antt/kernels/proved` as the reference and assert that both accept or both refuse, with zero panics. The kernels count steps in their own ways, so list each text where either meets a limit, and allow it. Compare with `antt/kernels/judge` too, and allow only the differences that [`antt/docs/kernel/proved.md`](/antt/docs/kernel/proved.md) documents, each listed by name.
 - **3. Verification:**
   - Prove `//compiler/antt-kernel/...` (`bazel test`, zero axioms, zero `unproved` modules) and pass `quest test --tier gate` on `x86_64-linux`.
 

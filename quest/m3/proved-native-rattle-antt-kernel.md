@@ -22,7 +22,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`), rescoped and gated 2026-12-30 (m
   - Record exact throughput and RSS numbers vs `kernels/proved` and `kernels/judge`, feeding directly into the tracked follow-up `[M]` quests built atop this crate:
     - Phase 2: [`/quest/m3/proved-native-rattle-antt-kernel-checker.md`](/quest/m3/proved-native-rattle-antt-kernel-checker.md) (typed conversion, `Π`/records with η, and `Id`/`coe`/`hcom`/`com`/`cap`).
     - Phase 3: [`/quest/m3/proved-native-rattle-antt-kernel-inductives.md`](/quest/m3/proved-native-rattle-antt-kernel-inductives.md) (indexed/higher inductive eliminators, rewrite/iota, native numerals, and full declaration admission matching `kernels/proved` 100%).
-    - Phase 4: [`/quest/m3/proved-native-rattle-antt-kernel-soundness-and-ffi.md`](/quest/m3/proved-native-rattle-antt-kernel-soundness-and-ffi.md) (mechanized soundness proof in AnTT and wiring into `rattle` to retire `facade.rt`'s 127 `extern "Rust"` axioms).
+    - Phase 4: [`/quest/m3/proved-native-rattle-antt-kernel-soundness-and-ffi.md`](/quest/m3/proved-native-rattle-antt-kernel-soundness-and-ffi.md) (mechanized soundness proof in AnTT and wiring into `rattle`'s verdict checking, to end the trust in the Rust kernel behind `facade.rt`).
 - **Verification:**
   - Prove `//compiler/antt-kernel/...` (`bazel test`, zero axioms, zero `unproved` modules, independent `recheck.sh` `KERNEL=both` smoke on `antt-kernel-check`).
   - Run the differential wire/normalization conformance suite over `antt/lib`, `antt/port`, `rattle/logic`, and negative fixtures, and confirm `quest test --tier gate` stays green.

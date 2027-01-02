@@ -974,8 +974,9 @@ pub struct Impl {
     name: Option<Name>,
     namesakes: List<ItemId>,
     witnesses: List<(u32, Ty)>,
-    // Unlike an ordinary header this supplies arguments for checking but no witness.
-    unsized_trait: Option<(ItemId, Option<Ty>)>,
+    // Unlike an ordinary header this supplies arguments for checking but no witness. The number is how many
+    // of them are written, with `Self`.
+    unsized_trait: Option<(ItemId, Option<(Ty, u32)>)>,
     wide_heads: List<ItemId>,
 }
 

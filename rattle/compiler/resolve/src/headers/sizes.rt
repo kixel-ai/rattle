@@ -127,6 +127,9 @@ fn has_forms(
     let ItemKind::Impl(it) = item.kind() else {
         return false;
     };
+    let Some(of_trait) = it.unsized_trait().and_then(|id| definitions.items().find(id)) else {
+        return false;
+    };
     let shape = if item.own_table().children_at(it.self_ty()).is_empty() {
         Shape::Str
     } else {
@@ -140,7 +143,8 @@ fn has_forms(
         }
         if let Head::Named(origin) = a.head_at(x)
             && let Some(&target) = a.children_at(x).first()
-            && a.head_at(target) == Head::Parameter(0)
+            && let Head::Parameter(place) = a.head_at(target)
+            && it.stands_for_self(of_trait, place)
         {
             if !matches!(b.head_at(y), Head::Named(id)
                 if definitions.forms.find(origin, shape) == Some(id))

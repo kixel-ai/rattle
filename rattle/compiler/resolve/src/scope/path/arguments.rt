@@ -613,6 +613,15 @@ pub(crate) fn after_levels(item: &Item, segment: Segment<'_>, levels: usize) -> 
     position
 }
 
+/// How many of a trait's parameters a bound gives arguments for, with `Self`.
+pub(crate) fn written_count(item: &Item, segment: Segment<'_>) -> u32 {
+    let (mut position, mut count) = (0, 1u32);
+    while next_term(item, segment, &mut position).is_some() {
+        count = count.saturating_add(1);
+    }
+    count
+}
+
 /// The next argument that should be a type or a number. A misplaced one is kept, to be refused.
 #[inline]
 pub(crate) fn next_term<'s>(

@@ -25,7 +25,7 @@ use crate::headers::opaque::is_opaque;
 use crate::headers::sizes::{check_sized_clauses, check_unsized_impl, unsized_deref, wide_heads};
 use crate::headers::{finish, member_ids, scope_of};
 use crate::names::Namespace;
-use crate::scope::{Elision, Scope, Subject};
+use crate::scope::{Elision, Scope, Subject, last_segment, written_count};
 use crate::steps::is_derivable;
 use crate::terms::{TraitBound, intern, intern_bound, trait_arguments};
 use crate::{Definitions, Error, Feature, ImplError, LevelError};
@@ -467,6 +467,16 @@ fn implemented<'a>(
     Ok(bound)
 }
 
+/// How many arguments the header of an impl for something unsized has, with `Self`.
+fn count_written(items: &Items, of_trait: Option<ItemId>, written: syntax::Impl<'_>) -> u32 {
+    if let Some(item) = of_trait.and_then(|id| items.find(id))
+        && let Some(path) = written.trait_path()
+    {
+        return written_count(item, last_segment(path));
+    }
+    0
+}
+
 fn intern_header(
     _items: &Items,
     types: &Inference,
@@ -573,7 +583,8 @@ fn impl_item<'a>(
     let members = member_ids(entry.path.id(), written.members())?;
     let mut it = Impl::new(self_ty, implements, members, origin);
     let header = intern_header(scope.items(), types, unsized_header, &mut table);
-    it.set_unsized(unsized_trait, header, wide);
+    let count = count_written(scope.items(), unsized_trait, written);
+    it.set_unsized(unsized_trait, header.map(|ty| (ty, count)), wide);
     if let (Some(name), Some(id)) = (written.name(), first) {
         it.set_name(Name::new(name.as_str()), definitions.namesakes(id).to_vec());
     }

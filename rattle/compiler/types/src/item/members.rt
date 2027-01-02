@@ -6,9 +6,9 @@
 ghost { from Rattle.types.specs.Closure.Mentions use is_foreign };
 
 use crate::item::{
-    GhostMembers, Impl, Implementation, Inline, Origin, Owner, Part, Receiver, Signature, Trait,
+    GhostMembers, Impl, Implementation, Inline, Item, Origin, Owner, Part, Receiver, Signature, Trait,
 };
-use crate::{List, Ty};
+use crate::{Head, List, Table, Ty};
 use base::{ItemId, Name};
 
 impl Trait {
@@ -182,7 +182,32 @@ impl Impl {
 
     /// The written header, before replacing an unsized Self by its shared reference.
     pub fn unsized_header(&self) -> Option<Ty> {
-        self.unsized_trait?.1
+        Some(self.unsized_trait?.1?.0)
+    }
+
+    /// How many arguments the written header has, with `Self`. Its trait's other parameters have their
+    /// defaults.
+    pub fn written_arguments(&self) -> u32 {
+        match self.unsized_trait {
+            Some((_, Some((_, count)))) => count,
+            _ => 0,
+        }
+    }
+
+    /// Whether this parameter of its trait is `Self`, or is left out and defaults to it. Then an unsized
+    /// `Self` isn't the shared reference that the header has there.
+    pub fn stands_for_self(&self, of_trait: &Item, parameter: u32) -> bool {
+        let (table, mut place) = (of_trait.table(), parameter);
+        while place > 0 {
+            let Some(next) = defaults_to(of_trait, table, place) else {
+                return false;
+            };
+            if place < self.written_arguments() || next >= place {
+                return false;
+            }
+            place = next;
+        }
+        true
     }
 
     /// What the pointers in its header would be if a `?Sized` parameter had no size.
@@ -223,7 +248,7 @@ impl Impl {
     pub fn set_unsized(
         &mut self,
         unsized_trait: Option<ItemId>,
-        header: Option<Ty>,
+        header: Option<(Ty, u32)>,
         wide_heads: Vec<ItemId>,
     )
         ensures {
@@ -245,6 +270,19 @@ impl Impl {
     {
         self.members = List::from_vec(members);
     }
+}
+
+/// The parameter that is this one's default.
+fn defaults_to(of_trait: &Item, table: &Table, place: u32) -> Option<u32> {
+    for &(index, default) in of_trait.generics().defaults() {
+        if index == place
+            && table.has(default)
+            && let Head::Parameter(other) = table.head_at(default)
+        {
+            return Some(other);
+        }
+    }
+    None
 }
 
 impl Signature {

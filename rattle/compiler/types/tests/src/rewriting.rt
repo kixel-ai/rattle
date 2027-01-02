@@ -24,7 +24,7 @@ fn an_unsized_impls_header_moves_with_its_table() {
     let second = table.intern(Head::Scalar(Scalar::Char), &[], &[]);
     let header = table.intern(bound, &[], &[subject, first, second]);
     let mut kind = Impl::new(subject, None, Vec::new(), Origin::Written);
-    kind.set_unsized(Some(trait_id), Some(header), Vec::new());
+    kind.set_unsized(Some(trait_id), Some((header, 3)), Vec::new());
     let old = new_item(
         FullName::root("app").child("impl"),
         Visibility::Public,

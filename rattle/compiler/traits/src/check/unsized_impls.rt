@@ -130,10 +130,10 @@ fn meets_bound(
     let arguments = arguments_in_trait(inference, item, header, own.as_slice(), &mut goals);
     let needed = inference.instantiate_counting(declared, bound, arguments.as_slice(), &mut goals);
 
-    if starts_with_self(table, bound) {
+    if starts_with_self(item, declared, table, bound) {
         return solver.solve_fully(inference, goals) && target_meets(&solver, inference, needed);
     }
-    if names_self(table, bound) {
+    if names_self(item, declared, table, bound) {
         return false;
     }
     let witness = inference.fresh(UnknownKind::Any);
@@ -356,7 +356,7 @@ fn bounds_self(method: &Item) -> bool
     for parameter in method.generics().parameters() {
         if position >= inherited
             && let Parameter::Witness(bound) = parameter
-            && starts_with_self(method.table(), *bound)
+            && subject_of(method.table(), *bound) == Some(Head::Parameter(0))
         {
             return true;
         }
@@ -365,18 +365,32 @@ fn bounds_self(method: &Item) -> bool
     false
 }
 
-fn starts_with_self(table: &Table, ty: Ty) -> bool
+/// The head of a type's first part.
+fn subject_of(table: &Table, ty: Ty) -> Option<Head>
     requires { Has table.now ty }
 {
-    let parts = table.children_at(ty);
-    !parts.is_empty() && table.head_at(parts[0]) == Head::Parameter(0)
+    Some(table.head_at(*table.children_at(ty).first()?))
+}
+
+/// Whether a type of the trait's is `Self`, or a parameter that the header leaves to default to it.
+fn is_self(item: &Item, declared: &Item, head: Head) -> bool {
+    matches!(
+        (head, item.kind()),
+        (Head::Parameter(place), ItemKind::Impl(it)) if it.stands_for_self(declared, place)
+    )
+}
+
+fn starts_with_self(item: &Item, declared: &Item, table: &Table, ty: Ty) -> bool
+    requires { Has table.now ty }
+{
+    matches!(subject_of(table, ty), Some(head) if is_self(item, declared, head))
 }
 
 /// Whether a type names `Self` anywhere.
-fn names_self(table: &Table, ty: Ty) -> bool
+fn names_self(item: &Item, declared: &Item, table: &Table, ty: Ty) -> bool
     requires { Has table.now ty }
 {
-    table.any_part(ty, |part| table.head_at(part) == Head::Parameter(0))
+    table.any_part(ty, |part| is_self(item, declared, table.head_at(part)))
 }
 
 fn check_members(
@@ -462,11 +476,11 @@ fn fits(
     }
 
     let mut pairs = Pairs::new();
-    if !pairs.add(items, in_trait, in_impl, (expected, found), true) {
+    if !pairs.add(items, owner, in_trait, in_impl, (expected, found), true) {
         return false;
     }
     for &bound in bounds.as_slice() {
-        if !pairs.add(items, in_trait, in_impl, bound, false) {
+        if !pairs.add(items, owner, in_trait, in_impl, bound, false) {
             return false;
         }
     }
@@ -542,6 +556,7 @@ impl Pairs {
     fn add(
         &mut self,
         items: &Items,
+        owner: Owner<'_>,
         in_trait: &Item,
         in_impl: &Item,
         written: (Ty, Ty),
@@ -560,9 +575,9 @@ impl Pairs {
             let (head, other) = (declared.head_at(a), given.head_at(b));
             if is_signature && hidden_result(declared, a, own_witness).is_some() {
                 self.results.push((a, b));
-            } else if !is_open(declared, a, own_witness) {
+            } else if !is_open(owner, declared, a, own_witness) {
                 self.alike.push((a, b));
-            } else if matches!(head, Head::Reference(_) | Head::Named(_)) && starts_with_self(declared, a) {
+            } else if matches!(head, Head::Reference(_) | Head::Named(_)) && starts_with_self(owner.item, owner.declared, declared, a) {
                 match head {
                     Head::Reference(Access::Shared) => {
                         let Some(&target) = declared.children_at(a).first() else {
@@ -580,7 +595,7 @@ impl Pairs {
                 self.pointers.push(b);
             } else {
                 let (parts, others) = (declared.children_at(a), given.children_at(b));
-                if head == Head::Parameter(0) || !are_alike(head, other) || parts.len() != others.len() {
+                if is_self(owner.item, owner.declared, head) || !are_alike(head, other) || parts.len() != others.len() {
                     return false;
                 }
                 pairs.enter_pairs(parts, others);
@@ -630,13 +645,13 @@ fn is_witness(item: &Item, index: usize) -> bool {
 }
 
 /// Whether a type of the trait's names `Self`, or a type that a method hides.
-fn is_open(table: &Table, ty: Ty, own_witness: u32) -> bool
+fn is_open(owner: Owner<'_>, table: &Table, ty: Ty, own_witness: u32) -> bool
     requires { Has table.now ty }
 {
     table.any_part(
         ty,
         |part| {
-            table.head_at(part) == Head::Parameter(0)
+            is_self(owner.item, owner.declared, table.head_at(part))
                 || hidden_result(table, part, own_witness).is_some()
         },
     )

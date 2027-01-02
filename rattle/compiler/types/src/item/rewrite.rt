@@ -75,8 +75,8 @@ fn implementation(old: &Impl, new: &Rewritten) -> Impl {
     if let Some(bound) = old.implements {
         copy.implements = Some(new.at(bound));
     }
-    if let Some((id, Some(header))) = old.unsized_trait {
-        copy.unsized_trait = Some((id, Some(new.at(header))));
+    if let Some((id, Some((header, count)))) = old.unsized_trait {
+        copy.unsized_trait = Some((id, Some((new.at(header), count))));
     }
     copy.witnesses = List::from_vec(indexed(old.witnesses(), new));
     copy

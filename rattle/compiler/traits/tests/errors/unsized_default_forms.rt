@@ -1,0 +1,16 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+// A pointer to a parameter that defaults to `Self` has to be the library's own form of it.
+
+#![dialect(Rust)]
+
+trait Boxed<Rhs: ?Sized = Self> { fn take(&self, other: Box<Rhs>); }
+impl Boxed for str { fn take(&self, _other: Box<str>) {} }
+impl Boxed for [u8] { fn take(&self, _other: Box<[u8]>) {} }
+
+trait BadBoxed<Rhs: ?Sized = Self> { fn take(&self, other: Box<Rhs>); }
+impl BadBoxed for str { fn take(&self, _other: String) {} }
+impl BadBoxed for [u8] { fn take(&self, _other: Vec<u8>) {} }
+
+fn main() {}

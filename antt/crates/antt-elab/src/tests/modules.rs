@@ -12855,6 +12855,7 @@ fn editor_products_only_when_recording_info() {
                 crate::session::TEXT_MODULE,
                 &mut resolve,
                 CheckOptions {
+                    project: None,
                     record_info,
                     implicits_shown: false,
                     no_advice: false,

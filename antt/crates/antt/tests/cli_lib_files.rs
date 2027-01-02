@@ -21,7 +21,10 @@ fn a_module_has_its_file_beside_its_folder_or_in_it() {
         let out = Command::new(common::antt_program())
             .current_dir(&dir)
             .env("ANTT_CACHE_DIR", dir.join("cache"))
-            .args(["check", what])
+            .arg("check")
+            // (a file is asked about alone, whatever children it declares)
+            .args((what != ".").then_some("--single-file"))
+            .arg(what)
             .output()
             .expect("antt runs");
         let said = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);

@@ -19,6 +19,7 @@ fn opts() -> CheckOptions {
     // scratch directory, distinct per test process
     let dir = std::env::temp_dir().join(format!("antt-incr-smoke-{}", std::process::id()));
     CheckOptions {
+        project: None,
         record_info: false,
         implicits_shown: false,
         no_advice: false,
@@ -269,6 +270,7 @@ fn groups_are_reused_and_reuse_equals_fresh() {
     let dir = std::env::temp_dir().join(format!("antt-incr-reuse-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let opts = || CheckOptions {
+        project: None,
         record_info: false,
         implicits_shown: false,
         no_advice: false,

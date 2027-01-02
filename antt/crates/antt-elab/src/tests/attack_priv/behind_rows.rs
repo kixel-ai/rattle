@@ -32,7 +32,6 @@ fn declaring(deps: &[usize]) -> Files {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     Files::Project(project, 4)
 }

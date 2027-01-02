@@ -58,7 +58,7 @@
 //!                            … a surface declaration whose signature checks but whose body has
 //!                            holes is admitted BY ITS SIGNATURE, as a definition with no body,
 //!                            so that what uses it is still checked (it keeps status has-holes;
-//!                            the verdict is at best "accepted:with-holes", exit 0); so is a
+//!                            the verdict is at best "accepted:with-holes", exit 4); so is a
 //!                            definition that is refused, which stays refused; report
 //!                            takes it too (docs/elaborator/s5-metavariables.md §5.7)
 //! antt check --no-advice FILE
@@ -116,8 +116,8 @@
 //! ```
 //! Except for lsp, a command's flags may stand anywhere among its arguments.
 //!
-//! Exit status: 0 on success (under `--allow-holes` also when the only
-//! declarations not admitted are holed ones standing in by their signatures). 1: REFUSED: something
+//! Exit status 0 on success, 4 for open holes admitted by signature under `--allow-holes`.
+//! 1: REFUSED: something
 //! in the text is rejected (the error kind is printed in brackets, as fixtures write it; `info`
 //! instead reports the rejection as a diagnostic and exits 0). 2: CALLED INCORRECTLY: usage or I/O
 //! errors, a file that is no module of a library. 3: COULD NOT TELL: nothing is refused, and a limit
@@ -141,10 +141,10 @@ use antt_terms::native::{NativeRegistry, NativeSet};
 /// The usage text, with the native extensions this build offers listed under their flag.
 fn usage_text(registry: NativeRegistry) -> String {
     let mut s = String::from(
-        "usage: antt check [--timings] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE|DIR | antt print [--standalone] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE [NAME] | antt print FILE.oantt | antt print --json [-j N] FILE.oantt…|FILE.iantt…|DIR… | antt print FILE.decls.oantt\n       \
-         antt nf [--shared] [--whole] [--proofs] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME | antt type [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME\n       \
-         antt fmt [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--goals] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
-         antt interface [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-axioms NAME,…] [--allow-native-ext EXT,…] DIR FILE\n       \
+        "usage: antt check [--single-file] [--timings] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE|DIR | antt print [--partial] [--allow-axioms NAME,…] [--standalone] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE [NAME] | antt print FILE.oantt | antt print --json [-j N] FILE.oantt…|FILE.iantt…|DIR… | antt print FILE.decls.oantt\n       \
+         antt nf [--partial] [--allow-axioms NAME,…] [--shared] [--whole] [--proofs] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME | antt type [--partial] [--allow-axioms NAME,…] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE NAME\n       \
+         antt fmt [--follow-symlinks] [--check | --stdout] [--turn-imports] FILE… | antt lsp [--stdio] | antt info [--json] [--no-cache] [--step-limit N] [--allow-native-ext EXT,…] FILE[:LINE:COL[-LINE:COL]] | antt tokens [--no-cache] [--step-limit N] [--type-limit BYTES] [--allow-native-ext EXT,…] FILE | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [--allow-holes] [--goals] [--no-advice] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] FILE.antt | antt report [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--declared] [--allow-holes] [--goals] [--allow-axioms NAME,…] [--interfaces] [--recheck-links DIR] [--no-cache] [--allow-native-ext EXT,…] DIR\n       \
+         antt interface [--no-cache] [--trust-unlinked-interfaces] [--recheck-links DIR] [--step-limit N] [--memory-limit SIZE] [--arena-nodes N] [-j N] [--allow-axioms NAME,…] [--allow-native-ext EXT,…] DIR FILE\n       \
          antt help [COMMAND] | antt COMMAND --help | antt --version\n\
          Except for lsp, a command's flags may stand anywhere among its arguments, each at most once.\n\
          progress: while check, print, nf, type, info, report or interface runs, a terminal on standard error shows one line with the step's seconds, what antt is doing and any count of modules done. antt erases it before the results. TERM=dumb turns it off.\n\
@@ -152,10 +152,10 @@ fn usage_text(registry: NativeRegistry) -> String {
          recorded there, neither elaborated nor checked by the kernel in this run, and so is any unchanged declaration group installed from the cache's records (the\n\
          checked file's own, or a re-elaborated module's). So the INTEGRITY of the cache directory (artifacts and record packs: nobody but antt wrote them) is part of what the verdict rests on; the summary line and `antt report`'s \"trust\" say what was taken so.\n\
          --no-cache: antt uses no cache directory: it reads and writes nothing there, and elaborates and checks everything in this run.\n\
-         the cache directory: $ANTT_CACHE_DIR if it is an absolute path, else $XDG_CACHE_HOME/antt, else ~/.cache/antt. Give concurrent checks separate cache directories. A check locks its output directory exclusively and lower directories for reading. It refuses the session if a lock is unavailable or old step artifacts cannot be moved aside. Each file is written under a temporary name and renamed into place. Only runs of the same executable (or copies with the same build id) can reuse cached files. A file in the directory is named after its\n\
+         the cache directory: $ANTT_CACHE_DIR must be absolute. An empty value disables caching. When unset, use $XDG_CACHE_HOME/antt or ~/.cache/antt. Give concurrent checks separate cache directories. A check locks its output directory exclusively and lower directories for reading. It refuses the session if a lock is unavailable or old step artifacts cannot be moved aside. Each file is written under a temporary name and renamed into place. Only runs of the same executable (or copies with the same build id) can reuse cached files. A file in the directory is named after its\n\
          module, <library>.<module>.oantt (a module whose name has over 128 bytes: long/<sha256 of its name>.oantt), wherever the module's source lies, so a copy of a project at another path finds what was cached for the first. The directory holds one file a module (and a second, in the folder without-holes, if runs with and without --allow-holes make different files): two trees whose texts of a module differ each redo that module, and what rests on it, after the other has run; give each its own directory. Whoever can write to the directory is taken at their word about what each\n\
          source file elaborates to (the kernel items antt builds from its text) and about whether that is well typed (with --no-cache nothing is taken from the directory). So share a directory only among users (or agents) whose results you would accept without checking them yourself.\n\
-         verdicts: `antt report`'s \"verdict\" is accepted | accepted:with-axioms | accepted:with-holes | rejected:user | rejected:elaborator-bug | out-of-memory | out-of-stack | memory-limit | step-limit | body-not-handed | no-module. accepted:with-axioms means that nothing is refused or has a hole, and that what was checked declares an axiom (`axiom f : T`, a name with a type and no definition, which nothing proves) or rests on one: `antt check` ends with a line for each such axiom, and the report lists them under \"axioms\". Each must be named in the project file's list \"axioms\" or by --allow-axioms, or the verdict is rejected:user. An imported module's axiom that nothing checked rests on does not count; the report has it under \"axioms_reached\". In a check of a whole project, the axioms of a dependency outside the project's folder count only where the project's own libraries rest on them. rejected:elaborator-bug means that, apart from refusals at a limit (below), the only errors were internal errors in antt (error kind Internal) and no other declaration has an error, hole or undetermined implicit of its own: that is a bug in antt, not a mistake in the file, so nothing in the file needs correcting because of it (an edit may still work around the bug until it is fixed); report it to REPORT_BUGS_TO. `antt check` prints a line saying the same. out-of-memory, out-of-stack, memory-limit and step-limit mean that nothing was found wrong, and that some declaration could not be checked within a limit, or needs a module that has no checked file because its check nearly met one: this run's memory (the term arena's or the machine's), the checking thread's stack, what one task may hold (--memory-limit), the steps that one task may take (--step-limit); where several were met, the first of these. They say nothing about the text but that checking it takes more. body-not-handed means that nothing was found wrong, and that a declaration has to unfold a definition whose body an interface file leaves out (--interfaces, --recheck-links). To check that declaration, give antt the library's sources in place of that file. no-module means that the file is no module of a library, so nothing of it was checked; of a project, that a library (exit status 2) or a file (1) was not checked and nothing else is refused. exit status: 0 accepted (also with axioms; with holes, under --allow-holes); 1 refused: rejected:user; 2 called incorrectly: usage, a file that cannot be read, no-module; 3 could not tell: the four limits' verdicts, body-not-handed and rejected:elaborator-bug. About no-module: antt checks a file only under an antt-project.json, in its folder or above, that reaches a library whose src holds it. For a scratch file, put one beside it that holds {\"name\": \"scratch\", \"src\": \".\"}\n\
+         verdicts: `antt report`'s \"verdict\" is accepted | accepted:with-axioms | accepted:with-holes | rejected:user | rejected:elaborator-bug | out-of-memory | out-of-stack | memory-limit | step-limit | body-not-handed | no-module. accepted:with-axioms means that nothing is refused or has a hole, and that what was checked declares an axiom (`axiom f : T`, a name with a type and no definition, which nothing proves) or rests on one: `antt check` ends with a line for each such axiom, and the report lists them under \"axioms\". Each must be named in the project file's list \"axioms\" or by --allow-axioms, or the verdict is rejected:user. An imported module's axiom that nothing checked rests on does not count; the report has it under \"axioms_reached\". In a check of a whole project, the axioms of a dependency outside the project's folder count only where the project's own libraries rest on them. rejected:elaborator-bug means that, apart from refusals at a limit (below), the only errors were internal errors in antt (error kind Internal) and no other declaration has an error, hole or undetermined implicit of its own: that is a bug in antt, not a mistake in the file, so nothing in the file needs correcting because of it (an edit may still work around the bug until it is fixed); report it to REPORT_BUGS_TO. `antt check` prints a line saying the same. out-of-memory, out-of-stack, memory-limit and step-limit mean that nothing was found wrong, and that some declaration could not be checked within a limit, or needs a module that has no checked file because its check nearly met one: this run's memory (the term arena's or the machine's), the checking thread's stack, what one task may hold (--memory-limit), the steps that one task may take (--step-limit); where several were met, the first of these. They say nothing about the text but that checking it takes more. body-not-handed means that nothing was found wrong, and that a declaration has to unfold a definition whose body an interface file leaves out (--interfaces, --recheck-links). To check that declaration, give antt the library's sources in place of that file. no-module means that the file is no module of a library, so nothing of it was checked; of a project, that a library (exit status 2) or a file (1) was not checked and nothing else is refused. exit status: 0 accepted (also with axioms), 4 accepted with holes under --allow-holes; 1 refused: rejected:user; 2 called incorrectly: usage, a file that cannot be read, no-module; 3 could not tell: the four limits' verdicts, body-not-handed and rejected:elaborator-bug. About no-module: antt checks a file only under an antt-project.json, in its folder or above, that reaches a library whose src holds it. For a scratch file, put one beside it that holds {\"name\": \"scratch\", \"src\": \".\"}\n\
          --type-limit BYTES: the most bytes of one hover type that antt tokens gives (4096 or more; without it a type is given whole, up to 16 MiB); it shapes the size of the answer and nothing else.\n\
          --step-limit N, --memory-limit SIZE: the most kernel steps one task may take (default 50000000; a number over 10^16 counts as 10^16) and the most memory its values may take (default 8GiB); a task is one item's check, one declaration's elaboration, the check of its written clauses, one call of a tactic, or one normal form (a call runs while the elaboration's values are still held),\n\
          a step is a term node evaluated, a definition unfolded, a rule applied, a comparison taken up, a value node read back, or a node or binder that the elaborator takes up or its substitution visits,\n\
@@ -232,12 +232,25 @@ const COMMANDS: [(&str, &str); 10] = [
     ),
     (
         "interface",
-        "checks the modules at DIR, then writes into FILE what they show, and into FILE.record what it read, checked and wrote; it takes interfaces on trust (docs/tooling.md)",
+        "checks the modules at DIR, then writes into FILE what they show, and into FILE.record what it read, checked and wrote (docs/tooling.md)",
     ),
 ];
 
 /// What each flag does, in a line, for a command's own help ([`help_for`]). The usage text has the defaults, and more on some of them.
-const FLAGS: [(&str, &str); 25] = [
+const FLAGS: [(&str, &str); 29] = [
+    (
+        "--trust-unlinked-interfaces",
+        "trust mounted interfaces without checking their build records",
+    ),
+    (
+        "--partial",
+        "allow answers from a file with rejected declarations. Axioms still need explicit acceptance",
+    ),
+    (
+        "--single-file",
+        "check the file and its imports even when it declares other child modules",
+    ),
+    ("--follow-symlinks", "allow formatting a symlink's target"),
     (
         "--interfaces",
         "takes the project's interfaces on trust: interfaces that are not of one build can prove ⊥ together",
@@ -268,7 +281,7 @@ const FLAGS: [(&str, &str); 25] = [
     ),
     (
         "--allow-holes",
-        "a definition whose signature is a type, and which has holes in its body or is refused, is admitted by its signature, so what uses it is still checked; a refused one stays refused",
+        "continue checking uses of a definition by its valid signature when its body has holes or is refused. Open holes give status 4. A refusal stays a refusal",
     ),
     (
         "--goals",
@@ -413,10 +426,13 @@ fn help_for(cmd: &str, registry: NativeRegistry) -> Option<String> {
         help.push('\n');
     }
     if ["check", "print", "nf", "type", "report", "interface"].contains(&cmd) {
-        help += "exit status: 0 accepted; 1 refused; 2 called incorrectly; 3 could not tell: a limit was met, or only a bug in antt refused anything\n";
+        help += "exit status: 0 accepted, 1 refused, 2 called incorrectly, 3 could not tell (a limit or an internal error)\n";
+        if matches!(cmd, "check" | "report") {
+            help += "             4 accepted with holes under --allow-holes\n";
+        }
     }
     if ["print", "nf", "type"].contains(&cmd) {
-        help += "here 0 says only that it was printed: `antt check` says whether the file is accepted\n";
+        help += "Source queries require accepted axioms. Use --partial to query a file with other rejected declarations.\n";
     }
     help += "`antt help` has every command, every default, and the rules of the cache, the limits and the verdicts at length";
     Some(help)
@@ -504,6 +520,11 @@ fn fmt(
     // TODO: delete this flag once every file has the new import forms
     let turns = (flags.iter().position(|it| *it == "--turn-imports")).map(|at| flags.remove(at));
     let turns = turns.is_some();
+    let follow = flags
+        .iter()
+        .position(|it| *it == "--follow-symlinks")
+        .map(|at| flags.remove(at))
+        .is_some();
     let mode = match flags[..] {
         [] => FmtMode::Write,
         [flag] if flag == "--check" => FmtMode::Check,
@@ -525,7 +546,26 @@ fn fmt(
     }
     let natives = antt_terms::native::NativeSet::none_of(registry);
     let (mut unread, mut refused, mut at_a_limit) = (false, false, false);
+    let mut projects = antt_elab::project::Files::default();
     for file in files {
+        let path = std::path::Path::new(file);
+        if !follow {
+            match path.symlink_metadata() {
+                Ok(meta) if !meta.is_symlink() => {}
+                Ok(_) => {
+                    say(format_args!(
+                        "antt: {file} is a symlink. Pass --follow-symlinks to format its target"
+                    ));
+                    unread = true;
+                    continue;
+                }
+                Err(e) => {
+                    say(format_args!("antt: cannot read {file}: {e}"));
+                    unread = true;
+                    continue;
+                }
+            }
+        }
         if file.ends_with(".core.antt") {
             say(format_args!(
                 "{file}: not formatted: `antt fmt` lays out surface files (`.antt`), not core files (`.core.antt`)"
@@ -541,15 +581,24 @@ fn fmt(
                 continue;
             }
         };
-        let path = std::path::Path::new(file);
         let (plugins, width) = (Default::default(), antt_elab::fmt::WIDTH);
-        let brought = antt_elab::session::operators::of_file(path, &src, natives, stack);
+        let project = match projects.for_formatting(path) {
+            Ok(it) => it,
+            Err(why) => {
+                say(format_args!("{file}: not formatted: {why}"));
+                unread = true;
+                continue;
+            }
+        };
+        let module = project
+            .as_ref()
+            .and_then(|it| Some(it.name_of(&it.module_of(path)?)));
+        let brought =
+            antt_elab::session::operators::in_project(path, &src, natives, stack, project);
         let laid = (brought.as_ref())
             .map(|brought| antt_elab::fmt::format_among(&src, stack, &plugins, brought, width));
         let laid = match turns {
             true => {
-                let project = antt_elab::project::Project::locate(path).ok().flatten();
-                let module = project.and_then(|it| Some(it.name_of(&it.module_of(path)?)));
                 let own = module.as_ref().and_then(|it| it.rsplit('.').next());
                 // (an unformatted file is rewritten in place, not formatted)
                 let is_laid = matches!(&laid, Ok(Ok(it)) if *it == src);
@@ -593,7 +642,7 @@ fn fmt(
             FmtMode::Write => {
                 // (under the hold: the process is not ended for its memory half-way through)
                 if formatted != src
-                    && let Err(e) = hold.during(|| replace(path, &formatted))
+                    && let Err(e) = hold.during(|| replace(path, &formatted, follow))
                 {
                     say(format_args!("antt: cannot write {file}: {e}"));
                     unread = true;
@@ -611,8 +660,13 @@ fn fmt(
 
 /// Puts `text` in the place of the file at `path` in one step, since another run may be reading that file for its fixities. A symlink's target is replaced, and the file's
 /// mode is kept. A file that may not be written is left alone.
-fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
-    let path = std::fs::canonicalize(path)?;
+fn replace(path: &std::path::Path, text: &str, follow: bool) -> std::io::Result<()> {
+    // Without opt-in the rename must never be redirected to a link target.
+    let path = if follow {
+        std::fs::canonicalize(path)?
+    } else {
+        path.to_owned()
+    };
     let old = std::fs::OpenOptions::new().append(true).open(&path)?;
     let mut beside = path.clone().into_os_string();
     let now = std::time::UNIX_EPOCH
@@ -632,10 +686,9 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
 /// through, its errors as `FILE:LINE:COL: Kind: message` and its goals with their context; then
 /// one summary line. The modules its imports reached come before that line, each with its errors in full,
 /// the notes on what stands counted, and its holes counted, not listed (`Goals::Counted`; in one line between them where more than
-/// three have holes): the goals shown are the named file's. Exit 0 iff every declaration was admitted — or, under `--allow-holes`
-/// (`opts.allow_holes`), every declaration not admitted is a holed one standing in by its
-/// signature.
+/// three have holes): the goals shown are the named file's. Open holes give status 4.
 fn check_surface(
+    single_file: bool,
     file: &str,
     src: &str,
     opts: CheckOptions,
@@ -643,6 +696,7 @@ fn check_surface(
     out: &mut Out,
 ) -> ExitCode {
     let (flagged, allow_holes, stack) = (opts.natives, opts.allow_holes, opts.limits.stack);
+    let project = opts.project.clone();
     let advice = !opts.no_advice;
     let opts = CheckOptions {
         session_wanted: false,
@@ -651,10 +705,20 @@ fn check_surface(
     match checked_or_refused(file, src, opts, jobs) {
         Ok(mut checked) => {
             if advice {
-                tell_where_its_names_are(file, src, &mut checked, stack);
+                tell_where_its_names_are(project.as_ref(), src, &mut checked, stack);
             }
             let checked = kept_till_exit(checked);
-            print_surface(file, src, &checked, flagged, allow_holes, out)
+            let status = print_surface(file, src, &checked, flagged, allow_holes, out);
+            if !single_file && checked.stopped.is_none() {
+                let n = children_not_checked(src, &checked, project.as_ref());
+                if n != 0 {
+                    say(format_args!(
+                        "{file}: {n} module(s) that its `mod` lines declare were not checked. Check the folder or pass --single-file"
+                    ));
+                    return ExitCode::from(1);
+                }
+            }
+            status
         }
         Err(exit) => exit,
     }
@@ -688,12 +752,12 @@ fn names_missed<'r>(
 
 /// [`tell_where_names_are`] for the checked file `file`.
 fn tell_where_its_names_are(
-    file: &str,
+    snapshot: Option<&antt_elab::project::Snapshot>,
     src: &str,
     checked: &mut antt_elab::session::Checked,
     stack: antt_terms::StackBudget,
 ) {
-    let project = || antt_elab::project::Project::locate(file.as_ref()).ok()?;
+    let project = || snapshot?.project().ok()?.cloned();
     let missed = names_missed(&mut checked.decls, &mut checked.stopped);
     let it = (checked.module.as_deref()).map(|module| (module, src, missed));
     tell_where_names_are(project, stack, it.into_iter());
@@ -704,24 +768,7 @@ fn kept_till_exit<T>(it: T) -> std::mem::ManuallyDrop<T> {
     std::mem::ManuallyDrop::new(it)
 }
 
-/// Says on standard error which keys of `project`'s file antt did not read, if any.
-fn say_unread_keys(project: &antt_elab::project::Project) {
-    if let Some(note) = project.unread_note() {
-        let cwd = std::env::current_dir().ok();
-        let file = (cwd.as_ref()).and_then(|c| project.file.strip_prefix(c).ok());
-        let file = file.unwrap_or(&project.file).display();
-        say(format_args!("{file}: {note}"));
-    }
-}
-
-/// [`say_unread_keys`] of the project file that governs the surface file `file`, if one does.
-fn say_unread_keys_above(file: &str) {
-    if let Ok(Some(project)) = antt_elab::project::Project::locate(std::path::Path::new(file)) {
-        say_unread_keys(&project);
-    }
-}
-
-/// The surface file `file` checked, after [`say_unread_keys_above`] — or, when its session's term
+/// The surface file `file` checked, or, when its session's term
 /// arena is refused although the one reserved before anything ran was not (the checking threads'
 /// stacks have since taken address space of their own), the same message and exit 3.
 fn checked_or_refused(
@@ -731,7 +778,6 @@ fn checked_or_refused(
     jobs: &Jobs,
 ) -> Result<antt_elab::session::Checked, ExitCode> {
     let path = std::path::Path::new(file);
-    say_unread_keys_above(file);
     let checked = progress::checking(file, |progress| {
         let opts = CheckOptions { progress, ..opts };
         antt_elab::session::try_check_path(path, src, jobs.of(opts))
@@ -777,9 +823,8 @@ fn checked_naming(
         if let Ok(Some((checked, why))) = by_need
             && serves(&checked)
         {
-            say_unread_keys_above(file);
             say_the_interfaces(&checked.table);
-            let verdict = checked.verdict_were_its_axioms_accepted();
+            let verdict = checked.verdict();
             return Ok((checked, verdict, why));
         }
     }
@@ -787,7 +832,7 @@ fn checked_naming(
     if let Some(exit) = not_a_module(file, src, &checked) {
         return Err(exit);
     }
-    let verdict = checked.verdict_were_its_axioms_accepted();
+    let verdict = checked.verdict();
     // (a name that is neither the file's own nor the kernel's is read as the end of the file reads it, in a second check)
     match name {
         Some(name) if checked.items_written(name).is_empty() => {
@@ -831,20 +876,33 @@ fn not_a_module(file: &str, src: &str, checked: &antt_elab::session::Checked) ->
 }
 
 /// Counts the modules that `src` declares by `mod` and this check did not read.
-fn children_not_checked(src: &str, checked: &antt_elab::session::Checked) -> usize {
+fn children_not_checked(
+    src: &str,
+    checked: &antt_elab::session::Checked,
+    snapshot: Option<&antt_elab::project::Snapshot>,
+) -> usize {
     use antt_elab::token::{Rw, TokIx, TokKind};
-    let (Some(here), Ok(tokens)) = (&checked.module, antt_elab::token::lex(src)) else {
+    // (laid out, so that a line's end parts `mod X` from a declaration's name below it)
+    let tokens = antt_elab::token::lex(src).and_then(|it| antt_elab::layout::layout(src, it));
+    let (Some(here), Ok(tokens)) = (&checked.module, tokens) else {
         return 0;
     };
+    let project = snapshot.and_then(|it| it.project().ok()?);
     let children = (1..tokens.len() as u32)
         .filter(|k| tokens.kind(TokIx(k - 1)) == TokKind::Rw(Rw::Mod))
         .filter(|k| tokens.kind(TokIx(*k)) == TokKind::Name)
         .map(|k| (k, tokens.kind(TokIx(k + 1))))
-        .filter(|(_, next)| !(next.opens_bracket() || *next == TokKind::Rw(Rw::Where)))
+        // (a named block, which a bare name after its own opens again: `mod X n where`)
+        .filter(|(_, next)| !matches!(next, TokKind::Rw(Rw::Where) | TokKind::Name))
+        .filter(|(_, next)| !next.opens_bracket())
         .map(|it| it.0)
         .map(|k| antt_text::atoms::plain(tokens.text(src, TokIx(k))));
-    let is_read =
-        |child: &str| (checked.modules.iter()).any(|m| m.name == format!("{here}.{child}"));
+    let is_read = |child: &str| {
+        let child = format!("{here}.{child}");
+        // (a library that is mounted there keeps its own name)
+        let mounted = project.and_then(|it| it.mounted_at(&child));
+        (checked.modules.iter()).any(|m| m.name == mounted.unwrap_or(&child))
+    };
     children.filter(|child| !is_read(child)).count()
 }
 
@@ -1101,14 +1159,6 @@ fn print_surface(
         cached,
     );
     let limits_part = limits_part(&checked.globals);
-    if checked.decls.is_empty() && checked.stopped.is_none() {
-        match children_not_checked(src, checked) {
-            0 => {}
-            n => say(format_args!(
-                "{file}: note: {n} module(s) that its `mod` lines declare were not checked: `antt check` on the file's folder checks them"
-            )),
-        }
-    }
     say(format_args!(
         "{file}: {admitted} declaration(s) admitted, {rejected} rejected, {}{}{}{}{}{stopped}{imports_part}{cache_part}{native_part}{limits_part}",
         holes_part(holes, None, &checked.decls),
@@ -1164,7 +1214,7 @@ const CALLED_INCORRECTLY: u8 = 2;
 /// antt could not tell: a limit was met (memory, the stack, steps, `--memory-limit`), or only a bug in antt stood in the way.
 const COULD_NOT_TELL: u8 = 3;
 
-/// The exit status of a command that gives `verdict`: 0 if it builds; 1 if something is refused; 2 if
+/// The exit status is 0 for acceptance, 4 for open holes, 1 for a refusal, 2 if
 /// antt was called incorrectly; 3 if nothing is refused and antt could not tell.
 fn exit_status(verdict: antt_elab::session::Verdict) -> ExitCode {
     ExitCode::from(exit_number(verdict))
@@ -1174,7 +1224,8 @@ fn exit_status(verdict: antt_elab::session::Verdict) -> ExitCode {
 fn exit_number(verdict: antt_elab::session::Verdict) -> u8 {
     use antt_elab::session::Verdict;
     match verdict {
-        Verdict::Accepted | Verdict::AcceptedWithAxioms | Verdict::AcceptedWithHoles => 0,
+        Verdict::Accepted | Verdict::AcceptedWithAxioms => 0,
+        Verdict::AcceptedWithHoles => 4,
         Verdict::RejectedUser => 1,
         Verdict::NoModule => CALLED_INCORRECTLY,
         Verdict::RejectedElaboratorBug
@@ -1437,7 +1488,8 @@ fn rests_on(
     file: &str,
     checked: &antt_elab::session::Checked,
     (name, a_definition): (Option<&str>, bool),
-) -> Option<String> {
+    accepted: &[String],
+) -> Result<Option<String>, ExitCode> {
     use antt_terms::globals::ItemRef;
     let trust = trust_of_file(checked);
     let items = name.map(|name| (name, checked.items_written(name)));
@@ -1451,6 +1503,8 @@ fn rests_on(
                 .chain(checked.axioms_under(name))
                 .collect()
         }
+        // (then there is no answer, which is said instead)
+        Some((name, _)) if a_definition && !checked.is_a_definition(name) => Default::default(),
         // (the name also means a type or a constructor, which `axioms_under` finds first: so all that the session holds)
         Some(_) if a_definition => {
             let all = antt_elab::session::trust_but_for_idle_axioms(&checked.globals);
@@ -1458,6 +1512,14 @@ fn rests_on(
         }
         Some((name, _)) => checked.axioms_under(name).into_iter().collect(),
     };
+    for axiom in &axioms {
+        if !accepted.iter().any(|it| it == &**axiom) {
+            say(format_args!(
+                "{file}: {AXIOM_NOT_ACCEPTED}: this answer rests on {axiom}. Pass --allow-axioms {axiom} to accept it"
+            ));
+            return Err(ExitCode::from(1));
+        }
+    }
     let on: Vec<String> = [
         // (axioms: none of the three takes `--allow-holes`, and without it no definition with holes is admitted or loaded)
         (
@@ -1481,12 +1543,12 @@ fn rests_on(
     .filter(|(n, _)| *n > 0)
     .map(|(n, what)| format!("{n} {what}"))
     .collect();
-    (!on.is_empty()).then(|| {
+    Ok((!on.is_empty()).then(|| {
         format!(
             "{file}: note: this answer rests on {} (`antt report` has more, under `trust`)",
             on.join("; ")
         )
-    })
+    }))
 }
 
 /// What the check of a file rests on beside its own kernel checks ([`antt_elab::session::trust_over`]).
@@ -1645,12 +1707,14 @@ type Only = (usize, Option<std::path::PathBuf>);
 /// What `antt check DIR` checks: the project file, and which of its libraries (`None`: all). A folder that holds a project file means
 /// the whole project. The source root of a library of the project file that governs it (`Project::locate`) means that library, and a folder below it the modules there. Any other folder is refused,
 /// with the folders that can be given: exit 2.
-fn of_a_folder(dir: &std::path::Path) -> Result<(std::path::PathBuf, Option<Only>), ExitCode> {
+fn of_a_folder(
+    dir: &std::path::Path,
+) -> Result<(antt_elab::project::Project, Option<Only>), ExitCode> {
     use antt_elab::project::{PROJECT_FILE, Project};
     let own = dir.join(PROJECT_FILE);
     // (whatever bears the name: one that cannot be read is the check's to report)
     if own.symlink_metadata().is_ok() {
-        return Ok((own, None));
+        return Ok((Project::read(&own).map_err(bad_project)?, None));
     }
     let shown = dir.display();
     let project = match Project::locate(dir) {
@@ -1673,12 +1737,12 @@ fn of_a_folder(dir: &std::path::Path) -> Result<(std::path::PathBuf, Option<Only
         (project.libraries.iter()).position(|l| l.src().and_then(real).as_ref() == Some(&at))
     };
     if let Some(lib) = library_at(&project, dir) {
-        return Ok((project.file, Some((lib, None))));
+        return Ok((project, Some((lib, None))));
     }
     // (the innermost source root, where one lies in another)
     let at = real(dir).unwrap_or_default();
     if let Some(lib) = at.ancestors().find_map(|above| library_at(&project, above)) {
-        return Ok((project.file, Some((lib, Some(at)))));
+        return Ok((project, Some((lib, Some(at)))));
     }
     let cwd = std::env::current_dir().ok();
     let rel = |p: &std::path::Path| {
@@ -1692,11 +1756,12 @@ fn of_a_folder(dir: &std::path::Path) -> Result<(std::path::PathBuf, Option<Only
             None => p.display().to_string(),
         }
     };
-    // (only what would then be taken: a library outside the project's folder may have no project file above it)
+    // Suggest existing roots with a project above them, without reading
+    // any project again just to render this diagnostic.
     let roots: Vec<String> = (project.libraries.iter())
         .filter_map(|l| Some((l, l.src()?)))
         .filter(|(_, src)| {
-            matches!(Project::locate(src), Ok(Some(over)) if library_at(&over, src).is_some())
+            src.is_dir() && src.ancestors().any(|dir| dir.join(PROJECT_FILE).is_file())
         })
         .map(|(l, src)| format!("`{}` ({})", l.name, rel(src)))
         .collect();
@@ -1715,13 +1780,19 @@ fn of_a_folder(dir: &std::path::Path) -> Result<(std::path::PathBuf, Option<Only
 /// means all its libraries. `None`: it is a file to be checked by itself.
 fn project_named(
     path: &std::path::Path,
-) -> Result<Option<(std::path::PathBuf, Option<Only>)>, ExitCode> {
+) -> Result<Option<(antt_elab::project::Project, Option<Only>)>, ExitCode> {
     if path.is_dir() {
         return of_a_folder(path).map(Some);
     }
     let is_a_project_file =
         path.file_name().and_then(|n| n.to_str()) == Some(antt_elab::project::PROJECT_FILE);
-    Ok(is_a_project_file.then(|| (path.to_path_buf(), None)))
+    is_a_project_file
+        .then(|| {
+            antt_elab::project::Project::read(path)
+                .map(|p| (p, None))
+                .map_err(bad_project)
+        })
+        .transpose()
 }
 
 /// How a check's lines show a path: from the working directory, where it lies below that.
@@ -1744,6 +1815,7 @@ impl Here {
 /// A project's check, before anything is said of it: what `antt check DIR` says in words ([`check_project`]) and `antt report DIR` as JSON
 /// ([`report_project`]).
 struct ProjectRun {
+    full: bool,
     project: antt_elab::project::Project,
     /// the libraries that were asked for, dependencies before dependents
     order: Vec<usize>,
@@ -1775,20 +1847,14 @@ fn not_there(here: &Here, pf: &std::path::Path, project: &antt_elab::project::Pr
 /// checked. Why is said on standard error, and this is the exit status: 2 if the project file cannot be read. Where the session
 /// cannot be opened (its term arena refused): 3, or 2 if a library that stands before the first one with a source root has none.
 fn run_project(
-    pf: &std::path::Path,
+    project: antt_elab::project::Project,
     only: &Option<Only>,
     opts: CheckOptions,
     jobs: &Jobs,
     here: &Here,
 ) -> Result<ProjectRun, ExitCode> {
-    let project = match antt_elab::project::Project::read(pf) {
-        Ok(p) => p,
-        Err(e) => {
-            say(format_args!("antt: {e}"));
-            return Err(ExitCode::from(2));
-        }
-    };
-    say_unread_keys(&project);
+    let pf = &project.file;
+    antt_elab::session::natives_of(opts.natives, Some(&project)).map_err(bad_project)?;
     // (first remove temporaries left in the cache by interrupted checks)
     if let Some(cache) = &opts.cache {
         let swept = sweep::sweep_stale_temporaries(&cache.dir);
@@ -1842,6 +1908,7 @@ fn run_project(
                 }
             }
             Ok(ProjectRun {
+                full: only.is_none(),
                 project,
                 order,
                 is_present,
@@ -1883,13 +1950,44 @@ fn say_the_interfaces(table: &antt_elab::elab::Table) {
         };
         let n = met.files.len();
         say(format_args!(
-            "antt: {n} interface(s) taken on trust{terms} (--no-cache is refused here: to check those modules, mount their folder)"
+            "antt: {n} interface(s) taken on trust{terms} (to check those modules from source, mount their folder)"
         ));
     }
 }
 
+/// Interface assembly reads back the whole files it just wrote. An uncached
+/// invocation uses a new private directory for those intermediate files.
+struct InterfaceScratch(std::path::PathBuf);
+
+impl InterfaceScratch {
+    fn create() -> std::io::Result<Self> {
+        use std::hash::{BuildHasher, RandomState};
+        let nonce = RandomState::new().hash_one(std::process::id());
+        let path = std::env::temp_dir().join(format!("antt-interface-{nonce:016x}"));
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for InterfaceScratch {
+    fn drop(&mut self) {
+        if let Err(why) = std::fs::remove_dir_all(&self.0) {
+            say(format_args!(
+                "antt: cannot remove {}: {why}",
+                self.0.display()
+            ));
+        }
+    }
+}
+
 /// `antt interface DIR FILE`: checks the modules at DIR, and writes what they show into FILE ([`antt_elab::interface`]).
-fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
+fn interface(dir: &str, to: &str, mut opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     // (a file system may ignore case)
     let name = to.to_ascii_lowercase();
     if name.ends_with(".antt") || name.ends_with("antt-project.json") {
@@ -1898,18 +1996,32 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
         ));
         return ExitCode::from(CALLED_INCORRECTLY);
     }
-    let (pf, only) = match of_a_folder(std::path::Path::new(dir)) {
+    let (project, only) = match of_a_folder(std::path::Path::new(dir)) {
         Ok(it) => it,
         Err(code) => return code,
     };
+    let scratch;
+    if opts.cache.is_none() {
+        scratch = match InterfaceScratch::create() {
+            Ok(dir) => dir,
+            Err(why) => {
+                return bad_project(format!("cannot create interface scratch directory: {why}"));
+            }
+        };
+        opts.cache = Some(antt_elab::session::Cache {
+            dir: scratch.0.clone(),
+            threads: jobs.0.saturating_sub(1),
+        });
+    }
     // (a project's folder means its own library)
     let (library, folder) = only.unwrap_or((0, None));
-    let root = antt_elab::project::Project::read(&pf).and_then(|project| {
-        let at = (folder.as_deref()).unwrap_or_else(|| src_of(&project, library));
-        let root = project.module_of(&at.join("Lib.antt"));
-        let root = root.map(|it| project.name_of(&it));
-        root.ok_or_else(|| format!("{dir} is the folder of no module"))
-    });
+    let at = folder
+        .as_deref()
+        .unwrap_or_else(|| src_of(&project, library));
+    let root = project
+        .module_of(&at.join("Lib.antt"))
+        .map(|it| project.name_of(&it))
+        .ok_or_else(|| format!("{dir} is the folder of no module"));
     let root = match root {
         Ok(root) => root,
         Err(why) => {
@@ -1924,7 +2036,7 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
         ..Default::default()
     });
     let (opts, only) = (CheckOptions { carry, ..opts }, Some((library, folder)));
-    let run = match run_project(&pf, &only, opts, jobs, &Here::now()) {
+    let run = match run_project(project, &only, opts, jobs, &Here::now()) {
         Ok(run) => run,
         Err(code) => return code,
     };
@@ -2124,6 +2236,9 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
             }
             let its = m.verdict_were_its_axioms_accepted();
             if of_a_dependency(m, &project.libraries[lib].name).is_some() {
+                if its == Verdict::AcceptedWithHoles {
+                    amiss.holed_of_dependencies.insert(m.name.as_str());
+                }
                 s.of_deps += 1;
                 s.deps_loaded += usize::from(loaded(m));
                 // its holes are counted here, whether or not it has errors
@@ -2142,6 +2257,9 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
                 continue;
             }
             s.modules += 1;
+            if its == Verdict::AcceptedWithHoles {
+                amiss.holed.insert(m.name.as_str());
+            }
             // a module loaded from its checked artifact (its source and everything beneath it
             // unchanged since the run that wrote the artifact): counted by what it
             // records, its kernel items admitted on trust, nothing of it elaborated; what there is
@@ -2239,15 +2357,30 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
             },
         ));
     }
-    let status: u8 = match (mislaid || not_listed, ok) {
+    let mut status: u8 = match (mislaid || not_listed, ok) {
         (true, _) => CALLED_INCORRECTLY,
         (_, true) => exit_number(verdict),
         (_, false) => 1,
     };
-    let verdict = match verdict.builds() && status != 0 {
+    let verdict = match verdict.builds() && status != exit_number(verdict) {
         true => Verdict::NoModule,
         false => verdict,
     };
+    let mut verdict = verdict;
+    if run.full && status == 0 && !project.axioms.is_empty() {
+        let used = session.axioms_rested_on();
+        for name in &project.axioms {
+            if !used.iter().any(|a| a.whole_name() == *name) {
+                amiss.unused_axioms.push(name.clone());
+                say(format_args!(
+                    "{}: unused axiom {name:?} in \"axioms\": take it off the list",
+                    project.file.display()
+                ));
+                status = 1;
+                verdict = Verdict::RejectedUser;
+            }
+        }
+    }
     Tally {
         turns,
         all,
@@ -2269,7 +2402,7 @@ fn tally(run: &ProjectRun) -> Tally<'_> {
 /// that failed says only "has errors"), and summed up in one count, apart from this library's
 /// totals. One that is not admitted in full fails the run here as in its own library's turn.
 fn check_project(
-    pf: &std::path::Path,
+    project: antt_elab::project::Project,
     only: Option<Only>,
     opts: CheckOptions,
     jobs: &Jobs,
@@ -2282,10 +2415,11 @@ fn check_project(
     };
     let here = Here::now();
     let rel = |p: &std::path::Path| here.rel(p);
-    let run = match run_project(pf, &only, opts, jobs, &here) {
+    let run = match run_project(project, &only, opts, jobs, &here) {
         Ok(run) => kept_till_exit(run),
         Err(code) => return code,
     };
+    let pf = &run.project.file;
     let (only, folder) = only.unzip();
     let folder = folder.flatten().map(|it| format!(", folder {}", rel(&it)));
     let folder = folder.unwrap_or_default();
@@ -2633,18 +2767,6 @@ fn check_project(
     for said in antt_elab::report::axioms_not_accepted_among(&session.modules) {
         say(format_args!("{}: {AXIOM_NOT_ACCEPTED}: {said}", rel(pf)));
     }
-    // (only a check of the whole project can tell, and only one in which nothing is missing from the list: a body with a hole may name the axiom)
-    let holes = tally.verdict == antt_elab::session::Verdict::AcceptedWithHoles;
-    if only.is_none() && tally.status == 0 && !holes {
-        let idle = |name: &&String| !rested_on.iter().any(|a| a.whole_name() == **name);
-        for name in project.axioms.iter().filter(idle) {
-            say(format_args!(
-                "{}: warning: \"{}\" lists {name:?}, and none of this project's own libraries declares or rests on an axiom of that name: take it off the list",
-                rel(pf),
-                antt_elab::project::AXIOMS
-            ));
-        }
-    }
     ExitCode::from(tally.status)
 }
 
@@ -2677,8 +2799,14 @@ struct Amiss<'m> {
     of_dependencies: std::collections::BTreeSet<&'m str>,
     /// as `own_at_a_limit`, for the same
     of_dependencies_at_a_limit: std::collections::BTreeSet<&'m str>,
+    /// the modules of the libraries that were checked whose verdict was accepted with holes
+    holed: std::collections::BTreeSet<&'m str>,
+    /// as `holed`, for the modules reached in dependencies
+    holed_of_dependencies: std::collections::BTreeSet<&'m str>,
     /// the modules that declare or rest on an axiom which the check does not accept
     over_axioms: std::collections::BTreeSet<&'m str>,
+    /// unused entries in a whole project's axiom allowlist
+    unused_axioms: Vec<String>,
     /// the files under a library's source root that are no modules
     no_modules: usize,
     /// the libraries of which nothing was checked: no source root, or no module under it
@@ -2718,6 +2846,9 @@ fn amiss_part(amiss: &Amiss<'_>, passes: bool) -> String {
         (n, 0) => parts.push(format!("{n} at a limit")),
         (n, stopped) => parts.push(format!("{n} at a limit ({})", stopped_early_part(stopped))),
     }
+    if !amiss.holed.is_empty() {
+        parts.push(format!("{} with holes", amiss.holed.len()));
+    }
     // (a library that was checked may be another's dependency: its modules are counted once, as its own)
     let elsewhere = amiss.of_dependencies.difference(&amiss.own).count();
     if elsewhere > 0 {
@@ -2733,11 +2864,22 @@ fn amiss_part(amiss: &Amiss<'_>, passes: bool) -> String {
             "{elsewhere} more at a limit among the dependencies"
         ));
     }
+    let elsewhere = amiss.holed_of_dependencies.difference(&amiss.holed).count();
+    if elsewhere > 0 {
+        parts.push(format!(
+            "{elsewhere} more with holes among the dependencies"
+        ));
+    }
     if !amiss.over_axioms.is_empty() {
         parts.push(format!(
             "{} over an axiom that is not accepted",
             amiss.over_axioms.len()
         ));
+    }
+    match amiss.unused_axioms.len() {
+        0 => {}
+        1 => parts.push("1 unused axiom".to_string()),
+        n => parts.push(format!("{n} unused axioms")),
     }
     if amiss.no_modules > 0 {
         parts.push(no_modules_part(amiss.no_modules));
@@ -3597,6 +3739,7 @@ fn front_ends<'a>(
 /// (`antt_elab::session::trust_over`); which modules' elaboration was taken from the cache; and
 /// the step and memory limits, when they are not the defaults.
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
+    let project = opts.project.clone();
     use antt_elab::report::span_json;
     use serde_json::json;
     let src = match std::fs::read_to_string(file) {
@@ -3624,7 +3767,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
         Err(exit) => return exit,
     };
     if advice {
-        tell_where_its_names_are(file, &src, &mut checked, stack);
+        tell_where_its_names_are(project.as_ref(), &src, &mut checked, stack);
     }
     let lines = antt_elab::span::LineMap::new(&src);
     let span = |s: antt_elab::span::Span| span_json(file, &src, &lines, &[], s);
@@ -4319,7 +4462,7 @@ fn declared_in(
 /// read has one entry, which is an entry of a file's report ([`module_json`]) with the numbers of the module's own line. Where no check
 /// could begin there is no document: why is said on standard error, as `antt check DIR` says it.
 fn report_project(
-    pf: &std::path::Path,
+    project: antt_elab::project::Project,
     only: Option<Only>,
     opts: CheckOptions,
     (jobs, declared): (&Jobs, bool),
@@ -4328,10 +4471,11 @@ fn report_project(
     // (the limits are those that the run was given: a run that finds no module opens no session that has them)
     let (flagged, limits, allow_holes) = (opts.natives, opts.limits, opts.allow_holes);
     let shown = opts.shows_goals;
-    let run = match run_project(pf, &only, opts, jobs, &Here::now()) {
+    let run = match run_project(project, &only, opts, jobs, &Here::now()) {
         Ok(run) => kept_till_exit(run),
         Err(code) => return code,
     };
+    let pf = &run.project.file;
     let (only, folder) = only.unzip();
     let (project, session) = (&run.project, &run.checked.session);
     let tally = tally(&run);
@@ -4484,6 +4628,9 @@ fn report_project(
         of_dependencies,
         of_dependencies_at_a_limit,
         over_axioms,
+        unused_axioms,
+        holed,
+        holed_of_dependencies,
         no_modules,
         libraries_unchecked,
     } = &tally.amiss;
@@ -4522,6 +4669,8 @@ fn report_project(
             "modules_with_errors_among_dependencies": of_dependencies.difference(own).count(),
             "modules_at_a_limit_among_dependencies": of_dependencies_at_a_limit.difference(own_at_a_limit).count(),
             "modules_over_axioms_not_accepted": over_axioms.len(),
+            "modules_with_holes": holed.len(),
+            "modules_with_holes_among_dependencies": holed_of_dependencies.difference(holed).count(),
             "files_that_are_no_modules": no_modules,
             "libraries_unchecked": libraries_unchecked,
         },
@@ -4549,6 +4698,9 @@ fn report_project(
         .collect();
     if !not_accepted.is_empty() {
         doc["axioms_not_accepted"] = whole_names(&Vec::from_iter(not_accepted));
+    }
+    if !unused_axioms.is_empty() {
+        doc["axioms_unused"] = unused_axioms.clone().into();
     }
     let text = serde_json::to_string_pretty(&keys_sorted(doc)).expect("a JSON value serializes");
     // (line ends inside strings are escaped and only top-level keys are indented by two, so this text occurs once)
@@ -4739,9 +4891,10 @@ fn info(
         }
         _ => return malformed(),
     };
-    if let Err(code) = natives_looked_at_with(&file, natives) {
-        return code;
-    }
+    let project = match file_project(&file, natives, true) {
+        Ok(it) => it,
+        Err(code) => return code,
+    };
     let src = match std::fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -4775,15 +4928,14 @@ fn info(
             }
         },
     };
-    if antt_elab::ide::is_surface(&file) {
-        say_unread_keys_above(&file);
-    }
     printing_on_kernel_stack(out, move |stack, _, out| {
         // one analysis of one file: the calling thread alone (the answer is the same on any pool)
         let core = core_text(antt_text::Pool::new(0), stack, kernel);
         let held = kept_till_exit(std::rc::Rc::new(antt_elab::session::Held::new(false)));
-        let mut surface = (info_surface(stack, no_cache, step_limit, natives).with_kernel(kernel))
-            .holding(std::rc::Rc::clone(&held));
+        let mut surface = (info_surface(stack, no_cache, step_limit, natives)
+            .with_project(project.clone())
+            .with_kernel(kernel))
+        .holding(std::rc::Rc::clone(&held));
         let (start, end) = (offset as u32, until.unwrap_or(offset) as u32);
         surface.asked_at(Some(antt_ide::Span { start, end }));
         if let Some(until) = until {
@@ -4812,7 +4964,7 @@ fn info(
                 let filled =
                     (i.refused.is_none() && antt_elab::ide::is_surface(&file)).then(|| {
                         fillings(
-                            (&file, &src, &held),
+                            (&file, &src, &held, project.expect("surface file")),
                             Some(offset),
                             no_cache,
                             step_limit,
@@ -4926,9 +5078,10 @@ fn info_of_file(
     natives: NativeSet,
     out: Out,
 ) -> ExitCode {
-    if let Err(code) = natives_looked_at_with(file, natives) {
-        return code;
-    }
+    let project = match file_project(file, natives, true) {
+        Ok(it) => it,
+        Err(code) => return code,
+    };
     let src = match std::fs::read_to_string(file) {
         Ok(s) => s,
         Err(e) => {
@@ -4942,11 +5095,10 @@ fn info_of_file(
         ));
         return ExitCode::from(2);
     }
-    say_unread_keys_above(file);
     let file = file.to_owned();
     printing_on_kernel_stack(out, move |stack, _, out| {
         let held = kept_till_exit(antt_elab::session::Held::new(false));
-        let text = (&*file, &*src, &*held);
+        let text = (&*file, &*src, &*held, project.expect("surface file"));
         let a = fillings(text, None, no_cache, step_limit, natives, stack);
         if json {
             out.line(format_args!(
@@ -4995,16 +5147,15 @@ fn tokens(
             return ExitCode::from(2);
         }
     };
-    if antt_elab::ide::is_surface(file) {
-        say_unread_keys_above(file);
-    }
-    if let Err(code) = natives_looked_at_with(file, natives) {
-        return code;
-    }
+    let project = match file_project(file, natives, true) {
+        Ok(it) => it,
+        Err(code) => return code,
+    };
     let file = file.to_owned();
     on_kernel_stack(move |stack| {
         let core = core_text(antt_text::Pool::new(0), stack, kernel);
         let surface = info_surface(stack, no_cache, step_limit, natives)
+            .with_project(project.clone())
             .with_whole_types(type_limit)
             .with_kernel(kernel);
         use std::io::Write;
@@ -5071,7 +5222,12 @@ impl<W: std::io::Write> std::io::Write for WhileItIsRead<W> {
 /// What antt filled in at byte `at` of the file, or anywhere in it (`antt_elab::fillings`): each
 /// text was written into the file's text and that elaborated again before it is given out.
 fn fillings(
-    (file, src, held): (&str, &str, &antt_elab::session::Held),
+    (file, src, held, project): (
+        &str,
+        &str,
+        &antt_elab::session::Held,
+        antt_elab::project::Snapshot,
+    ),
     at: Option<usize>,
     no_cache: bool,
     step_limit: Option<u64>,
@@ -5087,7 +5243,9 @@ fn fillings(
         cache: cache_opt(no_cache, None),
         rounds: antt_elab::fillings::ROUNDS,
     };
-    progress::checking(file, |_| antt_elab::fillings::answer_in(&asked, held))
+    progress::checking(file, |_| {
+        antt_elab::fillings::answer_under(&asked, held, project)
+    })
 }
 
 /// For a program: the blanks, and the edits that write all their texts together.
@@ -5517,6 +5675,10 @@ fn cache_opt(no_cache: bool, jobs: Option<usize>) -> Option<antt_elab::session::
     if no_cache {
         return None;
     }
+    let dir = cache_dir(|k| std::env::var_os(k)).unwrap_or_else(|why| {
+        say(format_args!("antt: {why}"));
+        std::process::exit(2)
+    })?;
     // (a process that finds no build id in its own executable cannot tell which build it is:
     // nothing in a cache would match it and nothing it wrote would ever be used)
     if !antt_elab::artifact::build_is_identified() {
@@ -5531,50 +5693,26 @@ fn cache_opt(no_cache: bool, jobs: Option<usize>) -> Option<antt_elab::session::
     }
     // (`-j N`: N − 1 beside this one)
     let threads = jobs_or_default(jobs).saturating_sub(1);
-    let dir = cache_dir(
-        |k| std::env::var_os(k),
-        |note| say(format_args!("antt: {note}")),
-    )?;
     Some(antt_elab::session::Cache { dir, threads })
 }
 
-/// The cache directory from the environment `var`: `$ANTT_CACHE_DIR`, else
-/// `$XDG_CACHE_HOME/antt`, else `$HOME/.cache/antt`; `None` when none of them names one. A
-/// variable that is set but EMPTY or RELATIVE names no directory and the next is tried (XDG's own
-/// rule; a relative path would put the cache inside whatever working copy the command runs in) —
-/// for `ANTT_CACHE_DIR`, which someone set on purpose, `note` is told so.
+/// Only an absent override permits the XDG and home defaults.
 fn cache_dir(
     var: impl Fn(&str) -> Option<std::ffi::OsString>,
-    mut note: impl FnMut(&str),
-) -> Option<std::path::PathBuf> {
-    let absolute = |k: &str| -> Option<std::path::PathBuf> {
-        let v = var(k).filter(|v| !v.is_empty())?;
-        let p = std::path::PathBuf::from(v);
-        p.is_absolute().then_some(p)
-    };
-    if let Some(p) = absolute("ANTT_CACHE_DIR") {
-        return Some(p);
-    }
-    let fallback = absolute("XDG_CACHE_HOME")
-        .map(|d| d.join("antt"))
-        .or_else(|| absolute("HOME").map(|h| h.join(".cache/antt")));
-    if let Some(v) = var("ANTT_CACHE_DIR") {
-        let what = if v.is_empty() {
-            "is empty".to_string()
-        } else {
-            format!("is a relative path ({v:?})")
+) -> Result<Option<std::path::PathBuf>, String> {
+    use std::path::PathBuf;
+    if let Some(value) = var("ANTT_CACHE_DIR") {
+        let path = PathBuf::from(value);
+        return match () {
+            () if path.as_os_str().is_empty() => Ok(None),
+            () if path.is_absolute() => Ok(Some(path)),
+            () => Err(format!("ANTT_CACHE_DIR must be absolute, got {path:?}")),
         };
-        match &fallback {
-            Some(p) => note(&format!(
-                "ANTT_CACHE_DIR {what}, so it is ignored; using {} (set it to an absolute path, or pass --no-cache to turn the cache off)",
-                p.display()
-            )),
-            None => note(&format!(
-                "ANTT_CACHE_DIR {what}, so it is ignored; no cache directory — the cache is off"
-            )),
-        }
     }
-    fallback
+    let absolute = |key| var(key).map(PathBuf::from).filter(|p| p.is_absolute());
+    Ok(absolute("XDG_CACHE_HOME")
+        .map(|d| d.join("antt"))
+        .or_else(|| absolute("HOME").map(|h| h.join(".cache/antt"))))
 }
 
 /// `flag` anywhere in `args`, removed if present.
@@ -5592,7 +5730,7 @@ fn take_flag(args: &mut Vec<String>, flag: &str) -> bool {
 /// native extensions it names, selected from `registry` (`NativeRegistry::select`: every name
 /// registered and named once, and every requirement of a named extension named too — nothing is
 /// enabled implicitly: the flag as written, and the project file's `"native-extensions"` as written
-/// ([`natives_over`]), are together the whole of what the run trusts); the empty
+/// ([`file_project`]), are together the whole of what the run trusts); the empty
 /// set when the flag is absent. A missing list, a second occurrence, or a list the registry
 /// refuses is a usage error (exit 2) saying why — an unknown name lists the available ones.
 fn take_natives(args: &mut Vec<String>, registry: NativeRegistry) -> Result<NativeSet, ExitCode> {
@@ -5663,34 +5801,32 @@ fn take_axioms(args: &mut Vec<String>) -> Result<Vec<String>, ExitCode> {
     Ok(list.split(',').map(String::from).collect())
 }
 
-/// The native extensions of a command on `path`, a file or a folder: those of the flag (`flagged`) and
-/// those that the project file over `path` names (`antt_elab::session::natives_of`, which every check asks again for
-/// itself). Asked here so that a list that cannot be had is a usage error (exit 2), said once, before anything is checked.
-/// (A project file that cannot be read is the command's own to report. A core file, or a file out of the cache, is no
-/// module of a project: the flag alone counts for it.)
-fn natives_over(path: &std::path::Path, flagged: NativeSet) -> Result<NativeSet, ExitCode> {
-    use antt_elab::project::{PROJECT_FILE, Project};
-    let project = match path.is_dir() {
-        true => Project::locate(path).ok().flatten(),
-        false if path.file_name().is_some_and(|n| n == PROJECT_FILE) => Project::read(path).ok(),
-        false if !path.to_str().is_some_and(antt_elab::ide::is_surface) => None,
-        false => Project::locate(path).ok().flatten(),
-    };
-    antt_elab::session::natives_of(flagged, project.as_ref()).map_err(|why| {
-        say(format_args!("antt: {why}"));
-        ExitCode::from(2)
-    })
+fn bad_project(why: impl std::fmt::Display) -> ExitCode {
+    say(format_args!("antt: {why}"));
+    ExitCode::from(CALLED_INCORRECTLY)
 }
 
-/// [`natives_over`] for a command that only looks at `file` (`info`, `tokens`) and prints no summary: it says on standard
-/// error that native code is enabled, where the project file enabled what no flag on the command line shows.
-fn natives_looked_at_with(file: &str, flagged: NativeSet) -> Result<(), ExitCode> {
-    let enabled = natives_over(std::path::Path::new(file), flagged)?;
-    if enabled != flagged {
+/// Preserve the very same project through preflight, elaboration and follow-up queries.
+fn file_project(
+    file: &str,
+    flagged: NativeSet,
+    note: bool,
+) -> Result<Option<antt_elab::project::Snapshot>, ExitCode> {
+    if !antt_elab::ide::is_surface(file) {
+        return Ok(None);
+    }
+    let snapshot = antt_elab::project::Snapshot::of(file.as_ref());
+    // Preserve structured NoModule reports on a refused project. The session
+    // sees the same failure, even if the file has been replaced since.
+    let Ok(project) = snapshot.project() else {
+        return Ok(Some(snapshot));
+    };
+    let enabled = antt_elab::session::natives_of(flagged, project).map_err(bad_project)?;
+    if note && enabled != flagged {
         let by = enabled_by(&enabled.names(), flagged, &Enablers::of_antt());
         say(format_args!("{file}: note: native code enabled ({by})"));
     }
-    Ok(())
+    Ok(Some(snapshot))
 }
 
 /// `--step-limit N` anywhere among `args`: removed, and `Some(N)`, the most kernel steps one item's
@@ -5825,6 +5961,8 @@ struct Flags {
     arena_nodes: Option<usize>,
     jobs: Option<usize>,
     allow_holes: bool,
+    single_file: bool,
+    partial: bool,
     interfaces: antt_elab::interface::Taken,
     no_cache: bool,
     timings: bool,
@@ -5850,8 +5988,22 @@ fn take_flags(
     // The flags with a value go first, or `--memory-limit --no-cache 16GiB` would find its SIZE. The
     // extensions go before the rest, so that a forgotten list is reported as missing and not read
     // from the next flag.
+    // Inspect the original next argument before any flag can be removed.
+    let links = args.iter().position(|a| a == "--recheck-links");
+    let links = if let Some(k) = links.filter(|_| !is(&["info", "tokens"])) {
+        if args
+            .get(k + 1)
+            .is_none_or(|v| v.is_empty() || v.starts_with('-'))
+        {
+            say(format_args!("antt: --recheck-links takes a directory"));
+            return Err(ExitCode::from(2));
+        }
+        args.drain(k..k + 2).next_back()
+    } else {
+        None
+    };
     let natives = take_natives(args, registry)?;
-    let axioms = match is(&["check", "report", "interface"]) {
+    let axioms = match !is(&["info", "tokens"]) {
         true => take_axioms(args)?,
         false => Vec::new(),
     };
@@ -5873,11 +6025,17 @@ fn take_flags(
         false => take_jobs(args)?,
     };
     use antt_elab::interface::Taken;
-    let is_told = !is(&["info", "tokens", "interface"]);
-    let on_trust = is_told && take_flag(args, "--interfaces");
-    let links = args.iter().position(|a| a == "--recheck-links");
-    let links = links.filter(|k| is_told && k + 1 < args.len());
-    let interfaces = match links.and_then(|k| args.drain(k..k + 2).next_back()) {
+    let trust = if cmd == "interface" {
+        "--trust-unlinked-interfaces"
+    } else {
+        "--interfaces"
+    };
+    let on_trust = !is(&["info", "tokens"]) && take_flag(args, trust);
+    if on_trust && links.is_some() {
+        say(format_args!("antt: {trust} conflicts with --recheck-links"));
+        return Err(ExitCode::from(2));
+    }
+    let interfaces = match links {
         Some(folder) => Taken::Linked(folder.into()),
         None if on_trust => Taken::Unlinked,
         None => Taken::No,
@@ -5894,7 +6052,9 @@ fn take_flags(
         allow_holes: is(&["check", "report"]) && take_flag(args, "--allow-holes"),
         // the checked-module artifact cache (docs/packaging.md §4.3a): on unless refused, and
         // what it holds is admitted without a check (antt_terms::trust)
-        no_cache: !is(&["interface"]) && take_flag(args, "--no-cache"),
+        no_cache: take_flag(args, "--no-cache"),
+        single_file: cmd == "check" && take_flag(args, "--single-file"),
+        partial: is(&["print", "type", "nf"]) && take_flag(args, "--partial"),
         timings: is(&["check"]) && take_flag(args, "--timings"),
         json: is(&["info", "print"]) && take_flag(args, "--json"),
         shared: is(&["nf"]) && take_flag(args, "--shared"),
@@ -6060,6 +6220,8 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
     let Flags {
         natives,
         axioms: axioms_named,
+        single_file,
+        partial,
         memory_limit,
         step_limit,
         type_limit,
@@ -6085,6 +6247,10 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         return miscalled(&cmd, &rest);
     }
     let is_a_project = |a: &String| std::path::Path::new(a).is_dir() || a.ends_with(".json");
+    if single_file && rest.iter().any(is_a_project) {
+        say(format_args!("antt: --single-file requires a file"));
+        return ExitCode::from(2);
+    }
     if no_advice && rest.iter().any(is_a_project) {
         say(format_args!(
             "antt: `--no-advice` works on one .antt file, not on a folder"
@@ -6144,15 +6310,12 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         return match rest.as_slice() {
             [file] => {
                 let file = file.clone();
-                if let Err(code) = natives_over(std::path::Path::new(&file), natives) {
-                    return code;
-                }
                 // `antt report DIR`: what `antt check DIR` checks, in the same way
                 match project_named(std::path::Path::new(&file)) {
                     Ok(Some((pf, only))) => {
                         return on_kernel_stack_holding(move |stack, _| {
                             report_project(
-                                &pf,
+                                pf,
                                 only,
                                 CheckOptions {
                                     shows_goals,
@@ -6188,10 +6351,15 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                     ));
                     return ExitCode::from(2);
                 }
+                let project = match file_project(&file, natives, false) {
+                    Ok(it) => it,
+                    Err(code) => return code,
+                };
                 on_kernel_stack(move |stack| {
                     report(
                         &file,
                         CheckOptions {
+                            project,
                             no_advice,
                             allow_holes,
                             interfaces,
@@ -6215,7 +6383,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             let opts = CheckOptions {
                 natives,
                 axioms,
-                interfaces: antt_elab::interface::Taken::Unlinked,
+                interfaces,
                 cache: cache_opt(no_cache, jobs),
                 ..options_under(limits(stack, step_limit, memory_limit, asked))
             };
@@ -6234,10 +6402,6 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
         Some(n) => antt_text::Pool::new(n - 1),
         None => antt_text::Pool::default_parallel(),
     };
-    // (the options below carry the flag's set: a check enables the project file's extensions itself)
-    if let Err(code) = natives_over(std::path::Path::new(&file), natives) {
-        return code;
-    }
     // `antt check DIR` or `antt check …/antt-project.json`: every module of every library of that
     // project, or of the one library whose source root DIR is, all in ONE session (docs/tooling.md "Checking a library")
     if cmd == "check" {
@@ -6254,7 +6418,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             }
             return printing_on_kernel_stack(out, move |stack, _, out| {
                 check_project(
-                    &pf,
+                    pf,
                     only,
                     CheckOptions {
                         shows_goals,
@@ -6317,8 +6481,13 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             ));
             return ExitCode::from(2);
         }
+        let project = match file_project(&file, natives, false) {
+            Ok(it) => it,
+            Err(code) => return code,
+        };
         return printing_on_kernel_stack(out, move |stack, _, out| {
             let opts = CheckOptions {
+                project: project.clone(),
                 no_advice,
                 allow_holes,
                 interfaces,
@@ -6329,7 +6498,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             let jobs = Jobs(jobs_or_default(jobs));
             if cmd == "check" {
-                return check_surface(&file, &src, opts, &jobs, out);
+                return check_surface(single_file, &file, &src, opts, &jobs, out);
             }
             use antt_elab::session::{Checked, Left, Wanted};
             let alone = match &*cmd {
@@ -6377,6 +6546,30 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 ));
                 return exit;
             }
+            if !verdict.builds()
+                && (!partial || verdict != antt_elab::session::Verdict::RejectedUser)
+            {
+                for (_, why) in antt_elab::report::axioms_not_accepted_in(&checked) {
+                    say(format_args!("{file}: {AXIOM_NOT_ACCEPTED}: {why}"));
+                }
+                say(format_args!(
+                    "{file}: not every declaration was admitted. Run `antt check` for details or use --partial for a partial answer"
+                ));
+                return exit_status(verdict);
+            }
+            let mut accepted = axioms_named;
+            if let Some(Ok(Some(project))) = project.as_ref().map(|p| p.project()) {
+                accepted.extend_from_slice(&project.axioms);
+            }
+            let note = match rests_on(
+                &file,
+                &checked,
+                (name.as_deref(), cmd != "print"),
+                &accepted,
+            ) {
+                Ok(note) => note,
+                Err(status) => return status,
+            };
             let advice = refused.map_or(WHAT_A_NAME_MAY_BE.to_string(), |why| {
                 format!(
                     "If another file declares it, ask there. At the end of this file: {}",
@@ -6404,23 +6597,13 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                     };
                 }
                 // (the notes first, as below)
-                if let Some(note) = rests_on(&file, &checked, (name.as_deref(), false)) {
+                if let Some(note) = note {
                     say(format_args!("{note}"));
                 }
-                // (of one declaration the print is the answer, as `nf`'s and `type`'s is; of the file, a part of the answer may be missing)
-                let exit = match name {
-                    None if exit_number(verdict) != 0 => {
-                        say(format_args!(
-                            "{file}: note: not every declaration was admitted, so this print leaves some out; `antt check` says which and why"
-                        ));
-                        exit_status(verdict)
-                    }
-                    _ => ExitCode::SUCCESS,
-                };
                 let turns = |d| checked.out_of_turn(d);
                 let held = (&checked.globals, &turns as _);
                 return match print_held(&file, held, asked, standalone, stack) {
-                    Ok(()) => exit,
+                    Ok(()) => ExitCode::SUCCESS,
                     Err(not_printed) => not_printed,
                 };
             }
@@ -6486,7 +6669,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             match shown {
                 Some(s) => {
-                    if let Some(note) = rests_on(&file, &checked, (Some(&name), true)) {
+                    if let Some(note) = note {
                         say(format_args!("{note}"));
                     }
                     // (These two commands print for a place outside all blocks. `--shared` prints only a closed
@@ -6679,8 +6862,27 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                     ));
                     return a_core_files_axioms(&file, session.globals(), &axioms_named);
                 }
+                let g = session.globals();
+                if let Some(name) = &name {
+                    let items = antt_text::session::items_named(g, name);
+                    let all = antt_text::session::after_all_that_they_rest_on(g, &items);
+                    for item in all {
+                        if let antt_terms::globals::ItemRef::Def(d) = item
+                            && let Some(def) = g.def(d).filter(|it| it.body.is_assumed())
+                            && !axioms_named
+                                .contains(&antt_text::names::stated(&def.name).to_string())
+                        {
+                            say(format_args!(
+                                "{file}: {AXIOM_NOT_ACCEPTED}: this answer rests on {}",
+                                def.name
+                            ));
+                            return ExitCode::from(1);
+                        }
+                    }
+                } else if !not_accepted(g, &axioms_named).is_empty() {
+                    return a_core_files_axioms(&file, g, &axioms_named);
+                }
                 if cmd == "print" {
-                    let g = session.globals();
                     let Some(name) = &name else {
                         // (the whole file, in the file's order; it rests on nothing but itself, so `--standalone` adds nothing)
                         return match session.print_all(stack) {
@@ -7108,7 +7310,7 @@ mod help_tests {
         let usage = usage_text(NativeRegistry::new(antt_native::ALL));
         assert_eq!(
             synopses(&usage, "fmt"),
-            ["fmt [--check | --stdout] [--turn-imports] FILE…"]
+            ["fmt [--follow-symlinks] [--check | --stdout] [--turn-imports] FILE…"]
         );
         assert_eq!(synopses(&usage, "print").len(), 4);
     }
@@ -7144,33 +7346,17 @@ mod cache_dir_tests {
         }
     }
 
-    /// `ANTT_CACHE_DIR` wins when it is an absolute path; set but empty or relative it is skipped
-    /// with a note (it would otherwise resolve against the working directory), and the XDG/HOME
-    /// locations are tried; those are skipped silently when empty or relative.
     #[test]
-    fn an_empty_or_relative_cache_variable_names_no_directory() {
-        let mut notes = Vec::new();
-        let got = cache_dir(env(&[("ANTT_CACHE_DIR", "/c"), ("HOME", "/h")]), |n| {
-            notes.push(n.to_string())
-        });
-        assert_eq!(got, Some(PathBuf::from("/c")));
-        assert!(notes.is_empty());
-        let got = cache_dir(env(&[("ANTT_CACHE_DIR", ""), ("HOME", "/h")]), |n| {
-            notes.push(n.to_string())
-        });
-        assert_eq!(got, Some(PathBuf::from("/h/.cache/antt")));
-        assert_eq!(notes.len(), 1, "{notes:?}");
-        let got = cache_dir(
-            env(&[("ANTT_CACHE_DIR", "rel/dir"), ("XDG_CACHE_HOME", "/x")]),
-            |n| notes.push(n.to_string()),
+    fn only_an_unset_override_uses_the_default_cache() {
+        let got = |value| cache_dir(env(&[("ANTT_CACHE_DIR", value), ("HOME", "/h")]));
+        assert_eq!(got("/c").unwrap(), Some(PathBuf::from("/c")));
+        assert_eq!(got("").unwrap(), None);
+        assert!(got("rel/dir").is_err());
+        assert_eq!(
+            cache_dir(env(&[("XDG_CACHE_HOME", ""), ("HOME", "/h")])).unwrap(),
+            Some(PathBuf::from("/h/.cache/antt"))
         );
-        assert_eq!(got, Some(PathBuf::from("/x/antt")));
-        assert_eq!(notes.len(), 2, "{notes:?}");
-        let got = cache_dir(env(&[("XDG_CACHE_HOME", ""), ("HOME", "h")]), |n| {
-            notes.push(n.to_string())
-        });
-        assert_eq!(got, None);
-        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert_eq!(cache_dir(env(&[("HOME", "h")])).unwrap(), None);
     }
 }
 

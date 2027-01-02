@@ -529,7 +529,6 @@ fn a_tactic_is_handed_on(session_wanted: bool) {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         let cache = dir.join("cache");
         antt_terms::with_large_stack(move |stack| {
@@ -3629,7 +3628,6 @@ pub(super) mod of_a_plugin {
                     library: 3,
                     at: "Far".into(),
                 })),
-                unread: Vec::new(),
             };
             let (dir, trees): (_, &[&str]) = (dir.join("cache"), leaves.get());
             antt_terms::with_large_stack(move |stack| {

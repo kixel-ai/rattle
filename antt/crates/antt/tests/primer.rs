@@ -163,7 +163,7 @@ fn the_project_the_primer_ships_is_the_copy_s_and_checks() {
         copy.antt(&["check", "--allow-holes", "src/Holes.antt"])
             .status
             .code(),
-        Some(0)
+        Some(4)
     );
     assert_eq!(
         copy.antt(&["check", "src/Holes.antt"]).status.code(),
@@ -737,7 +737,7 @@ fn each_slip_gets_the_error_the_primer_names() {
     let between = format!("{HEAD}abbrev m : (a b : ℕ) → a ≡ b → a ≡ b\nm a b p = p ∙ ?x ∙ ?y\n");
     common::write(copy.dir.join("src/Slip.antt"), between).expect("a file");
     let out = copy.antt(&["check", "--allow-holes", "src/Slip.antt"]);
-    assert_eq!(out.status.code(), Some(0), "{}", said(&out));
+    assert_eq!(out.status.code(), Some(4), "{}", said(&out));
     assert!(
         said(&out).contains("waits for this hole: "),
         "{}",
@@ -1061,7 +1061,7 @@ fn info_type_and_nf_answer_as_the_primer_says() {
         info.contains("`IsUnit`") && info.contains("defined at: ") && info.contains("Toy.antt:"),
         "{info}"
     );
-    let holed = copy.antt(&["nf", "src/Holes.antt", "unit_right₁"]);
+    let holed = copy.antt(&["nf", "--partial", "src/Holes.antt", "unit_right₁"]);
     assert!(
         said(&holed).contains("no admitted definition named")
             && said(&holed).contains("`antt check` says which and why"),

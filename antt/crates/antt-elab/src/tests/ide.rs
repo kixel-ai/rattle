@@ -2536,7 +2536,6 @@ fn a_host_says_which_module_a_text_is_and_no_project_file_is_asked() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let made_up = dir.join("generated/Z.antt").display().to_string();
     let project_file = dir.join(crate::project::PROJECT_FILE);
@@ -3614,7 +3613,7 @@ fn a_poll_shares_an_import_across_versions() {
 }
 
 /// An analysis names the project file when that has changed: other words, words that cannot be read, no file, a file
-/// where there was none. White space, and a key that antt does not read, are no change.
+/// where there was none, a key that antt does not know. White space is no change.
 #[test]
 fn an_analysis_names_the_project_file_that_has_changed() {
     let dir = std::env::temp_dir().join(format!("antt-ide-project-{}", std::process::id()));
@@ -3639,10 +3638,14 @@ fn an_analysis_names_the_project_file_that_has_changed() {
     let mut a = analyzed();
     assert!(a.diagnostics().is_empty(), "{:?}", a.diagnostics());
     assert_eq!(a.changed_files(), Vec::new(), "nothing has changed yet");
-    const SAME: &str = r#"{ "name": "p", "unread": 1 }"#;
+    const SAME: &str = r#"{ "name":  "p" }"#;
     std::fs::write(&project, SAME).unwrap();
     assert_eq!(a.changed_files(), Vec::new(), "the same to an analysis");
-    for (text, what) in [(OTHER, "another name"), ("{", "it cannot be read")] {
+    for (text, what) in [
+        (OTHER, "another name"),
+        ("{", "it cannot be read"),
+        (r#"{"name": "p", "unread": 1}"#, "a key that is refused"),
+    ] {
         std::fs::write(&project, text).unwrap();
         assert_eq!(a.changed_files(), named(Some(&project)), "{what}");
     }
@@ -5804,6 +5807,7 @@ fn recording_never_changes_a_verdict() {
     );
     let src = src.as_str();
     let opts = |record_info, max_steps| crate::session::CheckOptions {
+        project: None,
         record_info,
         implicits_shown: false,
         no_advice: false,

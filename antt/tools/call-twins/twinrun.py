@@ -80,10 +80,10 @@ for mode in sorted(set(r[1] for r in rows)):
     print(
         mode,
         len(rs),
-        "exit 0:",
-        sum(1 for r in rs if r[2] == "0"),
+        "accepted:",
+        sum(1 for r in rs if r[2] in ("0", "4")),
         "| else:",
-        Counter((r[2], r[3]) for r in rs if r[2] != "0").most_common(9),
+        Counter((r[2], r[3]) for r in rs if r[2] not in ("0", "4")).most_common(9),
         "| panic",
         sum(1 for r in rs if r[4]),
         "internal",

@@ -89,6 +89,7 @@ impl Surface {
     pub fn under(options: session::CheckOptions) -> Surface {
         // (every field is named: whoever adds one says whose it is)
         let options = session::CheckOptions {
+            project: options.project,
             record_info: true,
             for_a_report: false,
             interfaces: crate::interface::Taken::Mounted,
@@ -128,6 +129,12 @@ impl Surface {
             at: None,
             held: None,
         }
+    }
+
+    /// Use the project already located for this command's file.
+    pub fn with_project(mut self, project: Option<crate::project::Snapshot>) -> Self {
+        self.options.project = project;
+        self
     }
 
     /// This front end checking in `held`'s session, where project files say which module a text is.
@@ -278,7 +285,7 @@ impl Surface {
         change: impl FnOnce(session::CheckOptions) -> session::CheckOptions,
     ) -> Result<session::Checked, String> {
         let (limits, resolver) = (self.options.limits, self.resolver.as_deref());
-        let (project, found) = located(path.as_ref(), limits.stack, resolver);
+        let (project, found) = located(path.as_ref(), &self.options, resolver);
         let (text, mended) = loop {
             let (text, written) = split::with_edits(before, edits);
             let mended = mended(&text, &found, limits.stack);
@@ -519,7 +526,6 @@ impl ReadText {
 struct Located {
     /// the analyzed file
     file: std::path::PathBuf,
-    /// less the keys that antt does not read, which change no analysis
     said: session::Located,
     /// where the analysis looked for modules' files
     looked: crate::project::Looked,
@@ -527,11 +533,7 @@ struct Located {
 
 /// [`Located::said`]
 pub(crate) fn said_of(file: &std::path::Path) -> session::Located {
-    let mut said = crate::project::Project::locate(file);
-    if let Ok(Some(project)) = &mut said {
-        project.unread.clear();
-    }
-    said
+    crate::project::Project::locate(file)
 }
 
 impl Located {
@@ -878,23 +880,27 @@ pub(crate) fn analyze_path_in(
 /// Which module the text at `path` is, and what the project file said, if it was asked.
 fn located(
     path: &std::path::Path,
-    stack: antt_terms::StackBudget,
+    opts: &session::CheckOptions,
     resolver: Option<&ResolverFor>,
 ) -> (Option<Located>, session::Found) {
     match resolver {
         Some(resolver) => {
-            let found = resolver(path, stack);
+            let found = resolver(path, opts.limits.stack);
             (
                 None,
                 found.map_err(|why| session::NoModule::by_a_host(path, why)),
             )
         }
         None => {
-            let project = Located::ask(path);
+            let project = Located {
+                file: path.into(),
+                said: opts.located(path),
+                looked: crate::project::Looked::noted(),
+            };
             let found = session::resolver_under(
                 path,
                 project.said.clone(),
-                (stack, &crate::interface::Taken::Mounted),
+                (opts.limits.stack, &crate::interface::Taken::Mounted),
                 project.looked.clone(),
             );
             (Some(project), found)
@@ -946,7 +952,7 @@ fn analyze_in(
     let (stack, arena) = (opts.limits.stack, opts.limits.arena_capacity());
     let (whole_types, natives) = (opts.whole_types, opts.natives);
     let visible = |s: Span| antt_ide::Span::visible(text, s.start as usize, s.end as usize);
-    let (project, found) = located(path, stack, resolver);
+    let (project, found) = located(path, &opts, resolver);
     let plugins = (found.as_ref()).map_or_else(|_| Default::default(), |(_, r)| r.plugins());
     let mended = mended(text, &found, stack);
     let written = text;

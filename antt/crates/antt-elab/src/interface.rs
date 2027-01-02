@@ -232,9 +232,13 @@ pub(crate) fn of(
             files.insert(file.clone(), None);
             absent.insert(library.name.clone());
         }
-        let src = library
-            .src()
-            .filter(|_| !matches!(how, Taken::No | Taken::Mounted));
+        // A writer must still detect leftover interfaces in the part it is replacing,
+        // even when it refuses to take any interface on trust.
+        let src = library.src().filter(|_| match how {
+            Taken::No => !writes.is_empty(),
+            Taken::Mounted => false,
+            _ => true,
+        });
         for (module, file) in src.map_or(Vec::new(), |src| standing_in(src, &library.name)) {
             // (Once a folder's interface replaces its texts, the checks above read this file. The file of another module may be mounted.)
             let below =
@@ -467,7 +471,7 @@ pub(crate) fn taken<'b>(
     match (how, files.first()) {
         (Taken::No, Some((file, _))) => {
             return Err(format!(
-                "{} is an interface: give `--interfaces` to take it on trust, or `--recheck-links` with the folder of all steps' records",
+                "{} is an interface: give `--recheck-links` with the folder of all steps' records, or accept it on trust with `--interfaces` (`--trust-unlinked-interfaces` when writing an interface)",
                 file.display()
             ));
         }

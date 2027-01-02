@@ -7,8 +7,8 @@
 //! working directory ([`Project::locate`]), makes it, or not at all (`crate::session::resolver_for`). Inside a Bazel action
 //! nothing here runs (an action gets its inputs on its command line).
 //!
-//! The format is a few lines of JSON, `antt-project.json`, one file for each project (`project/file.rs`). Any key that antt does not read is ignored, and
-//! collected ([`Project::unread_note`]). A file imports modules of its own project and of those that its project mounts; any other is an error that names it.
+//! The format is a few lines of JSON, `antt-project.json`, one file for each project (`project/file.rs`). Unknown keys are refused.
+//! A file imports modules of its own project and of those that its project mounts; any other is an error that names it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
@@ -87,9 +87,6 @@ pub struct Project {
     pub axioms: Vec<String>,
     /// where libraries are mounted for the texts of others, or for their own
     pub mounts: Vec<Mount>,
-    /// the keys that antt does not read, each with the name of the mounted library in whose file it stands (`None`: in
-    /// [`Project::file`]), sorted within each file. They change nothing ([`Project::unread_note`])
-    pub unread: Vec<(Option<String>, String)>,
 }
 
 /// For the texts of the library `by`, the library `library` is mounted at the path `at`: they write `at` for its name, which they cannot write. It is `by` itself or one of its dependencies. What
@@ -321,15 +318,10 @@ fn nothing_is_there(e: &std::io::Error) -> bool {
     matches!(e.kind(), NotFound | NotADirectory)
 }
 
-/// Whether `e` says that a folder on the way may not be searched. Either nothing beneath it opens, or it lies above the working directory, where no author of a project has put it.
-fn is_closed(e: &std::io::Error) -> bool {
-    e.kind() == std::io::ErrorKind::PermissionDenied
-}
-
-/// `Err` if the system cannot say where `place` is, as with a real path that is too long, unless nothing lies there or the way [`is_closed`]. It would be compared as it is written, and could pass for another.
+/// A missing path can be diagnosed later. Failure to resolve an existing one is fatal.
 fn has_a_real_path(place: &Path) -> Result<(), String> {
     match std::fs::canonicalize(place) {
-        Err(e) if !(nothing_is_there(&e) || is_closed(&e)) => {
+        Err(e) if !nothing_is_there(&e) => {
             Err(format!("{} has no real path: {e}", place.display()))
         }
         _ => Ok(()),
@@ -426,7 +418,7 @@ fn normalize(p: &Path) -> PathBuf {
 }
 
 /// The nearest `antt-project.json` in `folder` or above it. Whatever bears the name is the project file: a folder or
-/// a dangling link of that name cannot be read, and is not passed over for a project file further up; nor is a place at which a look fails, unless the way [`is_closed`]. A folder that
+/// a dangling link of that name cannot be read, and is not passed over for a project file further up; nor is a place at which a look fails, even for lack of permission. A folder that
 /// the rest of the path leaves again by a `..` does not stand above it: `/work`, in `/work/../lone`.
 fn project_file_above(folder: &Path) -> Option<PathBuf> {
     let stays_below = |above: &&Path| {
@@ -443,9 +435,7 @@ fn project_file_above(folder: &Path) -> Option<PathBuf> {
     };
     (folder.ancestors().filter(stays_below))
         .map(|above| above.join(PROJECT_FILE))
-        .find(|candidate| {
-            !(candidate.symlink_metadata()).is_err_and(|e| nothing_is_there(&e) || is_closed(&e))
-        })
+        .find(|candidate| !(candidate.symlink_metadata()).is_err_and(|e| nothing_is_there(&e)))
 }
 
 /// The text of the project file at `file`. Only a regular file, or a link to one, is opened: to read a pipe of that
@@ -473,6 +463,68 @@ fn file_for(path: &Path) -> Option<(PathBuf, bool)> {
     (above.map(|it| (it, true))).or_else(|| Some((here()?, false)))
 }
 
+/// Project texts for a single formatter invocation, which can name several
+/// files governed by the same project (or a common mount).
+#[derive(Default)]
+pub struct Files(BTreeMap<PathBuf, Result<String, String>>);
+
+impl Files {
+    fn text(&mut self, file: &Path) -> Result<&str, String> {
+        self.0
+            .entry(resolved(file))
+            .or_insert_with(|| Project::text(file))
+            .as_deref()
+            .map_err(String::from)
+    }
+
+    /// Formatting needs the edition of both the named file and a symlink target.
+    /// A missing mount can still leave enough information to format a standalone file.
+    pub fn for_formatting(&mut self, path: &Path) -> Result<Option<Project>, String> {
+        has_a_real_path(path)?;
+        let found = file_for(&absolute(path));
+        let real = std::fs::canonicalize(path).ok();
+        if let Some(file) = real.and_then(|real| project_file_above(real.parent()?)) {
+            file::read_alone(&file, self.text(&file)?)?;
+        }
+        let Some((file, above)) = found else {
+            return Ok(None);
+        };
+        let text = self.text(&file)?.to_owned();
+        file::read_alone(&file, &text)?;
+        let project = file::read(&file, &text, self).ok();
+        Ok(project.filter(|it| above || it.library_holding(path).is_some()))
+    }
+}
+
+/// One file's governing project, including a missing or refused project. A command
+/// holds this across preflight, checking, name lookup and diagnostic rendering.
+#[derive(Clone, Debug)]
+pub struct Snapshot(Arc<(PathBuf, crate::session::Located)>);
+
+impl Snapshot {
+    pub fn of(path: &Path) -> Self {
+        Self(Arc::new((path.into(), Project::locate(path))))
+    }
+
+    pub fn project(&self) -> Result<Option<&Project>, &str> {
+        (self.0.1.as_ref())
+            .map(Option::as_ref)
+            .map_err(String::as_str)
+    }
+
+    pub(crate) fn at(&self, path: &Path) -> crate::session::Located {
+        let (own, project) = &*self.0;
+        if own != path {
+            return Err(format!(
+                "the project was located for {}, not {}",
+                own.display(),
+                path.display()
+            ));
+        }
+        project.clone()
+    }
+}
+
 impl Project {
     /// The project file governing `path` (a source file or directory): the nearest
     /// `antt-project.json` in its directory or above. `Ok(None)` when there is none; an `Err` names a
@@ -494,16 +546,6 @@ impl Project {
         Ok((above || project.library_holding(path).is_some()).then_some(project))
     }
 
-    /// `Err`: the project file that [`Project::locate`] finds for `path`, or the one above the file that `path` leads to through links, cannot be read or is refused for its own text. Mounts are not followed.
-    pub(crate) fn own_file_is_read(path: &Path) -> Result<(), String> {
-        has_a_real_path(path)?;
-        let found = file_for(&absolute(path)).map(|(file, _)| file);
-        let real = std::fs::canonicalize(path).ok();
-        let above_the_real = real.and_then(|real| project_file_above(real.parent()?));
-        (found.into_iter().chain(above_the_real))
-            .try_for_each(|file| file::read_alone(&file, &Project::text(&file)?))
-    }
-
     fn text(file: &Path) -> Result<String, String> {
         text_of(file).map_err(|e| format!("{}: cannot read the project file: {e}", file.display()))
     }
@@ -515,26 +557,7 @@ impl Project {
 
     /// [`Project::read`], as if `file` held `text`.
     pub fn parse(file: &Path, text: &str) -> Result<Project, String> {
-        file::read(file, text)
-    }
-
-    /// What to tell whoever wrote the files, if they hold a key that antt does not read: such a key is
-    /// ignored, so a mistyped `"mounts"` leaves its library with no dependencies.
-    pub fn unread_note(&self) -> Option<String> {
-        let unread = self.unread.iter().map(|(library, key)| {
-            let key = written_out(key);
-            match library {
-                Some(l) => format!("the key \"{key}\" in the file of library \"{l}\""),
-                None => format!("the key \"{key}\""),
-            }
-        });
-        (!self.unread.is_empty()).then(|| {
-            format!(
-                "note: antt ignores {} (mistyped?). It reads only {}",
-                unread.collect::<Vec<_>>().join(", "),
-                file::KEYS.map(|k| format!("\"{k}\"")).join(", ")
-            )
-        })
+        file::read(file, text, &mut Files::default())
     }
 
     /// `self`, if its libraries' source roots lie apart and their dependencies form no cycle.
@@ -685,6 +708,13 @@ impl Project {
             Some(format!("{name}.{below}"))
         };
         self.mounts.iter().map(child).collect()
+    }
+
+    /// The name of the library that is mounted at `child`, the whole name of a child in its own library's tree.
+    pub fn mounted_at(&self, child: &str) -> Option<&str> {
+        let mut all = self.mounts.iter().zip(self.mounted_children());
+        let (mount, _) = all.find(|it| it.1.as_deref() == Some(child))?;
+        Some(&self.libraries[mount.library].name)
     }
 
     /// The library named `name`, by position.
@@ -1246,7 +1276,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         }
     }
 
@@ -1276,7 +1305,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         // (a resolver can be handed to another thread, and shared)
         fn is_send_and_sync<T: Send + Sync>() {}
@@ -1331,7 +1359,6 @@ mod tests {
             native_extensions: Vec::new(),
             axioms: Vec::new(),
             mounts: Vec::new(),
-            unread: Vec::new(),
         };
         let paths = [
             "/nowhere/a/X.antt",
@@ -1519,15 +1546,8 @@ mod tests {
                     .ancestors()
                     .any(|a| a.join(PROJECT_FILE).is_file() && a != dir)
         );
-        // keys that antt does not read: collected, sorted, and put in words
-        let read = |text| Project::parse(Path::new("/nowhere/p.json"), text).unwrap();
-        let mut p = read(r#"{"version":1,"name":"a","Mounts":0}"#);
-        p.unread.push((Some("b".into()), "\u{2800}".into()));
-        assert_eq!(
-            p.unread_note().unwrap(),
-            r#"note: antt ignores the key "Mounts", the key "version", the key "\u{2800}" in the file of library "b" (mistyped?). It reads only "name", "src", "mounts", "native-extensions", "axioms", "edition""#
-        );
-        assert_eq!(read(r#"{"name":"a","mounts":{}}"#).unread_note(), None);
+        let bad = Project::parse(Path::new("/nowhere/p.json"), r#"{"name":"a","Mounts":0}"#);
+        assert!(bad.unwrap_err().contains("unknown key \"Mounts\""));
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&elsewhere);
     }

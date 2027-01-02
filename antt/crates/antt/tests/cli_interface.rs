@@ -9,6 +9,8 @@ use serde_json::json;
 use std::path::Path;
 use std::process::Command;
 
+const TRUST: &str = "--trust-unlinked-interfaces";
+
 fn antt(root: &Path, args: &[&str]) -> (Option<i32>, String) {
     let out = Command::new(common::antt_program())
         .args(args)
@@ -58,7 +60,7 @@ impl Room {
 
     fn step(&self, at: &str, name: &str, over: &[&str], text: &str) {
         self.library(at, name, over, text);
-        self.is(&["interface", at, &format!("{at}.iantt")], 0, "");
+        self.is(&["interface", TRUST, at, &format!("{at}.iantt")], 0, "");
     }
 
     /// `top` is accepted on trust, and fares so under the records of `steps`.
@@ -219,7 +221,11 @@ fn the_link_refuses_what_is_not_one_build() {
     );
     room.is(&["check", "top"], 2, "is an interface");
     room.links(&["q1", "a"], 0, "of one build");
-    room.is(&["check", "--interfaces", "a"], 0, "--no-cache is refused");
+    room.is(
+        &["check", "--interfaces", "a"],
+        0,
+        "taken on trust, links not rechecked",
+    );
     room.is(
         &["report", "--recheck-links", "records", "top"],
         0,
@@ -254,7 +260,7 @@ fn a_block_that_became_a_module_is_not_one_build() {
         "pub mod X\n\nkeep : Type 0\nkeep = X.T\n",
     );
     room.write("q2/src/X/Lib.antt", file);
-    room.is(&["interface", "q2/src/X", "X.iantt"], 0, "");
+    room.is(&["interface", TRUST, "q2/src/X", "X.iantt"], 0, "");
     std::fs::remove_dir_all(room.0.join("q2/src/X")).expect("a folder");
     std::fs::copy(room.0.join("X.iantt"), room.0.join("q2/src/X.iantt")).expect("written");
     room.library("top", "top", &[], "boom : ⊥\nboom = q.X.out a.mk\n");
@@ -331,7 +337,11 @@ fn an_axiom_rests_on_one_state_of_the_texts() {
     let steps = |these: &[&str]| {
         for it in these {
             let file = format!("{it}.iantt");
-            room.is(&["interface", "--allow-axioms", "m.ax", it, &file], 0, "");
+            room.is(
+                &["interface", TRUST, "--allow-axioms", "m.ax", it, &file],
+                0,
+                "",
+            );
             let record = std::fs::read(room.0.join(file + ".record"));
             room.write(&format!("records/{it}"), record.expect("written"));
         }
@@ -372,7 +382,7 @@ fn no_record_stands_for_a_text_that_is_there_and_cannot_be_read() {
     room.write("q/src/K/Lib.antt", "use q.V.{T}\n\naxiom pub ax : T\n");
     let allowed = |args: &[&'static str]| [args, &["--allow-axioms", "q.K.ax"]].concat();
     for (it, file) in [("q/src/K", "q/src/K.iantt"), ("q", "q.iantt")] {
-        room.is(&allowed(&["interface", it, file]), 0, "");
+        room.is(&allowed(&["interface", TRUST, it, file]), 0, "");
         let record = std::fs::read(room.0.join(format!("{file}.record")));
         room.write(&format!("records/{}", it.len()), record.expect("written"));
         let _ = std::fs::remove_dir_all(room.0.join("q/src/K"));
@@ -401,7 +411,11 @@ fn an_axiom_links_over_nested_steps_whose_folders_are_gone() {
     room.write("q/src/K/U/Lib.antt", UNIT);
     for it in ["q/src/K/U", "q/src/K", "q"] {
         let file = format!("{it}.iantt");
-        room.is(&["interface", "--allow-axioms", "q.ax", it, &file], 0, "");
+        room.is(
+            &["interface", TRUST, "--allow-axioms", "q.ax", it, &file],
+            0,
+            "",
+        );
         let record = std::fs::read(room.0.join(file + ".record"));
         room.write(&format!("records/{}", it.len()), record.expect("written"));
         std::fs::remove_dir_all(room.0.join(it)).expect("a folder");
@@ -424,7 +438,7 @@ fn a_path_goes_from_an_interface_into_a_folder() {
         let project = format!(r#"{{"name": "{it}", "mounts": {{"q": "../q"{more}}}}}"#);
         room.write(&format!("{it}/antt-project.json"), project);
     }
-    room.is(&["interface", "r", "r.iantt"], 0, "");
+    room.is(&["interface", TRUST, "r", "r.iantt"], 0, "");
     room.is(&["check", "--interfaces", "top/src"], 0, "");
     // (an interface that no line names is not read)
     room.write("top/src/Old.iantt", "");
@@ -443,7 +457,7 @@ fn a_parts_row_names_a_module_on_its_lines() {
         let project = format!(r#"{{"name": "{it}", "mounts": {{"q": "../q"{more}}}}}"#);
         room.write(&format!("{it}/antt-project.json"), project);
     }
-    room.is(&["interface", "f", "f.iantt"], 0, "");
+    room.is(&["interface", TRUST, "f", "f.iantt"], 0, "");
     room.write("q/src/Lib.antt", "mod X\n");
     room.write("q/src/X.antt", "abbrev T : Type 0\nT = ⊥\n");
     let check = ["check", "--interfaces", "-j", "1", "top"];
@@ -480,10 +494,14 @@ fn a_step_that_cannot_show_a_module_is_refused() {
     for (step, body) in [("q/src/U", "Unit {0}"), ("q/src/B", "⊥")] {
         let text = format!("pub mod C\n\npub F : Type 0\nF = {body}\n");
         room.write("q/src/B/Lib.antt", text);
-        room.is(&["interface", step, &format!("{step}.iantt")], 0, "");
+        room.is(&["interface", TRUST, step, &format!("{step}.iantt")], 0, "");
         std::fs::remove_dir_all(room.0.join(step)).expect("removed");
     }
-    room.is(&["interface", "q", "q.iantt"], 3, "q.B cannot be shown");
+    room.is(
+        &["interface", TRUST, "q", "q.iantt"],
+        3,
+        "q.B cannot be shown",
+    );
 }
 
 /// The copies of a module differ, and its own does not list the child that another step passes on.
@@ -500,7 +518,7 @@ fn each_copy_of_a_module_says_which_children_are_pub() {
     ] {
         let text = format!("{line}pub F : Type 0\nF = {body}\n");
         room.write("q/src/K/Lib.antt", text);
-        room.is(&["interface", step, &format!("{step}.iantt")], 0, "");
+        room.is(&["interface", TRUST, step, &format!("{step}.iantt")], 0, "");
         _ = std::fs::remove_file(room.0.join("q/src/K/U.antt"));
         std::fs::remove_dir_all(room.0.join(step)).expect("removed");
     }
@@ -519,9 +537,9 @@ fn the_link_holds_the_steps_to_one_tree() {
     room.library("c", "c", &[], "pub use q.X as W\n");
     let project = r#"{"name": "c", "mounts": {"q": "../q"}}"#;
     room.write("c/antt-project.json", project);
-    room.is(&["interface", "c", "c.iantt"], 0, "");
+    room.is(&["interface", TRUST, "c", "c.iantt"], 0, "");
     room.library("top", "top", &["c", "q"], "");
-    room.is(&["interface", "q", "q.iantt"], 0, "");
+    room.is(&["interface", TRUST, "q", "q.iantt"], 0, "");
     room.links(&["c", "q"], 0, "of one build");
     std::fs::rename(room.0.join("q/src/X.antt"), room.0.join("q/src/Y.antt")).expect("moved");
     room.step("q", "q", &[], "pub mod Y\npub use Y as X\n");
@@ -535,7 +553,12 @@ fn a_folder_with_a_left_over_interface_gets_none() {
     room.write("q/src/K/Lib.antt", "");
     room.write("q/src/K/Old.iantt", "");
     room.is(&["interface", "q/src/K", "K.iantt"], 2, "is left over");
-    room.is(&["interface", "q", "q.iantt"], 0, "");
+    room.is(
+        &["interface", TRUST, "q/src/K", "K.iantt"],
+        2,
+        "is left over",
+    );
+    room.is(&["interface", TRUST, "q", "q.iantt"], 0, "");
 }
 
 /// A field that an older interface passes on is spelled like the item of a child that has come since, and another copy of the part imports the child.
@@ -561,7 +584,7 @@ fn a_row_binds_in_its_home_alone() {
         r#", "f": "../f""#,
         "abbrev pub g : Unit {0}\ng = f.b\n",
     );
-    room.is(&["interface", "g", "g.iantt"], 0, "");
+    room.is(&["interface", TRUST, "g", "g.iantt"], 0, "");
     let both = r#", "f": "../f.iantt", "g": "../g.iantt""#;
     let text = "y : f.T (record { T = ⊥ })\ny = tt\n\nw : Unit {0}\nw = g.g\n";
     over("top", both, text);
@@ -668,10 +691,10 @@ fn a_folder_is_written_and_a_file_is_checked_over_it() {
     write("l/a/Lib.antt", "pub x : Type 0\nx = Unit {0}\n");
     write("l/b.antt", "y : Type 0\ny = l.a.x\n");
     is(&["interface", "l", "l.iantt"], 0, "");
-    is(&["interface", "l/a", "l/a.iantt"], 0, "");
+    is(&["interface", TRUST, "l/a", "l/a.iantt"], 0, "");
     write("l/a/Lib.antt", "pub x : Type 0\nx = tt\n");
     is(
-        &["interface", "l/a", "no.iantt"],
+        &["interface", TRUST, "l/a", "no.iantt"],
         1,
         "no interface was written",
     );
@@ -777,7 +800,7 @@ fn a_module_that_no_interface_includes_is_refused_in_plain_words() {
     room.write("l/a/m.antt", "pub data N : Type 0 where\n  z : N\n");
     room.write("l/b/Lib.antt", "pub k : l.a.m.N\nk = l.a.m.z\n");
     room.write("l/top.antt", "use l.a\n");
-    room.is(&["interface", "l/b", "l/b.iantt"], 0, "");
+    room.is(&["interface", TRUST, "l/b", "l/b.iantt"], 0, "");
     std::fs::remove_dir_all(room.0.join("l/b")).expect("removed");
     std::fs::remove_file(room.0.join("l/a.antt")).expect("removed");
     let check = ["check", "--interfaces", "l/top.antt"];
@@ -801,6 +824,50 @@ fn a_shared_normal_form_names_what_an_interface_shows() {
     );
     let nf = ["nf", "--shared", "--interfaces", "top/src/Lib.antt", "c"];
     room.is(&nf, 0, "c = s z");
+}
+
+#[test]
+fn writing_an_interface_requires_a_link_or_explicit_trust() {
+    let room = Room::new("interface-trust");
+    room.library("a", "a", &[], UNIT);
+    room.is(&["interface", "--no-cache", "a", "a.iantt"], 0, "");
+    assert!(!room.0.join("cache").exists());
+    room.library(
+        "b",
+        "b",
+        &["a"],
+        "from package.a use T, mk\n\npub b : T\nb = mk\n",
+    );
+    room.is(&["interface", "b", "b.iantt"], 2, "is an interface");
+    assert!(!room.0.join("b.iantt").exists());
+    room.is(&["interface", TRUST, "b", "trusted.iantt"], 0, "");
+    room.write(
+        "records/a",
+        std::fs::read(room.0.join("a.iantt.record")).unwrap(),
+    );
+    room.is(
+        &[
+            "interface",
+            "--recheck-links",
+            "records",
+            "b",
+            "linked.iantt",
+        ],
+        0,
+        "",
+    );
+    room.is(
+        &[
+            "interface",
+            "--recheck-links",
+            "records",
+            "--trust-unlinked-interfaces",
+            "b",
+            "bad.iantt",
+        ],
+        2,
+        "conflicts",
+    );
 }
 
 /// A negative lookup can determine how an axiom reads. The link must see

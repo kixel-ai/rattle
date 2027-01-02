@@ -309,7 +309,14 @@ abbrev pub word : String\nword = char 97 tt ∷ char 98 tt ∷ []\n";
     assert!(code == 0 && text.contains("word = \"ab\""), "{text}{err}");
     let stuck = "from Prim.Native.Nat use ℕ, suc\n\naxiom given : ℕ\n\nabove : ℕ\nabove = suc (suc given)\n";
     p.write("src/Stuck.antt", stuck);
-    let (code, _, err) = p.antt(&["nf", "--shared", "src/Stuck.antt", "above"]);
+    let (code, _, err) = p.antt(&[
+        "nf",
+        "--shared",
+        "--allow-axioms",
+        "sh.Stuck.given",
+        "src/Stuck.antt",
+        "above",
+    ]);
     assert!(code == 1 && err.contains("it holds a stuck term"), "{err}");
 }
 

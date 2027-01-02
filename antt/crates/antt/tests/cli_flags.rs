@@ -132,12 +132,16 @@ fn a_command_has_a_help_of_its_own() {
         "  --no-cache: reads and writes nothing in the cache, and checks everything in this run; ",
         "  --step-limit N: the most kernel steps that one task may take; ",
         "  --process-memory SIZE: ",
-        "exit status: 0 accepted; 1 refused; 2 called incorrectly; 3 could not tell: ",
+        "exit status: 0 accepted, 1 refused, 2 called incorrectly, 3 could not tell",
+        "             4 accepted with holes under --allow-holes",
     ] {
         assert!(out.lines().any(|l| l.starts_with(line)), "{line}: {out}");
     }
     let nf = antt(&["nf", "--help"]);
-    assert!(String::from_utf8_lossy(&nf.stdout).contains("here 0 says only that"));
+    assert!(
+        String::from_utf8_lossy(&nf.stdout)
+            .contains("Source queries require accepted axioms. Use --partial")
+    );
     // (a flag of another command is not told)
     assert!(
         !out.contains("--shared") && !out.contains("--type-limit"),

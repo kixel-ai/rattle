@@ -88,7 +88,10 @@ fn from_the_projects_folder_a_file_beside_it_is_a_module_of_its_library() {
         ("../gen/l/Lib.antt", "one", "3:10", "l"),
     ] {
         let at = format!("{file}:{place}");
-        for args in commands(file, &at, name) {
+        for mut args in commands(file, &at, name) {
+            if module == "l" && args[0] == "check" {
+                args.insert(1, "--single-file");
+            }
             let (code, out, err) = tree.antt("logic", &args);
             assert_eq!(code, Some(0), "{args:?}:\n{out}{err}");
             assert!(

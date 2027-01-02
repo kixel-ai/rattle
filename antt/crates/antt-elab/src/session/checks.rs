@@ -31,7 +31,7 @@ fn check_path_for(
     opts: CheckOptions,
     query: Option<(&str, Option<Wanted>)>,
 ) -> Result<Checked, SessionRefused> {
-    let located = crate::project::Project::locate(path);
+    let located = opts.located(path);
     let how = (opts.limits.stack, &opts.interfaces);
     match resolver_under(path, located, how, Default::default()) {
         Ok((module, mut it)) => {
@@ -401,7 +401,7 @@ pub(crate) fn try_check_path_gathering(
     opts: CheckOptions,
     what: Gather,
 ) -> Result<Checked, SessionRefused> {
-    let located = crate::project::Project::locate(path);
+    let located = opts.located(path);
     try_check_path_on(path, located, src, opts, Road::Gathering(what))
 }
 

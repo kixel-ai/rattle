@@ -1821,7 +1821,6 @@ fn a_refused_root_is_told_which_files_are_meant() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let said = |root: &'static str| {
         let project = project.clone();
@@ -2040,7 +2039,6 @@ fn a_pipe_named_like_a_module_is_told_what_it_is() {
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     // (on a thread of its own: whoever opened the pipe would wait for ever, and the test is to fail then, not to hang)
     let (said, hears) = std::sync::mpsc::channel();

@@ -34,6 +34,7 @@ impl Cache {
     }
     fn opts(&self) -> CheckOptions {
         CheckOptions {
+            project: None,
             record_info: false,
             implicits_shown: false,
             no_advice: false,

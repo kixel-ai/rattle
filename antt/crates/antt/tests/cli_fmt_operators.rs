@@ -33,18 +33,32 @@ fn leading(
     first: &str,
     second: &str,
 ) -> Result<String, String> {
+    leading_with(dir, file, header, first, second, &[], 1)
+}
+
+fn leading_with(
+    dir: &Path,
+    file: &str,
+    header: &str,
+    first: &str,
+    second: &str,
+    flags: &[&str],
+    refusal: i32,
+) -> Result<String, String> {
     let [a, b, c] = ["a", "b", "c"].map(|name| name.repeat(40));
     let text = format!("{header}\nx = {a} {first} {b} {second} {c}\n");
     std::fs::write(dir.join(file), &text).expect("a file");
     let out = Command::new(common::antt_program())
         .args(["fmt", "--stdout"])
+        .args(flags)
         .arg(dir.join(file))
         .output()
         .expect("antt runs");
     let said = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     if !out.status.success() {
-        assert_eq!(out.status.code(), Some(1));
-        return Err(said(&out.stderr));
+        let msg = said(&out.stderr);
+        assert_eq!(out.status.code(), Some(refusal), "{msg}");
+        return Err(msg);
     }
     let laid_out = said(&out.stdout);
     let heads = (laid_out.lines()).filter_map(|line| line.split_whitespace().next());
@@ -372,7 +386,8 @@ fn a_file_of_another_edition_is_refused_though_it_needs_no_module() {
         ("m/Link.antt", "edition \"2\""),
         ("comment/Use.antt", "not valid JSON"),
     ] {
-        let said = leading(&dir, file, "", "+", "*").expect_err(file);
+        let said =
+            leading_with(&dir, file, "", "+", "*", &["--follow-symlinks"], 2).expect_err(file);
         assert!(
             said.contains("not formatted") && said.contains(why),
             "{said}"
@@ -786,7 +801,10 @@ fn a_file_is_replaced_in_one_step() {
     std::fs::set_permissions(&file, PermissionsExt::from_mode(0o640)).expect("a mode");
     std::os::unix::fs::symlink(&file, &link).expect("a link");
     let mut open = std::fs::File::open(&file).expect("readable");
-    let ran = (Command::new(common::antt_program()).arg("fmt").arg(&link)).status();
+    let ran = (Command::new(common::antt_program())
+        .args(["fmt", "--follow-symlinks"])
+        .arg(&link))
+    .status();
     assert!(ran.expect("antt runs").success());
     let mut old = String::new();
     open.read_to_string(&mut old).expect("readable");

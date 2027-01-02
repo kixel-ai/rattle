@@ -11,7 +11,7 @@
 
 use super::{
     AXIOMS, Library, Mount, NATIVE_EXTENSIONS, PROJECT_FILE, Project, check_module_name,
-    check_module_segment, has_a_real_path, project_file_above, resolved, text_of, unreadable_name,
+    check_module_segment, has_a_real_path, project_file_above, resolved, unreadable_name,
     written_out,
 };
 use crate::hash::{Map, TextMap, TextSet};
@@ -38,7 +38,6 @@ struct Declared {
     mounts: Vec<(String, PathBuf)>,
     native_extensions: Vec<String>,
     axioms: Vec<String>,
-    unread: Vec<String>,
 }
 
 /// The keys of the objects of `json`, which is valid JSON, in the order written, each with how deep its object lies. `Err`: a key that stands twice in
@@ -114,6 +113,9 @@ impl Declared {
             let key = written_out(key);
             let written = (written.as_str())
                 .ok_or_else(|| bad(format!("expected \"{key}\": a folder's path, a string")))?;
+            if written.is_empty() {
+                return Err(bad(format!("expected a nonempty path in \"{key}\"")));
+            }
             let mut names = Path::new(written).components();
             // (a path that reads `src` and is another folder would hide what is checked)
             match names.find_map(|c| unreadable_name(c.as_os_str())) {
@@ -146,19 +148,39 @@ impl Declared {
             .filter(|(depth, _)| *depth == 2)
             .map(|(_, at)| Ok((at.clone(), folder(at, &v[MOUNTS][at])?)))
             .collect::<Result<_, String>>()?;
-        let mut unread: Vec<String> = (keys.into_iter())
-            .filter(|(depth, key)| *depth == 1 && !KEYS.contains(&key.as_str()))
-            .map(|(_, key)| key)
-            .collect();
-        unread.sort();
+        if let Some((_, key)) = keys
+            .iter()
+            .find(|(depth, key)| *depth == 1 && !KEYS.contains(&key.as_str()))
+        {
+            return Err(bad(format!(
+                "unknown key \"{}\". Expected one of {}",
+                written_out(key),
+                KEYS.join(", ")
+            )));
+        }
+        let axioms = names_under(AXIOMS, "whole names of axioms", "lib.M.f")?;
+        let mut seen = TextSet::default();
+        for axiom in &axioms {
+            // A root module's item is just library.item. The last segment can be an operator.
+            let valid = axiom.rsplit_once('.').is_some_and(|(module, item)| {
+                module.split('.').all(|s| check_module_segment(s).is_ok())
+                    && crate::names::Name::of_canonical(item).is_ok()
+            });
+            if !valid || !seen.insert(axiom) {
+                return Err(bad(format!(
+                    "{} axiom name \"{}\" in \"{AXIOMS}\" (expected a whole name such as lib.M.f)",
+                    if valid { "duplicate" } else { "invalid" },
+                    written_out(axiom)
+                )));
+            }
+        }
         Ok(Declared {
             file: file.to_path_buf(),
             name: name.to_string(),
             src: folder(SRC, v.get(SRC).unwrap_or(&Value::from(SRC)))?,
             mounts,
             native_extensions: names_under(NATIVE_EXTENSIONS, "extension names", "nat")?,
-            axioms: names_under(AXIOMS, "whole names of axioms", "lib.M.f")?,
-            unread,
+            axioms,
         })
     }
 }
@@ -199,8 +221,6 @@ impl Reading {
         }
         let library = self.project.libraries.len();
         (self.project.libraries).push(Library::of_files(name, &it.src, Vec::new()));
-        let of = (library > 0).then_some(name);
-        (self.project.unread).extend(it.unread.iter().map(|key| (of.cloned(), key.clone())));
         self.met.insert(resolved(folder_of(&it.file)), library);
         self.waiting.push_back((library, it));
         Ok(library)
@@ -241,7 +261,7 @@ impl Reading {
     }
 
     /// Follows the mounts of `it`, the file of the library `by`.
-    fn follow(&mut self, by: usize, it: &Declared) -> Result<(), String> {
+    fn follow(&mut self, by: usize, it: &Declared, files: &mut super::Files) -> Result<(), String> {
         let (mut its, mut times) = (Vec::new(), Map::<usize, usize>::new());
         for (at, folder) in &it.mounts {
             let bad = |why: String| {
@@ -262,9 +282,10 @@ impl Reading {
                 None if folder.is_file() => self.admit_interface(folder).map_err(bad)?,
                 None => {
                     let file = folder.join(PROJECT_FILE);
-                    let text = text_of(&file)
+                    let text = files
+                        .text(&file)
                         .map_err(|e| bad(format!("cannot read its {PROJECT_FILE}: {e}")))?;
-                    self.admit(Declared::parse(&file, &text)?)?
+                    self.admit(Declared::parse(&file, text)?)?
                 }
             };
             let times = times.entry(library).or_default();
@@ -289,7 +310,7 @@ pub(super) fn read_alone(file: &Path, text: &str) -> Result<(), String> {
 
 /// The project of the file `file`, whose text is `text`, with all that it mounts at any remove. Its own library comes first, then the others as they are met,
 /// the nearest first. The axioms and native extensions are this file's alone.
-pub(super) fn read(file: &Path, text: &str) -> Result<Project, String> {
+pub(super) fn read(file: &Path, text: &str, files: &mut super::Files) -> Result<Project, String> {
     let mut top = Declared::parse(file, text)?;
     let project = Project {
         file: file.to_path_buf(),
@@ -297,7 +318,6 @@ pub(super) fn read(file: &Path, text: &str) -> Result<Project, String> {
         native_extensions: std::mem::take(&mut top.native_extensions),
         axioms: std::mem::take(&mut top.axioms),
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     let mut reading = Reading {
         project,
@@ -308,7 +328,7 @@ pub(super) fn read(file: &Path, text: &str) -> Result<Project, String> {
     };
     reading.admit(top)?;
     while let Some((by, it)) = reading.waiting.pop_front() {
-        reading.follow(by, &it)?;
+        reading.follow(by, &it, files)?;
     }
     // (what an interface carries of a library that nothing mounts: no text can name it)
     for (name, file) in std::mem::take(&mut reading.carried) {

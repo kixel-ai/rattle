@@ -213,7 +213,11 @@ fn no_axiom_hides_behind_its_name() {
     for (name, allowed) in [("", ""), ("", ","), ("a,b", "a,b"), (" a", "a")] {
         let text = format!("axiom \"{name}\" : (A : Type 0) → A\n");
         let args = ["--allow-axioms", allowed, &dir.put("t.core.antt", text)];
-        ends(&args, 1, &["does not name them"]);
+        if name.is_empty() {
+            ends(&args, 2, &["invalid axiom name"]);
+        } else {
+            ends(&args, 1, &["does not name them"]);
+        }
     }
     let twice = forged(
         "M",
@@ -263,10 +267,11 @@ fn what_lies_beside_whole_files_is_counted_and_passed_over() {
     dir.put("f/M.oantt", forged("M", TRUE, "--@ reads incomplete\n"));
     dir.put("f/judged", "x");
     dir.put("f/records/N.oantt", forged("N", FALSE, ""));
+    ends(&[&dir.at("f")], 2, &["uninspected", "records"]);
     ends(
-        &[&dir.at("f")],
+        &["--exclude", &dir.at("f/records"), &dir.at("f")],
         0,
-        &["not read: 1 other file, the folder ", "records"],
+        &["excluded"],
     );
 }
 
@@ -373,4 +378,60 @@ fn an_axiom_that_is_too_large_to_print_is_a_limit() {
     dir.put("M.oantt", sealed("M", 1, &body, ""));
     let args = ["--allow-axioms", "M.x", &dir.at("")];
     ends(&args, 3, &["was not printed", "content hash"]);
+}
+
+#[test]
+fn checked_axiom_names_and_an_opt_in_exact_list() {
+    let dir = Scratch::new("allow-list");
+    let file = dir.put(
+        "axioms.core.antt",
+        "axiom A : Type 1\n\naxiom a : A\n\nuses : A\nuses = a\n",
+    );
+    for bad in ["A,,a", "A,", "A..a", "A, a", "A,A", "A.?", "A.@x", "A.◌◌"] {
+        super::ends(&["--allow-axioms", bad, &file], 2, &["axiom name"]);
+    }
+    super::ends(
+        &["--allow-axioms", "A,a", "--allow-axiom", "A", &file],
+        2,
+        &["duplicate"],
+    );
+    super::ends(&["--allow-axiom", "A,a", &file], 2, &["invalid"]);
+    super::ends(
+        &["--kernel", "new", "--allow-axiom", "A", &file],
+        1,
+        &["does not name them"],
+    );
+    super::ends(
+        &[
+            "--kernel",
+            "new",
+            "--allow-axiom",
+            "A",
+            "--allow-axiom",
+            "a",
+            "--strict-axioms",
+            "--show",
+            "uses",
+            &file,
+        ],
+        0,
+        &["passed", "axioms:"],
+    );
+    super::ends(
+        &["--kernel", "new", "--allow-axioms", "A,a,gone", &file],
+        0,
+        &["passed"],
+    );
+    super::ends(
+        &[
+            "--kernel",
+            "new",
+            "--strict-axioms",
+            "--allow-axioms",
+            "A,a,gone",
+            &file,
+        ],
+        1,
+        &["unused axiom", "gone"],
+    );
 }

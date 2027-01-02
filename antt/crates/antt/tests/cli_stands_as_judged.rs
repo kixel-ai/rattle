@@ -101,7 +101,7 @@ fn a_file_that_holds_anothers_lines_is_not_taken_for_it() {
     let c = "from l.A use Two, Eq\nfrom l.B use k\n\npub r : Eq k Two.aa\nr = Eq.rf\n";
     let long = "x".repeat(3000);
     let project = format!(
-        r#"{{"name": "l", "native-extensions": ["nat", "char", "string"], "axioms": ["l.A.{long}", "l.A.y"]}}"#
+        r#"{{"name": "l", "native-extensions": ["nat", "char", "string"], "axioms": ["l.A.{long}"]}}"#
     );
     let files = [
         (
@@ -121,7 +121,9 @@ fn a_file_that_holds_anothers_lines_is_not_taken_for_it() {
         let text = String::from_utf8_lossy(text).replace('\n', "\\n");
         p.write("A.antt", &a("bb", "y", &text));
         let mut check = Command::new(common::antt_program());
-        check.args(["check", "src/X.antt"]).current_dir(&p.0);
+        check
+            .args(["check", "--allow-axioms", "l.A.y", "src/X.antt"])
+            .current_dir(&p.0);
         let out = check.env("ANTT_CACHE_DIR", p.0.join("cache")).output();
         assert!(out.expect("antt runs").status.success());
         of_b()

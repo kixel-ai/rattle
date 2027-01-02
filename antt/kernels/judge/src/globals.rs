@@ -253,6 +253,8 @@ impl<T> Rows<T> {
 type Part<T> = OnceLock<Box<[T]>>;
 
 pub struct Globals {
+    /// Admissions and gifts accepted on trust, across all doors.
+    pub trusted: AtomicUsize,
     pub terms: Terms,
     items: Rows<Item>,
     cons: Rows<ConRef>,
@@ -278,6 +280,7 @@ impl Globals {
     /// With room for so many words of terms.
     pub fn new(words: usize) -> Globals {
         Globals {
+            trusted: AtomicUsize::new(0),
             terms: Terms::new(words),
             items: Rows::new(MAX_ROWS),
             cons: Rows::new(MAX_CONS),

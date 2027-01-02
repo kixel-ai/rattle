@@ -289,7 +289,7 @@ impl Globals {
         }
     }
 
-    fn named_by(&self, id: u32) -> Vec<u32> {
+    pub(crate) fn named_by(&self, id: u32) -> Vec<u32> {
         let item = self.item(id);
         let mut all = [item.mentions.own(), self.body_mentions(id)[1]].concat();
         if let Decl::Def(def) = &item.decl {

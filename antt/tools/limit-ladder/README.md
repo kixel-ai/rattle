@@ -122,14 +122,14 @@ On a build of the change that brought this tool, both modes, run whole, were `CL
 
 | word | exit | meaning |
 |---|---|---|
-| `CLEAN` | 0 | every text ended in 0 at the default limits, every run under a limit was clean, and every ladder was met |
-| `FAULT` | 1 | some run was not clean, some text did not end in 0 at the default limits, or a ladder was never met: the line says which |
+| `CLEAN` | 0 | every text was accepted (exit 0, or 4 with holes) at the default limits, every run under a limit was clean, and every ladder was met |
+| `FAULT` | 1 | some run was not clean, some text was not accepted at the default limits, or a ladder was never met: the line says which |
 | `COULD NOT RUN` | 3 | the program cannot be run, the first control failed, `DIR` lies in the tree, a project has no project file, an option is out of range, there was nothing to sweep, or this script failed |
 
 The line is the last of standard output, and `DIR/out/line.txt` holds it too:
 
 ```
-LIMIT-LADDER CLEAN: projects P; runs R; not 0 at the default limits n (NAMES); --memory-limit: runs r, exit 0 a, bit (exit 3) b, c of them with no ResourceLimit shown; --arena-nodes: …; --step-limit: …; errors shown: ResourceLimit x, DependsOnUnadmitted y, others z; runs not clean m, of t texts (NAMES); S s
+LIMIT-LADDER CLEAN: projects P; runs R; not accepted at the default limits n (NAMES); --memory-limit: runs r, accepted a, bit (exit 3) b, c of them with no ResourceLimit shown; --arena-nodes: …; --step-limit: …; errors shown: ResourceLimit x, DependsOnUnadmitted y, others z; runs not clean m, of t texts (NAMES); S s
 ```
 
 For `fixtures` the line begins `fixtures F, k of them import a module`.

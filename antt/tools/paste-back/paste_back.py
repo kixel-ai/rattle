@@ -1409,7 +1409,7 @@ def commands(farm, project, path, source):
     ]
     farm.put(None)
     for a_row, d in zip(rows, definitions, strict=True):
-        ran = farm.antt(["type", file, d.name])
+        ran = farm.antt(["type", "--partial", file, d.name])
         if ran is None:
             refuse(a_row, NO_REPORT, "the harness's")
         elif ran.returncode != 0:
@@ -3974,7 +3974,7 @@ class StandInForCommands:
         self.texts.append(text or "")
 
     def antt(self, arguments):
-        _, _, name = arguments
+        *_, name = arguments
         printed = self.types.get(name)
         if printed == "(hangs)":
             return None

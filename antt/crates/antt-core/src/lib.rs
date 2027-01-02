@@ -11,6 +11,7 @@
 mod built_in;
 mod direct;
 mod files;
+mod project;
 mod shown;
 
 use antt_proved::{Census, Kernel as Proved};
@@ -35,7 +36,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
 
-const USAGE: &str = "usage: antt-core [--kernel proved|new|both] [-j N] [--step-limit N] [--memory-limit SIZE] [--stack-size SIZE] [--arena-nodes N] [--process-memory SIZE] [--allow-native-ext EXT,…] [--allow-axioms NAME,…] [--show NAME]… [--hashes] INPUT…; \
+const USAGE: &str = "usage: antt-core [--kernel proved|new|both] [-j N] [--step-limit N] [--memory-limit SIZE] [--stack-size SIZE] [--arena-nodes N] [--process-memory SIZE] [--allow-native-ext EXT,…] [--allow-axioms NAME,…] [--allow-axiom NAME]… [--strict-axioms] [--project DIR | --unchecked-cache-only] [--exclude PATH]… [--show NAME]… [--hashes] INPUT…; \
     an INPUT is a file X.core.antt, a folder of .oantt files or an archive X.a; exit status 0 checked, 1 refused, 2 called wrongly or a file could not be read, 3 a limit was met";
 
 /// The exit status ([`USAGE`]) and the message.
@@ -87,7 +88,10 @@ struct Asked {
     nodes: Option<u64>,
     memory: Option<u64>,
     natives: Option<String>,
-    allowed: String,
+    allowed: BTreeSet<String>,
+    strict: bool,
+    sources: Option<project::Sources>,
+    excluded: BTreeSet<std::path::PathBuf>,
     shown: Vec<String>,
     hashes: bool,
     files: Vec<String>,
@@ -104,8 +108,13 @@ fn asked(more: More) -> Result<Asked, Failed> {
             .map_err(|a| (2, format!("{a:?} is not UTF-8")))
     };
     let mut given = BTreeSet::new();
+    let mut project = None;
+    let mut unchecked = false;
     while let Some(a) = args.next().map(text).transpose()? {
-        if a.starts_with('-') && a != "--show" && !given.insert(a.clone()) {
+        if a.starts_with('-')
+            && !matches!(a.as_str(), "--show" | "--allow-axiom" | "--exclude")
+            && !given.insert(a.clone())
+        {
             return Err((2, format!("{a} is given twice")));
         }
         let mut value = || text(args.next().ok_or((2, format!("{a} takes a value")))?);
@@ -133,7 +142,31 @@ fn asked(more: More) -> Result<Asked, Failed> {
             "--arena-nodes" => it.nodes = Some(count(value()?)?),
             "--process-memory" => it.memory = Some(size(value()?)?),
             "--allow-native-ext" => it.natives = Some(value()?),
-            "--allow-axioms" => it.allowed = value()?,
+            "--allow-axiom" | "--allow-axioms" => {
+                let names = value()?;
+                let n = if a == "--allow-axiom" { 1 } else { usize::MAX };
+                for name in names.splitn(n, ',') {
+                    if !project::valid_axiom(name) || name.starts_with('-') {
+                        return Err((2, format!("invalid axiom name {name:?}")));
+                    }
+                    if !it.allowed.insert(name.to_owned()) {
+                        return Err((2, format!("duplicate axiom name {name:?}")));
+                    }
+                }
+            }
+            "--strict-axioms" => it.strict = true,
+            "--unchecked-cache-only" => unchecked = true,
+            "--project" | "--exclude" => {
+                let path = value()?;
+                if path.is_empty() || path.starts_with('-') {
+                    return Err((2, format!("{a} takes a path")));
+                }
+                if a == "--project" {
+                    project = Some(path);
+                } else {
+                    it.excluded.insert(files::absolute(Path::new(&path))?);
+                }
+            }
             "--show" => it.shown.push(value()?),
             "--hashes" => it.hashes = true,
             "--help" => return Err((2, USAGE.into())),
@@ -141,6 +174,18 @@ fn asked(more: More) -> Result<Asked, Failed> {
             _ => it.files.push(a),
         }
     }
+    if project.is_some() && unchecked {
+        return Err((2, "--project conflicts with --unchecked-cache-only".into()));
+    }
+    if !unchecked && project.is_none() && it.files.iter().any(|s| !s.ends_with(".core.antt")) {
+        return Err((
+            2,
+            "cache inputs require --project DIR or --unchecked-cache-only".into(),
+        ));
+    }
+    it.sources = project
+        .map(|path| project::Sources::read(Path::new(&path)))
+        .transpose()?;
     (!it.files.is_empty())
         .then_some(it)
         .ok_or((2, USAGE.into()))
@@ -211,21 +256,39 @@ impl door::Door for Far<antt_proved::Door> {
     }
 }
 
-/// What the proved kernel's own tables say of these items, if it has checked.
-fn census(kernel: &Option<Proved>, all: impl Iterator<Item = ItemRef>) -> Census {
-    let Some(kernel) = kernel else {
-        return Census::default();
-    };
+/// Keep a handle to each built-in kernel's tables, independent of what the reader saw.
+enum Audit {
+    Proved(Proved),
+    New(antt_judge::Kernel),
+    External,
+}
+
+fn census(kernel: &Audit, all: impl Iterator<Item = ItemRef>) -> Census {
     let on_the_wire = |it| match it {
         ItemRef::Def(d) => (d.0 >= BUILT_IN).then_some((0, d.0)),
         ItemRef::Data(x) => Some((1, x.0)),
         ItemRef::Record(r) => Some((2, r.0)),
     };
-    kernel.census(&Vec::from_iter(all.filter_map(on_the_wire)))
+    let items = Vec::from_iter(all.filter_map(on_the_wire));
+    match kernel {
+        Audit::Proved(it) => it.census(&items),
+        Audit::New(it) => {
+            let antt_judge::Census {
+                on_trust,
+                absent,
+                without_a_body,
+            } = it.census(&items);
+            Census {
+                on_trust,
+                absent,
+                without_a_body,
+            }
+        }
+        Audit::External => Census::default(),
+    }
 }
 
-/// An empty session, its threads, the kernel that was asked for, and that kernel again if it is the proved one.
-type Begun = (Globals, Pool, Box<dyn door::Kernel>, Option<Proved>);
+type Begun = (Globals, Pool, Box<dyn door::Kernel>, Audit);
 
 fn begin(asked: &Asked, stack: StackBudget, kernel: &str, more: More) -> Result<Begun, Failed> {
     let mut limits = Limits::on(stack);
@@ -253,16 +316,24 @@ fn begin(asked: &Asked, stack: StackBudget, kernel: &str, more: More) -> Result<
             return Err((2, format!("the kernels don't support the extension {name}")));
         }
     }
-    let proved = (kernel == "proved").then(Proved::open);
-    let far = match (&proved, more.iter().find(|it| it.0 == kernel)) {
-        (Some(it), _) => Box::new(Far(it.clone())),
-        (None, Some((_, make))) => make(limits, g.natives()),
-        (None, None) => Box::new(Far(antt_judge::Kernel::open())),
+    let (far, audit): (Box<dyn door::Kernel>, _) = match kernel {
+        "proved" => {
+            let it = Proved::open();
+            (Box::new(Far(it.clone())), Audit::Proved(it))
+        }
+        "new" => {
+            let it = antt_judge::Kernel::open();
+            (Box::new(Far(it.clone())), Audit::New(it))
+        }
+        _ => {
+            let (_, make) = more.iter().find(|it| it.0 == kernel).expect("parsed above");
+            (make(limits, g.natives()), Audit::External)
+        }
     };
     // (a pool counts how many of the usual stacks fit under `ulimit`)
     let usual = stack.bytes().div_ceil(antt_terms::STACK_BYTES);
     let helpers = Pool::new((asked.jobs.unwrap_or(1) as usize - 1) * usual).helpers() / usual;
-    Ok((g, Pool::new(helpers), far, proved))
+    Ok((g, Pool::new(helpers), far, audit))
 }
 
 fn before(g: Globals, client: Client<dyn door::Kernel>) -> Globals {
@@ -275,11 +346,11 @@ fn text_of(file: &str) -> Result<String, Failed> {
 }
 
 /// For the words of a refusal alone: a session checks the inputs in order, up to the first fault.
-fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> {
+fn in_order(asked: &Asked, (g, pool, far, audit): Begun) -> Result<(), Failed> {
     // (its helpers have the usual stack)
     let pool = asked.stack.map_or(pool, |_| Pool::new(0));
     let client = Client::of(far);
-    let client = if proved.is_some() {
+    let client = if !matches!(audit, Audit::External) {
         client.whole()
     } else {
         client
@@ -293,7 +364,7 @@ fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> 
             (Session::on_globals(&mut g).load_on(&text_of(file)?, &pool, Schedule::Fifo))
                 .map_err(|e| refused(&format!("{file:?}"), e))?;
         } else {
-            let input = files::input(file, pool.helpers() + 1, &mut missing)?;
+            let input = files::input(asked, file, pool.helpers() + 1, &mut missing)?;
             input.check_in_layers(&mut g, &pool)?;
             say(input.line(false, 0))?;
         }
@@ -305,16 +376,23 @@ fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> 
 /// `later`: as in [`direct::How`]. `alone`: on one thread. `tells`: it is the last kernel. `left`: how many checks met a limit. `Err`: nothing was printed.
 fn check(
     asked: &Asked,
-    (g, pool, far, proved): Begun,
+    (g, pool, far, audit): Begun,
     ([later, alone, tells], left): ([bool; 3], &mut usize),
 ) -> Result<Result<(), Failed>, Fell> {
     let threads = if alone { 1 } else { pool.helpers() + 1 };
     let mut missing = files::Missing::default();
     let inputs = (asked.files.iter()).map(|file| match file.ends_with(".core.antt") {
         true => text_of(file).map(Err),
-        false => files::input(file, threads, &mut missing).map(Ok),
+        false => files::input(asked, file, threads, &mut missing).map(Ok),
     });
-    let inputs = inputs.collect::<Result<Vec<_>, _>>().map_err(Fell::Said)?;
+    // (no other order of checks would mend what these find)
+    let inputs = match inputs.collect::<Result<Vec<_>, _>>() {
+        Ok(inputs) => inputs,
+        Err(why) => return Ok(Err(why)),
+    };
+    if let Err(why) = missing.verify() {
+        return Ok(Err(why));
+    }
     let mut g = before(g, Client::of(Box::new(Yes)));
     // (room for the bytes of each text; fewer than 32 are built in)
     let texts = Vec::from_iter((0..inputs.len() + 32).map(|_| OnceCell::new()));
@@ -322,7 +400,8 @@ fn check(
     let how = direct::How {
         busy: &asked.busy,
         kernel: &*far,
-        whole: proved.is_some(),
+        whole: !matches!(audit, Audit::External),
+        separate: !matches!(audit, Audit::Proved(_)),
         limits: g.limits(),
         threads,
         later,
@@ -364,6 +443,13 @@ fn check(
     let (met, last, found) =
         ended.unwrap_or_else(|it| Err(it.downcast_ref().map_or_else(Fell::unread, limit)))?;
     *left += met.len();
+    // Under --kernel both the first run does not print, but it must pass its own audit.
+    if !tells && *left == 0 {
+        // (no other order of checks would mend what it finds)
+        if let Err(why) = audit_items(asked, &audit, &all, &found) {
+            return Ok(Err(why));
+        }
+    }
     let lines = inputs.iter().enumerate().try_for_each(|(k, input)| {
         let met = Vec::from_iter(met.iter().filter(|it| it.0 == k));
         if let Ok(it) = input {
@@ -378,7 +464,7 @@ fn check(
             asked,
             (&g, &all, &here),
             (missing, found, last.collect()),
-            proved,
+            audit,
         )
     };
     Ok(lines.and_then(|()| (tells && *left == 0).then(told).unwrap_or(Ok(()))))
@@ -422,12 +508,62 @@ fn check_and_tell(asked: Asked, more: More, stack: StackBudget) -> Result<(), Fa
 /// What the inputs miss, their axioms and what is shown, and the definitions whose bodies were checked last.
 type Found = (files::Missing, [Vec<ItemRef>; 2], BTreeSet<ItemRef>);
 
+fn audit_items(
+    asked: &Asked,
+    audit: &Audit,
+    held: &All,
+    [axioms, shown]: &[Vec<ItemRef>; 2],
+) -> Result<(), Failed> {
+    let census = census(audit, held.declared().chain(shown.iter().copied()));
+    if census.on_trust != 0 || census.absent != 0 {
+        return Err((
+            1,
+            format!(
+                "kernel audit failed: {} unchecked, {} absent",
+                census.on_trust, census.absent
+            ),
+        ));
+    }
+    let there = census
+        .without_a_body
+        .into_iter()
+        .map(|d| ItemRef::Def(DefId(d)));
+    let names = BTreeSet::from_iter(axioms.iter().copied().chain(there).map(|it| held.name(it)));
+    let not_allowed = Vec::from_iter(
+        names
+            .iter()
+            .copied()
+            .filter(|name| !asked.allowed.contains(*name)),
+    );
+    if !not_allowed.is_empty() {
+        return Err((
+            1,
+            format!(
+                "these have no proof, and --allow-axioms does not name them: {}",
+                listed(not_allowed)
+            ),
+        ));
+    }
+    if asked.strict {
+        let idle = asked
+            .allowed
+            .iter()
+            .map(String::as_str)
+            .filter(|name| !names.contains(name));
+        let idle = Vec::from_iter(idle);
+        if !idle.is_empty() {
+            return Err((1, format!("unused axiom names: {}", listed(idle))));
+        }
+    }
+    Ok(())
+}
+
 /// A pass ends the process.
 fn tell(
     asked: &Asked,
     (g, held, here): (&Globals, &All, &Here),
     (missing, [axioms, shown], unused): Found,
-    proved: Option<Proved>,
+    audit: Audit,
 ) -> Result<(), Failed> {
     let (items, stack) = (held.declared().len(), g.limits().stack);
     say(format!("checked: {}", counted(items, "item")))?;
@@ -455,19 +591,13 @@ fn tell(
         answered.count()
     ))?;
     for &it in &shown {
-        let there = census(&proved, [it].into_iter()).without_a_body;
+        let there = census(&audit, [it].into_iter()).without_a_body;
         let text = show((g, held), [it, here(&it)], &there, &how(&unused), &mut cut);
         say(format!("\n{text}"))?;
     }
-    let census = census(&proved, held.declared().chain(shown));
+    let audited = audit_items(asked, &audit, held, &[axioms, shown]);
     let missing = missing.told();
     (missing.iter()).try_for_each(|it| say(format!("missing: {it}")))?;
-    let is_allowed =
-        |name: &&str| !name.is_empty() && asked.allowed.split(',').any(|it| it == *name);
-    let there = (census.without_a_body.iter()).map(|&d| ItemRef::Def(DefId(d)));
-    let names = axioms.iter().copied().chain(there);
-    let names = BTreeSet::from_iter(names.map(|it| held.name(it)));
-    let not_allowed = Vec::from_iter(names.into_iter().filter(|it| !is_allowed(it)));
     let mut why = Vec::new();
     if !absent.is_empty() {
         why.push(format!(
@@ -475,23 +605,8 @@ fn tell(
             listed(absent)
         ));
     }
-    if !not_allowed.is_empty() {
-        let names = listed(not_allowed);
-        why.push(format!(
-            "these have no proof, and --allow-axioms (names with no quotes, a comma between two) does not name them: {names}"
-        ));
-    }
-    if census.on_trust > 0 {
-        why.push(format!(
-            "the proved kernel took {} unchecked, which its proof doesn't cover; this is a bug in antt, please report it",
-            counted(census.on_trust, "item")
-        ));
-    }
-    if census.absent > 0 {
-        let items = counted(census.absent, "item");
-        why.push(format!(
-            "bug in antt: the proved kernel didn't get {items}; please report it"
-        ));
+    if let Err((_, reason)) = audited {
+        why.push(reason);
     }
     if !missing.is_empty() {
         why.push("the inputs are not whole: see the lines that begin with `missing`".into());

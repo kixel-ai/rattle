@@ -250,12 +250,20 @@ pub fn of_file(
     natives: NativeSet,
     stack: StackBudget,
 ) -> Result<Vec<Operator>, String> {
-    Project::own_file_is_read(path)?;
-    let alone = || brought_to(("Main", false), src, &mut NoModules, natives, stack);
-    let project = match Project::locate(path) {
-        Ok(Some(project)) => project,
-        Ok(None) => return alone(),
-        Err(why) => return alone().map_err(|_| stopped("the project file", &why)),
+    let project = crate::project::Files::default().for_formatting(path)?;
+    in_project(path, src, natives, stack, project)
+}
+
+/// [`of_file`] with the project already read by the formatter.
+pub fn in_project(
+    path: &std::path::Path,
+    src: &str,
+    natives: NativeSet,
+    stack: StackBudget,
+    project: Option<Project>,
+) -> Result<Vec<Operator>, String> {
+    let Some(project) = project else {
+        return brought_to(("Main", false), src, &mut NoModules, natives, stack);
     };
     let own = (project.module_of(path)).filter(|module| project.usable_module(module).is_ok());
     let module = own.clone().unwrap_or(ModuleRef {

@@ -180,7 +180,7 @@ fn begun(tag: &str, thm_holed: (&str, &str)) -> Work {
     let work = Work::new(tag, THREE);
     work.write(FIXED);
     work.write(&[CODE_HOLED, thm_holed]);
-    assert_eq!(work.check("kept", &["--allow-holes"]).0, Some(0));
+    assert_eq!(work.check("kept", &["--allow-holes"]).0, Some(4));
     work
 }
 
@@ -264,7 +264,7 @@ fn a_reader_that_unfolds_the_filling_is_checked_against_it() {
             "from first.Code use Two, a, b, k\n\npub t : (e : Path Two (k b) b) (P : Two → Two → Type 0) → P b (k a) → P (k b) (k a)\nunfolding k\nt e P p = rw e p\n",
         ),
     ]);
-    assert_eq!(work.check("kept", &["--allow-holes"]).0, Some(0));
+    assert_eq!(work.check("kept", &["--allow-holes"]).0, Some(4));
     work.write(&[("first/src/Code.antt", &finished)]);
     let (status, told) = work.finishing_check();
     assert_eq!((status, told.admitted, told.rejected), (Some(1), 0, 1));

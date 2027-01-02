@@ -1009,3 +1009,39 @@ fn a_numeral_of_thirty_million_bytes_is_read() {
         assert_eq!(caller.send(&frame), due);
     }
 }
+
+#[test]
+fn census_follows_late_bodies_and_counts_only_successful_trusted_frames() {
+    let (kernel, mut caller) = with_naturals();
+    assert_eq!(caller.promise(3, &Data(NAT)), Answer::Yes);
+    assert_eq!(caller.define(4, &Data(NAT), &Def(3)), Answer::Yes);
+    let root = [(0, 4)];
+    assert_eq!(kernel.census(&root).without_a_body, [3]);
+    assert_eq!(kernel.census(&[(0, 4), (0, 999)]).absent, 1);
+    assert!(matches!(
+        caller.part(&[20, 3], &[&Def(4)], &[]),
+        Answer::No(_)
+    ));
+    assert_eq!(kernel.census(&root).on_trust, 0);
+    assert_eq!(caller.promise(5, &Data(NAT)), Answer::Yes);
+    assert_eq!(caller.give(3, &Def(5)), Answer::Yes);
+    assert_eq!(kernel.census(&root).without_a_body, [5]);
+    assert_eq!(caller.part(&[20, 5], &[&nat(1)], &[]), Answer::Yes);
+    let final_counts = kernel.census(&root);
+    assert_eq!(final_counts.on_trust, 1);
+    assert!(final_counts.without_a_body.is_empty());
+}
+
+#[test]
+fn a_checked_gift_keeps_only_a_well_typed_body() {
+    let (kernel, mut caller) = with_naturals();
+    let endo = pi(Data(NAT), Data(NAT));
+    assert_eq!(caller.add([1, 3, 5], endo), Answer::Yes);
+    for bad in [nat(1), Def(3), lam(Data(NAT))] {
+        assert!(matches!(caller.give(3, &bad), Answer::No(_)));
+        assert_eq!(kernel.census(&[(0, 3)]).without_a_body, [3]);
+    }
+    assert_eq!(caller.give(3, &double()), Answer::Yes);
+    assert_eq!(caller.equal(&app(Def(3), [nat(3)]), &nat(6)), Answer::Yes);
+    assert_eq!(kernel.census(&[(0, 3)]), antt_judge::Census::default());
+}

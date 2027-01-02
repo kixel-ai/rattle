@@ -28,7 +28,7 @@ for check in "${!folders[@]}"; do
 done
 if (($# > 3)); then
   for folder in "${folders[@]}"; do
-    LLVM_PROFILE_FILE=$work/%p.profraw "$4" --kernel both --allow-native-ext nat,char,string \
+    LLVM_PROFILE_FILE=$work/%p.profraw "$4" --project "$work/$folder" --kernel both --allow-native-ext nat,char,string \
       --allow-axioms Prim.Axiom.lem,Prim.Axiom.ac "$work/$folder/cache" >"$work/$folder/log" 2>&1 &
     again[$!]=$folder
   done

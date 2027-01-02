@@ -141,8 +141,10 @@ fn a_file_of_mod_lines_says_what_was_not_checked() {
     dir.write("src/B.antt", "b : nothing\n");
     dir.write("src/Lib.antt", "mod A\npub mod B\npub from A use U\n");
     let (code, _, err) = dir.antt(&["check", "--no-cache", "src/Lib.antt"]);
+    assert_eq!(code, Some(1), "{err}");
+    assert!(err.contains("1 module(s) that its `mod`"), "{err}");
+    let (code, _, err) = dir.antt(&["check", "--single-file", "--no-cache", "src/Lib.antt"]);
     assert_eq!(code, Some(0), "{err}");
-    assert!(err.contains("note: 1 module(s) that its `mod`"), "{err}");
 }
 
 /// The fifth case: a file in a library's `src` to which no chain of `mod` lines leads from the root. The refusal gives the

@@ -34,6 +34,9 @@ CLEAN, FAULT, COULD_NOT_RUN = 0, 1, 3
 # The kinds of error that blame nobody's text: a limit was met, or the declaration rests on one that was not admitted.
 BLAMELESS = ("ResourceLimit", "DependsOnUnadmitted")
 
+# The statuses of a text that is accepted: whole, or with holes under --allow-holes.
+ACCEPTED = (0, 4)
+
 # An error's line in what "antt check" prints: FILE:LINE:COLUMN: Kind: words.
 ERROR_LINE = re.compile(r"^[^\s:][^\s]*:\d+:\d+: ([A-Z][A-Za-z]+):", re.M)
 
@@ -230,7 +233,7 @@ class Run:
         why = []
         if self.exit is None:
             why.append("ran out of time")
-        elif self.exit not in (0, 3):
+        elif self.exit not in (*ACCEPTED, 3):
             why.append("exit %d" % self.exit)
         if self.blamed():
             others = sorted(kind for kind in self.kinds if kind not in BLAMELESS)
@@ -524,7 +527,7 @@ def one_fixture(options, path, name):
     report = under("default", "")
     by_default.update(terms_of(report))
     took.update(figures_of(report))
-    if runs[0].exit == 0 and report is not None:
+    if runs[0].exit in ACCEPTED and report is not None:
         chooses = options.mode == "choices"
         for n in CHOICE_STEPS if chooses else rungs_of(report):
             under("step-limit", str(n))
@@ -642,7 +645,7 @@ def listed(names, most=12):
 def verdict(mode, swept, runs, ladders):
     """The word, the exit status and the counts of a sweep whose control held. swept: how many fixtures or projects; ladders: those that must have bitten."""
     at_default = [r for r in runs if r.ladder == "default"]
-    not_accepted = [r for r in at_default if r.exit != 0]
+    not_accepted = [r for r in at_default if r.exit not in ACCEPTED]
     amiss = [r for r in runs if r.amiss() and r not in not_accepted]
     parts = ["%s %d" % (mode, swept), "runs %d" % len(runs)]
     if mode == "fixtures":
@@ -650,7 +653,7 @@ def verdict(mode, swept, runs, ladders):
             1 for r in at_default if r.modules
         )
     parts.append(
-        "not 0 at the default limits %d (%s)"
+        "not accepted at the default limits %d (%s)"
         % (len(not_accepted), listed(r.what for r in not_accepted))
     )
     idle = []
@@ -659,8 +662,8 @@ def verdict(mode, swept, runs, ladders):
         bit = sum(1 for r in mine if r.exit == 3)
         whole = sum(1 for r in mine if r.exit == 3 and not r.kinds["ResourceLimit"])
         parts.append(
-            "--%s: runs %d, exit 0 %d, bit (exit 3) %d, %d of them with no ResourceLimit shown"
-            % (ladder, len(mine), sum(1 for r in mine if r.exit == 0), bit, whole)
+            "--%s: runs %d, accepted %d, bit (exit 3) %d, %d of them with no ResourceLimit shown"
+            % (ladder, len(mine), sum(1 for r in mine if r.exit in ACCEPTED), bit, whole)
         )
         if not bit and (mode, ladder) != ("fixtures", "memory-limit"):
             idle.append(ladder)
@@ -1009,13 +1012,13 @@ def cases():
                 "unaccepted",
                 "fixtures",
                 "FAULT",
-                "not 0 at the default limits 2 (core/A, core/B)",
+                "not accepted at the default limits 2 (core/A, core/B)",
             ),
             (
                 "unaccepted",
                 "projects",
                 "FAULT",
-                "not 0 at the default limits 2 (lib, port/toy)",
+                "not accepted at the default limits 2 (lib, port/toy)",
             ),
             (
                 "hangs",
@@ -1092,7 +1095,7 @@ def cases():
             quiet=True,
         )
         if (
-            "fixtures 2, 0 of them import a module; runs 46; not 0 at the default limits 0 (none); --step-limit: runs 34, exit 0 0, bit (exit 3) 34, 0 of them with no ResourceLimit shown;"
+            "fixtures 2, 0 of them import a module; runs 46; not accepted at the default limits 0 (none); --step-limit: runs 34, accepted 0, bit (exit 3) 34, 0 of them with no ResourceLimit shown;"
             not in line
         ):
             wrong.append("the counts of a clean sweep: " + line)
@@ -1121,7 +1124,7 @@ def cases():
         )
         if (
             "projects 3; runs 21;" not in line
-            or "--arena-nodes: runs 6, exit 0 0, bit (exit 3) 6, 0 of them" not in line
+            or "--arena-nodes: runs 6, accepted 0, bit (exit 3) 6, 0 of them" not in line
         ):
             wrong.append("the counts of a clean sweep of projects: " + line)
         laid = sorted(

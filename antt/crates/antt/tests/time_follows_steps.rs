@@ -56,7 +56,8 @@ fn steps_counted(text: &Path) -> u64 {
 
 /// The mean seconds of processor time that antt takes to report on each of `texts`, to compare with one another and not with a fixed time. All run at once,
 /// pinned to one hardware thread, and a text that finishes starts again until every text has run `rounds` times. So whatever slows that hardware thread
-/// slows them all alike. `status` is the exit status that antt is to give on each: "0" if it accepts them, "1" if it refuses them.
+/// slows them all alike. `status` is the exit status that antt is to give on each: "0" if it accepts them ("4" is then expected
+/// of one with a hole), "1" if it refuses them.
 fn side_by_side(texts: &[&Path], rounds: usize, status: &str) -> Vec<f64> {
     side_by_side_over(texts, rounds, status, false)
 }
@@ -206,6 +207,15 @@ fn unfinished(n: usize, in_a_header: bool) -> String {
 /// # Panics
 /// If antt's exit status is not `status`.
 fn processor_seconds(text: &Path, processor: u32, (status, cached): (&str, bool)) -> f64 {
+    let holds_a_hole = || {
+        std::fs::read_to_string(text)
+            .expect("its text")
+            .contains('?')
+    };
+    let status = match status {
+        "0" if holds_a_hole() => "4",
+        _ => status,
+    };
     let cache = text.with_extension("cache");
     let _ = std::fs::remove_dir_all(&cache);
     let run = format!(

@@ -191,3 +191,195 @@ fn a_part_and_a_file_with_no_reads_are_sealed_as_the_elaborator_seals_them() {
         ends(&[&dir.at(tag)], status, &[words]);
     }
 }
+
+#[test]
+fn a_cache_needs_a_project_and_the_same_sources() {
+    let dir = Scratch::new("project");
+    let into = dir.checked(
+        "c",
+        &[
+            ("A", TWO),
+            ("B", "from l.A use Two, a\n\npub t : Two\nt = a\n"),
+        ],
+    );
+    let project = dir.at("c.project");
+    assert_eq!(invocation(&[&into]).0, 2);
+    assert_eq!(
+        invocation(&["--project", &project, "--unchecked-cache-only", &into]).0,
+        2
+    );
+    ends(
+        &[
+            "--project",
+            &project,
+            "--kernel",
+            "new",
+            "--show",
+            "l.B.t",
+            &into,
+        ],
+        0,
+        &["axioms: none"],
+    );
+    dir.put("c.project/src/A.antt", format!("{TWO}\n"));
+    ends(&["--project", &project, &into], 1, &["source hash differs"]);
+    ends(&[&into], 0, &["passed"]);
+}
+
+/// The extensions that come with antt add nothing to a module's source hash, so the core checker needs none of what the elaborator would add for a host's.
+#[test]
+fn a_project_with_native_extensions_is_checked_against_its_sources() {
+    let dir = Scratch::new("project-native");
+    dir.put(
+        "p/antt-project.json",
+        r#"{"name":"l","native-extensions":["nat"]}"#,
+    );
+    let text = "from Prim.Native.Nat use ℕ, suc\n\npub t : ℕ → ℕ\nt n = suc (suc n)\n";
+    dir.put("p/src/Lib.antt", text);
+    let (into, project) = (filled(dir.0.join("p"), dir.at("c")), dir.at("p"));
+    let args = [
+        "--project",
+        &project,
+        "--allow-native-ext",
+        "nat",
+        "--show",
+        "l.t",
+        &into,
+    ];
+    ends(&args, 0, &["passed"]);
+    dir.put("p/src/Lib.antt", format!("{text}\n"));
+    ends(&args, 1, &["source hash differs"]);
+}
+
+#[test]
+fn axiom_items_can_contain_slashes_but_module_paths_cannot() {
+    let dir = Scratch::new("axiom-name");
+    let project = dir.at("project");
+    dir.put(
+        "project/antt-project.json",
+        r#"{"name":"l","axioms":["l.//-comm"]}"#,
+    );
+    dir.put("project/src/Lib.antt", "axiom pub //-comm : Type 0\n");
+    let into = filled(dir.0.join("project"), dir.at("cache"));
+    ends(&["--project", &project, &into], 1, &["does not name them"]);
+    ends(
+        &[
+            "--project",
+            &project,
+            "--allow-axiom",
+            "l.//-comm",
+            "--strict-axioms",
+            &into,
+        ],
+        0,
+        &["passed"],
+    );
+    ends(
+        &["--project", &project, "--allow-axiom", "l/A.x", &into],
+        2,
+        &["invalid axiom name"],
+    );
+}
+
+#[test]
+fn mount_aliases_are_part_of_the_source_hash() {
+    let dir = Scratch::new("project-alias");
+    dir.put("dep/antt-project.json", r#"{"name":"base"}"#);
+    dir.put("dep/src/Lib.antt", TWO);
+    let project = |alias: &str| {
+        dir.put(
+            "app/antt-project.json",
+            format!(r#"{{"name":"app","mounts":{{"{alias}":"../dep"}}}}"#),
+        )
+    };
+    project("short");
+    dir.put(
+        "app/src/Lib.antt",
+        "from short use Two, a\n\npub t : Two\nt = a\n",
+    );
+    let into = filled(dir.0.join("app"), dir.at("cache"));
+    let app = dir.at("app");
+    let args = [
+        "--project",
+        &app,
+        "--kernel",
+        "new",
+        "--show",
+        "app.t",
+        &into,
+    ];
+    ends(&args, 0, &["passed"]);
+    project("changed");
+    ends(&args, 1, &["source hash differs"]);
+}
+
+#[test]
+fn a_fresh_seal_does_not_excuse_wrong_content_or_another_modules_views() {
+    let dir = Scratch::new("consistency");
+    let into = dir.checked(
+        "c",
+        &[
+            ("A", TWO),
+            ("B", "from l.A use Two, a\n\npub t : Two\nt = a\n"),
+        ],
+    );
+    let project = dir.at("c.project");
+    let args = ["--project", &project, &into];
+    ends(&args, 0, &["passed"]);
+    let file = "c/l.B.oantt";
+    let original = std::fs::read(dir.at(file)).unwrap();
+    let position = |key: &[u8]| {
+        original
+            .windows(key.len())
+            .position(|it| it == key)
+            .expect("the line")
+    };
+    let line = position(b"--@ content sha256:") + b"--@ content sha256:".len();
+    let mut changed = original.clone();
+    changed[line] = if changed[line] == b'a' { b'b' } else { b'a' };
+    let reseal = |bytes: &[u8]| dir.put(file, antt_elab::artifact::resealed(bytes).unwrap());
+    reseal(&changed);
+    ends(&args, 1, &["content"]);
+    let at = position(b"--@ exports ");
+    for (kind, view) in [("import", "sha256:HASH -"), ("saw", "- sha256:HASH")] {
+        let wrong = format!("--@ {kind} l.A {}\n", view.replace("HASH", &"0".repeat(64)));
+        reseal(&[&original[..at], wrong.as_bytes(), &original[at..]].concat());
+        ends(&args, 1, &["hash differs for l.A"]);
+    }
+    // The fast checksum omits the shows section. A change there must still break the seal.
+    let numbers = |key: &[u8]| {
+        let rest = &original[position(key) + key.len()..];
+        std::str::from_utf8(&rest[..rest.iter().position(|&b| b == b'\n').unwrap()])
+            .unwrap()
+            .split(' ')
+            .next_back()
+            .unwrap()
+            .parse::<usize>()
+            .unwrap()
+    };
+    assert!(numbers(b"--@ shows ") > 0);
+    let mut changed = original.clone();
+    changed[original.len() - numbers(b"--@ reads ") - 1] ^= 1;
+    dir.put(file, changed);
+    ends(&[&into], 0, &["passed"]);
+    ends(&args, 1, &["seal"]);
+}
+
+#[test]
+fn every_other_cache_or_interface_must_be_selected_or_excluded() {
+    let dir = Scratch::new("excluded");
+    let into = dir.checked("c", &[("A", TWO)]);
+    for extra in ["without-holes", "carried", "unexpected"] {
+        let sub = dir.at(&format!("c/{extra}"));
+        std::fs::create_dir(&sub).unwrap();
+        ends(&[&into], 2, &["uninspected", extra]);
+        ends(&["--exclude", &sub, &into], 0, &["excluded"]);
+        std::fs::remove_dir(sub).unwrap();
+    }
+    for name in ["unread.iantt", ".iantt", "records/hidden.oantt"] {
+        let file = dir.put(&format!("c/{name}"), "not a record");
+        ends(&[&into], 2, &["uninspected"]);
+        ends(&["--exclude", &file, &into], 0, &["excluded"]);
+        std::fs::remove_file(file).unwrap();
+    }
+}

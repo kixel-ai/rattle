@@ -14,6 +14,15 @@ The proof has to be for the compiler's default type depth, unless `MAX_TYPE_DEPT
 
 Set `KERNEL=both` for a release too. By default only the kernel that AnTT itself uses runs, so proofs or caches that were crafted against a fault in it could pass. `both` adds AnTT's proved kernel, whose theorem doesn't cover sealing.
 
+## Test the rechecker on `cat`
+
+With `build/rattle` and `build/cargo/release/antt` from the bootstrap, run
+`bootstrap/recheck/check-cat.sh` from `rattle/`. The test builds the program
+with its proof caches, checks the claim from source and compares the two
+listings. It requires the final proof to use no axioms. `recheck.sh` uses
+`antt-core --unchecked-cache-only` for generated modules and explicitly
+excludes `carried/` parts. Each step supplies its whole files separately.
+
 ## From source to a proved compiler
 
 ```sh

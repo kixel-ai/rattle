@@ -588,7 +588,10 @@ fn what_only_looks_like_part_of_a_library_is_refused_aloud() {
     std::fs::create_dir(src.join("A")).unwrap();
     module("A/T.antt", one);
     top("use p.A.T\npub y : Type 1\ny = T.x\n");
-    for what in ["src/Top.antt", "src/A.antt", "src/A/T.antt", "."] {
+    let (code, said) = run("src/A.antt");
+    assert_eq!(code, Some(1), "{said}");
+    assert!(said.contains("--single-file"), "{said}");
+    for what in ["src/Top.antt", "src/A/T.antt", "."] {
         let (code, said) = run(what);
         assert_eq!(code, Some(0), "{what}: {said}");
     }
@@ -884,7 +887,7 @@ fn an_imports_hole_is_on_the_closing_line() {
         "{last}"
     );
     let (code, last) = closing(&["check", "--no-cache", "--allow-holes"]);
-    assert_eq!(code, Some(0), "{last}");
+    assert_eq!(code, Some(4), "{last}");
     assert!(
         last.ends_with(&format!("{counts}1 imported module has holes (see above)")),
         "{last}"
@@ -989,70 +992,38 @@ fn a_dependency_between_libraries_through_the_command_line() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A key of the project file that antt does not read (`"mount"` for `"mounts"`) is ignored, and a check of
-/// the directory, and check, report, nf, type and info of a file, say so once on standard error. Exit status
-/// and standard output are those of the same project file without such keys. A standard error that
-/// cannot be written does not stop `report`.
+/// A mistyped project key stops both project and single-file commands.
 #[test]
-fn a_project_files_key_that_antt_does_not_read_is_ignored_aloud() {
-    let dir = std::env::temp_dir().join(format!("antt-unread-key-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+fn a_mistyped_project_key_stops_the_run() {
+    let dir = std::env::temp_dir().join(format!("antt-unread-key-{}", common::unique()));
     std::fs::create_dir_all(dir.join("src")).unwrap();
     common::write(dir.join("src/Main.antt"), "abbrev x : Type 1\nx = Type 0\n").unwrap();
-    let run = |project: &str, args: &[&str], stderr: std::process::Stdio| {
-        common::write(dir.join("antt-project.json"), project).unwrap();
-        let out = Command::new(common::antt_program())
-            .current_dir(&dir)
-            .args(args)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::piped())
-            .stderr(stderr)
-            .spawn()
-            .and_then(|child| child.wait_with_output())
-            .expect("antt runs");
-        // (standard output without a report's wall-clock figures)
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        let stdout: Vec<_> = (stdout.lines().filter(|l| !l.contains("micros")))
-            .map(str::to_string)
-            .collect();
-        (
-            out.status.code(),
-            stdout,
-            String::from_utf8_lossy(&out.stderr).to_string(),
-        )
-    };
-    let with = r#"{"comment":"x","name":"app","mount":{}}"#;
-    let without = r#"{"name":"app"}"#;
-    let note = ": note: antt ignores the key \"comment\", the key \"mount\" (mistyped?). It reads only \"name\", \"src\", \"mounts\", \"native-extensions\", \"axioms\", \"edition\"";
+    common::write(
+        dir.join("antt-project.json"),
+        r#"{"name":"app","mount":{}}"#,
+    )
+    .unwrap();
     for args in [
         &["check", "--no-cache", "."][..],
         &["check", "--no-cache", "src/Main.antt"],
         &["report", "--no-cache", "src/Main.antt"],
         &["nf", "--no-cache", "src/Main.antt", "x"],
         &["type", "--no-cache", "src/Main.antt", "x"],
-        // (at `x`, after its mark)
         &["info", "--no-cache", "src/Main.antt:1:8"],
     ] {
-        let piped = std::process::Stdio::piped;
-        let (noted, plain) = (run(with, args, piped()), run(without, args, piped()));
-        assert_eq!(plain.0, Some(0), "{args:?}: {}", plain.2);
-        assert_eq!((noted.0, &noted.1), (plain.0, &plain.1), "{args:?}");
-        // (one line of its own, with the file named from the working directory)
-        let files: Vec<_> = (noted.2.lines().filter_map(|l| l.strip_suffix(note))).collect();
+        let out = Command::new(common::antt_program())
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .unwrap();
+        let said = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{args:?}: {said}");
         assert!(
-            matches!(files[..], ["antt-project.json" | "./antt-project.json"]),
-            "{args:?}: {}",
-            noted.2
+            said.contains("unknown key") && said.contains("mount"),
+            "{args:?}: {said}"
         );
-        assert!(!plain.2.contains("antt ignores"), "{args:?}: {}", plain.2);
     }
-    let full = || std::fs::OpenOptions::new().write(true).open("/dev/full");
-    if let (Ok(a), Ok(b)) = (full(), full()) {
-        let args = &["report", "--no-cache", "src/Main.antt"][..];
-        let (noted, plain) = (run(with, args, a.into()), run(without, args, b.into()));
-        assert_eq!((noted.0, noted.1), (plain.0, plain.1));
-    }
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// Project files that each declare one library. `app` mounts `base` at `R.b`, so its texts write that path and cannot write `base`. A library with an empty root mounts both, for one run over them.

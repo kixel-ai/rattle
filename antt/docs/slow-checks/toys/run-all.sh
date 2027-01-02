@@ -22,7 +22,7 @@ if [[ ! -x "$ANTT" ]] || [[ -d "$ANTT" ]]; then
   echo "run-all.sh: $1 is not an executable file" >&2
   exit 2
 fi
-# antt ignores a relative ANTT_CACHE_DIR in favor of the user's own cache, so the directory is made absolute.
+# antt refuses a relative ANTT_CACHE_DIR, so the directory is made absolute.
 TMP=$(mktemp -d) || exit 1
 TMP=$(realpath -- "$TMP")
 trap 'rm -rf -- "$TMP"' EXIT

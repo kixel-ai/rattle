@@ -58,7 +58,6 @@ fn a_file_is_read_with_all_that_it_mounts() {
         native_extensions: vec!["nat".into()],
         axioms: vec!["base.M.f".into()],
         mounts: Vec::new(),
-        unread: Vec::new(),
     };
     assert_eq!(laid.read("app"), Ok(expected));
     // a module goes by its own library's file
@@ -240,19 +239,19 @@ fn the_hint_for_a_project_that_is_not_mounted_names_the_importers_file() {
 }
 
 #[test]
-fn unread_keys_are_collected_from_every_file() {
+fn unknown_keys_are_refused_in_mounted_projects_too() {
     let laid = Laid::new(
-        "unread",
+        "unknown",
         &[
-            (
-                "a",
-                r#"{"name": "a", "x": [{"k": 1}, {"k": 2}], "mounts": {"b": "../b"}}"#,
-            ),
+            ("a", r#"{"name": "a", "mounts": {"b": "../b"}}"#),
             ("b", r#"{"name": "b", "mount": {"a": "../a"}}"#),
         ],
     );
-    let unread = [(None, "x".into()), (Some("b".into()), "mount".into())];
-    assert_eq!(laid.read("a").unwrap().unread, unread);
+    assert!(
+        laid.read("a")
+            .unwrap_err()
+            .contains("unknown key \"mount\"")
+    );
 }
 
 #[test]
@@ -262,7 +261,7 @@ fn the_first_edition_may_be_named() {
         "edition",
         &[("a", named), ("b", r#"{"name": "b", "edition": "1"}"#)],
     );
-    assert_eq!(laid.read("a").unwrap().unread_note(), None);
+    assert!(laid.read("a").is_ok());
 }
 
 #[test]

@@ -156,6 +156,7 @@ fn key(
     allow_holes: bool,
 ) -> Digest {
     let CheckOptions {
+        project: _, // used only to locate the resolver, before checking
         // under [`key_prefix`]
         limits: _,
         natives: _,

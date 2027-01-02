@@ -35,7 +35,6 @@ fn project_of(dir: &std::path::Path, libraries: &[(&str, &[usize])]) -> Project 
         native_extensions: Vec::new(),
         axioms: Vec::new(),
         mounts: Vec::new(),
-        unread: Vec::new(),
     }
 }
 

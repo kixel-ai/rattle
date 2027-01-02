@@ -135,7 +135,7 @@ impl Surface {
             .filter_map(|it| Some((it.spelling.strip_prefix(name)?.strip_prefix('.')?, it)));
         let (items, passed_on): (Vec<_>, Vec<_>) = rows.partition(|it| it.1.item.is_some());
         let mut all = Vec::new();
-        let (_, found) = located(path.as_ref(), kept.stack, self.resolver.as_deref());
+        let (_, found) = located(path.as_ref(), &self.options, self.resolver.as_deref());
         if let Some(m) = kept.modules.iter().find(|m| m.file == file)
             && let Ok((here, mut resolve)) = found
         {

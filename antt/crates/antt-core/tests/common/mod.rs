@@ -37,11 +37,22 @@ impl Drop for Scratch {
 
 /// The exit status, and what was printed: standard output, then standard error.
 pub fn core(args: &[&str]) -> (i32, String) {
-    let run = std::process::Command::new("timeout")
-        .args(["300", env!("CARGO_BIN_EXE_antt-core")])
-        .args(args)
-        .output()
-        .expect("it runs");
+    // Synthetic checked files and archives in the kernel tests have no source tree.
+    let opts = (!args.contains(&"--project")).then_some("--unchecked-cache-only");
+    invocation(&[&Vec::from_iter(opts)[..], args].concat())
+}
+
+pub fn invocation(args: &[&str]) -> (i32, String) {
+    let program = env!("CARGO_BIN_EXE_antt-core");
+    #[cfg(target_os = "linux")]
+    let mut command = {
+        let mut command = std::process::Command::new("timeout");
+        command.args(["300", program]);
+        command
+    };
+    #[cfg(not(target_os = "linux"))]
+    let mut command = std::process::Command::new(program);
+    let run = command.args(args).output().expect("it runs");
     let said = String::from_utf8([run.stdout, run.stderr].concat()).expect("text");
     (run.status.code().expect("an exit status"), said)
 }

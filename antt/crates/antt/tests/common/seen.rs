@@ -317,6 +317,7 @@ pub fn options(
     allow_holes: bool,
 ) -> antt_elab::session::CheckOptions {
     antt_elab::session::CheckOptions {
+        project: None,
         record_info: false,
         implicits_shown: false,
         no_advice: false,

@@ -270,10 +270,6 @@ impl Contracts {
             self.private_fields.as_slice(),
             other.private_fields.as_slice(),
         ));
-        self.unvarying = IdVec::from_vec(either(
-            self.unvarying.as_slice(),
-            other.unvarying.as_slice(),
-        ));
         self.rules = IdVec::from_vec(either(self.rules.as_slice(), other.rules.as_slice()));
     }
 
@@ -305,7 +301,6 @@ impl Contracts {
             passers: IdVec::new(),
             kinds: self.kinds.clone(),
             private_fields: IdVec::from_vec(among(self.private_fields.as_slice(), kept)),
-            unvarying: IdVec::from_vec(among(self.unvarying.as_slice(), kept)),
             rules: IdVec::from_vec(among(self.rules.as_slice(), kept)),
             in_specs: self.in_specs.clone(),
             returned: IdVec::from_vec(self.returned().to_vec()),

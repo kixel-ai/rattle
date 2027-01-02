@@ -73,8 +73,6 @@ pub struct Contracts {
     kinds: OwnKinds,
     /// Of each struct that has public fields too.
     private_fields: IdVec<(), Named<IdVec<(), Name>>>,
-    /// For each type that puts an argument in a function pointer, which ones it does.
-    unvarying: IdVec<(), Named<IdVec<(), bool>>>,
     /// When each type is `Send` and `Sync`.
     rules: IdVec<(), Named<IdVec<(), u64>>>,
     /// See [`scalars::named_in`].
@@ -246,7 +244,6 @@ impl Prover {
             passers: IdVec::new(),
             kinds,
             private_fields: IdVec::from_vec(private_fields),
-            unvarying: IdVec::from_vec(own_types::unvarying(&headers)),
             rules: IdVec::from_vec(own_types::rules(&headers)),
             in_specs: IdVec::from_vec(in_specs),
             returned: IdVec::from_vec(returned::own_items(&headers.definitions)),
@@ -391,7 +388,6 @@ impl Contracts {
         ids.extend(self.summaries.as_slice().iter().map(|it| it.id()));
         ids.extend(self.definitions.as_slice().iter().map(|it| it.id()));
         ids.extend(self.private_fields.as_slice().iter().map(|it| it.id()));
-        ids.extend(self.unvarying.as_slice().iter().map(|it| it.id()));
         ids.extend(self.rules.as_slice().iter().map(|it| it.id()));
         ids.extend(self.returned.as_slice().iter().map(|it| it.id()));
         ids.extend(self.specified.as_slice().iter().map(|it| it.0));
@@ -442,7 +438,6 @@ impl Contracts {
             for it in self.private_fields.as_slice() {
                 summaries.insert_private_fields(it.id(), it.item().as_slice().to_vec());
             }
-            own_types::load_unvarying(self.unvarying.as_slice(), summaries);
             own_types::load_rules(self.rules.as_slice(), summaries);
         }
     }
@@ -465,7 +460,6 @@ impl Encode for Contracts {
         self.passers.encode(out);
         self.kinds.encode(out);
         self.private_fields.encode(out);
-        self.unvarying.encode(out);
         self.rules.encode(out);
         self.in_specs.encode(out);
         self.returned.encode(out);
@@ -488,7 +482,6 @@ impl Encode for Contracts {
         let passers = IdVec::decode(input)?;
         let kinds = OwnKinds::decode(input)?;
         let private_fields = IdVec::decode(input)?;
-        let unvarying = IdVec::decode(input)?;
         let rules = IdVec::decode(input)?;
         let in_specs = IdVec::decode(input)?;
         let returned = IdVec::decode(input)?;
@@ -508,7 +501,6 @@ impl Encode for Contracts {
             passers,
             kinds,
             private_fields,
-            unvarying,
             rules,
             in_specs,
             returned,

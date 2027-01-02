@@ -47,6 +47,8 @@ pub(crate) struct Facts {
     pub(super) types: u32,
 
     pub(crate) variances: Variances,
+    /// See `Definition::unvarying`.
+    pub(super) unvarying: Vec<bool>,
     pub(super) outlives: Vec<Outlives>,
     pub(super) drop_uses: Vec<DropUse>,
     pub(crate) markers: Vec<Rule>,
@@ -54,6 +56,7 @@ pub(crate) struct Facts {
     pub(super) ghost_parameters: Vec<GhostParameter>,
 
     ghost has_variances: { length variances ≡ lifetimes + parameters },
+    ghost has_unvarying: { length unvarying ≡ lifetimes + parameters },
     ghost has_uses: { length drop_uses ≡ lifetimes + parameters },
     ghost has_outlives: { AreWithin lifetimes types outlives },
     ghost has_markers: {

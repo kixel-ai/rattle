@@ -71,6 +71,7 @@ pub struct Definition {
     align: u32,
     footprint: Option<Footprint>,
     is_transparent: bool,
+    unvarying: List<bool>,
     is_must_use: bool,
 }
 
@@ -91,6 +92,7 @@ impl Definition {
             × (length result.discriminants ≡ 0)
         }
     {
+        let unvarying = vec![false; variances.len()];
         Definition {
             origin,
             proof_view,
@@ -118,6 +120,7 @@ impl Definition {
             align: 1,
             footprint: None,
             is_transparent: false,
+            unvarying: List::from_vec(unvarying),
             is_must_use: false,
         }
     }
@@ -152,6 +155,22 @@ impl Definition {
         ensures { result.now ≡ self.now.variances }
     {
         self.variances.as_slice()
+    }
+
+    /// Which of the same parameters the fields put in a function pointer. The borrow checker may let those
+    /// vary, but they are invariant to the logic, since nothing varies inside a function pointer's name.
+    pub fn unvarying(&self) -> &[bool]
+        ensures { result.now ≡ self.now.unvarying }
+    {
+        self.unvarying.as_slice()
+    }
+
+    /// The parameter's variance to the logic, which may be less than the borrow checker's.
+    pub fn logic_variance(&self, index: usize) -> Option<Variance> {
+        match self.unvarying().get(index) {
+            Some(true) => Some(Variance::Invariant),
+            _ => self.variances().get(index).copied(),
+        }
     }
 
     /// One for each lifetime, and then one for each other parameter.
@@ -601,6 +620,16 @@ impl Definition {
         self.variances = List::from_vec(variances);
     }
 
+    pub fn set_unvarying(&mut self, unvarying: Vec<bool>)
+        ensures {
+            (self.new.variants ≡ self.old.variants)
+            × (self.new.bounds ≡ self.old.bounds)
+            × (self.new.discriminants ≡ self.old.discriminants)
+        }
+    {
+        self.unvarying = List::from_vec(unvarying);
+    }
+
     pub fn set_drop(&mut self, is_written: bool, uses: Vec<DropUse>)
         ensures {
             (self.new.variants ≡ self.old.variants)
@@ -646,6 +675,7 @@ impl Encode for Definition {
         self.align.encode(out);
         self.footprint.encode(out);
         self.is_transparent.encode(out);
+        self.unvarying.encode(out);
         self.is_must_use.encode(out);
     }
 
@@ -678,6 +708,7 @@ impl Encode for Definition {
             align: u32::decode(input)?,
             footprint: Option::decode(input)?,
             is_transparent: bool::decode(input)?,
+            unvarying: List::decode(input)?,
             is_must_use: bool::decode(input)?,
         })
     }

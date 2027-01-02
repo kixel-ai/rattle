@@ -67,7 +67,10 @@ fn has_its_counts(view: View<'_>, item: &Item, it: &Definition) -> bool
     ensures { IsTrue result ↔ HasItsParts (seen view) item.now item.now.kind }
 {
     let count = lifetime_count(item) + parameter_count(item);
-    if it.variances().len() as u64 != count || it.drop_uses().len() as u64 != count {
+    if it.variances().len() as u64 != count
+        || it.drop_uses().len() as u64 != count
+        || it.unvarying().len() as u64 != count
+    {
         return false;
     }
     if matches!(it.tag(), Some(tag) if tag.is_wide()) {

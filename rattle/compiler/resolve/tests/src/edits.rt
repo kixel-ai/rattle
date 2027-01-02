@@ -220,6 +220,28 @@ fn a_change_spreads_to_what_mentions_it() {
     );
 }
 
+/// A dependency's private fields show only in such answers.
+#[test]
+fn what_a_dependencys_type_puts_in_a_function_pointer_touches_its_users() {
+    let hook = |is_unvarying: bool| {
+        let mut low = accepted("a", "pub struct Hook<'a>(&'a u8);", &[core()]);
+        let item = low.items_mut().find_mut(id("a::Hook"));
+        item.expect("it is there").set_unvarying(vec![is_unvarying]);
+        vec![core(), Interface::new(&low, &Pool::new(1))]
+    };
+    let (old, new) = (hook(false), hook(true));
+    assert!(!old[1].is_same(&new[1]));
+
+    let user = "pub fn f(x: a::Hook<'_>) {} pub fn g() {}";
+    let (mut before, after) = (accepted("b", user, &old), accepted("b", user, &new));
+    let changes = Changes::between(&before, &after);
+    assert!(changes.touches(&[id("b::f")]) && !changes.touches(&[id("b::g")]));
+
+    // Like any change to a type, it has the whole crate resolve again.
+    assert!(before.update_dependencies(&old, &hook(false)).is_some());
+    assert!(before.update_dependencies(&old, &new).is_none());
+}
+
 #[test]
 fn an_impl_touches_what_reads_both_its_trait_and_its_types() {
     let new = app(&BEFORE.replace("// item", "impl Scale<&Leaf> for Tally {}"));

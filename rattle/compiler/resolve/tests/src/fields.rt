@@ -3,8 +3,9 @@
 
 //! What is inferred from the fields of a type `S`.
 
-use crate::fixture::{app, id, show};
+use crate::fixture::{accepted, app, core_with, id, show};
 use expecting::ExpectInItems;
+use resolve::{Definitions, Interface};
 use types::{DropUse, Parameter, Variance};
 
 /// The conditions of a rule, or the bounds of a derived impl, if there is either.
@@ -143,4 +144,159 @@ fn outlives() {
             .len(),
         3
     );
+}
+
+/// Over a core that has the lang items that decide what a proof sees of a type.
+fn app_with_views(text: &str) -> Definitions {
+    let core = core_with(
+        "#[lang = \"model\"] pub trait Model {}
+         #[lang = \"non_null\"] pub struct NonNull<T>(*const T);
+         #[lang = \"mut_slice\"] pub struct MutSlice<'a, T>(*mut T, usize, fn(&'a T));",
+    );
+    accepted("app", text, &[core])
+}
+
+fn assert_unvarying(definitions: &Definitions, name: &str, expected: &[bool]) {
+    let definition = definitions.items().definition(id(name));
+    assert_eq!(definition.unvarying(), expected);
+    assert_eq!(definition.variances().len(), expected.len());
+    for slot in 0..expected.len() {
+        let logical = if expected[slot] {
+            Variance::Invariant
+        } else {
+            definition.variances()[slot]
+        };
+        assert_eq!(definition.logic_variance(slot), Some(logical));
+    }
+    assert_eq!(definition.logic_variance(expected.len()), None);
+}
+
+fn assert_s_unvarying(text: &str, expected: &[bool]) {
+    assert_unvarying(&app_with_views(text), "app::S", expected);
+}
+
+#[test]
+fn a_reference_varies_to_the_logic() {
+    let definitions = app("pub struct S<'a, T>(&'a T);");
+    assert_unvarying(&definitions, "app::S", &[false, false]);
+    let definition = definitions.items().definition(id("app::S"));
+    assert_eq!(definition.logic_variance(0), Some(Variance::Covariant));
+}
+
+#[test]
+fn nothing_varies_in_a_function_pointer() {
+    assert_s_unvarying("struct S<'a, T>(fn(&'a T));", &[true, true]);
+    assert_s_unvarying("struct S<'a, T>(fn() -> &'a T);", &[true, true]);
+    assert_s_unvarying("struct S<'a, T>(for<'b> fn(&'b &'a T));", &[true, true]);
+    assert_s_unvarying(
+        "struct S<'a, 'b, T, U>(fn(&'a T), &'b U);",
+        &[true, false, true, false],
+    );
+    assert_s_unvarying(
+        "enum S<'a, T> { A(&'a T), B { it: [fn(T); 2] } }",
+        &[false, true],
+    );
+
+    // The borrow checker lets the result vary.
+    let definitions = app("struct S<'a>(fn() -> &'a bool);");
+    let definition = definitions.items().definition(id("app::S"));
+    assert_eq!(definition.variances(), &[Variance::Covariant]);
+    assert_eq!(definition.logic_variance(0), Some(Variance::Invariant));
+}
+
+#[test]
+fn fields_types_pass_on_what_does_not_vary() {
+    assert_s_unvarying(
+        "struct S<'a, 'b, T, U>(R<'a, 'b, T, U>); struct R<'a, 'b, T, U>(Q<'b, U>, &'a T);
+         struct Q<'a, T>(fn(&'a T));",
+        &[false, true, false, true],
+    );
+    let definitions = app_with_views(
+        "struct S<'a, 'b, T>(Box<R<'a, 'b, T>>, &'b T);
+         struct R<'a, 'b, T>(Box<S<'b, 'a, T>>, Box<Q<'a>>, &'b T);
+         struct Q<'a>(fn(&'a bool), Box<Q<'a>>);",
+    );
+    assert_unvarying(&definitions, "app::Q", &[true]);
+    assert_unvarying(&definitions, "app::R", &[true, true, false]);
+    assert_unvarying(&definitions, "app::S", &[true, true, false]);
+}
+
+#[test]
+fn a_raw_pointer_does_not_name_its_target() {
+    assert_s_unvarying("struct S<'a, T>(*const fn(&'a T));", &[false, false]);
+    assert_s_unvarying("struct S<'a, T>(*mut fn(&'a T));", &[false, false]);
+    assert_s_unvarying(
+        "struct S<'a, T>(core::NonNull<fn(&'a T)>);",
+        &[false, false],
+    );
+    assert_s_unvarying(
+        "struct S<'a, T>(fn(*const T, core::NonNull<&'a T>));",
+        &[false, false],
+    );
+    assert_s_unvarying(
+        "struct S<'a, T>(*const fn(T), fn(&'a bool));",
+        &[true, false],
+    );
+    assert_s_unvarying("struct S<'a, T>(core::MutSlice<'a, T>);", &[false, false]);
+    assert_s_unvarying(
+        "struct S<'a, T>(core::MutSlice<'a, fn(T)>);",
+        &[false, true],
+    );
+}
+
+#[test]
+fn only_an_ownership_hides_the_fields() {
+    let fields = "struct S<'a, T>(fn(&'a T));";
+    assert_s_unvarying(
+        &format!("{fields} impl<T> core::Owns for S<'_, T> {{}}"),
+        &[false, false],
+    );
+    assert_s_unvarying(
+        &format!("{fields} impl<T> core::Model for S<'_, T> {{}}"),
+        &[true, true],
+    );
+
+    // What holds such a type goes by its name.
+    assert_s_unvarying(
+        "struct S<'a, T>(R<'a, T>); struct R<'a, T>(fn(&'a T)); impl<T> core::Owns for R<'_, T> {}",
+        &[false, false],
+    );
+}
+
+#[test]
+fn every_kind_of_parameter_has_its_slot() {
+    assert_s_unvarying(
+        "trait Tr { type A; } struct S<'a, 'b, T: Tr, const N: usize, U>([fn(&'b U); N], &'a T);",
+        &[false, true, false, false, true, false],
+    );
+    assert_s_unvarying(
+        "trait Tr { type A; } struct S<'a, T: Tr, const N: usize, U>(&'a T, fn([U; N]));",
+        &[false, false, true, true, false],
+    );
+}
+
+/// The same after a write and a read, and without the private fields.
+#[test]
+fn another_crate_sees_what_private_fields_put_in_a_function_pointer() {
+    let low = accepted(
+        "low",
+        "pub struct Cursor<'a, T>(&'a T); pub struct Hook<'a, 'b, T>(fn(&'a bool), &'b T);",
+        &[crate::fixture::core()],
+    );
+    let made = Interface::new(&low, &pool::Pool::new(1));
+    let Ok(read) = Interface::from_bytes(made.to_bytes()) else {
+        panic!("the interface reads back")
+    };
+    for low in [made, read] {
+        let app = accepted(
+            "app",
+            "struct S<'a, 'b, T>(low::Hook<'b, 'a, T>, low::Cursor<'a, T>);",
+            &[crate::fixture::core(), low],
+        );
+        let hook = app.items().definition(id("low::Hook"));
+        assert!(hook.variants().iter().all(|it| it.fields().is_empty()));
+        assert_unvarying(&app, "low::Hook", &[true, false, false]);
+        assert_unvarying(&app, "low::Cursor", &[false, false]);
+        assert_unvarying(&app, "app::S", &[false, true, false]);
+    }
 }

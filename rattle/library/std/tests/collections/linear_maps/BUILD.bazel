@@ -1,0 +1,20 @@
+# Copyright 2026 Rattle contributors
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tests:defs.bzl", "errors_test", "program_test")
+
+program_test(
+    name = "linear_maps",
+    status = 42,
+    deps = ["//library/std"],
+)
+
+errors_test(
+    name = "dropped_test",
+    src = "errors/dropped.rt",
+    expected = "errors/dropped.stderr",
+    deps = [
+        "//library/core",
+        "//library/std",
+    ],
+)

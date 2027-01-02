@@ -21,7 +21,9 @@ ${BAZEL_TEST:-bazel test --//bazel:rattle=//:bootstrapped} --disk_cache= --remot
 # An option of the user's could have left a step out.
 for crate in "${crates[@]}"; do
   for step in contracts theorem typing; do
-    [ -d "bazel-bin/$crate/${crate#*/}.$step.record" ] || { echo "error: $crate had no $step step" >&2; exit 1; }
+    for name in "${crate#*/}"{,.tests}; do
+      [ -d "bazel-bin/$crate/$name.$step.record" ] || { echo "error: $crate had no $step step of $name" >&2; exit 1; }
+    done
   done
 done
 for record in bazel-bin/{bazel,library/*}/*.record; do

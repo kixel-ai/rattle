@@ -1,0 +1,37 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#[track_caller]
+unsafe fn is_unsafe() {}
+
+#[track_caller]
+async fn is_async() {}
+
+#[track_caller]
+asm fn is_asm() for "x86-64-v3" { code } {}
+
+#[track_caller]
+extern "C" fn has_an_abi() {}
+
+trait Outside {
+    #[track_caller]
+    fn declared(&self);
+}
+
+struct Holder;
+
+impl Outside for Holder {
+    #[track_caller]
+    fn declared(&self) {}
+}
+
+impl Holder {
+    #[track_caller]
+    fn accepted(&self) {}
+}
+
+#[track_caller]
+fn also_accepted() {}
+
+#[track_caller]
+fn main() {}

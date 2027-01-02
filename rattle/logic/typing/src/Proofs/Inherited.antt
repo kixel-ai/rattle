@@ -46,7 +46,8 @@ from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
 from RattleSpecs.Proofs.SepTripleStarting use from_each
 from RattleSpecs.Proofs.SepWeaken {𝓁} use claims_as_much
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
-from RattleStatements.Goal {𝓁} use AreMet, Budget, InheritedGoal, MayRoam, own_floor, within_size
+from RattleStatements.Goal {𝓁} use
+    AreMet, Budget, InheritedBodyGoal, InheritedGoal, MayRoam, own_floor, within_size
 from RattleStatements.Proofs.Callable {𝓁} use
     post_in, post_out, pre_in, pre_out, row_is, total_when, triple_of
 from RattleStatements.Proofs.Calls {𝓁} use all_met_above
@@ -410,7 +411,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   mod _ (subject : Subject) (default : FunctionContract) where
     pub by_lower_default :
-        InheritedProof subject default AnySize → InheritedGoalOf subject (calls_function default)
+        InheritedProof subject default AnySize
+        → InheritedBodyGoal subject.uses (calls_function default) subject.contract subject.size
     by_lower_default proof G B g bodies met =
         let found =
           ranked_body G bodies default (proof.some_generics g) B.callees met B.witnesses in
@@ -419,7 +421,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ranked_triple G bodies default theirs B.callees met found.0 wanted low deep found.1)
 
     pub by_partial_default :
-        InheritedProof subject default NoSize → InheritedGoalOf subject (calls_partially default)
+        InheritedProof subject default NoSize
+        → InheritedBodyGoal subject.uses (calls_partially default) subject.contract subject.size
     by_partial_default proof G B g bodies met =
         let found = partial_body G bodies default (proof.some_generics g) met B.witnesses in
         (found.0, ap bodies proof.has_its_id ∙ found.1,

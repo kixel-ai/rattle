@@ -39,9 +39,6 @@ impl<K, V> Node<K, V> {
 
     /// Panics if no entry has the position.
     pub(super) fn remove_at(&mut self, position: Position) -> (K, V)
-    where
-        K: Drop,
-        V: Drop,
         requires { IsFirm (shape_of self.old) }
         ensures loses { specs.nodes.LosesOne self.old.all self.new.all result }
         ensures shape { Loses (shape_of self.old) (shape_of self.new) }
@@ -144,7 +141,7 @@ pub(super) fn after_split(index: usize, kept: usize, position: Position) -> Posi
 }
 
 /// These may leave this node with too few entries, or with none.
-impl<K: Drop, V: Drop> Node<K, V> {
+impl<K, V> Node<K, V> {
     pub(super) fn pop_first(&mut self) -> Option<(K, V)>
         requires { IsFirm (shape_of self.old) }
         ensures yields { specs.iter.YieldsFirst self.old.all result self.new.all }
@@ -195,6 +192,9 @@ impl<K: Drop, V: Drop> Node<K, V> {
         &mut self,
         keep: &mut F,
     ) -> usize
+    where
+        K: Drop,
+        V: Drop,
         requires { IsEven (shape_of self.old) }
         ensures shape { Settles IsBalanced (shape_of self.old) (shape_of self.new) }
         ensures thins { specs.nodes.Thins self.old.all self.new.all }

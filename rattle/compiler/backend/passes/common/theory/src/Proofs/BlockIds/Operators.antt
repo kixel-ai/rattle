@@ -8,14 +8,16 @@ from RattleIeee.Float use Float
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Floats use FloatTy, as_float, float_result, float_value
 from RattleLanguage.Operators use
-    as_integer, binary_value, carry_in, cast_value, comparison, constant_value, exact, float_binary,
-    float_unary, funnel_value, int_binary, int_result, int_wide, mul_add_value, reinterpreted_value,
-    rounded_value, saturated_value, shift, truncated_value, unary_value, wide_values
+    as_integer, average, binary_value, byte_distances, carry_in, cast_value, comparison,
+    constant_value, distance_sum, exact, float_binary, float_unary, funnel_value, int_binary,
+    int_result, int_wide, mul_add_value, narrow, pair_sum, product_lane, reinterpreted_value,
+    rounded_shift, rounded_value, saturated_value, shift, truncated_value, unary_value, wide_values,
+    widened_product
 from RattleLanguage.Options use all, bind
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp, add, any_nan, canonical, copy_sign, div, eq,
-    maximum, minimum, mul, overflowing_add, overflowing_sub, raw_pointer, rem, shl, shr, sqrt,
-    strict, sub, to_whole, usize, widening_mul, wrapping
+    BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp, add, any_nan, canonical, copy_sign, div, eq, i16,
+    i32, i8, maximum, minimum, mul, overflowing_add, overflowing_sub, raw_pointer, rem, shl, shr,
+    sqrt, strict, sub, to_whole, u64, u8, usize, widening_mul, wrapping
 from RattleLanguage.Value use BlockId, Value, aggregate, any_bytes, float, int, ptr, unit
 from RattleMirOptimizer.BlockIds use in_value
 from RattleMirOptimizer.Proofs.BlockIds.Options use
@@ -324,3 +326,99 @@ mod _ (f : BlockId → BlockId) where
   constant_moves (Ty.float _) _ = either_way _ (moves_to refl) both_none
   constant_moves (Ty.maybe_nan _) _ = either_way _ (moves_to refl) both_none
   constant_moves _ _ = both_none
+
+-- What codecs compute from the lanes that each lane takes.
+
+average_is_plain : (ty : Ty) (left right : List Value) → Plain (average ty left right)
+average_is_plain (Ty.int _) [ int _ _ ] [ int _ _ ] = in_both _ (when_some refl) when_none
+average_is_plain _ _ _ = when_none
+
+narrow_is_plain : (ty : Ty) (values : List Value) → Plain (narrow ty values)
+narrow_is_plain (Ty.int _) [ int _ _ ] = in_both _ (when_some refl) when_none
+narrow_is_plain _ _ = when_none
+
+rounded_shift_is_plain : (ty : Ty) (left right : List Value) → Plain (rounded_shift ty left right)
+rounded_shift_is_plain (Ty.int ty) [ int _ _ ] [ int _ _ ] =
+    after_any _ λ by. shift_is_plain strict ty by _
+rounded_shift_is_plain _ _ _ = when_none
+
+product_is_plain : (ty : Ty) (left right : List Value) → Plain (widened_product ty left right)
+product_is_plain (Ty.int _) [ int own _ ] [ int _ _ ] =
+    after_any (product_lane own) λ _. in_both _ (when_some refl) when_none
+product_is_plain _ _ _ = when_none
+
+pair_sum_is_plain : (ty : Ty) (left right : List Value) → Plain (pair_sum ty left right)
+pair_sum_is_plain (Ty.int i32) [ int i16 _, int i16 _ ] [ int i16 _, int i16 _ ] = when_some refl
+pair_sum_is_plain (Ty.int i16) [ int u8 _, int u8 _ ] [ int i8 _, int i8 _ ] = when_some refl
+pair_sum_is_plain _ _ _ = when_none
+
+distance_is_plain : (ty : Ty) (left right : List Value) → Plain (distance_sum ty left right)
+distance_is_plain (Ty.int u64) _ _ = after_any _ λ _. when_some refl
+distance_is_plain _ _ _ = when_none
+
+mod _ (f : BlockId → BlockId) where
+  -- Renumbering the blocks in what is combined renumbers them in the result.
+  abbrev pub CombineMoves : (Ty → List Value → List Value → Option Value) → Type 0
+  CombineMoves combine =
+      (ty : Ty) (left right : List Value)
+      → Moved (in_value f) (combine ty left right)
+          (combine ty (map (in_value f) left) (map (in_value f) right))
+
+  average_is_blind : (ty : Ty) (left right : List Value)
+      → average ty (map (in_value f) left) (map (in_value f) right) ≡ average ty left right
+  average_is_blind (Ty.int _) [ int _ _ ] [ int _ _ ] = refl
+  average_is_blind _ _ _ = refl
+
+  narrow_is_blind :
+      (ty : Ty) (values : List Value) → narrow ty (map (in_value f) values) ≡ narrow ty values
+  narrow_is_blind (Ty.int _) [ int _ _ ] = refl
+  narrow_is_blind _ _ = refl
+
+  rounded_shift_is_blind : (ty : Ty) (left right : List Value)
+      → rounded_shift ty (map (in_value f) left) (map (in_value f) right)
+        ≡ rounded_shift ty left right
+  rounded_shift_is_blind (Ty.int _) [ int _ _ ] [ int _ _ ] = refl
+  rounded_shift_is_blind _ _ _ = refl
+
+  product_is_blind : (ty : Ty) (left right : List Value)
+      → widened_product ty (map (in_value f) left) (map (in_value f) right)
+        ≡ widened_product ty left right
+  product_is_blind (Ty.int _) [ int _ _ ] [ int _ _ ] = refl
+  product_is_blind _ _ _ = refl
+
+  pair_sum_is_blind : (ty : Ty) (left right : List Value)
+      → pair_sum ty (map (in_value f) left) (map (in_value f) right) ≡ pair_sum ty left right
+  pair_sum_is_blind (Ty.int i32) [ int i16 _, int i16 _ ] [ int i16 _, int i16 _ ] = refl
+  pair_sum_is_blind (Ty.int i16) [ int u8 _, int u8 _ ] [ int i8 _, int i8 _ ] = refl
+  pair_sum_is_blind _ _ _ = refl
+
+  distances_are_blind : (left right : List Value)
+      → byte_distances (map (in_value f) left) (map (in_value f) right) ≡ byte_distances left right
+  distances_are_blind [] [] = refl
+  distances_are_blind (int u8 _ ∷ more) (int u8 _ ∷ rest) = rw (distances_are_blind more rest)
+  distances_are_blind _ _ = refl
+
+  distance_is_blind : (ty : Ty) (left right : List Value)
+      → distance_sum ty (map (in_value f) left) (map (in_value f) right)
+        ≡ distance_sum ty left right
+  distance_is_blind (Ty.int u64) left right = rw (distances_are_blind left right)
+  distance_is_blind _ _ _ = refl
+
+  pub average_moves : CombineMoves average
+  average_moves ty a b = by_plainness f (average_is_plain ty a b) (average_is_blind ty a b)
+
+  pub narrow_moves : CombineMoves λ ty values _. narrow ty values
+  narrow_moves ty values _ = by_plainness f (narrow_is_plain ty values) (narrow_is_blind ty values)
+
+  pub rounded_shift_moves : CombineMoves rounded_shift
+  rounded_shift_moves ty a b =
+      by_plainness f (rounded_shift_is_plain ty a b) (rounded_shift_is_blind ty a b)
+
+  pub product_moves : CombineMoves widened_product
+  product_moves ty a b = by_plainness f (product_is_plain ty a b) (product_is_blind ty a b)
+
+  pub pair_sum_moves : CombineMoves pair_sum
+  pair_sum_moves ty a b = by_plainness f (pair_sum_is_plain ty a b) (pair_sum_is_blind ty a b)
+
+  pub distance_moves : CombineMoves distance_sum
+  distance_moves ty a b = by_plainness f (distance_is_plain ty a b) (distance_is_blind ty a b)

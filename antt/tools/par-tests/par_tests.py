@@ -9,7 +9,7 @@
 sixteen at a time, took nine and a half.
 
     par_tests.py build LIST [--skip PACKAGE:TARGET]... -- SCOPE...       build the programs, write what to run to LIST
-    par_tests.py run LIST [--pool N] [--ignored FILE | --without FILE]   run them, N at a time
+    par_tests.py run LIST [--pool N] [--memory BYTES] [--ignored FILE | --without FILE]   run them, N at a time
     par_tests.py --cases                                                 test this tool on stand-ins; builds nothing
 
 SCOPE is what 'cargo test' takes to say which packages: --workspace, or -p NAME.
@@ -26,6 +26,7 @@ together at the end. A program's output is printed when it ends, so the order di
 programs named in slow-first.txt, beside this file, start first, in that order. That list only orders the work.
 If it is out of date the run takes longer and says so; nothing is skipped.
 Unless told, 16 run at a time, or fewer on a small machine: half as many as it has processors or GiB of free memory.
+--memory says how much is free, where the caller knows better: this tool reads no cgroup but the topmost.
 An assertion that bounds a time or needs free memory may say '[needs a calm machine]' in its message. If a program fails in
 such assertions alone, those tests run once more after all programs have ended, one at a time, and that run decides.
 Not run here: doc-tests, which are not programs. 'cargo test --doc' runs those.
@@ -160,21 +161,22 @@ def slow_first():
     ]
 
 
-def pool_that_fits():
+def pool_that_fits(free=None):
     def read(file, pattern):
         try:
             return int(re.search(pattern, pathlib.Path(file).read_text())[1])
         except (OSError, TypeError):
             return None
 
-    free = read("/proc/meminfo", r"MemAvailable: +(\d+)")
-    free = 1 << 40 if free is None else free << 10
-    # (a container may have less than the machine)
-    limit = read("/sys/fs/cgroup/memory.max", r"(\d+)")
-    if limit:
-        free = min(
-            free, limit - (read("/sys/fs/cgroup/memory.stat", r"anon (\d+)") or 0)
-        )
+    if free is None:
+        free = read("/proc/meminfo", r"MemAvailable: +(\d+)")
+        free = 1 << 40 if free is None else free << 10
+        # (a container may have less than the machine)
+        limit = read("/sys/fs/cgroup/memory.max", r"(\d+)")
+        if limit:
+            free = min(
+                free, limit - (read("/sys/fs/cgroup/memory.stat", r"anon (\d+)") or 0)
+            )
     ours = getattr(os, "sched_getaffinity", None)
     processors = len(ours(0)) if ours else os.sysconf("SC_NPROCESSORS_ONLN")
     return max(1, min(16, processors // 2, free >> 31))
@@ -289,12 +291,12 @@ def ignored_tests(programs, path):
 
 
 def run(argv):
-    usage = "usage: par_tests.py run LIST [--pool N] [--ignored FILE | --without FILE]"
+    usage = "usage: par_tests.py run LIST [--pool N] [--memory BYTES] [--ignored FILE | --without FILE]"
     if not argv or len(argv) % 2 == 0:
         stop(usage)
     options = dict(zip(argv[1::2], argv[2::2], strict=False))
     if (
-        set(options) - {"--pool", "--ignored", "--without"}
+        set(options) - {"--pool", "--memory", "--ignored", "--without"}
         or {"--ignored", "--without"} <= set(options)
         or len(options) != len(argv) // 2
     ):
@@ -302,9 +304,11 @@ def run(argv):
     if (
         not options.get("--pool", "16").isdigit()
         or int(options.get("--pool", "16")) < 1
+        or not options.get("--memory", "0").isdigit()
     ):
         stop(usage)
-    pool = int(options.get("--pool") or pool_that_fits())
+    free = options.get("--memory")
+    pool = int(options.get("--pool") or pool_that_fits(free and int(free)))
     try:
         programs = json.loads(pathlib.Path(argv[0]).read_text())
     except (OSError, ValueError) as e:
@@ -475,6 +479,12 @@ def cases():
         expect("an empty list: status 2", s == 2)
         s, o = outcome([ok], "--pool", "0")
         expect("a pool of none: status 2", s == 2)
+        expect("no memory: a pool of one", pool_that_fits(0) == 1)
+        expect("4 GiB: a pool of two at most", pool_that_fits(4 << 30) <= 2)
+        s, o = outcome([ok], "--memory", "0")
+        expect("--memory sets the pool", s == 0 and "1 at a time" in o)
+        s, o = outcome([ok], "--memory", "much")
+        expect("--memory with no number: status 2", s == 2)
         some = stand_in(
             "some",
             'if [ "$1 $2" = "--list --ignored" ]; then echo "m::a: test"; echo "m::ab: test"; echo "m::b: bench"; '
@@ -643,5 +653,5 @@ if __name__ == "__main__":
         run(sys.argv[2:])
     else:
         stop(
-            "usage: par_tests.py build LIST [--skip PACKAGE:TARGET]... -- SCOPE... | run LIST [--pool N] [--ignored FILE | --without FILE] | --cases"
+            "usage: par_tests.py build LIST [--skip PACKAGE:TARGET]... -- SCOPE... | run LIST [--pool N] [--memory BYTES] [--ignored FILE | --without FILE] | --cases"
         )

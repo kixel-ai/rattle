@@ -4,7 +4,7 @@
 
 Allow `for pat in items { ... }` to consume linear `IntoIterator` collections whose `IntoIter` already omits element `Drop` bounds (`Vec<T>`, `VecDeque<T>`, `LinkedList<T>`, and `HashMap<K, V>`) with automatic `Iterator::remaining` termination and zero hand-written invariants or `destroy_empty()` calls (unblocking `moq-dev/moq#14932`'s `&mut`-capturing close loops), while rejecting early exits (`break`, `return`, `?`) at compile time.
 
-Non-goals: adding stdlib closure helpers (`for_each_owned`/`try_for_each_owned`, rejected due to `&mut`-capturing `FnMut` proof boilerplate in `moq#14932`), hardcoding `while let Some(x) = items.pop()` heuristics in `proof-terms`, relaxing `K: Drop, V: Drop` on `BTreeMap::IntoIter` / `IntoEntries` ([`rattle/library/std/src/collections/btree_map.rt:690-742`](/rattle/library/std/src/collections/btree_map.rt#L690-L742), [`walks.rt`](/rattle/library/std/src/collections/btree_map/walks.rt), out of scope for both this quest and [`/quest/m1/btreemap-linear-values.md`](/quest/m1/btreemap-linear-values.md); can adopt `DestroyEmpty` in a follow-up once `BTreeMap::IntoIter` supports linear values), allowing `break`/`return`/`?` to abandon or call `destroy_empty()` on a non-empty linear iterator, or relaxing `Drop` bounds on non-empty linear collections.
+Non-goals: adding stdlib closure helpers (`for_each_owned`/`try_for_each_owned`, rejected due to `&mut`-capturing `FnMut` proof boilerplate in `moq#14932`), hardcoding `while let Some(x) = items.pop()` heuristics in `proof-terms`, relaxing `K: Drop, V: Drop` on `BTreeMap::IntoIter` / `IntoEntries` ([`rattle/library/std/src/collections/btree_map.rt:694-746`](/rattle/library/std/src/collections/btree_map.rt#L694-L746), [`walks.rt`](/rattle/library/std/src/collections/btree_map/walks.rt), out of scope for this quest and for `#103`; can adopt `DestroyEmpty` in a follow-up once `BTreeMap::IntoIter` supports linear values), allowing `break`/`return`/`?` to abandon or call `destroy_empty()` on a non-empty linear iterator, or relaxing `Drop` bounds on non-empty linear collections.
 
 ## Plan
 
@@ -35,10 +35,6 @@ Decided 2026-12-29 (maintainer, `/quest-import` `#107`, superseding PR `#145`'s 
 ## Closes
 
 - [#107](https://github.com/kixel-ai/rattle/issues/107)
-
-## Related
-
-- [Support linear values in BTreeMap insert, try_put, remove, remove_entry, pop_first, and pop_last](/quest/m1/btreemap-linear-values.md) - sibling linear-collection unblock (`#103`)
 
 ## Hosts
 

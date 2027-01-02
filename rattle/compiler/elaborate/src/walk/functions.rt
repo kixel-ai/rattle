@@ -552,6 +552,8 @@ impl<'a> Walk<'a> {
             stops_at_unknowns: closure.expected().is_some()
                 || !takes_bound_lifetime(&self.cx, closure.ty()),
             is_name: closure.is_name(),
+            inline: closure.inline(),
+            is_cold: closure.is_cold(),
             lends: self.open.lends,
             fields,
             variables: crate::closures::captures::variables_of(&captures),

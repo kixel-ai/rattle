@@ -21,7 +21,7 @@ use lower::Lowered;
 use mir::{PackedDeclaration, PackedFunction};
 use std::sync::Arc;
 use typeck::Tree;
-use types::{Item, ItemKind, Items, LocalIndex, Tested, View, first_positions};
+use types::{Inline, Item, ItemKind, Items, LocalIndex, Tested, View, first_positions};
 
 #[derive(Drop)]
 pub struct Checked {
@@ -29,6 +29,8 @@ pub struct Checked {
     /// Where each of the unit's declarations is, sorted by id.
     by_id: Vec<(ItemId, usize)>,
     pub(crate) parts: Vec<Part>,
+    /// Explicit hints on generated functions whose signatures are local to their body.
+    pub(crate) local_hints: Vec<(ItemId, Inline, bool)>,
     /// One for each function that another item can call.
     pub(crate) headers: Vec<OwnHeader>,
     /// The generic functions that the unit calls directly.
@@ -150,6 +152,7 @@ impl Checked {
             && other.failures.is_empty()
             && self.unit.is_same(&other.unit)
             && self.parts == other.parts
+            && self.local_hints == other.local_hints
             && self.reads == other.reads
             && self.claims == other.claims
             && self.promises == other.promises
@@ -182,6 +185,7 @@ pub struct Gathering {
     /// The bodies of a value, once it has been computed.
     pub(crate) valued: Option<Box<Elaborated>>,
     ended: Ended,
+    local_hints: Vec<(ItemId, Inline, bool)>,
     headers: Vec<OwnHeader>,
     callees: Vec<ItemId>,
     holders: Vec<Holder>,
@@ -205,6 +209,7 @@ impl Gathering {
             reals: None,
             valued: None,
             ended: Ended::new(item_count),
+            local_hints: Vec::new(),
             headers: Vec::new(),
             callees: Vec::new(),
             holders: Vec::new(),
@@ -269,6 +274,13 @@ impl Gathering {
         let positions = first_positions(local);
         let view = View::new(items, local).indexed(LocalIndex::new(&positions));
         for (own, function) in lowered.functions() {
+            if let Some(item) = view.find_local(*own)
+                && let ItemKind::Function(signature) = item.kind()
+                && (signature.inline() != Inline::Unmarked || signature.is_cold())
+            {
+                self.local_hints
+                    .push((*own, signature.inline(), signature.is_cold()));
+            }
             let is_computable = is_shared && is_run_with(items, view, id, *own);
             match own_header(tested, *own, function, is_shared, is_computable, scratch) {
                 Ok(header) => self.headers.extend(header),
@@ -314,6 +326,7 @@ impl Gathering {
             failures,
             reads,
             ended,
+            mut local_hints,
             headers,
             mut callees,
             holders,
@@ -321,6 +334,7 @@ impl Gathering {
             ..
         } = Box::into_inner(self);
         add_callees(&lowered, &mut callees);
+        local_hints.sort_unstable_by_key(|it| it.0);
         callees.sort_unstable();
         callees.dedup();
 
@@ -338,6 +352,7 @@ impl Gathering {
             by_id: by_id(&declarations),
             unit: Arc::new(Unit::new(functions, declarations)),
             parts,
+            local_hints,
             headers,
             callees,
             failures,

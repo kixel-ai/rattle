@@ -29,9 +29,9 @@ use crate::{Closure, Error, Expr, ExprKind, Pattern, Run};
 use base::{ItemId, SmallVec, Span, checked};
 use destructors::Lender;
 pub(super) use futures::OpenFuture;
-use syntax::{Block, List, Parameter};
+use syntax::{Block, Input, List, Parameter};
 use types::location::is_location;
-use types::{Head, Item, ItemKind, LangItem, Scalar, Ty, Variance};
+use types::{Head, Inline, Item, ItemKind, LangItem, Scalar, Ty, Variance};
 
 /// What a pending `Fn` bound, or the type of a function pointer, says of a closure.
 #[derive(Clone, Copy)]
@@ -65,6 +65,8 @@ pub(super) struct OpenClosure {
     written_result: Option<Ty>,
     /// Whether a constant's value has it as a `dyn Fn`.
     is_kept_as_dyn: bool,
+    inline: Inline,
+    is_cold: bool,
 }
 
 impl<'src> Checker<'src> {
@@ -408,6 +410,7 @@ impl<'src> Checker<'src> {
             written_result,
             ..self.new_frame(result, false)
         });
+        let (inline, is_cold) = self.closure_hints(span, source.hints());
         let begun = OpenClosure {
             span,
             is_move: source.is_move(),
@@ -418,8 +421,25 @@ impl<'src> Checker<'src> {
             result,
             written_result,
             is_kept_as_dyn,
+            inline,
+            is_cold,
         };
         self.coerced(source.body(), result, Rest::ClosureBody(begun, outer))
+    }
+
+    /// A malformed hint would silently do nothing. A `.rs` file may have one, as it may elsewhere.
+    pub(super) fn closure_hints(&mut self, span: Span, hints: Input<'_>) -> (Inline, bool)
+        ensures { self.new.cx ≡ self.old.cx }
+    {
+        match resolve::closure_hints(hints) {
+            Some(found) => found,
+            None => {
+                if !self.cx.settings().permissive_attributes {
+                    self.report(span, Error::Unresolved(resolve::Error::MalformedAttribute));
+                }
+                (Inline::Unmarked, false)
+            }
+        }
     }
 
     pub(super) fn closure_after_body(
@@ -445,7 +465,13 @@ impl<'src> Checker<'src> {
         let types = SmallVec::from_slice(self.cx.types(begun.types));
         let signature = self.function_of(begun.binds, types.as_slice(), begun.result);
         let ty = self.cx.make(Head::Closure(count(self.cx.closures())), &[], &[signature]);
-        let closure = Closure::new(ty, begun.is_move, begun.kind, begun.parameters, body);
+        let closure = Closure::new(
+            ty,
+            begun.is_move,
+            begun.kind,
+            begun.parameters,
+            body,
+        ).with_hints(begun.inline, begun.is_cold);
         let index = self.cx.add_closure(closure);
         let made = self.cx.add(ExprKind::Closure(index), ty, begun.span);
         if is_pointed_to {

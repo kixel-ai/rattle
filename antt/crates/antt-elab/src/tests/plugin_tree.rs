@@ -2332,3 +2332,22 @@ fn a_child_given_in_marks_takes_the_name_of_its_characters() {
         "`a_b.t`: the module `«package».a_b` cannot be had here"
     );
 }
+
+/// C117. A host can observe which import failed, including the root reached
+/// first. The cut must be the same when the roots are enumerated backward.
+#[test]
+fn a_plugins_import_cycle_is_cut_in_name_order_from_either_root() {
+    const R: &[Says] = &[
+        ("R", Some(&[("X", true), ("Y", true)]), Nothing),
+        ("R.X", Some(&[]), Built(&["R.Y"])),
+        ("R.Y", Some(&[]), Built(&["R.X"])),
+    ];
+    let forward = checked(&[("R", R)], &[], &["R.X", "R.Y"]);
+    let mut backward = checked(&[("R", R)], &[], &["R.Y", "R.X"]);
+    backward.reverse();
+    assert!(
+        forward[1].contains("import cycle: R.X → R.Y → R.X"),
+        "{forward:?}"
+    );
+    assert_eq!(forward, backward);
+}

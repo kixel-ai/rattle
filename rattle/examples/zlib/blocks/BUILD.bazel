@@ -4,6 +4,12 @@
 load("//bazel:rules.bzl", "rattle_library")
 load("//examples/zlib:processor.bzl", "PROCESSOR")
 
+# tests/prover/mir_library.sh exports one of its routines.
+exports_files(
+    ["src/lengths.rt"],
+    visibility = ["//tests/prover:__pkg__"],
+)
+
 rattle_library(
     name = "blocks",
     processor = PROCESSOR,

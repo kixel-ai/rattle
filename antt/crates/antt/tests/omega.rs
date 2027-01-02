@@ -63,6 +63,7 @@ fn run(command: &str, tag: &str, other: Option<&str>, text: &str) -> std::proces
     // (one cache for the whole test program: the libraries are elaborated once)
     let cache = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("omega-cache-{}", std::process::id()));
+    let _writer = common::cache_writer();
     let out = Command::new(common::antt_program())
         .env("ANTT_CACHE_DIR", cache)
         .arg(command)

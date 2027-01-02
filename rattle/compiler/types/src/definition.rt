@@ -72,6 +72,7 @@ pub struct Definition {
     footprint: Option<Footprint>,
     is_transparent: bool,
     unvarying: List<bool>,
+    is_must_use: bool,
 }
 
 impl Definition {
@@ -120,6 +121,7 @@ impl Definition {
             footprint: None,
             is_transparent: false,
             unvarying: List::from_vec(unvarying),
+            is_must_use: false,
         }
     }
 
@@ -206,6 +208,21 @@ impl Definition {
     /// That `repr` doesn't count for [`Definition::has_repr`].
     pub fn is_transparent(&self) -> bool {
         self.is_transparent
+    }
+
+    pub fn is_must_use(&self) -> bool {
+        self.is_must_use
+    }
+
+    pub fn with_must_use(mut self, is_must_use: bool) -> Self
+        ensures {
+            (result.variants ≡ self.variants)
+            × (result.bounds ≡ self.bounds)
+            × (result.discriminants ≡ self.discriminants)
+        }
+    {
+        self.is_must_use = is_must_use;
+        self
     }
 
     pub fn with_repr(mut self, has_repr: bool, is_transparent: bool) -> Self
@@ -659,6 +676,7 @@ impl Encode for Definition {
         self.footprint.encode(out);
         self.is_transparent.encode(out);
         self.unvarying.encode(out);
+        self.is_must_use.encode(out);
     }
 
     #[total]
@@ -691,6 +709,7 @@ impl Encode for Definition {
             footprint: Option::decode(input)?,
             is_transparent: bool::decode(input)?,
             unvarying: List::decode(input)?,
+            is_must_use: bool::decode(input)?,
         })
     }
 }

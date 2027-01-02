@@ -176,6 +176,10 @@ fn function_item<'a>(
         inline,
     )
     .with_const(entry.item.is_const())
+    .with_must_use(
+        attributes::find(entry.item.attributes(), "must_use").is_some(),
+        entry.item.is_async(),
+    )
     .with_cold(attributes::is_cold(entry.item.attributes()));
     let plain = finish_function(definitions, entry, written, table, generics, signature)?;
     let item = with_defined(definitions, entry, Namespace::Values, plain)?;
@@ -195,6 +199,22 @@ fn check_modifiers<'a>(
     requires { IfSome entry.now.home.owner (HasItem definitions.now.items) }
 {
     let span = written.name().span();
+    // These attributes affect the generated signature in native Rattle. Rust dialect files keep
+    // Rust's permissive attribute compatibility, where unsupported placements are ignored.
+    if !definitions
+        .settings_of(entry.home.module)
+        .permissive_attributes
+    {
+        attributes::check_function(entry.item.attributes(), entry.item.is_async())?;
+        parameter::check_track_caller(definitions, entry, written)?;
+        // A call resolves to the trait's method, and so would never see this one's mark.
+        if let Some(mark) = attributes::find(entry.item.attributes(), "must_use")
+            && matches!(owner, Owner::Impl(_))
+            && trait_behind(definitions.items(), entry.home.owner).is_some()
+        {
+            return Err((mark.name().span(), Error::MisplacedAttribute));
+        }
+    }
     let is_main = is_main(definitions, entry);
     if is_main && entry.foreign.is_some() {
         return Err((span, Error::MissingBody));
@@ -608,6 +628,7 @@ pub(super) fn opaque_type(
     entry: &Declared<'_>,
     name: &str,
     origin: Origin,
+    is_must_use: bool,
 ) -> Item
     requires { IsReady scope.now types.now }
     ensures { HasItsTraits (items_of scope.now) result }
@@ -622,7 +643,8 @@ pub(super) fn opaque_type(
         vec![Variance::Invariant; count],
         vec![DropUse::Uses; count],
         Vec::new(),
-    );
+    )
+    .with_must_use(is_must_use);
     let (table, generics) = scope.export_alone(types);
     scope.items().item_of(
         entry.path.child(name),
@@ -649,16 +671,26 @@ fn future<'a>(
     ensures list { HaveTheirTraits (items_of scope.now) items.new }
 {
     let (path, origin) = (entry.path.child(FUTURE), Origin::Coroutine(entry.path.id()));
-    add_item(items, opaque_type(scope, types, entry, FUTURE, origin));
 
     let own = scope.own_arguments(types);
     let ty = own.make(types, Head::Named(path.id()));
     let trait_id = scope
         .lang_trait(LangItem::Future)
         .ok_or(Error::MissingLangItem(LangItem::Future))?;
+    let must_use = matches!(
+        scope.items().find(trait_id),
+        Some(item) if matches!(item.kind(), ItemKind::Trait(declared) if declared.is_must_use())
+    );
+    add_item(
+        items,
+        opaque_type(scope, types, entry, FUTURE, origin, must_use),
+    );
     let parts = [ty, scope.fix(types, trait_id, "Output", output)?];
     let bound = TraitBound::new(scope.items(), types, trait_id, &parts);
-    add_items(items, unwritten_impl(scope, types, &path, bound, origin, false)?);
+    add_items(
+        items,
+        unwritten_impl(scope, types, &path, bound, origin, false)?,
+    );
     Ok(ty)
 }
 

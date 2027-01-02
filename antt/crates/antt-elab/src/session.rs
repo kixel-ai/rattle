@@ -737,6 +737,8 @@ struct DepGraph {
     /// the loading thread's: [`DepGraph::visit`] goes as deep as imports chain
     budget: antt_terms::StackBudget,
     mods: Vec<DepModule>,
+    /// Public module aliases and the public children reachable through them.
+    whole: rests::Whole,
     /// the first segments of the modules' names, numbered ([`DepGraph::come_to`])
     heads: std::sync::Arc<crate::elab::reached::Heads>,
     /// how many modules the graph had when they were numbered

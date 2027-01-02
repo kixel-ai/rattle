@@ -8,14 +8,15 @@ from Rattle.backend.types use Program
 from Rattle.beside.specs.Beside use Beside, BuildsBeside, IsCompiledBeside
 from Rattle.codegen.specs.Crate use Crate
 from Rattle.codegen.specs.Internal.Copies use IsBuiltBeside
-from Rattle.codegen.specs.Internal.Index use ReturnsStatus
+from Rattle.codegen.specs.Internal.Index use Every, ReturnsStatus
 from Rattle.codegen.specs.Program use IsBuiltFrom, code_of
 from Rattle.codegen.types use unit-Named as Named
 from Rattle.mir.specs.Types.Items.ItemFunction use Function
 from Rattle.object.specs.Object use Definition
 from Rattle.one_thread.specs.Pass use ArePlainCrates
 from Rattle.pruned.specs.Hollowed use Hollows
-from Rattle.rewrite.specs.Internal.Applied use all_changed, all_exposed
+from Rattle.rewrite.specs.Internal.Applied use Applies, all_changed, all_exposed
+from Rattle.rewrite.specs.Internal.Rewrite use IsRewrite
 from Rattle.rewrite.specs.Rewrite use Rewrite
 from Rattle.x64_linking.specs.Foreign use HoldsForeign
 from RattleBehavior.Budget use RuntimeConfig
@@ -77,3 +78,8 @@ pub record IsCodeOf (it : Program) (crates : List Crate) (copies : List Item) (b
 -- Code for the new crates and the copies is code for the old crates.
 pub record Implements (it : Program) (old new : List Crate) (copies : List Item) : Type 1 where
   pub builds : (bytes : List ℕ) → IsCodeOf it new copies bytes → BuildsFrom old it bytes
+
+-- An exported transformation has to be a checked rewrite of these exact units and limits.
+abbrev pub Rewritten : Program → List Crate → Type 0
+Rewritten program new =
+    (runs : List Rewrite) × Every IsRewrite runs × Applies program.limits program.crates.now runs new

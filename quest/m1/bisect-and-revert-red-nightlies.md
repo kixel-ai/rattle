@@ -13,7 +13,7 @@ Decided 2027-01-02 (Agent, review of PR [`#280`](https://github.com/kixel-ai/rat
 - **Record verdicts per suite:** report each `quest.toml` suite's result from the scheduled run, with the last `main` SHA at which that suite passed, so a red suite has a good and a bad endpoint. Add the macOS suites to the same schedule.
 - **Alert:** add the `ci-alert.yml` caller that `kixel-ai/quest/docs/github-actions.md` documents, for `Nightly` on `main`.
 - **Bisect and revert:** for each red suite, call `kixel-ai/quest/.github/workflows/bisect.yml` with its name, endpoints, runner and red quest path. It reproduces the failure first and reports a flake instead of blaming a merge, then opens the revert PR.
-  - Run it on the read-only `public` slots with `RATTLE_BAZEL_REMOTE_UPLOAD=0`, since only `nightly.yml` may publish to the shared caches.
+  - Run it on the trusted `public-async` slots, since it only tests commits already on `main`.
   - The shared job stops after 90 minutes, less than two full `rattle-proofs` runs. Narrow each step to the Bazel targets that failed, reusing the published compiler of each step's commit. If a 5-stage or fat-LTO failure still cannot fit, file a `kixel-ai/quest` issue for a timeout input and wait for it here rather than dropping that suite.
 - **Verification:**
   - On a protected scratch branch, plant a contract error a few merges back that only a full sweep catches. Confirm that the alert arrives, the bisect names that merge, and the revert PR opens.

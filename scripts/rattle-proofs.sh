@@ -621,6 +621,8 @@ else
   fi
 fi
 
+BAZEL=$(printf '%q ' bazel "${bazel_startup_flags[@]}") "$repo_root/scripts/check-exceptions.sh"
+
 echo "rattle-proofs: tier=$tier compiler=$compiler_mode ram=${ram_mb}MB targets=${#targets[@]}"
 printf '  %s\n' "${targets[@]}"
 

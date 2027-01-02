@@ -22,6 +22,39 @@ fn time_to_live() -> io::Result<()> {
     Ok(())
 }
 
+fn udp_offload() -> io::Result<()> {
+    let sender = UdpSocket::bind("127.0.0.1:0")?;
+    let receiver = UdpSocket::bind("127.0.0.1:0")?;
+
+    sender.set_ip_recvtos(true)?;
+    assert!(sender.ip_recvtos()?);
+    sender.set_ip_pktinfo(true)?;
+    assert!(sender.ip_pktinfo()?);
+    sender.set_ip_mtu_discover(2)?;
+    assert!(sender.ip_mtu_discover()? == 2);
+
+    match receiver.set_udp_gro(true) {
+        Ok(()) => assert!(receiver.udp_gro()?),
+        Err(error) => assert!(matches!(error.raw_os_error(), Some(92) | Some(95))),
+    }
+
+    match sender.set_udp_segment(1200) {
+        Ok(()) => {
+            assert!(sender.udp_segment()? == 1200);
+            let bytes = vec![7; 2400];
+            assert!(sender.send_to(&bytes, receiver.local_addr()?)? == bytes.len());
+            let mut buffer = [0; 4096];
+            let mut received = 0;
+            while received < bytes.len() {
+                received += receiver.recv(&mut buffer)?;
+            }
+            assert!(received == bytes.len());
+        }
+        Err(error) => assert!(matches!(error.raw_os_error(), Some(92) | Some(95))),
+    }
+    Ok(())
+}
+
 fn group_v4() -> io::Result<()> {
     let group = Ipv4Addr::new(239, 1, 2, 3);
     let member = UdpSocket::bind("0.0.0.0:0")?;
@@ -64,6 +97,7 @@ fn group_v6() -> io::Result<()> {
 
 fn main() {
     println!("{}", time_to_live().is_ok());
+    println!("{}", udp_offload().is_ok());
     println!("{}", group_v4().is_ok());
     println!("{}", group_v6().is_ok());
 }

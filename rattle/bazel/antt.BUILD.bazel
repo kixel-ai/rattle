@@ -9,6 +9,20 @@ load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library")
 
 package(default_visibility = ["//visibility:public"])
 
+filegroup(
+    name = "source_files",
+    srcs = glob([
+        "Cargo.lock",
+        "Cargo.toml",
+        "crates/**/Cargo.toml",
+        "kernels/**/Cargo.toml",
+        "crates/**/*.antt",
+        "kernels/**/*.antt",
+        "crates/**/*.rs",
+        "kernels/**/*.rs",
+    ]),
+)
+
 # The checks of antt's release profile.
 FLAGS = RUSTC_FLAGS + [
     "-Cdebug-assertions=off",
@@ -28,6 +42,7 @@ LIBRARIES = {
     "appendvec": ["//third_party/libc"],
     "bytes": [":antt_appendvec"],
     "cli": [
+        ":antt_cli_build_script",
         ":antt_elab",
         ":antt_ide",
         ":antt_lsp",
@@ -145,6 +160,18 @@ SHARED_FILES = {
     )
     for crate, deps in LIBRARIES.items()
 ]
+
+cargo_build_script(
+    name = "antt_cli_build_script",
+    srcs = ["crates/antt-bytes/src/hash.rs", "crates/antt-cli/build.rs"],
+    build_script_env = {"CARGO_MANIFEST_DIR": "external/%s/crates/antt-cli" % repo_name()},
+    crate_root = "crates/antt-cli/build.rs",
+    data = [":source_files"],
+    edition = "2024",
+    pkg_name = "antt-cli",
+    rundir = ".",
+    version = "0.0.0",
+)
 
 # The script hashes these files into the stamp of antt's cache. It fails if a crate is missing.
 cargo_build_script(

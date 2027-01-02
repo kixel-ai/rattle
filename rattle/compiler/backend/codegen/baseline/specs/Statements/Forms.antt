@@ -51,6 +51,15 @@ compares (BinaryOp.Min _) = true
 compares (BinaryOp.Max _) = true
 compares _ = false
 
+abbrev pub is_codec_step : VectorOp → Bool
+is_codec_step (VectorOp-variants.AvgRound _ _) = true
+is_codec_step (VectorOp-variants.SaturatingNarrow _) = true
+is_codec_step (VectorOp-variants.RoundingShr _ _) = true
+is_codec_step (VectorOp-variants.DotPairs _ _) = true
+is_codec_step (VectorOp-variants.SumAbsDiff _ _) = true
+is_codec_step (VectorOp-variants.WideningMul _ _) = true
+is_codec_step _ = false
+
 -- One loop makes each lane in turn.
 abbrev pub is_lanewise : VectorOp → Bool
 is_lanewise (VectorOp-variants.EachLane _) = true
@@ -63,7 +72,7 @@ is_lanewise (VectorOp-variants.Swizzle _ _ _) = true
 is_lanewise (VectorOp-variants.ToBools _) = true
 is_lanewise (VectorOp-variants.MaskedLoad _ _ _) = true
 is_lanewise (VectorOp-variants.Gather _ _ _) = true
-is_lanewise _ = false
+is_lanewise operation = is_codec_step operation
 
 -- It gives a lane, and isn't an intrinsic.
 abbrev pub computes_lane : Rvalue → Bool

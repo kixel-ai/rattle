@@ -7,6 +7,12 @@ load(":logic.bzl", "logic")
 load(":proofs.bzl", "checked_logic")
 load(":settings.bzl", "build_int")
 
+bool_flag(
+    name = "allow_stale_rattle",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
 # The compiler that the rules run.
 label_flag(
     name = "rattle",
@@ -61,6 +67,8 @@ bool_flag(
 exports_files([
     "antt.BUILD.bazel",
     "check_antt.sh",
+    "check_compiler.sh",
+    "hash_compiler.sh",
     "checked.sh",
     "hash_library.sh",
     "hash_sources.sh",
@@ -125,7 +133,7 @@ filegroup(
     name = "compiler_hashes",
     srcs = [":stated_logic"],
     output_group = "hashes",
-    visibility = ["//compiler/proving/logic-hashes:__pkg__"],
+    visibility = ["//compiler/cli:__pkg__", "//compiler/proving/logic-hashes:__pkg__"],
 )
 
 # All that a crate's proofs can import.

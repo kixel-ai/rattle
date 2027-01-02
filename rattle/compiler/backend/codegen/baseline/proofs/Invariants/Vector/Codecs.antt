@@ -1,0 +1,23 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Codecs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.assembler.specs.Assembler use ForEach
+use Rattle.goal_lemmas.specs.Loops as loops
+from Rattle.mir.specs.Meaning use operand_of
+use Rattle.x64_backend.crate.given {𝓁} as goal
+from Rattle.x64_backend.specs.Emits use Emits
+from Rattle.x64_backend.specs.Meaning use term_from
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Codecs use AddTerm
+
+abbrev pub vector-codecs-add_terms : goal.vector-codecs-add_terms-given {0}
+vector-codecs-add_terms = record {
+  loop-offset = λ now.
+      loops.Ranged now.offset-initial
+        (λ at. now.offset-initial ≤ now.offset-end → at ≤ now.offset-end) now.offset
+        λ offset-at. Emits now.pass-initial.old now.pass.old λ plan. ForEach offset-at (
+          AddTerm plan now.args.lanes.depth (term_from now.args.term) now.args.log
+            (operand_of now.args.first) (operand_of now.args.second));
+}

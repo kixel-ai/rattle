@@ -9,7 +9,6 @@ trusted. With `--define checked=record`, each runs as usual and also packs them.
 
 CHECKED_ATTRIBUTES = {
     "_checked": attr.label(default = "//:checked"),
-    "_checked_by": attr.label(default = "//:bootstrapped", allow_single_file = True),
     "_checked_script": attr.label(default = "//bazel:checked.sh", allow_single_file = True),
 }
 
@@ -31,14 +30,10 @@ def actions_for(ctx):
 
     def run_shell(command, tools, arguments, inputs, outputs, progress_message, **kwargs):
         kwargs["env"] = {"PATH": "/usr/bin:/bin"} | kwargs.get("env", {})
-        # A release has only the theorem of NAME.tests, and not the steps that running its tests adds.
-        if ctx.label.name.endswith(".tests") and outputs[0].extension != "theorem":
-            ctx.actions.run_shell(command = command, tools = tools, arguments = arguments, inputs = inputs, outputs = outputs, progress_message = progress_message, **kwargs)
-            return
-
         # No other step reads antt's cache beside an output.
         results = _as_file(ctx, [file for file in outputs if file.extension != "cache"], expand_directories = False)
-        words = [mode, ctx.bin_dir.path, ctx.label.repo_name, ctx.file._checked_by.path, _as_file(ctx, inputs), results, command]
+        checked_by = ctx.executable._rattle
+        words = [mode, ctx.bin_dir.path, ctx.label.repo_name, checked_by.path, _as_file(ctx, inputs), results, command]
         if mode == "take":
             folder, others = (ctx.label.workspace_root or ".") + "/build/checked", ctx.files._checked
             kwargs = {"mnemonic": "RattleTake", "progress_message": progress_message.replace("Checking", "Taking")}
@@ -51,7 +46,7 @@ def actions_for(ctx):
         ctx.actions.run_shell(
             command = 'exec /bin/bash %s "$@"' % ctx.file._checked_script.path,
             arguments = words + [folder] + arguments,
-            inputs = depset([ctx.file._checked_by, ctx.file._checked_script] + others, transitive = [inputs]),
+            inputs = depset([checked_by, ctx.file._checked_script] + others, transitive = [inputs]),
             tools = tools,
             outputs = outputs,
             **kwargs

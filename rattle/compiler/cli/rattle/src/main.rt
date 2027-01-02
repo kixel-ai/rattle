@@ -20,6 +20,7 @@ mod hosted;
 mod ids;
 mod inputs;
 mod interpret;
+mod metadata;
 mod notes;
 mod proofs;
 mod proved;
@@ -86,6 +87,10 @@ fn run(words: Vec<String>) -> Result<(), String>
         return print_usage();
     }
 
+    if matches!(words.as_slice(), [command] if command.as_str() == "version") {
+        return print_version();
+    }
+
     let arguments = Arguments::parse(&words)?;
     let outcome = perform(&arguments);
     if arguments.json_diagnostics {
@@ -103,6 +108,9 @@ fn perform(arguments: &Arguments<'_>) -> Result<Vec<String>, Failure>
     panics_only_if { AnttMayPanic }
 {
     disk::remove_old_output(arguments.output)?;
+    if let Some(path) = arguments.mir_metadata {
+        disk::remove_old(path)?;
+    }
     if !arguments.if_io_tests.is_empty() && !testing::has_io_test(&arguments.if_io_tests)? {
         disk::write(arguments.output, &[])?;
         return Ok(Vec::new());
@@ -176,6 +184,13 @@ fn print_report(outcome: &Result<Vec<String>, Failure>) -> Result<(), String> {
 #[never_panics]
 fn asks_for_help(words: &[String]) -> bool {
     words.iter().take(2).any(|word| word.as_str() == "--help")
+}
+
+#[never_panics]
+#[unconfined]
+fn print_version() -> Result<(), String> {
+    let outcome = std::io::stdout().write_all(cli::VERSION);
+    outcome.map_err(|error| format!("error: can't print the version: {error}"))
 }
 
 #[never_panics]

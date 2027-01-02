@@ -31,6 +31,14 @@ enum OnLanes {
     Shuffle,
     Sha256Rounds,
     Sha256Schedule,
+    AvgRound,
+    SaturatingNarrow,
+    RoundingShr,
+    DotPairs,
+    SumAbsDiff,
+    WideningMul,
+    MaskedLoad,
+    MaskedStore,
 }
 
 fn on_lanes_named(name: &str) -> Option<OnLanes>
@@ -95,6 +103,14 @@ fn on_lanes_named(name: &str) -> Option<OnLanes>
         "simd_shuffle" => Some(OnLanes::Shuffle),
         "simd_sha256_rounds" => Some(OnLanes::Sha256Rounds),
         "simd_sha256_schedule" => Some(OnLanes::Sha256Schedule),
+        "simd_avg_round" => Some(OnLanes::AvgRound),
+        "simd_saturating_narrow" => Some(OnLanes::SaturatingNarrow),
+        "simd_rounding_shr" => Some(OnLanes::RoundingShr),
+        "simd_dot_pairs" => Some(OnLanes::DotPairs),
+        "simd_sum_abs_diff" => Some(OnLanes::SumAbsDiff),
+        "simd_widening_mul" => Some(OnLanes::WideningMul),
+        "simd_masked_load" => Some(OnLanes::MaskedLoad),
+        "simd_masked_store" => Some(OnLanes::MaskedStore),
         _ => None,
     }
 }
@@ -159,6 +175,7 @@ fn of_one<'t>(it: OnLanes, lane: Ty, other: Ty, a: Operand) -> Option<VectorOp<'
         OnLanes::Splat => Some(VectorOp::EachLane(Rvalue::Operand(a))),
         OnLanes::ToBitmask => Some(VectorOp::ToBitmask(a)),
         OnLanes::Sha256Schedule => Some(VectorOp::Sha256Schedule(a)),
+        OnLanes::SaturatingNarrow => Some(VectorOp::SaturatingNarrow(a)),
         OnLanes::Cast => Some(VectorOp::EachLane(Rvalue::TruncatingCast(lane, other, a))),
         OnLanes::Unary(op) => Some(VectorOp::EachLane(Rvalue::Unary(op, lane, a))),
         _ => None,
@@ -175,6 +192,11 @@ fn of_two<'t>(it: OnLanes, lane: Ty, a: Operand, b: Operand) -> Option<VectorOp<
     match it {
         OnLanes::Swizzle => Some(VectorOp::Swizzle(None, a, b)),
         OnLanes::Sha256Rounds => Some(VectorOp::Sha256Rounds(a, b)),
+        OnLanes::AvgRound => Some(VectorOp::AvgRound(a, b)),
+        OnLanes::RoundingShr => Some(VectorOp::RoundingShr(a, b)),
+        OnLanes::DotPairs => Some(VectorOp::DotPairs(a, b)),
+        OnLanes::SumAbsDiff => Some(VectorOp::SumAbsDiff(a, b)),
+        OnLanes::WideningMul => Some(VectorOp::WideningMul(a, b)),
         OnLanes::Binary(op) => Some(VectorOp::EachLane(Rvalue::Binary(op, lane, a, b))),
         OnLanes::Compare(op) => Some(VectorOp::AllOnesIf(Rvalue::Binary(op, lane, a, b))),
         OnLanes::Fold(op) => Some(VectorOp::Fold(op, a, b)),
@@ -192,6 +214,8 @@ fn of_three<'t>(it: OnLanes, lane: Ty, a: Operand, b: Operand, c: Operand) -> Op
     match it {
         OnLanes::Select => Some(VectorOp::Select(Mask::TopBits(a), b, c)),
         OnLanes::SelectBits => Some(VectorOp::Select(Mask::SetBits(a), b, c)),
+        OnLanes::MaskedLoad => Some(VectorOp::MaskedLoad(Mask::SetBits(a), b, c)),
+        OnLanes::MaskedStore => Some(VectorOp::MaskedStore(Mask::SetBits(a), b, c)),
         OnLanes::MulAdd => Some(VectorOp::EachLane(Rvalue::MulAdd(Mode::AnyNan, lane, a, b, c))),
         _ => None,
     }

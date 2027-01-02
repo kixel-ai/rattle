@@ -522,8 +522,11 @@ impl Check<'_> {
                     {
                         return self.holds_opaque(*carrier, bindings, opaque);
                     }
-                    // Its body isn't at hand, so it may compare them.
-                    if let DefBody::Withheld = d.body {
+                    // Its body isn't at hand, so it may compare them. But a proof gives no statement, even
+                    // if it's a record that the proofs here project from.
+                    if let DefBody::Withheld = d.body
+                        && self.holds_type(id)?
+                    {
                         return None;
                     }
                 }
@@ -1030,6 +1033,12 @@ record Proof (A : Type 0) : Type 0 where
   value : A
   is : Id _ value value
 
+record Steps (A : Type 0) : Type 1 where
+  step : (B : Type 0) → B → A → A
+
+record Relations (A : Type 0) : Type 1 where
+  same : A → A → Type 0
+
 abbrev former : Type 1
 former = Type 0
 abbrev family : Type 1
@@ -1057,14 +1066,75 @@ abbrev proof : Type 0
 proof = Proof Bool
 abbrev small : Type 0
 small = Small (record { Value = Bool })
+
+abbrev steps : Type 1
+steps = (A : Type 0) → Steps A
+abbrev relations : Type 1
+relations = (A : Type 0) → Relations A
 ";
+
+    fn globals() -> Globals {
+        let checked = check_file_with(TYPES, CheckOptions::on(StackBudget::UNLIMITED));
+        assert!(checked.accepted(), "PREMISE");
+        checked.globals
+    }
+
+    /// Admits `held-NAME`, whose type is `NAME` and whose body isn't here.
+    fn withhold(g: &mut Globals, name: &str) -> TmId {
+        let ty = g
+            .lookup(&format!("{TEXT_MODULE}.{name}"))
+            .expect("admitted");
+        let ty = g.def(ty).and_then(|d| d.body.held()).expect("held");
+        let held = g.prepare_withheld_definition(&format!("held-{name}"), &[], ty, &[]);
+        let (id, held) = (held.id(), PreparedItem::Def(held));
+        let checking = g.begin_checking(&[&held]);
+        (checking.worker(StackBudget::UNLIMITED))
+            .admit_trusted(TrustedAdmission::granted_by_the_user(), held)
+            .expect("on trust");
+        g.finish_checking(checking);
+        g.terms().add(Tm::Def(id, g.terms().level_args(&[])))
+    }
+
+    fn checking(g: &Globals) -> Check<'_> {
+        Check {
+            g,
+            clear: HashSet::new(),
+            holding: HashMap::new(),
+            comparing: HashMap::new(),
+            is_restating: false,
+        }
+    }
+
+    #[test]
+    fn a_withheld_proof_that_gives_no_relation_compares_nothing() {
+        let mut g = globals();
+        // It could be a cell's type, since its body isn't here.
+        let ty = withhold(&mut g, "former");
+        for (name, record, expected) in [
+            ("steps", "Steps", Some(false)),
+            ("relations", "Relations", None),
+        ] {
+            let held = withhold(&mut g, name);
+            let Some(DataName::Record(id)) = g.lookup_data(&format!("{TEXT_MODULE}.{record}"))
+            else {
+                panic!("{record} is a record");
+            };
+            let ts = g.terms();
+            let (field, _) = ts.field(g.record(id).expect("admitted").fields, 0);
+            let term = ts.add(Tm::Proj(ts.add(Tm::App(held, ty)), field));
+            let found = checking(&g).compares_opaque(
+                (term, Scope::default()),
+                &mut Bindings::default(),
+                &mut HashMap::new(),
+                &mut Vec::new(),
+            );
+            assert_eq!(found, expected, "{name}");
+        }
+    }
 
     #[test]
     fn a_withheld_body_is_trusted_only_where_it_can_hold_no_type() {
-        let stack = StackBudget::UNLIMITED;
-        let checked = check_file_with(TYPES, CheckOptions::on(stack));
-        assert!(checked.accepted(), "PREMISE");
-        let mut g = checked.globals;
+        let mut g = globals();
         let hiding = [
             "former", "family", "alias", "source", "sources", "payload", "cast",
         ];
@@ -1079,27 +1149,9 @@ small = Small (record { Value = Bool })
         for (name, expected) in
             (hiding.iter().map(|it| (it, None))).chain(plain.iter().map(|it| (it, Some(false))))
         {
-            let ty = g
-                .lookup(&format!("{TEXT_MODULE}.{name}"))
-                .expect("admitted");
-            let ty = g.def(ty).and_then(|d| d.body.held()).expect("held");
-            let held = g.prepare_withheld_definition(&format!("held-{name}"), &[], ty, &[]);
-            let (id, held) = (held.id(), PreparedItem::Def(held));
-            let checking = g.begin_checking(&[&held]);
-            (checking.worker(stack))
-                .admit_trusted(TrustedAdmission::granted_by_the_user(), held)
-                .expect("on trust");
-            g.finish_checking(checking);
-
-            let term = g.terms().add(Tm::Def(id, g.terms().level_args(&[])));
-            let mut check = Check {
-                g: &g,
-                clear: HashSet::new(),
-                holding: HashMap::new(),
-                comparing: HashMap::new(),
-                is_restating: false,
-            };
-            let found = check.contains_opaque((term, Scope::default()), &mut Bindings::default());
+            let term = withhold(&mut g, name);
+            let found =
+                checking(&g).contains_opaque((term, Scope::default()), &mut Bindings::default());
             assert_eq!(found, expected, "{name}");
         }
     }

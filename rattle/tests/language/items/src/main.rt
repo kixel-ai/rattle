@@ -57,6 +57,11 @@ const FIRST: &str = BORROWED[0];
 const LETTER: u8 = FIRST.as_bytes()[1];
 
 fn main() -> u8 {
+    let hinted = #[cold] #[inline(always)] || 1u8;
+    if hinted() != 1 {
+        return 5;
+    }
+
     if LETTER != b'o' || 7.5 % 2.0 != 1.5 {
         return 4;
     }
@@ -68,11 +73,17 @@ fn main() -> u8 {
         return 3;
     }
 
-    let counter = counter::Counter::new(1).plus_twice::<STEP>().plus_twice::<{ STEP * 10 }>();
+    let counter = counter::Counter::new(1)
+        .plus_twice::<STEP>()
+        .plus_twice::<{ STEP * 10 }>();
     let total = Some(counter.plus_twice::<1000>().get());
 
     if matches!(total, None | Some(0..=2220)) {
         return 1;
     }
-    if matches!(total, Some(sum) if sum == 2221,) { 0 } else { 2 }
+    if matches!(total, Some(sum) if sum == 2221,) {
+        0
+    } else {
+        2
+    }
 }

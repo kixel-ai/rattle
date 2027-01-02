@@ -472,6 +472,10 @@ check_cat() {
     edit cat/src/main.rt 'split_at(written)' 'split_at(bytes.len())'
     fails cat 'ignoring a short write' 'do not join `drop count'
 
+    edit cat/specs/Lib.antt 'use sys_read, sys_write' 'use sys_read, sys_pwrite'
+    edit cat/specs/Lib.antt 'sys_write 1 call' 'sys_pwrite 1 call'
+    fails cat 'a claim about a call that Linux lacks' sys_pwrite
+
     edit cat/src/main.rt 'Err(_) => 1' 'Err(_) => abort()'
     fails cat 'aborting after an error' 'abort-allowed'
 
@@ -704,6 +708,7 @@ source "$scripts/allowing/variants.sh"
 source "$scripts/assuming/variants.sh"
 source "$scripts/cells/variants.sh"
 source "$scripts/counter/guard_variants.sh"
+source "$scripts/erased_writer/variants.sh"
 source "$scripts/importing/variants.sh"
 source "$scripts/inputs/variants.sh"
 source "$scripts/keyed/variants.sh"
@@ -1187,7 +1192,7 @@ check_in_copy() {
     touch "$work/passed"
 }
 
-programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing"}
+programs=${VARIANTS:-"quadratic vec counter promised guard endless dekker queue cat echo variable cp linux replace cancel later separate families shapes lending steps triples marks allowing local destructors set allocator chosen noting writers operations boxes macros hello pointers lent_fields any impl_trait keyed text tied asm_identity assuming importing erased"}
 for program in $programs; do
     while (($(jobs -r | wc -l) >= 4)); do wait -n || true; done
     check_in_copy $program > "$work/$program.log" 2>&1 &

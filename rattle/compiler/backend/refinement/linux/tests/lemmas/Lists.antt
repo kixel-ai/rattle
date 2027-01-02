@@ -9,7 +9,7 @@ from RattleLanguage.Bytes use Bytes, digits
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use int, no_provenance, ptr, uninit
-from RattleLinux.Proofs use by_attribute, by_header, call_table, indirect_call
+from RattleLinux.Proofs use by_attribute, by_filter, by_header, call_table, indirect_call
 from RattleLinux.Vectored use at_cursor, vectored
 from X86.Base.Bits use Byte, ofNat
 from X86User.Abi.Sysno use Sysno
@@ -151,6 +151,29 @@ only_setting_takes_flags = (refl, refl)
 
 a_value_to_get_has_bytes : Separates (is_attribute true 16) [ [ 64, 1 ] ] [ [ 64, 0 ], [ 64 ] ]
 a_value_to_get_has_bytes = (refl, refl)
+
+-- ## Filters
+
+-- The header's first two bytes count the instructions. The next six are padding.
+abbrev is_filter : (option size : ℕ) (header : List ℕ) → Bool
+is_filter option size header =
+    let pointer = ptr (record { address = 8; provenance = no_provenance }) in
+    is_some (
+      (indirect_call by_filter).footprint (as_bytes header) (as_bytes [])
+        [ int u32 (pos 3), int u32 (pos 1), int u32 (pos option), pointer, int u32 (pos size) ])
+
+only_one_option_attaches : Separates (λ option. is_filter option 16 [ 2, 64 ]) [ 51 ] [ 26, 52 ]
+only_one_option_attaches = (refl, refl)
+
+a_filter_has_a_whole_header : Separates (λ size. is_filter 51 size [ 2, 64 ]) [ 16 ] [ 8, 24 ]
+a_filter_has_a_whole_header = (refl, refl)
+
+a_filter_has_instructions :
+    Separates (λ count. is_filter 51 16 [ count, 64 ]) [ 1, 4096, 0x1_0001 ] [ 0, 4097, 0x1_0000 ]
+a_filter_has_instructions = (refl, refl)
+
+a_filter_is_somewhere : Separates (λ start. is_filter 51 16 [ 2, start ]) [ 64 ] [ 0 ]
+a_filter_is_somewhere = (refl, refl)
 
 -- ## The trace
 

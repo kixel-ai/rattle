@@ -1276,20 +1276,25 @@ impl Ws {
     }
 
     /// Work out [`ModuleFile::resolutions`] for each file of the libraries that the tree checks, on ANTT_ORACLE_THREADS threads (default 16).
-    /// Each check reserves much address space: under `ulimit -v`, ask for few threads.
+    /// Each check reserves much address space: under `ulimit -v`, ask for few threads. A check holds its cache alone, so each thread has a copy of `cache`.
     fn resolve_every_file(&self, cache: &Path) {
         let own: Vec<_> = self.files.iter().filter(|(_, f)| f.own).collect();
         let next = AtomicUsize::new(0);
         std::thread::scope(|scope| {
-            for _ in 0..env_usize("ANTT_ORACLE_THREADS", 16).min(own.len()) {
+            for n in 0..env_usize("ANTT_ORACLE_THREADS", 16).min(own.len()) {
+                let (own, next) = (&own, &next);
                 std::thread::Builder::new()
                     .stack_size(antt_terms::STACK_BYTES)
-                    .spawn_scoped(scope, || {
+                    .spawn_scoped(scope, move || {
                         let stack =
                             antt_terms::StackBudget::at_thread_entry(antt_terms::STACK_BYTES);
+                        let copy = cache.with_file_name(format!("cache-of-thread-{n}"));
+                        copy_dir(cache, &copy);
                         while let Some((file, f)) = own.get(next.fetch_add(1, Ordering::Relaxed)) {
-                            f.resolutions(file, Some(cache), stack);
+                            f.resolutions(file, Some(&copy), stack);
                         }
+                        (std::fs::remove_dir_all(&copy))
+                            .unwrap_or_else(|e| panic!("{}: {e}", copy.display()));
                     })
                     .expect("spawning a thread");
             }

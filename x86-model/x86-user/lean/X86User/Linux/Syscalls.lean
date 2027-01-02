@@ -167,7 +167,8 @@ def doSyscall (i : Nat) (u : UserRegs) (call : Sysno) : M U64 :=
   | .socket | .socketpair =>
     if Signature.socketFamilies.contains (int 0) then world else onlyFailing world
   | .setsockopt =>
-    if int 1 == SOL_SOCKET && int 2 == SO_ATTACH_FILTER then attachFilter i (arg 3) args else world
+    if int 1 == SOL_SOCKET && (int 2 == SO_ATTACH_FILTER || int 2 == SO_ATTACH_REUSEPORT_CBPF)
+    then attachFilter i (arg 3) args else world
   | .recvfrom => recvfrom args world
   | .recvmsg => recvmsg i (arg 0) (arg 1) (arg 2)
   | .recvmmsg => recvmmsg i (arg 0) (arg 1) (int 2) (arg 3) (arg 4)

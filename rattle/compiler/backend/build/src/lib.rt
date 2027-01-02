@@ -22,7 +22,7 @@ mod steps;
 mod units;
 
 ghost { from Rattle.backend.specs.Build use Builds };
-ghost { from Rattle.backend.specs.Internal use BuildsFrom };
+ghost { from Rattle.backend.specs.Internal use BuildsFrom, Rewritten };
 ghost { from RattleLemmas.Results use IfOk };
 
 use base::ItemId;
@@ -121,6 +121,39 @@ where
             }
         }
     }
+}
+
+/// Apply the MIR optimizer's checked rewrites, including promotion and splitting, to the
+/// verdict's units. A MIR file has no native descriptors for exposed copies. Leave the
+/// executable-only passes (in particular, removing atomics) to the eventual backend.
+pub fn export_optimized_mir(
+    program: Program<'_>,
+    pool: &Pool,
+    notes: &mut Vec<Fallback>,
+) -> Result<Vec<Unit>, BuildError>
+    ensures { IfOk result (Rewritten program) }
+{
+    let optimizer = Optimizer {
+        scope: Scope::WholeProgram,
+        budget: mir_optimizer::Budget {
+            specializes_pointers: false,
+            ..mir_optimizer::Budget::large()
+        },
+        removes_atomics: false,
+        rewrites: true,
+        is_for_library: false,
+    };
+    let runs = rewrites::run(
+        program.crates,
+        program.crates,
+        optimizer,
+        program,
+        &profile::Profile::none(),
+        &Outgrown::none(),
+        pool,
+    );
+    fallbacks::missed(program.crates, &runs, notes);
+    optimize::apply(program.crates, &runs, program.limits)
 }
 
 fn run_stages<level l>(

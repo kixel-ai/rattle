@@ -116,7 +116,8 @@ pub data Ast : Sort → Type 0 where
   array : Ast (many expr) → Ast expr
   repeat : (value count : Ast expr) → Ast expr
   closure :
-      (is_move : Bool) (parameters : Ast (many parameter)) (result : Ast (maybe type))
+      (hints : Input) (is_partial is_move : Bool) (parameters : Ast (many parameter))
+      (result : Ast (maybe type))
       (clauses : Ast (many clause)) (body : Ast expr)
       → Ast expr
   macro : (name : Ast path) (arguments : Input) → Ast expr

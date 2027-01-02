@@ -20,13 +20,14 @@ from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, is_some, only_if, repeat
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
-    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
-    Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, binary, bit_cast, cast,
-    choose_bits, constant, copy, each_lane, first_lanes, fold, from_array, generic, get_lane,
-    intrinsic, lane_indices, masked_load, masked_store, mul_add, offset, operand, reinterpret,
-    rounding_cast, saturating_cast, scatter, set_bits, set_lane, sha256_rounds, sha256_schedule,
-    shuffle, shuffle_by, simd, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
-    truncating_cast, unary, vector, works_on_lanes
+    Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, aes_dec_last, aes_dec_round,
+    aes_enc_last, aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, binary,
+    bit_cast, cast, choose_bits, constant, copy, dot_pairs, each_lane, first_lanes, fold,
+    from_array, generic, get_lane, intrinsic, lane_indices, masked_load, masked_store, mul_add,
+    offset, operand, reinterpret, rounding_cast, rounding_shr, saturating_cast, saturating_narrow,
+    scatter, set_bits, set_lane, sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule,
+    shuffle, shuffle_by, simd, simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask,
+    to_bools, top_bits, true_lanes, truncating_cast, unary, vector, works_on_lanes
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar, simd_of
 from RattleLanguage.Value use Value, Values, aggregate, any_bytes, from_values, uninit
@@ -61,6 +62,11 @@ numbered_vector (shuffle _ _ indices) _ = shuffle (copy 0) (copy 1) indices
 numbered_vector (shuffle_by _ _ _) _ = shuffle_by (copy 0) (copy 1) (copy 2)
 numbered_vector (swizzle block _ _) _ = swizzle block (copy 0) (copy 1)
 numbered_vector (sha256_rounds _ _) _ = sha256_rounds (copy 0) (copy 1)
+numbered_vector (avg_round _ _) _ = avg_round (copy 0) (copy 1)
+numbered_vector (rounding_shr _ _) _ = rounding_shr (copy 0) (copy 1)
+numbered_vector (dot_pairs _ _) _ = dot_pairs (copy 0) (copy 1)
+numbered_vector (sum_abs_diff _ _) _ = sum_abs_diff (copy 0) (copy 1)
+numbered_vector (simd_widening_mul _ _) _ = simd_widening_mul (copy 0) (copy 1)
 numbered_vector (aes_enc_round _ _) _ = aes_enc_round (copy 0) (copy 1)
 numbered_vector (aes_enc_last _ _) _ = aes_enc_last (copy 0) (copy 1)
 numbered_vector (aes_dec_round _ _) _ = aes_dec_round (copy 0) (copy 1)
@@ -371,6 +377,12 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   plans (to_array _) = λ _. refl
   plans (sha256_rounds _ _) = λ _. refl
   plans (sha256_schedule _) = λ _. refl
+  plans (avg_round _ _) = λ _. refl
+  plans (saturating_narrow _) = λ _. refl
+  plans (rounding_shr _ _) = λ _. refl
+  plans (dot_pairs _ _) = λ _. refl
+  plans (sum_abs_diff _ _) = λ _. refl
+  plans (simd_widening_mul _ _) = λ _. refl
   plans (aes_enc_round _ _) = λ _. refl
   plans (aes_enc_last _ _) = λ _. refl
   plans (aes_dec_round _ _) = λ _. refl

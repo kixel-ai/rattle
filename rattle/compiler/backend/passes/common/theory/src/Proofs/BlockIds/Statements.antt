@@ -524,6 +524,5 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
               (tree_for program found (call callee (map (in_value f) arguments) result))
       go none = renumbers_reserve true for_frame (foreign f apart callee.id arguments result)
       go (some it) = renumbers_reserve true for_frame (
-          renumbers_reserve (builds_tables it)
-            for_tables
+          renumbers_reserve (builds_tables it) for_tables
             (after_prologue_runs program.declarations it callee.generic_args arguments result))

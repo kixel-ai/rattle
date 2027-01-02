@@ -266,6 +266,24 @@ pub fn quote_vector_op(vector: VectorOp<'_>) -> Term
         VectorOp::Sha256Schedule(words) => constructor("sha256_schedule").apply(quote_operand(
             words,
         )),
+        VectorOp::AvgRound(a, b) => constructor("avg_round")
+            .apply(quote_operand(a))
+            .apply(quote_operand(b)),
+        VectorOp::SaturatingNarrow(source) => {
+            constructor("saturating_narrow").apply(quote_operand(source))
+        }
+        VectorOp::RoundingShr(value, amount) => constructor("rounding_shr")
+            .apply(quote_operand(value))
+            .apply(quote_operand(amount)),
+        VectorOp::DotPairs(a, b) => constructor("dot_pairs")
+            .apply(quote_operand(a))
+            .apply(quote_operand(b)),
+        VectorOp::SumAbsDiff(a, b) => constructor("sum_abs_diff")
+            .apply(quote_operand(a))
+            .apply(quote_operand(b)),
+        VectorOp::WideningMul(a, b) => constructor("simd_widening_mul")
+            .apply(quote_operand(a))
+            .apply(quote_operand(b)),
         VectorOp::Sha512Schedule(words) => constructor("sha512_schedule")
             .apply(quote_operand(words)),
         VectorOp::Sha512Rounds(state, words) => constructor("sha512_rounds")

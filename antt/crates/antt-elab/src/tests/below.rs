@@ -180,7 +180,16 @@ fn a_file_below_is_taken_where_it_lies_and_nothing_is_written() {
                 r.checked_file
             );
         }
-        assert_eq!(holds(&own), Vec::new());
+        // Locking creates the local directory. A check without a session
+        // records its judgments there but never copies the files below.
+        let local = holds(&own);
+        if session_wanted {
+            assert!(local.is_empty());
+        } else {
+            assert!(
+                matches!(local.as_slice(), [(file, bytes, _)] if *file == own.join("judged") && !bytes.is_empty())
+            );
+        }
         assert_eq!(holds(&x), before);
     }
 }
@@ -507,19 +516,6 @@ fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
     .expect("written");
     let before = holds(&x);
     let a_below = all_of(x.clone()).dir.join("A.oantt");
-    // (where no marker can be put in the cache's own directory, here a plain file, that is said, and not "removed")
-    let no_folder = room.dir("a-file");
-    std::fs::write(&no_folder, b"").expect("written");
-    let c = check(&texts, Some(no_folder), vec![all_of(x.clone())]);
-    let said = (of(&c, "A").stopped.as_ref().expect("A in error"))
-        .message
-        .finding();
-    assert!(
-        said.contains(
-            "it lies in a directory that this check only reads, and it could NOT be recorded"
-        ),
-        "{said}"
-    );
     let as_data = |c: &LibraryChecked, retired: &str| {
         assert_eq!(
             super::matter_session::matter_of(of(c, "A").stopped.as_ref().expect("A in error")),
@@ -529,10 +525,30 @@ fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
             )
         );
     };
-    as_data(
-        &c,
-        r#"{"form":"stays-below","on":{"not_yet_data":"what-the-system-said"}}"#,
-    );
+    // The directory can be locked for the check, but a read-only
+    // directory cannot hold the marker (except for privileged users).
+    use std::os::unix::fs::PermissionsExt;
+    let readonly = room.dir("read-only");
+    std::fs::create_dir(&readonly).unwrap();
+    let original = std::fs::metadata(&readonly).unwrap().permissions();
+    std::fs::set_permissions(&readonly, std::fs::Permissions::from_mode(0o555)).unwrap();
+    if std::fs::File::create_new(readonly.join("probe")).is_err() {
+        let c = check(&texts, Some(readonly.clone()), vec![all_of(x.clone())]);
+        let said = (of(&c, "A").stopped.as_ref().expect("A in error"))
+            .message
+            .finding();
+        assert!(
+            said.contains(
+                "it lies in a directory that this check only reads, and it could NOT be recorded"
+            ),
+            "{said}"
+        );
+        as_data(
+            &c,
+            r#"{"form":"stays-below","on":{"not_yet_data":"what-the-system-said"}}"#,
+        );
+    }
+    std::fs::set_permissions(&readonly, original).unwrap();
     assert_eq!(holds(&x), before);
     let own = room.dir("own");
     let c = check(&texts, Some(own.clone()), vec![all_of(x.clone())]);
@@ -569,11 +585,13 @@ fn no_cache_no_reading_below_and_a_long_name_is_found() {
             (&ModuleOrigin::Source, &None)
         );
     }
-    // (a cache's own directory that is no directory holds no file, and hides none below)
+    // A file cannot serve as a lockable cache directory.
     let file = room.dir("a-file");
     std::fs::write(&file, b"").expect("written");
-    let c = check(&texts, Some(file), vec![all_of(x.clone())]);
-    assert!(loaded(of(&c, "A")) && read_in(of(&c, "A"), &x));
+    assert!(
+        try_check(&texts, Some(file), vec![all_of(x.clone())], |o| o)
+            .is_err_and(|why| why.to_string().contains("cannot lock cache directory"))
+    );
     assert_eq!(holds(&x), before);
     let long = "L".repeat(Cache::LONGEST_NAME_SPELLED + 1);
     let texts = [(&long[..], A)];
@@ -909,4 +927,75 @@ fn a_damaged_file_below_that_is_fetched_ahead_is_not_taken() {
     });
     assert!(all_admitted(&c));
     assert!(of(&c, "B").origin.taken_from_its_file().is_none());
+}
+
+/// C93. A step being replaced temporarily has no carried/ directory. Neither
+/// a writer nor an upper check may mistake that state for an ordinary cache.
+#[test]
+fn a_check_excludes_writers_and_lower_readers_even_through_a_link() {
+    let room = Room::new("overlapping");
+    let dir = room.dir("step");
+    std::fs::create_dir(&dir).unwrap();
+    let link = room.dir("alias");
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let writer = std::fs::File::open(&dir).unwrap();
+    writer.try_lock().unwrap();
+    for (cache, below) in [
+        (link.clone(), vec![]),
+        (room.dir("above"), vec![all_of(link.clone())]),
+    ] {
+        let run = try_check(&[("A", A)], Some(cache), below, |o| o);
+        assert!(matches!(run, Err(SessionRefused::NotApart(why)) if why.contains("another check")));
+    }
+    writer.unlock().unwrap();
+    let reader = std::fs::File::open(&dir).unwrap();
+    reader.try_lock_shared().unwrap();
+    assert!(try_check(&[("A", A)], Some(link.clone()), vec![], |o| o).is_err());
+    reader.unlock().unwrap();
+    assert!(check(&[("A", A)], Some(link), vec![]).accepted());
+}
+
+/// C125. No checked file may be saved beside the parts of an earlier run.
+#[test]
+fn a_failure_to_retire_old_parts_refuses_the_session() {
+    use std::os::unix::fs::PermissionsExt;
+    let room = Room::new("old-parts");
+    let dir = room.dir("step");
+    let parts = dir.join("carried");
+    std::fs::create_dir_all(&parts).unwrap();
+    std::fs::write(parts.join("old"), "unchanged").unwrap();
+    let mode = |n| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(n)).unwrap();
+    mode(0o555);
+    // A privileged test runner can still rename. Exercise a real removal
+    // error there by leaving a non-directory in the place of the old parts.
+    let privileged = std::fs::File::create_new(dir.join("probe")).is_ok();
+    if privileged {
+        std::fs::remove_dir_all(&parts).unwrap();
+        std::fs::write(&parts, "not a folder").unwrap();
+    }
+    let result = try_check(&[("A", A)], Some(dir.clone()), vec![], |o| o);
+    mode(0o755);
+    assert!(
+        matches!(result, Err(SessionRefused::NotApart(why)) if why.contains("cannot move aside old step artifacts") && why.contains("carried"))
+    );
+    assert!(!dir.join("A.oantt").exists());
+    if !privileged {
+        assert_eq!(
+            std::fs::read_to_string(parts.join("old")).unwrap(),
+            "unchanged"
+        );
+    }
+}
+
+#[test]
+fn a_locked_cache_still_reports_the_path_given_by_the_host() {
+    let room = Room::new("original-name");
+    let texts = [("A", A), ("B", B)];
+    let lower = filled(&room, "lower", &texts);
+    let link = room.dir("alias");
+    std::os::unix::fs::symlink(&lower, &link).unwrap();
+    let checked = check(&texts, Some(room.dir("own")), vec![all_of(link.clone())]);
+    let module = of(&checked, "A");
+    assert!(loaded(module));
+    assert_eq!(module.checked_file_at.as_ref(), Some(&link.join("A.oantt")));
 }

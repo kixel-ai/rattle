@@ -6,6 +6,7 @@ Each license file under `third_party/` is kept as we received it: do not edit it
 
 | upstream | license | version | where in AnTT | file |
 |---|---|---|---|---|
+| [rattle-foundation/rattle](https://github.com/rattle-foundation/rattle/commit/f89c3f3f0bc3ce8df9f37cebbbabb66023a542da) by AlxcBTW | Apache-2.0 | f89c3f3f | C104 whole-module export helper and two regression cases in `antt-elab/src/{scope/exports,tests/interfaces}.rs`, adapted for this fork | `LICENSE` |
 | Agda's cubical library | MIT; one file, `Cubical/Tactics/Reflection.agda`, is BSD-3-Clause and is not ported | 0.9 | `third_party/cubical` (`src`, translated by `tools/agda2antt`, is `port/cubical`); statements of `lib/src`, `bench` and the fixtures | `third_party/cubical/LICENSE` |
 | Agda's built-in modules | MIT | 2.8.0 | `third_party/agda`, `third_party/cubical/src/Agda`; the helpers for `%` and `/` in `lib/src` | `third_party/agda/LICENSE` |
 | mathlib | Apache-2.0 | 51e6992e | `third_party/mathlib`, for `port/collections`, two files of `port/seplogic` and files of `lib/src`: statements transcribed | `third_party/mathlib/LICENSE`, `COPYRIGHT` |
@@ -22,6 +23,7 @@ Each license file under `third_party/` is kept as we received it: do not edit it
 | cooltt | Apache-2.0 | b39bf299 | the design of typed conversion, of cofibrations, composite types, unfolding and tactics, in the files of `crates/antt-terms` and `crates/antt-elab` that cite cooltt, and in those named below; the proof of `path_j_refl` in `lib/src` | `third_party/cooltt/LICENSE` |
 | elaboration-zoo | BSD-3-Clause | 9626d6c7 | the rules of unification in `crates/antt-refiner/src/unify`; the form of levels in `crates/antt-terms/src/level.rs` | `third_party/elaboration-zoo/LICENSE` |
 | kado | Apache-2.0 with LLVM's exceptions | f8905efb | the test of entailment in `crates/antt-terms/src/interval.rs` | `third_party/kado/LICENSE` |
+| Open Rattle | Apache-2.0; Open Rattle contributors | rattle-foundation/rattle 60a612609d6e | the open goals in a project's JSON report, in `crates/antt-cli/src/lib.rs` and its tests `cli_report_project.rs` and `cli_flags.rs` | none: a fork of Rattle, with our license |
 | Unicode Character Database | Unicode License v3 | 15.1.0 | `third_party/unicode/invisible_table.rs`, and the ranges in `invisible_characters.py` (`third_party/unicode/tools/invisible-characters`) | `third_party/unicode/LICENSE-UNICODE` |
 
 `kernels/judge` was written from AnTT's own pages and code (the rule pages, a reference checker that is not published, `crates/antt-native`). Through those pages it follows cctt's and redtt's forms of the Kan rules (`kan.rs`, `cube.rs`, `data.rs`), cooltt's design of typed conversion, cofibrations, composite types and unfolding (`conv.rs`, `cof.rs`, `cube.rs`, `held.rs`), smalltt's unfolding scheme (`conv.rs`, `eval.rs`, `force.rs`) and elaboration-zoo's form of levels (`level.rs`).

@@ -47,6 +47,7 @@ abbrev trait : ℕ → String → Table → List Parameter → List Part → Hea
 trait id path table parameters parts = item id path None table parameters 0 (
     ItemKind.Trait (record {
       is_marker = false;
+      is_must_use = false;
       has_contracts = false;
       is_unsafe = false;
       parts = Part.«Type» (codes "Self") ∷ parts;
@@ -146,6 +147,7 @@ held = record {
   is_never_zero = false;
   align = 1;
   footprint = None;
+  is_must_use = false;
   is_transparent = false;
 }
 
@@ -203,6 +205,8 @@ first_item implementation =
         is_extern_c = false;
         export = None;
         is_asm = false;
+        is_must_use = false;
+        is_output_must_use = false;
         is_cold = false;
       }))
 

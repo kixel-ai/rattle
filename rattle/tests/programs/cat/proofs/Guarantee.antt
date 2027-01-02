@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- What the verdict claims. This fails if `main` loses a mark or a clause.
+from RattleGuarantees.SysCalls use sys_read
 from RattleGenerated.Prelude use ThisTarget
 mod Guarantee ⦃this_target : ThisTarget⦄ where
 
@@ -33,7 +34,7 @@ empty_read = record {
   result = pos 0;
 }
 
-is_no_transfer : is_transfer "read" 0 empty_read ≡ false
+is_no_transfer : is_transfer sys_read 0 empty_read ≡ false
 is_no_transfer = refl
 
 -- A raw call can make one, and it gives 0 before the input has ended.

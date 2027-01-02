@@ -9,7 +9,7 @@ use mir::GenericArg::Known;
 use mir::Mask::*;
 use mir::VectorOp::*;
 use mir::{
-    AbortKind, BinaryOp, Format, Intrinsic, List, Mode, Operand, Rvalue, Statement, Term, Ty,
+    AbortKind, BinaryOp, Format, IntTy, Intrinsic, List, Mode, Operand, Rvalue, Statement, Term, Ty,
     VectorOp,
 };
 
@@ -316,4 +316,227 @@ fn only_active_lanes_touch_memory() {
     gives(&on_three(U64, 32, 3, 3), 47);
     faults(&on_three(U32, 4, 4, 3), Fault::OutOfBounds);
     faults(&on_three(U32, 4, 3, 4), Fault::OutOfBounds);
+}
+
+/// Makes a vector of `N` lanes from the bits in `values`.
+fn filled(f: &mut Code, ty: IntTy, values: &[i64]) -> Operand {
+    let lane = Ty::Int(ty);
+    let vector = f.ty(Term::FixedSimd(lane, values.len() as u32));
+    let mask = if ty.width() == 64 {
+        u64::MAX
+    } else {
+        (1 << ty.width()) - 1
+    };
+    f.construct(
+        vector,
+        0,
+        &values
+            .iter()
+            .map(|number| constant(lane, *number as u64 & mask))
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// The first lane that the operation makes from these two vectors.
+fn one_lane(
+    (left, a): (IntTy, &[i64]),
+    (right, b): (IntTy, &[i64]),
+    to: IntTy,
+    op: fn(Operand, Operand) -> VectorOp<'static>,
+) -> Program {
+    let lane = Ty::Int(to);
+    let mut f = Code::new("main", lane);
+    let (a, b) = (filled(&mut f, left, a), filled(&mut f, right, b));
+    let result = lanes(&mut f, lane, 1, op(a, b));
+    let first = f.bind(lane, Rvalue::Extract(result, 0, 0));
+    f.returns(first);
+    link(vec![f])
+}
+
+fn least(ty: IntTy) -> i64 {
+    if ty.is_signed() {
+        -(1 << (ty.width() - 1))
+    } else {
+        0
+    }
+}
+
+fn greatest(ty: IntTy) -> i64 {
+    let bits = ty.width() - ty.is_signed() as u32;
+    if bits == 64 { i64::MAX } else { (1 << bits) - 1 }
+}
+
+/// Both ends of a type's range, and what is around zero and the middle.
+fn edges(ty: IntTy) -> Vec<i64> {
+    let (low, high) = (least(ty), greatest(ty));
+    let mut all = vec![low, low + 1, 0, 1, 2, high / 2, high / 2 + 1, high - 1, high];
+    if ty.is_signed() {
+        all.extend([-3, -2, -1]);
+    }
+    all
+}
+
+#[unconfined]
+fn is_lane(program: &Program, to: IntTy, expected: i64) {
+    let mask = u64::MAX >> (64 - to.width());
+    gives(program, (expected as u64 & mask) as u128);
+}
+
+/// The formula in the standards for video codecs.
+#[test]
+#[unconfined]
+fn averages_round_up() {
+    for ty in [IntTy::U8, IntTy::U16] {
+        for a in edges(ty) {
+            for b in edges(ty) {
+                is_lane(&one_lane((ty, &[a]), (ty, &[b]), ty, AvgRound), ty, (a + b + 1) / 2);
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn narrowing_stops_at_the_limits() {
+    let types = [
+        IntTy::I8,
+        IntTy::U8,
+        IntTy::I16,
+        IntTy::U16,
+        IntTy::I32,
+        IntTy::U32,
+    ];
+    for from in types {
+        for to in types {
+            if to.width() >= from.width() {
+                continue;
+            }
+            let mut values = edges(from);
+            values.extend([least(to) - 1, least(to), greatest(to), greatest(to) + 1]);
+            for n in values {
+                if n < least(from) || n > greatest(from) {
+                    continue;
+                }
+                let program = one_lane((from, &[n]), (from, &[0]), to, |a, _| SaturatingNarrow(a));
+                is_lane(&program, to, n.max(least(to)).min(greatest(to)));
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn shifts_round_up_from_half() {
+    for ty in [
+        IntTy::I8,
+        IntTy::U8,
+        IntTy::I16,
+        IntTy::U16,
+        IntTy::I32,
+        IntTy::U32,
+    ] {
+        for amount in [0, 1, 2, 5, ty.width() as i64 - 1] {
+            for n in edges(ty) {
+                let half = if amount == 0 { 0 } else { 1 << (amount - 1) };
+                is_lane(
+                    &one_lane((ty, &[n]), (ty, &[amount]), ty, RoundingShr),
+                    ty,
+                    (n + half) >> amount,
+                );
+            }
+        }
+        faults(
+            &one_lane((ty, &[1]), (ty, &[ty.width() as i64]), ty, RoundingShr),
+            Fault::ShiftOutOfRange,
+        );
+    }
+}
+
+#[test]
+#[unconfined]
+fn products_are_exact() {
+    for (from, to) in [
+        (IntTy::U8, IntTy::U16),
+        (IntTy::I16, IntTy::I32),
+        (IntTy::U16, IntTy::U32),
+        (IntTy::I32, IntTy::I64),
+    ] {
+        for a in edges(from) {
+            for b in edges(from) {
+                is_lane(&one_lane((from, &[a]), (from, &[b]), to, WideningMul), to, a * b);
+            }
+        }
+    }
+}
+
+/// Of words, only the least number four times goes past the end, and wraps.
+#[test]
+#[unconfined]
+fn pairs_wrap_or_saturate() {
+    for (left, right, to) in [
+        (IntTy::I16, IntTy::I16, IntTy::I32),
+        (IntTy::U8, IntTy::I8, IntTy::I16),
+    ] {
+        for a in edges(left) {
+            for b in edges(right) {
+                for c in [0, 1, greatest(left), least(left)] {
+                    let sum = a * b + c * b;
+                    let expected = if left == IntTy::U8 {
+                        sum.max(least(to)).min(greatest(to))
+                    } else {
+                        sum
+                    };
+                    let program = one_lane((left, &[a, c]), (right, &[b, b]), to, DotPairs);
+                    is_lane(&program, to, expected);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn distances_add_up() {
+    for (a, b, expected) in [
+        ([0; 8], [255; 8], 2040),
+        ([255; 8], [0; 8], 2040),
+        ([7; 8], [7; 8], 0),
+        (
+            [0, 255, 3, 200, 128, 127, 1, 90],
+            [255, 0, 5, 100, 127, 128, 0, 91],
+            616,
+        ),
+    ] {
+        let program = one_lane((IntTy::U8, &a), (IntTy::U8, &b), IntTy::U64, SumAbsDiff);
+        is_lane(&program, IntTy::U64, expected);
+    }
+}
+
+/// A result's lane comes from its own part of each vector.
+#[test]
+#[unconfined]
+fn groups_are_in_order() {
+    let mut f = Code::new("main", U64);
+    let a = filled(&mut f, IntTy::I16, &[1, 2, 3, 4]);
+    let b = filled(&mut f, IntTy::I16, &[10, 20, 30, -40]);
+    let sums = lanes(&mut f, Ty::Int(IntTy::I32), 2, DotPairs(a, b));
+    let words = lanes(&mut f, U64, 1, Reinterpret(sums));
+    let word = f.bind(U64, Rvalue::Extract(words, 0, 0));
+    f.returns(word);
+    gives(&link(vec![f]), 50 + ((-70i32) as u32 as u128 * (1 << 32)));
+}
+
+#[test]
+#[unconfined]
+fn codec_types_have_to_agree() {
+    let (byte, short, word) = (IntTy::U8, IntTy::I16, IntTy::U32);
+    faults(&one_lane((word, &[1]), (word, &[1]), word, AvgRound), Fault::WrongType);
+    faults(&one_lane((byte, &[1]), (short, &[1]), byte, AvgRound), Fault::WrongType);
+    faults(&one_lane((byte, &[1]), (byte, &[1]), word, WideningMul), Fault::WrongType);
+    faults(
+        &one_lane((short, &[1]), (short, &[1]), short, |a, _| SaturatingNarrow(a)),
+        Fault::WrongType,
+    );
+    faults(&one_lane((byte, &[1; 4]), (byte, &[1; 4]), IntTy::U64, SumAbsDiff), Fault::WrongType);
+    faults(&one_lane((byte, &[1; 2]), (byte, &[1; 2]), short, DotPairs), Fault::WrongType);
 }

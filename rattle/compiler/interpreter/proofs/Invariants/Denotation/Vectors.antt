@@ -57,6 +57,15 @@ denotation-vectors-impl-Evaluator-just_words = record {
         λ word-index. All IsPlain now.lanes × (length now.lanes ≡ word-index);
 }
 
+abbrev pub denotation-vectors-impl-Evaluator-read_group :
+    goal.denotation-vectors-impl-Evaluator-read_group-given {0}
+denotation-vectors-impl-Evaluator-read_group = record {
+  loop-offset = λ now.
+      loops.Ranged now.offset-initial
+        (λ at. now.offset-initial ≤ now.offset-end → at ≤ now.offset-end)
+        now.offset λ offset-at. Unit;
+}
+
 abbrev pub denotation-vectors-impl-Evaluator-read_numbers :
     goal.denotation-vectors-impl-Evaluator-read_numbers-given {0}
 denotation-vectors-impl-Evaluator-read_numbers = record {

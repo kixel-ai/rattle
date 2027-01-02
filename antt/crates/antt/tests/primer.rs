@@ -66,7 +66,7 @@ fn source(name: &str) -> String {
     std::fs::read_to_string(root().join("docs/primer/src").join(name)).expect("a primer source")
 }
 
-/// A copy of `docs/primer` that a test may write to. The copies share one cache, this run's own.
+/// A copy of `docs/primer` that a test may write to. Each copy has its own cache.
 struct Scratch {
     dir: PathBuf,
 }
@@ -90,11 +90,7 @@ impl Scratch {
     fn antt(&self, args: &[&str]) -> Output {
         Command::new(common::antt_program())
             .current_dir(&self.dir)
-            .env(
-                "ANTT_CACHE_DIR",
-                self.dir
-                    .with_file_name(format!("antt-primer-cache-{}", std::process::id())),
-            )
+            .env("ANTT_CACHE_DIR", self.dir.join("cache"))
             .args(args)
             .output()
             .expect("antt runs")

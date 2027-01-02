@@ -6615,7 +6615,7 @@ fn a_goals_unfolding_line_spells_a_definition_as_the_text_does() {
         under_a_variable("from lib.Low use T, t0", "g : T\ng = t0\n\n"),
         "g"
     );
-    // The functions of a `mutual` block unfold together: the one that the text named first is shown.
+    // The two functions call each other. Unfolding either shows the one named first.
     const BLOCK: &str = "mutual\n  pub data E : Type 0 where\n    ez : E\n    es : O → E\n  pub data O : Type 0 where\n    os : E → O\n\n\
                          unfoldable mutual\n  pub a : E → E\n  a ez = ez\n  a (es o) = b o\n  pub b : O → E\n  b (os e) = a e\n";
     let of_a_block = |header: &str, line: &str| {
@@ -8781,7 +8781,7 @@ fn a_private_name_gives_way_to_a_let_where_a_type_is_synthesized() {
 fn a_function_of_a_mutual_block_over_a_mutual_block_is_printed_unfolded() {
     const LOW: &str = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\n\
         mutual\n  pub data W : Type 0 where\n    vu : W\n    vs : Ws → W\n\n  pub data Ws : Type 0 where\n    vn : Ws\n    vc : W → Ws → Ws\n\n\
-        abbrev mutual\n  cv : W → ℕ\n  cv vu = zero\n  cv (vs xs) = suc (cvs xs)\n\n  cvs : Ws → ℕ\n  cvs vn = zero\n  cvs (vc x xs) = suc (cvs xs)\n\n\
+        abbrev mutual\n  cv : W → ℕ\n  cv vu = zero\n  cv (vs xs) = suc (cvs xs)\n\n  cvs : Ws → ℕ\n  cvs vn = zero\n  cvs (vc x xs) = suc (cv x)\n\n\
         pub P : ℕ → Type 0\nP n = ℕ\n\n\
         pub l1 : (v : W) → P (cv v) → ℕ\nl1 v p = zero\n\n\
         pub l2 : (xs : Ws) → P (cvs xs) → ℕ\nl2 xs p = zero\n\n\
@@ -8789,7 +8789,7 @@ fn a_function_of_a_mutual_block_over_a_mutual_block_is_printed_unfolded() {
     const HEADER: &str = "from lib.Low use ℕ, zero, suc, W, vu, vs, Ws, vn, vc, P, l1, l2, l4\n\n";
     let over = |what: &str, xs: &str| {
         format!(
-            "elim {what} as (λ x. ℕ) (λ x. ℕ) [ vu ↦ 0 | vs ({xs} → hxs) ↦ suc hxs | vn ↦ 0 | vc x ({xs} → hxs) ↦ suc hxs ]"
+            "elim {what} as (λ x. ℕ) (λ x. ℕ) [ vu ↦ 0 | vs ({xs} → hxs) ↦ suc hxs | vn ↦ 0 | vc (x → hx) {xs} ↦ suc hx ]"
         )
     };
     // a name, its binders, their names, the call, and the type on the line of `h`
@@ -24789,22 +24789,19 @@ fn inside_blocks(
     checked.expect("a thread").join().expect("no panic")
 }
 
-/// The most blocks, of 2 to `most`, at which `admitted` holds; it must fail at `most`.
-fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize {
-    let (mut followed, mut refused) = (2, most);
-    assert!(
-        !admitted(refused),
-        "{most} blocks in one another should be refused"
-    );
-    while refused - followed > 1 {
-        let n = (followed + refused) / 2;
-        *(if admitted(n) {
-            &mut followed
-        } else {
-            &mut refused
-        }) = n;
+/// The greatest number at which `admitted` holds, found by doubling from 2 and then by binary search.
+fn most_admitted(admitted: impl Fn(usize) -> bool) -> usize {
+    let (mut held, mut refused) = (2, 4);
+    assert!(admitted(held), "{held} should be admitted");
+    while admitted(refused) {
+        held = refused;
+        refused = refused.checked_mul(2).expect("the limit should fit usize");
     }
-    followed
+    while refused - held > 1 {
+        let n = (held + refused) / 2;
+        *(if admitted(n) { &mut held } else { &mut refused }) = n;
+    }
+    held
 }
 
 /// A declaration that the session has kept to admit later is admitted where the next `open` line
@@ -24813,20 +24810,21 @@ fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize 
 /// stack check the walk for a key overflows.)
 #[test]
 fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
-    // (sized for the dev profile)
     const STACK: usize = 64 << 20;
     let t = ["open r use x as y".to_string()];
     let run = |blocks: usize, deep: usize| {
         let f = format!("{}zero{}", "suc (".repeat(deep), ")".repeat(deep));
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
-    let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 8_000).1, "near the top there is stack enough for f");
+    // (with a shallow `f`, so that the blocks alone set the limit)
+    let followed = most_admitted(|n| run(n, 2).1);
+    // (`f` takes half of the stack that there is near the top: more than is left 512 blocks below the limit)
+    let deep = most_admitted(|n| run(2, n).1) / 2;
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 8_000);
+        let (origin, admitted, _) = run(followed - back, deep);
         assert!(
             !admitted,
-            "f should find too little stack inside the blocks"
+            "f, {deep} deep, should find too little stack inside {followed} - {back} blocks"
         );
         assert!(!origin.contains("bug in antt"), "{origin:.300}");
     }
@@ -28489,7 +28487,7 @@ fn a_function_that_shares_its_eliminator_or_hands_it_on_is_printed_unfolded() {
         abbrev fib : ℕ → ℕ\nfib zero = zero\nfib (suc zero) = suc zero\nfib (suc (suc n)) = fib n\n\n\
         mod _ (A : Type 0) where\n  abbrev mutual\n    le : List A → ℕ\n    le nil = zero\n    le (cons x xs) = lo xs\n\n    lo : List A → ℕ\n    lo nil = suc zero\n    lo (cons x xs) = le xs\n\n\
         abbrev mutual\n  ie : {A : Type 0} → List A → ℕ\n  ie nil = zero\n  ie (cons x xs) = io xs\n\n  io : {A : Type 0} → List A → ℕ\n  io nil = suc zero\n  io (cons x xs) = ie xs\n\n\
-        abbrev mutual\n  wa : W → ℕ\n  wa vu = zero\n  wa (vs xs) = ws xs\n\n  wb : W → ℕ\n  wb vu = suc zero\n  wb (vs xs) = suc (ws xs)\n\n  ws : Ws → ℕ\n  ws vn = zero\n  ws (vc x xs) = wa x\n\n\
+        pub choose : ℕ → ℕ → ℕ\nchoose a b = a\n\nabbrev mutual\n  wa : W → ℕ\n  wa vu = zero\n  wa (vs xs) = ws xs\n\n  wb : W → ℕ\n  wb vu = suc zero\n  wb (vs xs) = suc (ws xs)\n\n  ws : Ws → ℕ\n  ws vn = zero\n  ws (vc x xs) = choose (wa x) (wb x)\n\n\
         abbrev mutual\n  ve : {n : ℕ} → Vec ℕ n → ℕ\n  ve vnil = zero\n  ve (vcons x xs) = vo xs\n\n  vo : {n : ℕ} → Vec ℕ n → ℕ\n  vo vnil = suc zero\n  vo (vcons x xs) = ve xs\n\n\
         abbrev mutual\n  de : (n : ℕ) → Vec ℕ n\n  de zero = vnil\n  de (suc n) = vcons zero (dd n)\n\n  dd : (n : ℕ) → Vec ℕ n\n  dd zero = vnil\n  dd (suc n) = vcons (suc zero) (de n)\n\n\
         abbrev pre : ℕ → ℕ\npre zero = zero\npre (suc n) = n\n\n\
@@ -28544,7 +28542,7 @@ fn a_function_that_shares_its_eliminator_or_hands_it_on_is_printed_unfolded() {
         pub l16 : (n : ℕ) → P (pre (od n)) → ℕ\nl16 n p = zero\n\n\
         pub l17 : (n : ℕ) → PV (dd n) → ℕ\nl17 n p = zero\n\n\
         pub l18 : (n : ℕ) → P (pe (suc n)) → ℕ\nl18 n p = zero\n\n";
-    const HEADER: &str = "from lib.Low use ℕ, zero, suc, List, nil, cons, Vec, vnil, vcons, W, vu, vs, Ws, vn, vc, P, PT, PL, PV, map, pe, l1, l1b, l2, l3, l5, l5b, l6, l7, l7b, l8, l9, l10, l11, l11b, l12, l13, l14, l16, l17, l18, l19, l20, l21, l22, l23, l24, l25, l26, l27, l28, l29, l30, l31, l32, Q, qp, ln, PQ, T, tz, tsu, tl, PTT, S¹, base, loop, PS\n\n\
+    const HEADER: &str = "from lib.Low use ℕ, zero, suc, List, nil, cons, Vec, vnil, vcons, W, vu, vs, Ws, vn, vc, P, PT, PL, PV, map, choose, pe, l1, l1b, l2, l3, l5, l5b, l6, l7, l7b, l8, l9, l10, l11, l11b, l12, l13, l14, l16, l17, l18, l19, l20, l21, l22, l23, l24, l25, l26, l27, l28, l29, l30, l31, l32, Q, qp, ln, PQ, T, tz, tsu, tl, PTT, S¹, base, loop, PS\n\n\
         abbrev same {ℓ} : {T : Type ℓ} → T → T → T\nsame x y = x\n\n";
     // a name, its binders, their names, the call, a line under the signature, the type as stated, and a change to it under which it no longer fits
     let rows = [
@@ -28571,8 +28569,8 @@ fn a_function_that_shares_its_eliminator_or_hands_it_on_is_printed_unfolded() {
         ("a9", "(xs : List ℕ) → ", " xs", "l9 xs", "", "P (elim xs as (λ x. ℕ × ℕ) [ nil ↦ (0, 1) | cons x (xs' → hxs) ↦ (hxs.1, hxs.0) ]).1 → ℕ".into(), None),
         ("a10", "(xs : List ℕ) → ", " xs", "l10 xs", "", "P (elim xs as (λ x. ℕ × ℕ) [ nil ↦ (0, 1) | cons x (xs' → hxs) ↦ (hxs.1, hxs.0) ]).1 → ℕ".into(), None),
         // over a `mutual` block of data: two functions on one of its types and one on the other
-        ("a11", "(w : W) → ", " w", "l11 w", "", "P (elim w as (λ x. ℕ × ℕ) (λ x. ℕ) [ vu ↦ (0, 1) | vs (xs → hxs) ↦ (hxs, suc hxs) | vn ↦ 0 | vc (x → hx) xs ↦ hx.0 ]).1 → ℕ".into(), None),
-        ("a11b", "(w : Ws) → ", " w", "l11b w", "", "P (elim w as (λ x. ℕ × ℕ) (λ x. ℕ) [ vu ↦ (0, 1) | vs (xs → hxs) ↦ (hxs, suc hxs) | vn ↦ 0 | vc (x → hx) xs ↦ hx.0 ]) → ℕ".into(), None),
+        ("a11", "(w : W) → ", " w", "l11 w", "", "P (elim w as (λ x. ℕ × ℕ) (λ x. ℕ) [ vu ↦ (0, 1) | vs (xs → hxs) ↦ (hxs, suc hxs) | vn ↦ 0 | vc (x → hx) xs ↦ choose hx.0 hx.1 ]).1 → ℕ".into(), None),
+        ("a11b", "(w : Ws) → ", " w", "l11b w", "", "P (elim w as (λ x. ℕ × ℕ) (λ x. ℕ) [ vu ↦ (0, 1) | vs (xs → hxs) ↦ (hxs, suc hxs) | vn ↦ 0 | vc (x → hx) xs ↦ choose hx.0 hx.1 ]) → ℕ".into(), None),
         // at a constructor the case is taken, and then its component
         ("a12", "(n : ℕ) → ", " n", "l12 n", "", "P (elim n as (λ x. ℕ × ℕ) [ zero ↦ (0, 1) | suc (n' → hn) ↦ (hn.1, hn.0) ]).1 → ℕ".into(), None),
         // bare

@@ -1,0 +1,250 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The arithmetic of a codec's step, on words and on the integers that they stand for.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.assembler.specs.Machine use negate, signed_shr, wrap
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Codecs use Term, a_distance, a_product, a_sum
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use
+    add-to_word, shift_right-to_word, to_word
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use to_bits-add, to_bits-mul
+from RattleIntegers.Integer use
+    floor_div, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Proofs.Integer use
+    eq_of_parts, integers, negative_part-add, negative_part-negative, positive_part-add,
+    positive_part-negative
+from RattleLanguage.Operators use average_lane, byte_distances, codec_lane
+from RattleLanguage.Options use bind
+from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Syntax use IntTy, i64, i8, u64, u8
+from RattleLanguage.Value use Value, fits, int, width
+from native.Bits use two-pow-lt-two-pow
+from native.Bool use ltb
+from native.List use get_elem?, length
+from native.Nat use mul-le-mul, mul_comm
+from std.Bool use cond, not, true
+from std.List use List, [], ◌∷◌
+from std.Option use some
+from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub value : Term → (a b : ℤ) → ℤ
+value a_sum a b = a +ℤ b
+value a_product a b = a *ℤ b
+value a_distance a b = pos (magnitude (a -ℤ b))
+
+abbrev pub total : Term → (a b : ℕ → ℤ) (count : ℕ) → ℤ
+total _ _ _ zero = pos 0
+total term a b (suc i) = total term a b i +ℤ value term (a i) (b i)
+
+-- ## Terms
+
+pub sum-to_word : (a b : ℤ) → wrap (to_word b + to_word a + 0) ≡ to_word (a +ℤ b)
+sum-to_word a b = omega only (to_bits-add u64 a b)
+
+pub product-to_word : (a b : ℤ) → wrap (to_word b * to_word a) ≡ to_word (a *ℤ b)
+product-to_word a b = ap wrap (mul_comm (to_word b) (to_word a)) ∙ sym (to_bits-mul u64 a b)
+
+pub distance-to_word : (a b : ℤ)
+    → (fits u8 a ≡ true) × (fits u8 b ≡ true)
+    → let (x, y) : ℕ × ℕ = (to_word a, to_word b) in
+      cond (not (ltb x (y + 0))) (wrap (x + negate (y + 0))) (wrap (y + negate (x + 0)))
+      ≡ to_word (pos (magnitude (a -ℤ b)))
+distance-to_word (pos _) (pos _) are_bytes = grind_qf only are_bytes
+distance-to_word _ _ are_bytes = absurd (grind_qf only are_bytes)
+
+-- ## Totals
+
+pub after_zero : (a : ℤ) → pos 0 +ℤ a ≡ a
+after_zero a = eq_of_parts _ _ (omega integers)
+
+regrouped : (a b c : ℤ) → a +ℤ b +ℤ c ≡ a +ℤ (b +ℤ c)
+regrouped a b c = eq_of_parts _ _ (omega integers)
+
+first_apart : (term : Term) (a b : ℕ → ℤ) (count : ℕ)
+    → total term a b (suc count)
+      ≡ value term (a 0) (b 0) +ℤ total term (λ i. a (suc i)) (λ i. b (suc i)) count
+first_apart term a b zero =
+    let first = value term (a 0) (b 0) in eq_of_parts (pos 0 +ℤ first) _ (omega integers)
+first_apart term a b (suc count) =
+    let last = value term (a (suc count)) (b (suc count)) in
+    ap (λ n. n +ℤ last) (first_apart term a b count)
+    ∙ regrouped (value term (a 0) (b 0)) (total term (λ i. a (suc i)) (λ i. b (suc i)) count) last
+
+-- The bytes of both lists, and what they give in turn.
+pub record AreBytes (left right : List Value) (sum : ℕ) : Type 0 where
+  pub a : ℕ → ℤ
+  pub b : ℕ → ℤ
+  pub on_left : (i : ℕ) → i < length left → get_elem? left i ≡ some (int u8 (a i))
+  pub on_right : (i : ℕ) → i < length left → get_elem? right i ≡ some (int u8 (b i))
+  pub is_total : total a_distance a b (length left) ≡ pos sum
+
+pub distances_are : (left right : List Value) (sum : ℕ)
+    → byte_distances left right ≡ some sum
+    → AreBytes left right sum
+distances_are [] [] _ found = record {
+  a = λ _. pos 0;
+  b = λ _. pos 0;
+  on_left = λ _ never. absurd (omega only never);
+  on_right = λ _ never. absurd (omega only never);
+  is_total = cc only found;
+}
+distances_are (int u8 x ∷ more) (int u8 y ∷ rest) sum found =
+    let (later, has_later, is_sum) = bind_found (byte_distances more rest) _ found in
+    let them = distances_are more rest later has_later in
+    let a : ℕ → ℤ = λ i. elim i [ zero ↦ x | suc before ↦ them.a before ] in
+    let b : ℕ → ℤ = λ i. elim i [ zero ↦ y | suc before ↦ them.b before ] in
+    let same : magnitude (x -ℤ y) + later ≡ sum = cc only is_sum in
+    record {
+      a = a;
+      b = b;
+      on_left = λ i inside.
+          elim i
+              as (λ at.
+                at < suc (length more) → get_elem? (int u8 x ∷ more) at ≡ some (int u8 (a at))) [
+                  | zero ↦ λ _. refl
+                  | suc before ↦ λ early. them.on_left before (omega only early)
+                ]
+            inside;
+      on_right = λ i inside.
+          elim i
+              as (λ at.
+                at < suc (length more) → get_elem? (int u8 y ∷ rest) at ≡ some (int u8 (b at))) [
+                  | zero ↦ λ _. refl
+                  | suc before ↦ λ early. them.on_right before (omega only early)
+                ]
+            inside;
+      is_total =
+          first_apart a_distance a b (length more)
+          ∙ ap (λ n. pos (magnitude (x -ℤ y)) +ℤ n) them.is_total
+          ∙ ap pos same;
+    }
+distances_are _ _ _ never = absurd (cc only never)
+
+-- ## Rounding
+
+pub mean_fits : (ty : IntTy) (a b : ℤ)
+    → average_lane ty ≡ true
+    → (fits ty a ≡ true) × (fits ty b ≡ true)
+    → fits i64 (a +ℤ b +ℤ pos 1) ≡ true
+mean_fits IntTy.u8 (pos _) (pos _) _ do_fit = grind_qf only do_fit
+mean_fits IntTy.u16 (pos _) (pos _) _ do_fit = grind_qf only do_fit
+mean_fits IntTy.u8 _ _ _ do_fit = absurd (grind_qf only do_fit)
+mean_fits IntTy.u16 _ _ _ do_fit = absurd (grind_qf only do_fit)
+mean_fits _ _ _ never _ = absurd (cc only never)
+
+pub codec_is_short : (ty : IntTy) → codec_lane ty ≡ true → width ty ≤ 32
+codec_is_short ty is_codec =
+    elim ty as (λ own. codec_lane own ≡ true → width own ≤ 32) [
+      | IntTy.i8 ↦ λ _. omega only
+      | IntTy.u8 ↦ λ _. omega only
+      | IntTy.i16 ↦ λ _. omega only
+      | IntTy.u16 ↦ λ _. omega only
+      | IntTy.i32 ↦ λ _. omega only
+      | IntTy.u32 ↦ λ _. omega only
+      | _ ↦ λ never. absurd (cc only never)
+    ]
+      is_codec
+
+pub short_powers :
+    (k : ℕ) → k < 32 → (wrap (1 * 2 ^ (k % 64)) / 2 ^ (1 % 64) ≡ 2 ^ k / 2) × (2 ^ k / 2 < 2 ^ 31)
+short_powers k is_small =
+    let is_shorter = two-pow-lt-two-pow k 32 is_small in
+    let is_k : k % 64 ≡ k = omega only is_small in rw is_k (omega only is_shorter)
+
+biased : (n : ℤ) (bias : ℕ)
+    → (negative_part n ≤ 2 ^ 31) × (positive_part n < 2 ^ 32)
+    → bias < 2 ^ 31
+    → fits i64 (n +ℤ pos bias) ≡ true
+biased n bias bounds is_small = (fits_iff i64 (n +ℤ pos bias)).1 (
+    omega
+      (integers, bounds, is_small, positive_part-add n (pos bias), negative_part-add n (pos bias)))
+
+pub biased_fits : (ty : IntTy) (n : ℤ) (bias : ℕ)
+    → codec_lane ty ≡ true
+    → fits ty n ≡ true
+    → bias < 2 ^ 31
+    → fits i64 (n +ℤ pos bias) ≡ true
+biased_fits IntTy.i8 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.i8 n).0 does_fit)) is_small
+biased_fits IntTy.u8 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.u8 n).0 does_fit)) is_small
+biased_fits IntTy.i16 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.i16 n).0 does_fit)) is_small
+biased_fits IntTy.u16 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.u16 n).0 does_fit)) is_small
+biased_fits IntTy.i32 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.i32 n).0 does_fit)) is_small
+biased_fits IntTy.u32 n bias _ does_fit is_small =
+    biased n bias (omega only ((fits_iff IntTy.u32 n).0 does_fit)) is_small
+biased_fits _ _ _ never _ _ = absurd (cc only never)
+
+pub codec_fits_word :
+    (ty : IntTy) (n : ℤ) → codec_lane ty ≡ true → fits ty n ≡ true → fits i64 n ≡ true
+codec_fits_word IntTy.i8 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.i8 n).0 does_fit))
+codec_fits_word IntTy.u8 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.u8 n).0 does_fit))
+codec_fits_word IntTy.i16 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.i16 n).0 does_fit))
+codec_fits_word IntTy.u16 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.u16 n).0 does_fit))
+codec_fits_word IntTy.i32 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.i32 n).0 does_fit))
+codec_fits_word IntTy.u32 n _ does_fit =
+    (fits_iff i64 n).1 (omega only ((fits_iff IntTy.u32 n).0 does_fit))
+codec_fits_word _ _ never _ = absurd (cc only never)
+
+pub rounded-to_word : (ty : IntTy) (n : ℤ) (k : ℕ)
+    → codec_lane ty ≡ true
+    → fits ty n ≡ true
+    → k < 32
+    → signed_shr (wrap (wrap (1 * 2 ^ (k % 64)) / 2 ^ (1 % 64) + to_word n + 0)) (k % 64)
+      ≡ to_word (floor_div (n +ℤ pos (2 ^ k / 2)) (2 ^ k))
+rounded-to_word ty n k is_codec does_fit is_small =
+    let bias = 2 ^ k / 2 in
+    let powers = short_powers k is_small in
+    let is_k : k % 64 ≡ k = omega only is_small in
+    let is_sum : wrap (bias + to_word n + 0) ≡ to_word (n +ℤ pos bias) =
+      omega only (to_bits-add u64 n (pos bias), powers.1) in
+    ap (λ b. signed_shr (wrap (b + to_word n + 0)) (k % 64)) powers.0
+    ∙ ap₂ signed_shr is_sum is_k
+    ∙ shift_right-to_word true (n +ℤ pos bias) k (biased_fits ty n bias is_codec does_fit powers.1)
+
+pub mean-to_word : (ty : IntTy) (a b : ℤ)
+    → average_lane ty ≡ true
+    → (fits ty a ≡ true) × (fits ty b ≡ true)
+    → signed_shr (wrap (to_word (a +ℤ b) + 1 + 0)) (1 % 64)
+      ≡ to_word (floor_div (a +ℤ b +ℤ pos 1) 2)
+mean-to_word ty a b is_average do_fit =
+    ap (λ word. signed_shr word 1) (add-to_word (a +ℤ b) (pos 1))
+    ∙ shift_right-to_word true (a +ℤ b +ℤ pos 1) 1 (mean_fits ty a b is_average do_fit)
+
+-- ## Pairs of bytes
+
+product_bounds : (a b : ℤ)
+    → (fits u8 a ≡ true) × (fits i8 b ≡ true)
+    → (positive_part (a *ℤ b) < 2 ^ 16) × (negative_part (a *ℤ b) < 2 ^ 16)
+product_bounds (pos m) (pos n) do_fit =
+    let small : (m ≤ 255) × (n ≤ 128) = grind_qf only do_fit in
+    omega only (mul-le-mul {n₁ = m} {n₂ = 255} small.0 small.1)
+product_bounds (pos m) (negsuc n) do_fit =
+    let small : (m ≤ 255) × (suc n ≤ 128) = grind_qf only do_fit in
+    omega only (mul-le-mul {n₁ = m} {n₂ = 255} small.0 small.1, positive_part-negative (m * suc n),
+      negative_part-negative (m * suc n))
+product_bounds (negsuc _) _ do_fit = absurd (grind_qf only do_fit)
+
+pub pair_fits : (a b c d : ℤ)
+    → (fits u8 a ≡ true) × (fits i8 b ≡ true)
+    → (fits u8 c ≡ true) × (fits i8 d ≡ true)
+    → fits i64 (a *ℤ b +ℤ c *ℤ d) ≡ true
+pair_fits a b c d first second =
+    small_sum (a *ℤ b) (c *ℤ d) (product_bounds a b first) (product_bounds c d second)
+  where
+    small_sum : (x y : ℤ)
+        → (positive_part x < 2 ^ 16) × (negative_part x < 2 ^ 16)
+        → (positive_part y < 2 ^ 16) × (negative_part y < 2 ^ 16)
+        → fits i64 (x +ℤ y) ≡ true
+    small_sum x y is_small is_short =
+        (fits_iff i64 (x +ℤ y)).1 (omega (integers, positive_part-add x y, negative_part-add x y))

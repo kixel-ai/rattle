@@ -2117,7 +2117,7 @@ impl<'a> Parser<'a> {
             {
                 None
             }
-            // (a block unfolds as a whole, so what is said of the body stands on the block, and `pub` on its members)
+            // (the body marks stand on the block, and `pub` on its members)
             TokKind::Rw(Rw::Mutual) if !has(Rw::Pub) => None,
             TokKind::Rw(Rw::Mutual | Rw::Module) if has(Rw::Pub) => {
                 Some(MarksBefore::PubBeforeABlock)

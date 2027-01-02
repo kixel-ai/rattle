@@ -69,7 +69,16 @@ export CARGO_TARGET_DIR="$work/target"
 cd antt
 fast=(--config profile.release.lto=false --config profile.release.codegen-units=16)
 cargo test --release "${fast[@]}" -p antt-appendvec -p antt-judge
-cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact::
+# A filter that matches no test passes, so each test that failed only in release has to be seen to run.
+release_only="
+  modules::the_scope_check_that_elaborates_nothing_is_held_to_the_real_one
+  scope::the_walks_over_the_operator_index_are_paid_for_by_what_is_read
+  modules::a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack
+  the_elaborators_own_work::a_limit_refuses_dear_work_for_a_blank_as_a_limit"
+cargo test --release "${fast[@]}" -p antt-elab --lib -- artifact:: tests::build:: $release_only 2>&1 | tee "$work/antt-elab.log"
+for test in $release_only; do
+  grep -Fqx "test tests::$test ... ok" "$work/antt-elab.log"
+done
 cargo test --release "${fast[@]}" -p antt --test artifact_identity_oracle
 cargo test --release "${fast[@]}" -p antt --test antt_report -- a_report_names_its_build_and_the_cache_files_carry_that_stamp
 cargo build --release "${fast[@]}" -p antt
@@ -96,6 +105,7 @@ paths = [
   "rattle/bootstrap/build-static.sh",
   "rattle/bootstrap/check-static.sh",
   "rattle/bootstrap/steps.sh",
+  "rattle/bootstrap/crates.sh",
   "rattle/bootstrap/image/allocator.rs",
   "rattle/bootstrap/image/static/**",
   "rattle/compiler/antt-facade/**",
@@ -211,3 +221,12 @@ exclude = [
   "x86-model/x86-examples/**",
 ]
 run = "scripts/with-fhs scripts/rattle-proofs.sh"
+
+[tests.antt-lanes]
+tier = "pr"
+phase = "fast"
+nix = false
+os = ["linux"]
+cache = false
+paths = ["antt/devloop.sh", "antt/tools/lanes/**"]
+run = "bash -n antt/devloop.sh && scripts/with-fhs bash antt/tools/lanes/self-test.sh"

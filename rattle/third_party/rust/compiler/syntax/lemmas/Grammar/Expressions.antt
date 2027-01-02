@@ -19,7 +19,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Calculus use
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Compound use called, close, marked, with_next
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Loops use chained
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus.Single use
-    absent, fail, nothing, skip, skip_byte, skip_hints
+    absent, closure_hints, fail, nothing, skip, skip_byte
 from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
     Agrees, Extends, Fitting, Grows, Mark, Rule, by_fitting, element_of
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use Context, as_a, as_a_block, as_an_expr, as_many
@@ -627,19 +627,27 @@ clause_list =
     called M.clause_list (as_many Sort.clause) G.clauses clause_list_agrees (one_list Sort.clause)
       clause_list_makes
 
+abbrev partial_mark_steps : Rule
+partial_mark_steps =
+    after Pound (
+        expect OpenBracket >> (at_word (codes "partial") ⇒ keep ∣ fail) >> expect CloseBracket)
+    ∣ absent
+
 abbrev closure_steps : (structs : Bool) → Rule
 closure_steps structs = node Form.Closure (
-    optional_token Move
+    closure_hints
+    >> partial_mark_steps
+    >> optional_token Move
     >> closure_parameter_list
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
         ∣ absent >> absent >> binary ASSIGNMENT structs))
 
 closure_gives : (structs : Bool) → Gives (closure_steps structs) as_an_expr (G.closure structs)
-unfolding G.closure
+unfolding G.closure G.partial_mark
 closure_gives structs cx text = grind_qf
 
 pub closure_agrees : (structs : Bool) → Agrees (M.closure structs) as_an_expr (G.closure structs)
-unfolding same_steps M.closure M.closure_parameter_list M.result_type
+unfolding same_steps M.closure M.partial_mark M.closure_parameter_list M.result_type
 closure_agrees structs =
     by_steps (closure_steps structs) as_an_expr (G.closure structs) (closure_gives structs)
 
@@ -649,7 +657,7 @@ closure_fitting structs text before = grind_qf
 
 pub closure_makes :
     (structs : Bool) (cx : Context) → Makes (M.closure structs cx.deeper) (one_of Sort.expr)
-unfolding same_steps M.closure M.closure_parameter_list M.result_type
+unfolding same_steps M.closure M.partial_mark M.closure_parameter_list M.result_type
 closure_makes structs =
     by_fitting (closure_steps structs) (one_of Sort.expr) (closure_fitting structs)
 
@@ -657,9 +665,6 @@ abbrev pub closure : (structs : Bool) → Rule
 closure structs =
     called (M.closure structs) as_an_expr (G.closure structs) (closure_agrees structs)
       (one_of Sort.expr) (closure_makes structs)
-
-abbrev pub hinted_closure : (structs : Bool) → Rule
-hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
 
 abbrev keyword_expression_steps : (structs : Bool) → Rule
 keyword_expression_steps structs =
@@ -673,7 +678,7 @@ keyword_expression_steps structs =
     ∣ at Let ⇒ node Form.Let (skip >> pattern >> expect Eq >> binary COMPARISON structs)
     ∣ at Async and closure_is_second ⇒ node Form.AsyncClosure (skip >> closure structs)
     ∣ at Async ⇒ node Form.Async (skip >> optional_token Move >> clause_list >> block)
-    ∣ at Pound ⇒ hinted_closure structs
+    ∣ at Pound ⇒ closure structs
     ∣ fail
 
 keyword_expression_gives :

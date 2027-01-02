@@ -41,7 +41,7 @@ Such a library can't share a name with one that our logic uses, which [`bazel/BU
 
 A build proves a crate afresh after any edit. While you work on a large one, `bazel run //PACKAGE:NAME.dev` rechecks only what changed. It gives no verdict. Add `-- --only PREFIX` to check just some functions, and run `NAME.tests.dev` for its tests.
 
-A crate's root may list the targets that it supports, as in `#![targets("x86_64-linux")]`, and each of its dependencies has to support those too. That is the only target so far. Without the line a crate still builds for it, but its goals have to hold for a 32-bit `usize` too.
+A crate's root may list the targets that it supports, as in `#![targets("x86_64-linux")]`, and each of its dependencies has to support those too. That is the only `#![targets(...)]` name Rattle's built-in verified x86-64 Linux backend accepts so far (multi-OS target names are tracked in `kixel-ai/rattle#241`). Portable crates proved as 64-bit MIR are compiled across 64-bit Linux, Apple, Android, Windows, Rust, and `wasm32` by [`kixel-ai/snek`](https://github.com/kixel-ai/snek) (`mir2llvm`/`mir2rs`); 32-bit targets like `wasm32` are not covered by a 64-bit verdict and rely on runtime overflow checks. Without the line a crate still builds for x86-64 Linux, but its goals have to hold for a 32-bit `usize` too.
 
 A constant or a static that calls the library, such as `AtomicUsize::new(0)` or `size_of`, needs `const_eval = True` in its crate's rule. So does a `thread_local!`.
 
@@ -76,7 +76,6 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 | `sliced` | Each verdict takes only the items that the program reaches, which is faster for a large library |
 | `baseline` | Forces one-pass baseline codegen (`--baseline`) |
 | `fallback` | Set `False` (`--no-fallback`) to fail instead of retrying with fewer optimizations |
-| `proves_on_build` | Set `False` to defer proving to `theorem_test` / `verdict_test` |
 | `needs_type_depth` | Proves the crate from this type depth up so raising `--//bazel:max_type_depth` does not re-prove it |
 | `table_space`, `foreign_stack` | Runtime generic-table virtual address space (default 256 MiB) and foreign-call stack budget (default 100 KiB) |
 | `cc_deps`, `rust_deps` | Foreign C/C++ and Rust library dependencies (links hosted image and produces a conditional verdict) |
@@ -85,8 +84,8 @@ These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](
 
 ### Build flags, CLI commands, and tools
 
-- **Implicit targets & Bazel flags:** `--output_groups=code` compiles a `rattle_library` without proving. `NAME.dev` and `NAME.tests.dev` cache incremental trial state in `RATTLE_DEV_STATE` and forward extra flags such as `-- --only PREFIX --no-callees`. `--define checked=take` replays pre-checked logic/stdlib proof archives from `build/checked/` (`--define checked=record` generates them); `--//bazel:rattle=//target` swaps the compiler binary. [`bazel/limits.bzl`](../bazel/limits.bzl) exposes 17 `--//bazel:*` limit flags, [`bazel/choice.bzl`](../bazel/choice.bzl) defines swappable variant flags (`select` + `alias`), [`bazel/safety.bzl`](../bazel/safety.bzl) defines `provable_library` / `provable_binary` (auto-applying a `ghost.patch`), and `rattle_exports` / `rattle_join` embed Rattle libraries into C/Rust images ([FFI README](../compiler/backend/abi/ffi/README.md)).
-- **`rattle` CLI subcommands:** Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit an authenticated `proved-mir` or `conditional-mir` file for external backends), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
+- **Implicit targets & Bazel flags:** `--output_groups=code` compiles a `rattle_library` without proving. `NAME.dev` and `NAME.tests.dev` cache incremental trial state in `RATTLE_DEV_STATE` and forward extra flags such as `-- --only PREFIX --no-callees`. `--define checked=take` replays pre-checked logic/stdlib proof archives from `build/checked/` (`--define checked=record` generates them); `--//bazel:rattle=//target` swaps the compiler binary. By default that is `build/rattle`, and a build fails if its `rattle version` differs from this checkout's compiler, AnTT or logic; `--//bazel:allow_stale_rattle=true` takes it anyway, for a bisection or after an edit to `library/` alone. [`bazel/limits.bzl`](../bazel/limits.bzl) exposes 17 `--//bazel:*` limit flags, [`bazel/choice.bzl`](../bazel/choice.bzl) defines swappable variant flags (`select` + `alias`), [`bazel/safety.bzl`](../bazel/safety.bzl) defines `provable_library` / `provable_binary` (auto-applying a `ghost.patch`), and `rattle_exports` / `rattle_join` embed Rattle libraries into C/Rust images ([FFI README](../compiler/backend/abi/ffi/README.md)).
+- **`rattle` CLI subcommands:** `rattle version` prints the hashes of the source that the compiler was built from: its own, AnTT's and that of the logic. Beyond `build` (`--unproved`, `--incremental`, `--watch` with in-place ELF patching) and `expand`, `rattle` exposes 18 steps including `verdict --mir` (emit an authenticated `proved-mir` or `conditional-mir` file for external backends), `theorem --trial --only PREFIX --no-callees --records FILE`, `--notes` (print functions declined/unsimplified by O3), `--no-fallback`, `interpret MIR... --seed N` (add `--unreliable` to simulate IO and system call failures deterministically), and `shims` (type-checked Rust FFI glue). Independent verification uses `//compiler/cli/verified`, `//compiler/cli/listing`, `Guarantee.antt` (`refl` claim checks), and [`bootstrap/recheck/recheck.sh`](../bootstrap/recheck/README.md) (`KERNEL=both` runs AnTT's proved kernel).
 
 - `bazel build --//bazel:notes` passes `--notes` to `object`, `build` and `verdict`. The optimizer writes diagnostics to stderr, including for library crates.
 - **Tools in `rattle/tools/`:** [`stack-depth`](../tools/stack-depth/README.md) (`stack_test` verifies baseline call-graph stack bounds against `recursion.txt`), [`tracer`](../tools/tracer/README.md) (binary-patching multi-threaded critical-path profiler + proved `#[total]` `//tools/tracer/trace` marks), [`frames`](../tools/frames/README.md) (O3 inlined-frame DWARF injector for `perf`), [`profile`](../tools/profile/README.md) (PGO profile collector for `--profile`), [`format`](../tools/format/README.md) (formally verified `.rt` formatter supporting `#[rattlefmt::skip]`), and [`float-constants`](../tools/float-constants/README.md) (384-bit minimax polynomial fitter).
@@ -180,7 +179,7 @@ That holds for a library too, so confined code can't call those functions. To av
 
 `#![total]` and `#![never_panics]` set a crate's default. A function's `total_if` or `panics_only_if` replaces that, and `#[partial]` cancels `#![total]`, even on `main`, or on a type for its derives. `#![total(derives)]` leaves out each function whose body you or a macro write, and still covers the standard derives, constants and the closures in statics. On a generic function, each mark assumes the same of its bounds' methods. That includes methods that it never calls. If it calls none, write `total_if { ⊤ }` and `panics_only_if { ⊥ }` in place of the mark, so that its callers needn't show anything of them. Most functions can [say the same in a `spec`](../compiler/proving/statements/README.md#naming-the-other-clauses).
 
-A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`.
+A closure keeps its crate's mark even if its function has a `panics_only_if`. To let it panic, give it its own, as in `|it| panics_only_if { ⊤ } { check(it) }`. If its `spec` promises less than its crate's mark, write `#[partial]` before its bars.
 
 Ending assumes that no thread is starved. For an `async fn` it means that each poll returns, and not that the future finishes. No contract rules out running out of stack. A [limit](../compiler/proving/statements/README.md#what-a-call-may-do) can rule out the heap's abort, for code that uses the `try_` methods, as in [this program](../tests/programs/allowing/frugal).
 
@@ -317,7 +316,7 @@ Advanced model, invariant, and ghost-state features:
 
 ### Empty slots, in-place editors, and snapshots
 
-A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `alloc::Gap<T, A>` edits a `Vec` in place across three runs.
+A `std::slot::Slot<T>` is room for a `T`, with no flag. A clause sees an `Option T`, so a buffer that is partly full can be safe code. Its `put`, `get`, `get_mut`, `take` and `clear` are safe, and all but `put` require that it is full. `core::slot` also has `empty_array`, `from_array`, `take_array`, `values`, `values_mut`, `move_within`, `move_from`, `copy_from`, `clone_from`, `fill`, and `with_slots` (which safely turns `&mut [T]` into `&mut [Slot<T>]` for a closure whose postcondition restores `AreFull`). On the heap, `std::slot::Slots<T>` (`alloc::slot::Slots<T>`) is a verified `List (Option T)` buffer with `try_with_capacity` and `try_grow`, and `std::vec::Gap<T, A>` (`alloc::Gap<T, A>`) edits a `Vec` in place across three runs.
 
 ```rattle
 pub struct Stack<T> {
@@ -390,14 +389,21 @@ That adds the goal `prove`, and later goals get its fact as `known.prove`. It is
 
 A loop's invariant goes in [`proofs/Invariants.antt`](../tests/programs/vec/app/proofs/Invariants.antt), with a decreasing measure if the loop has to end. An invariant sees what a `&` variable points to as its `.now` (and `now.v-initial` for the entry value of a variable changed in the loop), while a measure sees it directly. If a function mentions a type like `String`, its answers and invariants may have to take [that type's hidden part](../compiler/proving/statements/README.md#hidden-parts).
 
-A recursive `f` that has to end gives a size there, as `abbrev pub f-size`.
+A recursive `f` that has to end gives a size there, as `abbrev pub f-size`. Each call within a cycle must strictly decrease the size. By default it must be independent of the last values of mutable references. If a trait's ghost member may read a last value, give an upper bound as well. For example, [this recursive function](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/src/lib.rt) takes a ghost `fuel` and gives this bound in [its invariants](../compiler/proving/proof-terms/tests/examples/recursion/size_bound/proofs/Invariants.antt).
+
+```antt
+abbrev pub run-size-bound {𝓁} : (g : _) (ghosts : _) → given.run-size-bound-given {𝓁} g ghosts
+run-size-bound _ ghosts = ghosts.fuel
+```
+
+The bound sees only the generics and ghost arguments. Omit either binder if the function has none of that kind. The goal `run-size-bounded` asks you to prove that the size at entry is at most the bound, given `requires` and `total_if`. The fuel itself can stay the same on every call.
 
 That file also gives a call's ghost arguments. Inside `f-given`, `CALL-ghosts` sees only plain parameters (no lifetimes or type parameters); local variables still need a small helper function, but generic or lifetime parameters can be read directly by giving `f-CALL-ghosts {𝓁} : f-CALL-ghosts-given {𝓁}` as a standalone declaration in `Invariants.antt` (with a `CALL-ghosts-settled` goal, defaulting to `refl`). Where a call passes `core::marker::Brand` for a methodless ghost trait, `Invariants.antt` instantiates that trait's members from the caller's plain arguments (such as `Brand-Opening = λ args. record { total = args.total }`), as in [`tests/programs/keyed/bank`](../tests/programs/keyed/bank/proofs/Invariants.antt) and [`ghosts`](../compiler/proving/proof-terms/tests/examples/ghosts/proofs/Invariants.antt).
 
 Additional prover hooks in `proofs/` and `specs/`:
 
 - **Prefix-scoped tactics (`PREFIX-default_tactic`):** `pub ruleset m-default_tactic = (...)` in `proofs/Lib.antt` applies to every proof name matching the longest prefix `m`, avoiding global ruleset blowup ([`tests/prover/tactics`](../tests/prover/tactics/proofs/Lib.antt)). Public submodules of `proofs/Lib.antt` can export `f` or `f-GOAL` directly without re-exporting them in `Lib.antt`.
-- **Loop bounds, partial-function measures & settled sizes:** `f-loop-i-bound` supplies a constant upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
+- **Loop bounds, partial-function measures & settled sizes:** Like `f-size-bound`, `f-loop-i-bound` supplies an initial upper bound when a measure depends on generic `&mut` end values; `f-loop-i-measure` gives a measure for a single loop under a leveled lock inside a partial function; `X-size-settled` proves once per generic recursive type that its size is independent of `&mut` ends (`RattleStatements.Proofs.Settled.by_induction`).
 - **Short slices & stable goal contexts:** `NAME-short_slices : Unit {0}` in `Invariants.antt` tells proofs that slices of non-ZST structs/enums/references fit in `isize`. Factor large goal proofs into helper lemmas taking `known : needs.f-at-GOAL`.
 - **Detached trait specs & test-only proofs:** `specs/Impls.antt` can supply omitted ghost members or replace default ghost members for any trait impl (including macro-generated impls), while `proofs/Impls.antt` is wrapped opaquely so proof edits do not recheck downstream crates. Test-only specs and proofs live in `specs/ForTests.antt`, `proofs/ForTests.antt`, `proofs/Invariants/ForTests.antt`, and `proofs/Impls/ForTests.antt`.
 
@@ -546,7 +552,7 @@ Rattle does not enforce Rust's object-safety restrictions on `dyn Trait`: `final
 
 A clause sees the list of its lanes, and each contract says [what happens in one lane](../library/core/specs/Numbers/Simd.antt). A comparison gives a `Mask`, and that file's `bools` says which of its lanes are set. Your `specs/` imports what it needs of these, as [here](../tests/prover/vectors). [A ruleset](../tests/library/simd/contracts/proofs/Lib.antt) proves simple goals.
 
-A cast from or to floats works a lane at a time. `simd_swizzle!` calls `swizzle` or `shuffle`, which panic at an index past their vectors, as `extract` does. Such a call is one operation if its types are known and its indices are literals, and otherwise works a lane at a time. `reverse`, the rotations, `interleave` and `deinterleave` use such operations on 16 bytes, and on 32 whose lanes have 8 or 16 bits. For a table lookup, `swizzle_dyn` takes its indices as a vector and gives 0 for one that is past the end, and `swizzle_dyn_within` does that in each block of lanes. Lanes of `usize` have no casts or arithmetic.
+A cast from or to floats works a lane at a time. `simd_swizzle!` calls `swizzle` or `shuffle`, which panic at an index past their vectors, as `extract` does. Such a call is one operation if its types are known and its indices are literals, and otherwise works a lane at a time. `reverse`, the rotations, `interleave` and `deinterleave` use such operations on 8 bytes whose lanes have 8 bits, on 16 bytes, and on 32 bytes (except `usize`). For a table lookup, `swizzle_dyn` takes its indices as a vector and gives 0 for one that is past the end, and `swizzle_dyn_within` does that in each block of lanes. Lanes of `usize` have no casts or arithmetic.
 
 An integer `/` or `%` works a lane at a time, and panics at a divisor of zero. `strict_add` and `strict_sub` panic where a lane overflows, and the `unchecked_` forms require that none does, so [their results are exact](../library/core/specs/Numbers/Lanes.antt).
 
@@ -568,12 +574,12 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - `Box::pin` pins a value on the heap, `as_mut` lends it, and `set` drops it in place for another. `Pin` is only an alias: `Pin<Box<T>>` is `PinBox<T>`, and `Pin<&mut T>` is `&pin mut T`. Either may point to a `dyn`, and be upcast. `Pin::new` pins a pointer to an `Unpin` value. A `&pin mut` of a future is a future, and so is a `&mut` or a `Box` of an `Unpin` one, unless that is a `dyn`.
 - `&pin const T` is a shared pinned reference, and taking one pins its place. A `&pin mut T` coerces to it, and it coerces to `&T`. In a clause, what it points to is `x.reference.now`.
 - A pinned reference to an array coerces to `&pin mut [T]` or `&pin const [T]`. Its elements are pinned, and are reached by index.
-- A linear value can't live across an `await` in a `Drop` future (including any `async` block), since the future may be dropped there. Marking an `async fn` `#[linear]` (or giving it a linear or `pin` parameter) suppresses its `Drop` impl so its future is linear and **can** hold linear values across `.await` (`#[linear]` on a non-`async` `fn` is currently a no-op). Custom `Future` impls also define `fn finish(pin self);` plus ghost members `reaches`, `finished`, and `suspends` ([`core/src/future.rt`](../library/core/src/future.rt)). Patterns support `pin` and `ref pin mut` bindings.
+- A linear value can't live across an `await` in a `Drop` future (including any `async` block), since the future may be dropped there. Marking an `async fn` `#[linear]` (or giving it a linear or `pin` parameter) suppresses its `Drop` impl so its future is linear and **can** hold linear values across `.await`. Native `.rt` rejects `#[linear]` on non-`async` functions. Custom `Future` impls also define `fn finish(pin self);` plus ghost members `reaches`, `finished`, and `suspends` ([`core/src/future.rt`](../library/core/src/future.rt)). Patterns support `pin` and `ref pin mut` bindings.
 - `do { body } finally { cleanup }` evaluates `body` and runs `cleanup` on every exit (`return`, `break`, `continue`, `?`, and `.await` cancellation); `cleanup` cannot `return`, `break`, `continue`, or `.await`. Works with linear types.
 - `impl !Send for T {}`, `impl !Sync for T {}`, and `impl !Unpin for T {}` opt a local type out of those auto-traits unconditionally.
-- **Attributes:** Structs and enums accept `#[repr(align(N))]` (power of two up to 4096), `#[repr(transparent)]`, `#[repr(C)]` on structs (preserving written field order), `#[repr(u8..u64 | i8..i64 | usize | isize)]` on enums, `#[default]` (on unit enum variants for `#[derive(Default)]`), and `#[non_exhaustive]`. Functions accept `#[track_caller]`, `#[cold]`, and `#[inline]` / `#[inline(always)]` / `#[inline(never)]` (note: `#[cold]`/`#[inline]` on closures and `#[must_use]` are accepted by the parser/resolver but are currently no-ops). Crates accept `#![edition = "2026"]`.
+- **Attributes:** Structs and enums accept `#[repr(align(N))]` (power of two up to 4096), `#[repr(transparent)]`, `#[repr(C)]` on structs (preserving written field order), `#[repr(u8..u64 | i8..i64 | usize | isize)]` on enums, `#[default]` (on unit enum variants for `#[derive(Default)]`), and `#[non_exhaustive]`. Functions accept `#[track_caller]`, `#[cold]`, and `#[inline]` / `#[inline(always)]` / `#[inline(never)]`. Closures accept `#[cold]` and `#[inline]` too, for the function made from their body. In `.rt` files, `#[track_caller]` is refused where something else fixes the signature: on `main`, tests, trait and trait impl methods, and `async`, `unsafe`, `asm`, foreign or `extern` functions. There, a statement also can't discard a non-`()` value whose function, type or trait (behind `impl` or `dyn`) is `#[must_use]`, nor the output of a `#[must_use] async fn`. `let _ = ..` discards it on purpose. In a trait's impl, put `#[must_use]` on the trait's method instead. `.rs` files accept all of these, as Rust does. Crates accept `#![edition = "2026"]`.
 - **Late-bound linking & FFI:** `unsafe extern "Rattle"` declares functions and zero-sized ghost types defined by a downstream crate via `#[unsafe(defines(path))]` (used by [`global`](../library/global/README.md) and `#[global_allocator]`). `unsafe extern "C"` (`safe fn`, `#[link_name]`, `#[unsafe(no_mangle)]`, `#[unsafe(export_name)]`) and `#[rust_path = "..."] extern "Rust"` (`#[rust_name]`, opaque boxed types, `rattle shims`) produce conditional MIR verdicts (`IsVerifiedBeside`) when listed in `axioms` ([FFI README](../compiler/backend/abi/ffi/README.md)).
-- **Pre-mounted AnTT libraries & float solvers:** Every crate's default `//bazel:logic` in this repository already mounts `std`, `native` (including `native.Bool.eq_of_all_below` for one-`refl` finite-table proofs, `native.Int`, `native.Rat`, `native.Fin`, `native.Gcd`), `text`, `reals`, zero-axiom `solver` (reflective `ring`, `field`, `field_simp`, `ideal`, `linarith`, `nlinarith`, `normal`, `NormNum`, `tauto`, `order`, and `OrderLaws` positivity/monotonicity), `collections`, `seplogic`, and [`RattleFloats`](../logic/floats/README.md) (`Solve.Rat`, `Solve.Real`, and symbolic error-cancellation verifier `Tracking`/`Code`/`Report`, with `.For binary32` for `f32`). Downstream `snek` wiring in `rattle2`'s `rattle/steps.py` is separate. `//antt:reals_classical` can be added via `rattle_logic`.
+- **Pre-mounted AnTT libraries & float solvers:** Every crate's default `//bazel:logic` in this repository already mounts `std`, `native` (including `native.Bool.eq_of_all_below` for one-`refl` finite-table proofs, `native.Int`, `native.Rat`, `native.Fin`, `native.Gcd`), `text`, `reals`, zero-axiom `solver` (reflective `ring`, `field`, `field_simp`, `ideal`, `linarith`, `nlinarith`, `normal`, `NormNum`, `tauto`, `order`, and `OrderLaws` positivity/monotonicity), `collections`, `seplogic`, and [`RattleFloats`](../logic/floats/README.md) (`Solve.Rat`, `Solve.Real`, and symbolic error-cancellation verifier `Tracking`/`Code`/`Report`, with `.For binary32` for `f32`). Downstream `snek` wiring in `kixel-ai/snek`'s `rattle/steps.py` is separate. `//antt:reals_classical` can be added via `rattle_logic`.
 - **Additional stdlib primitives:** Beyond `core`, `alloc`, and `std`, `rattle/library/` includes [`arena`](../library/arena/README.md) (lock-free & local bump arenas), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md) (`trim`, `release_kept`), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md). Notable verified APIs include fallible `try_*` collection methods & `Zeroable`/`Vec::zeroed`/`ExtendZeroed`, `core::slice::{are_bytes, pairs_mut, chunk_at_mut, copy_run, fill_bytes, fill_copies, get_disjoint_mut, words::{find_byte, rfind_byte}, sort::{sort_stably, spare_len, sort_heap}}`, unsigned `carryless_mul`/`bit_deposit` (`pdep`)/`bit_extract` (`pext`)/`funnel_shl`/`funnel_shr`, `core::simd::{sha256, Elementary, ToBytes}`, `Simd::*_faithful`, 17 proved `f64::*_nearest` functions, safe `hint::prefetch` & verified `hint::assert_unchecked`, `std::fs::logged`, `StdinSession`/`StdoutSession::end`, vectored/cmsg `std::io::{read_vectored*, write_vectored*, send_message*, receive_message*, pipe}`, `std::signal::Signals`, `std::net::dns::Resolver`, `Instant::try_now`, `std::env::{try_args, var_bytes}`, and [`RattleReordering`](../logic/reordering/README.md).
 - An `async` block captures as a closure does, and [takes an `async fn`'s clauses](../tests/programs/blocks/src/main.rt). It can't capture a linear value, and it outlives only what its function's type parameters do. There are no generators.
 - An `async` closure is a closure that returns such a block, which takes the arguments. It can't lend its captures yet. So it is `FnOnce` if it changes one, and if it is `move`, it can't change a copy or only read what has a destructor, unless it is passed as `FnOnce`. With `|x: &T|` each call picks its lifetime, which the output can't have. It takes no clauses, and there is no `AsyncFn`.
@@ -598,6 +604,127 @@ Code that is generic in the count needs `LaneCount<N>: SupportedLaneCount`. Code
 - [The borrow checker](../compiler/borrowck/README.md) follows a loan path by path (Polonius-style fallback), supports an unheld-loans pass for returned `impl Trait + 'a`, ranges `for<'a>` only over well-formed lifetimes, and defers GAT `where` clauses to call sites.
 
 The READMEs of [`core`](../library/core/README.md), [`alloc`](../library/alloc/README.md), [`std`](../library/std/README.md), [`arena`](../library/arena/README.md), [`bump`](../library/bump/README.md), [`heap`](../library/heap/README.md), [`os`](../library/os/README.md), [`access`](../library/access/README.md), and [`global`](../library/global/README.md) describe the libraries.
+
+## Exporting MIR
+
+Use `rattle verdict --mir` to write the checked program for another backend, in the format
+described above. These two options are independent and leave that format unchanged. Neither
+takes a verdict with `--axiom`, and `--mir-opt` takes no program with `asm fn` machine code.
+
+* `--mir-opt scalarize` or `--mir-opt=scalarize` runs the whole-program MIR optimizer
+  after the verdict. Inlining, specialization and loop unrolling can expose more places
+  for promotion and splitting to replace with scalar locals. Pass each crate's
+  `--bodies FILE` to honor its inline and cold hints. Without a file the optimizer
+  treats those functions as unmarked. Some bodies may stay unchanged. Use `--notes` to
+  see which functions the optimizer gave up on and why.
+* `--mir-metadata FILE` on the verdict writes optional facts about the serialized bodies.
+  On its own this can describe stack projections. To include facts about arguments, also
+  use `--mir-metadata FILE` on each relevant theorem step. It writes a separate binary
+  evidence file without changing the theorem. Supply each such file to the verdict with
+  `--mir-evidence FILE`. The verdict rejects stale or duplicate evidence for a function.
+
+For a standalone program, with the usual logic and crate options, run
+
+```sh
+rattle bodies --crate-name app --output app.bodies app.rt
+rattle theorem --crate-name app --output app.theorem --mir-metadata app.evidence \
+    "${logic[@]}" app.rt
+rattle verdict --crate-name app --output app.mir --mir --mir-opt scalarize --notes \
+    --bodies app.bodies --mir-metadata app.meta --mir-evidence app.evidence \
+    "${logic[@]}" app.theorem
+rattle interpret --mir --crate-name app --output app.result app.mir
+```
+
+`interpret --mir` reads one `proved-mir` file without machine code and checks its header, limits
+and entry point. The
+interpreter ignores the sidecar. Without `--mir`, it still takes per-crate MIR files.
+
+### MIR metadata version 1
+
+The file is ASCII with one space between fields and one newline after each line. All numbers
+are unsigned decimal. A header and final `end` enclose zero or more records in this format.
+
+```text
+rattle-mir-metadata 1 CHECKSUM
+noalias FUNCTION PARAMETER
+inbounds FUNCTION STATEMENT
+end
+```
+
+`CHECKSUM` is the MIR file's stored checksum (the last eight bytes read big-endian).
+`FUNCTION` is the function's 64-bit MIR item ID. A `noalias` record refers to one zero-based
+MIR parameter for the entire call. An `inbounds` record covers the place projections of one
+load, store, address calculation or variant read. Count statements from zero in MIR preorder,
+including each enclosing statement before its bodies, true before false, and switch arms in
+order before the default. A missing record grants no optimization.
+
+For example, `fn copy(x: &mut u32, y: &mut u32) { *x = *y; }` can get a `noalias`
+record for each argument. `fn apply(x: &mut u32, key: &u32) { *x ^= *key; }` can get one for
+`x`. Reads through shared integers and integer arrays, and checked accesses to integer slices,
+don't prevent a `noalias` record on a separate mutable reference. Shared references get no
+record themselves. An indexed slice access can get `inbounds` when its index
+is checked against that slice's length, including inside a loop. A slice argument is
+an aggregate and gets no `noalias` parameter flag.
+
+Validate the MIR and the complete sidecar, including its version, checksum, record kinds and
+indices, before using any fact. Discard stale, malformed or unsupported metadata. See
+[the trust boundary and derivation rules](THREAT_MODEL_DETAILS.md#mir-export-metadata).
+
+## Output for tools
+
+These are for agents and scripts. Without their options, every step prints and exits as before.
+
+### Errors as JSON
+
+`rattle build`, `contracts`, `theorem` and `verdict` take `--diagnostic-format json`. The step then writes one JSON document on one line of standard output, whether it succeeds or fails. The usual text still goes to standard error, and the exit status is the same. `--diagnostic-format text` is the default. An argument that the step refuses is reported only as text, since the report starts once the arguments are read. `--incremental` and `--watch` refuse the option, because their standard output has a line of `ok` or `failed` for each build.
+
+| Key | Holds |
+|---|---|
+| `version` | `1`. It changes when a key goes away or means something else, and not when one is added |
+| `error_count` | How many errors there are, or 0 if the step succeeded. `diagnostics` has only the first ones, as the text does |
+| `diagnostics` | The errors in the order of the text, or the warnings of `--weak-contracts` |
+
+Each diagnostic has these keys:
+
+| Key | Holds |
+|---|---|
+| `severity` | `error` or `warning` |
+| `kind` | One of the kinds below. More may be added |
+| `message` | The text, without `error:`. Its first line is the summary, and a proof's open goals are on the others |
+| `location` | `null`, or `{"file", "start_byte", "end_byte"}`. The bytes count from 0 in the file on disk, and the end is the first position after. Code that a macro wrote has the place of the call |
+| `macro_expansion` | Such places again, for code that a macro of this crate wrote: where its rules have the code, and then each call in a macro's rules that led there. The innermost is first |
+
+An empty `location`, where both ends are equal, stands for the item that starts there.
+
+| `kind` | An error in |
+|---|---|
+| `syntax`, `resolve`, `type`, `trait`, `borrow`, `elaboration`, `lowering`, `compile` | Compiling the source |
+| `antt` | An AnTT file, or a clause that AnTT refuses |
+| `goal` | A proof that is missing or fails. `message` lists the open goals |
+| `statement`, `unsupported` | Stating or proving something that the prover can't express yet, or stale contracts |
+| `io` | The use of an unconfined function |
+| `typing` | The check of a theorem's MIR |
+| `link` | Linking a verdict's theorems |
+| `internal` | The compiler |
+| `general` | Anything with no place, such as a file that can't be read |
+| `weak-contract` | Nothing: this is the warning below |
+
+```json
+{"version":1,"error_count":1,"diagnostics":[{"severity":"error","kind":"type","message":"expected `u8`, found `bool`","location":{"file":"src/lib.rt","start_byte":18,"end_byte":22},"macro_expansion":[]}]}
+```
+
+### Contracts that say nothing
+
+`rattle theorem --weak-contracts` also asks AnTT two questions of each function's contract, and warns on standard error where it proves one:
+
+- The `requires` implies `⊥`, so no arguments meet it, and each `ensures` holds for no reason.
+- An `ensures` follows from the `requires` for every result of its type, as `result < 256` does for a `u8`.
+
+A warning changes neither the theorem's bytes nor the exit status. With `--diagnostic-format json`, the report has the warnings too. Only a proof gives a warning, so silence doesn't mean that a contract is strong. Parameters and results of `u8` to `u128` count as in range, and other types give no such fact. `main`, constants, closures, async functions, methods of a trait or its impls, and functions with an `impl Trait` in their result aren't asked about. The option needs a whole theorem, so `--trial` refuses it.
+
+### Contracts as data
+
+`rattle contract-list ROOT --crate-name NAME --output FILE` writes a line of JSON for each function, with its place, generics, parameters, result, marks and clauses. It needs no proofs. [The page of the format](CONTRACTS-JSON.md) describes it.
 
 ## What is missing
 

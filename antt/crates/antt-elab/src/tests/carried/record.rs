@@ -85,11 +85,23 @@ fn a_root_stands_over_parts_while_nothing_that_is_carried_moves() {
     }
 }
 
+/// An external publisher can replace the directory itself. Make the output
+/// elsewhere: another AnTT writer using the same directory would be locked out.
+fn replace_bb(room: &Room, build: impl FnOnce(&Room) -> Library) {
+    let other = Room::new("external-publisher");
+    build(&other);
+    let target = room.0.join("Bb");
+    std::fs::rename(&target, other.0.join("previous")).expect("take away the old directory");
+    std::fs::rename(other.0.join("Bb"), target).expect("put the other output in place");
+}
+
 /// The lower steps run again after a check has made its key, so it reads parts of which the key does not speak. Then they go back: after the check, or before it ends.
 #[test]
 fn no_line_is_made_over_parts_that_came_after_the_key() {
-    let (there, back): (Meanwhile, Meanwhile) =
-        (|r| _ = lower(r, "Bb", "s z"), |r| _ = lower(r, "Bb", "z"));
+    let (there, back): (Meanwhile, Meanwhile) = (
+        |r| replace_bb(r, |out| lower(out, "Bb", "s z")),
+        |r| replace_bb(r, |out| lower(out, "Bb", "z")),
+    );
     let text = "from Bb.Top use N, z, s, Path, t\n\npub p : Path N t (s z)\np = λ _. s z\n";
     for at_the_end in [|_: &Room| {}, back] {
         let room = Room::new("record-meanwhile");
@@ -117,7 +129,10 @@ fn what_stood_is_judged_again_over_parts_that_came_after_the_key() {
         c.module("Cc.Top").expect("reported").accepted()
     };
     assert!(run("from Bb.Top use N, z\n\npub x : N\nx = z\n"));
-    MEANWHILE.set(Some([|r| _ = lower(r, "Bb", "s z"), |_| {}]));
+    MEANWHILE.set(Some([
+        |r| replace_bb(r, |out| lower(out, "Bb", "s z")),
+        |_| {},
+    ]));
     assert!(!run(
         "from Bb.Top use N, z, s, Path\nfrom Cc.Low use p\n\npub bad : Path N (s z) z\nbad = p\n"
     ));
@@ -179,7 +194,10 @@ fn a_right_text_is_accepted_though_the_lower_steps_run_meanwhile() {
         step_as(&room, "Cc", roots, handed, &["Bb"], false).accepted()
     };
     assert!(run(&["Cc.Top"], ""));
-    MEANWHILE.set(Some([|_| {}, |r| _ = lower_with_a_statement(r, "s z")]));
+    MEANWHILE.set(Some([
+        |_| {},
+        |r| replace_bb(r, |out| lower_with_a_statement(out, "s z")),
+    ]));
     assert!(run(&["Cc.Top", "Cc.Up"], "-- edited\n"));
 }
 
@@ -287,7 +305,7 @@ fn nothing_is_loaded_after_a_part_was_refused() {
         (c.accepted(), c.first_attempt.is_some())
     };
     assert_eq!(run(["a", "b"]), (true, false));
-    MEANWHILE.set(Some([|r| _ = lower(r, "s z"), |_| {}]));
+    MEANWHILE.set(Some([|r| replace_bb(r, |out| lower(out, "s z")), |_| {}]));
     assert_eq!(run(["c", "d"]), (true, true));
 }
 

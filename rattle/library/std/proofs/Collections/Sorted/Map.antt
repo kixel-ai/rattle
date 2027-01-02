@@ -46,39 +46,39 @@ pub collections-btree_map-impl-BTreeMap-K-V-range_mut-returns-clause-valid :
 collections-btree_map-impl-BTreeMap-K-V-range_mut-returns-clause-valid g it =
     rw it.end-self (sorted (it.range_mut_between.ensures.keeps.valid g.K-Ord.cmp it.invariant_of-self-sorted.valid))
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-pop_first-invariant_of-sorted :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-pop_first-invariant_of-sorted-goal
-collections-btree_map-impl-BTreeMap-K-V-2-pop_first-invariant_of-sorted g it =
+pub collections-btree_map-impl-BTreeMap-K-V-pop_first-invariant_of-sorted :
+    needs.collections-btree_map-impl-BTreeMap-K-V-pop_first-invariant_of-sorted-goal
+collections-btree_map-impl-BTreeMap-K-V-pop_first-invariant_of-sorted g it =
     record { valid = it.pop_first.ensures.valid g.K-Ord.cmp it.invariant_of-self-sorted.valid }
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-pop_last-invariant_of-sorted :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-pop_last-invariant_of-sorted-goal
-collections-btree_map-impl-BTreeMap-K-V-2-pop_last-invariant_of-sorted g it =
+pub collections-btree_map-impl-BTreeMap-K-V-pop_last-invariant_of-sorted :
+    needs.collections-btree_map-impl-BTreeMap-K-V-pop_last-invariant_of-sorted-goal
+collections-btree_map-impl-BTreeMap-K-V-pop_last-invariant_of-sorted g it =
     record { valid = it.pop_last.ensures.valid g.K-Ord.cmp it.invariant_of-self-sorted.valid }
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-retain-invariant_of-sorted :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-retain-invariant_of-sorted-goal
-collections-btree_map-impl-BTreeMap-K-V-2-retain-invariant_of-sorted g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-retain-invariant_of-sorted :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-retain-invariant_of-sorted-goal
+collections-btree_map-impl-BTreeMap-K-V-3-retain-invariant_of-sorted g it =
     record { valid = it.keep_if.ensures.valid g.K-Ord.cmp it.invariant_of-self-sorted.valid }
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-retain-returns-clause-valid :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-retain-returns-clause-valid-goal
-collections-btree_map-impl-BTreeMap-K-V-2-retain-returns-clause-valid g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-retain-returns-clause-valid :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-retain-returns-clause-valid-goal
+collections-btree_map-impl-BTreeMap-K-V-3-retain-returns-clause-valid g it =
     rw it.end-self (sorted (it.keep_if.ensures.valid g.K-Ord.cmp it.invariant_of-self-sorted.valid))
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-sorted :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-sorted-goal
-collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-sorted g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-sorted :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-sorted-goal
+collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-sorted g it =
     record { valid = it.split_off.ensures.kept g.K-Ord.cmp it.invariant_of-self-sorted.valid }
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-result :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-result-goal
-collections-btree_map-impl-BTreeMap-K-V-2-split_off-invariant_of-result g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-result :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-result-goal
+collections-btree_map-impl-BTreeMap-K-V-3-split_off-invariant_of-result g it =
     record { valid = it.split_off.ensures.moved g.K-Ord.cmp it.invariant_of-self-sorted.valid }
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-split_off-returns-clause-valid :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-split_off-returns-clause-valid-goal
-collections-btree_map-impl-BTreeMap-K-V-2-split_off-returns-clause-valid g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-split_off-returns-clause-valid :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-split_off-returns-clause-valid-goal
+collections-btree_map-impl-BTreeMap-K-V-3-split_off-returns-clause-valid g it =
     let valid = it.invariant_of-self-sorted.valid in
     (rw it.end-self (sorted (it.split_off.ensures.kept g.K-Ord.cmp valid)),
       sorted (it.split_off.ensures.moved g.K-Ord.cmp valid))
@@ -103,9 +103,9 @@ pub collections-btree_set-impl-Clone-for-BTreeSet-K-clone-returns :
 collections-btree_set-impl-Clone-for-BTreeSet-K-clone-returns g it exact =
     it.clone.ensures.value.1 exact (λ _ _ _. refl) ∙ sym it.fields_of-self.is
 
-pub collections-btree_map-impl-BTreeMap-K-V-2-append-invariant_of-sorted :
-    needs.collections-btree_map-impl-BTreeMap-K-V-2-append-invariant_of-sorted-goal
-collections-btree_map-impl-BTreeMap-K-V-2-append-invariant_of-sorted g it =
+pub collections-btree_map-impl-BTreeMap-K-V-3-append-invariant_of-sorted :
+    needs.collections-btree_map-impl-BTreeMap-K-V-3-append-invariant_of-sorted-goal
+collections-btree_map-impl-BTreeMap-K-V-3-append-invariant_of-sorted g it =
     record { valid = it.append_by.ensures.empties.1 g.K-Ord.cmp }
 
 -- ---- A set's last key

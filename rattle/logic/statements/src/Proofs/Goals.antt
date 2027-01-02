@@ -4,7 +4,7 @@
 -- A goal gives every spec that its contract stands for.
 
 mod Goals {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ
+from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌⊢◌
 from RattleContracts.Crate {𝓁} use Implements, no_specs
 from RattleContracts.Forms.Header {𝓁, 𝓁} use MeetsSpec
@@ -15,7 +15,7 @@ from RattleDescriptions.Callable {𝓁} use Callable, clauses_at, row_at
 from RattleDescriptions.Calls use Floor, IsDeepEnough, Receiver, ThisCall, Wanted
 from RattleDescriptions.Clauses {𝓁} use Arguments, Clauses, Starred, header_for
 from RattleDescriptions.Function {𝓁} use
-    FunctionContract, HasTriples, Instance, Offer, Size, at_floor, bounds_at, cycle_floor,
+    FunctionContract, HasTriples, Instance, Offer, Size, SizeBound, at_floor, bounds_at, cycle_floor,
     cycle_measure, cycle_offer, limited, no_ends, partial_offer, permissions_if, ranked_offer,
     total_below
 from RattleDescriptions.Mode {𝓁} use
@@ -41,7 +41,8 @@ from RattleSpecs.Proofs.SepQuantifiers use for_each, give
 from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Proofs.SepTripleStarting use from_each
 from RattleSpecs.Spec {𝓁} use AreGranted, Trees
-from RattleStatements.Goal {𝓁} use AreMet, Budget, Goal, MayRoam, own_floor, within_size
+from RattleStatements.Goal {𝓁} use
+    AreMet, BodyGoal, Budget, Goal, MayRoam, WithBound, own_floor, within_size
 from RattleStatements.Mode {𝓁} use deepened
 from RattleStatements.Proofs.Calls {𝓁} use all_met_above, from_bounds
 from RattleStatements.Proofs.Floors {𝓁} use
@@ -106,6 +107,26 @@ below_rank callees limit floor =
     one_below {each = λ count. cycle_measure (suc callees) count floor} limit
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  abbrev pub BoundFor : (f : FunctionContract) → Option (Size f) → Type (𝓁 + 1)
+  BoundFor _ none = Unit {𝓁 + 1}
+  BoundFor f (some size) = SizeBound S.declarations f size
+
+  -- A settled size supplies its own bound. Otherwise take the bound and its proof
+  -- from the goal, before picking a budget for any particular call.
+  pub with_bound : (f : FunctionContract) (size : Option (Size f)) (P : Type (𝓁 + 2))
+      → WithBound S.declarations f size P → BoundFor f size × P
+  with_bound _ none _ = λ p. (tt, p)
+  with_bound f (some size) P =
+      elim size.is_settled
+        as (λ it. WithBound S.declarations f (some (record size { is_settled = it })) P
+            → SizeBound S.declarations f size × P) [
+              | none ↦ λ p. (record { bound = p.0.bound; is_bounded = p.0.is_bounded }, p.1)
+              | some same ↦ λ p. (record {
+                  bound = λ g _. size.of g no_ends;
+                  is_bounded = λ g _ m this _ _. omega only (same g this.ends m);
+                }, p)
+            ]
+
   mod _ (tree : Trees) (receiver : Receiver) (parameters : List Concrete) (result : Concrete)
       (Ghost : Type 𝓁) (clauses : Ghost → Clauses) where
     abbrev MeetsIf : Option (Starred Ghost) → (Ghost → Model → Ends → Type 𝓁) → Type (𝓁 + 2)
@@ -179,7 +200,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- The arguments have some size. `Total` may say more than c does.
     at_some_size :
         (wanted : Wanted) (size : Ends → Model → ℕ) (Total : c.Ghost → ThisCall → Model → Type 𝓁)
-        → ((π : Ends) (m : Model) → size no_ends m ≡ size π m)
+        (bound : c.Ghost → Model → ℕ)
+        → ((x : c.Ghost) (m : Model) (this : ThisCall)
+            → (c.stated x).Requires this m
+            → (c.stated x).IsTotal this m → size this.ends m ≤ bound x m)
         → ((x : c.Ghost) (this : ThisCall) (m : Model)
             → Total x this m
             → (c.stated x).IsTotal this m)
@@ -188,18 +212,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             row_at
               (record c { stated = λ x. record (c.stated x) { IsTotal = Total x } })
               wanted floor)
-    at_some_size wanted size Total is_settled implies each =
+    at_some_size wanted size Total bound is_bounded implies each =
         call_by_call tree c.receiver c.parameters c.result c.Ghost
           (λ x. clauses_at (c.stated x) wanted floor)
           (λ x. (clauses_at (record (c.stated x) { IsTotal = Total x }) wanted floor).Requires)
           (λ a x.
-            (clauses_at ((total_below size (suc (size no_ends a.models)) c).stated x) wanted
+            (clauses_at ((total_below size (suc (bound a.ghost a.models)) c).stated x) wanted
               floor).Requires)
           (λ a π h. (h.0,
-            λ e. (implies a.ghost _ a.models (h.1 e),
-              let same_size = is_settled π a.models in omega only same_size),
+            λ e.
+              let total = implies a.ghost _ a.models (h.1 e) in
+              let fits = is_bounded a.ghost a.models _ h.0 total in
+              (total, omega only fits),
             h.2, h.3))
-          c.starred λ a. each (size no_ends a.models)
+          c.starred λ a. each (bound a.ghost a.models)
 
   once_granted :
       (p : Option Permissions) (goal : Type (𝓁 + 2)) → (AreGranted p → goal) → OnceGranted p goal
@@ -241,14 +267,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- The goal at one rank.
     abbrev pub GoalGiven : Option (Size f) → Type (𝓁 + 2)
     GoalGiven size =
-        (wanted : Wanted) (witnesses : Floor) (n : ℕ) (m : Measure)
+        BoundFor f size ×
+        ((wanted : Wanted) (witnesses : Floor) (n : ℕ) (m : Measure)
         (room : cycle_measure (suc callees) (suc n) witnesses ⪯ m)
         (deep : IsDeepEnough (suc callees) witnesses.depth) (g : f.Generics)
         → let it = f.at_generics S.declarations g in
           AreMet G wanted.is_total witnesses it.constraints
           → MayRoam f
           → Implements mir it.generic_args (
-              row_at (within_size f size n g it.callable) wanted (record witnesses { measure = m }))
+              row_at (within_size f size n g it.callable) wanted (record witnesses { measure = m })))
 
     abbrev pub HasRoom : (limit : ℕ) (witnesses own : Floor) → Type 0
     HasRoom limit witnesses own =
@@ -266,14 +293,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (its_trees g)
             (row_at (up_to size n g) (record { is_total = is_total; may = may }) own)
     at_size _ goal g n witnesses own may true below room granted bounds =
-        goal (record { is_total = true; may = may })
+        goal.1 (record { is_total = true; may = may })
           (record own { measure = witnesses.measure; generic = witnesses.generic }) n own.measure
           (room refl).0 (room refl).1 g
           (all_met_above G true (its g).constraints (at_own_measure below)
             (from_bounds G true witnesses (its g).constraints bounds))
           granted
     at_size _ goal g n witnesses own may false below _ granted bounds =
-        goal (record { is_total = false; may = may })
+        goal.1 (record { is_total = false; may = may })
           (deepened (record own { measure = witnesses.measure; generic = witnesses.generic })) n _
           same_measure (λ _ _. tt) g
           (all_met_above G false (its g).constraints (below_deepened (at_own_measure below))
@@ -291,7 +318,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         at_size none goal g 0 witnesses own wanted.may wanted.is_total below (room 1) granted bounds
     at_any_size (some size) goal g witnesses own wanted below room granted bounds =
         at_some_size (its_trees g) (its g).callable own wanted (size.of g)
-          (λ x. ((its g).callable.stated x).IsTotal) (size.is_settled g) (λ _ _ _ h. h)
+          (λ x. ((its g).callable.stated x).IsTotal)
+          (goal.0.bound g) (goal.0.is_bounded g) (λ _ _ _ h. h)
           λ n.
             at_size (some size) goal g n witnesses own wanted.may wanted.is_total below
               (room (suc n)) granted bounds
@@ -315,7 +343,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     in_cycle size goal g witnesses own may below zero false _ granted bounds =
         at_some_size (its_trees g) (its g).callable own (record { is_total = false; may = may })
           (size.of g) (λ x. ((total_below (size.of g) 0 (its g).callable).stated x).IsTotal)
-          (size.is_settled g) (λ _ _ _ h. h.0)
+          (goal.0.bound g) (goal.0.is_bounded g) (λ _ _ _ h. h.0)
           λ n.
             at_size (some size) goal g n witnesses own may false below (λ e. absurd (cc only e))
               granted bounds
@@ -325,8 +353,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → UsesHold G callees uses
       → (size : Option (Size f)) → Goal uses mir f size
       → GoalGiven mir f G callees size
-  at_rank _ _ _ G callees hold _ goal wanted witnesses n m room deep g =
-      goal G (budget_for callees wanted witnesses n m room deep) g hold
+  at_rank uses mir f G callees hold size goal =
+      let proved = with_bound f size (BodyGoal uses mir f size) goal in
+      (proved.0, λ wanted witnesses n m room deep g.
+        proved.1 G (budget_for callees wanted witnesses n m room deep) g hold)
 
   pub unranked : (rank : ℕ) (low : Floor) {high : Floor}
       → IsBelow (ranked_floor rank low) high

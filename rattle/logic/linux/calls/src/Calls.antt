@@ -306,6 +306,11 @@ vetted = [
   ("setsockopt_user_timeout", Sysno.setsockopt, any_arguments),
   ("setsockopt_rto_max_ms", Sysno.setsockopt, any_arguments),
   ("setsockopt_rto_min_us", Sysno.setsockopt, any_arguments),
+  ("setsockopt_udp_segment", Sysno.setsockopt, any_arguments),
+  ("setsockopt_udp_gro", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ip_recvtos", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ip_pktinfo", Sysno.setsockopt, any_arguments),
+  ("setsockopt_ip_mtu_discover", Sysno.setsockopt, any_arguments),
   ("setsockopt_ip_ttl", Sysno.setsockopt, any_arguments),
   ("setsockopt_ip_multicast_ttl", Sysno.setsockopt, any_arguments),
   ("setsockopt_ip_multicast_loop", Sysno.setsockopt, any_arguments),
@@ -341,6 +346,11 @@ vetted = [
   ("getsockopt_user_timeout", Sysno.getsockopt, tested),
   ("getsockopt_rto_max_ms", Sysno.getsockopt, tested),
   ("getsockopt_rto_min_us", Sysno.getsockopt, tested),
+  ("getsockopt_udp_segment", Sysno.getsockopt, tested),
+  ("getsockopt_udp_gro", Sysno.getsockopt, tested),
+  ("getsockopt_ip_recvtos", Sysno.getsockopt, tested),
+  ("getsockopt_ip_pktinfo", Sysno.getsockopt, tested),
+  ("getsockopt_ip_mtu_discover", Sysno.getsockopt, tested),
   ("getsockopt_ip_ttl", Sysno.getsockopt, tested),
   ("getsockopt_ip_multicast_ttl", Sysno.getsockopt, tested),
   ("getsockopt_ip_multicast_loop", Sysno.getsockopt, tested),
@@ -384,6 +394,9 @@ vetted = [
   -- These are `getxattr` and `setxattr`, from a directory.
   ("getxattrat", Sysno.getxattrat, tested),
   ("setxattrat", Sysno.setxattrat, any_arguments),
+  -- This picks which of the sockets that share a port gets each packet. A filter only reads packets,
+  -- and Linux checks it first.
+  ("setsockopt_attach_reuseport_cbpf", Sysno.setsockopt, any_arguments),
   ("exit_group", Sysno.exit_group, any_arguments),
 ]
 
@@ -392,6 +405,9 @@ allowed = map (λ (it : Vetted). (it.0, it.1)) vetted
 
 abbrev pub so_linger : List ℕ
 so_linger = [ Abi.SOL_SOCKET, 13 ]
+
+abbrev pub so_attach_reuseport_cbpf : List ℕ
+so_attach_reuseport_cbpf = [ Abi.SOL_SOCKET, Abi.SO_ATTACH_REUSEPORT_CBPF ]
 
 -- These names each stand for one command of a call, and fix its arguments from `command_index` on.
 -- No proof checks a number that the model has no name for.
@@ -440,6 +456,11 @@ commands = [
   ("setsockopt_user_timeout", [ Abi.SOL_TCP, 18 ]),
   ("setsockopt_rto_max_ms", [ Abi.SOL_TCP, 44 ]),
   ("setsockopt_rto_min_us", [ Abi.SOL_TCP, 45 ]),
+  ("setsockopt_udp_segment", [ Abi.SOL_UDP, 103 ]),
+  ("setsockopt_udp_gro", [ Abi.SOL_UDP, 104 ]),
+  ("setsockopt_ip_recvtos", [ Abi.SOL_IP, 13 ]),
+  ("setsockopt_ip_pktinfo", [ Abi.SOL_IP, 8 ]),
+  ("setsockopt_ip_mtu_discover", [ Abi.SOL_IP, 10 ]),
   ("setsockopt_ip_ttl", [ Abi.SOL_IP, 2 ]),
   ("setsockopt_ip_multicast_ttl", [ Abi.SOL_IP, 33 ]),
   ("setsockopt_ip_multicast_loop", [ Abi.SOL_IP, 34 ]),
@@ -452,6 +473,7 @@ commands = [
   ("setsockopt_ipv6_drop_membership", [ Abi.SOL_IPV6, 21 ]),
   ("setsockopt_ipv6_v6only", [ Abi.SOL_IPV6, 26 ]),
   ("setsockopt_linger", so_linger),
+  ("setsockopt_attach_reuseport_cbpf", so_attach_reuseport_cbpf),
   ("getsockopt_reuseaddr", [ Abi.SOL_SOCKET, 2 ]),
   ("getsockopt_type", [ Abi.SOL_SOCKET, 3 ]),
   ("getsockopt_error", [ Abi.SOL_SOCKET, 4 ]),
@@ -473,6 +495,11 @@ commands = [
   ("getsockopt_user_timeout", [ Abi.SOL_TCP, 18 ]),
   ("getsockopt_rto_max_ms", [ Abi.SOL_TCP, 44 ]),
   ("getsockopt_rto_min_us", [ Abi.SOL_TCP, 45 ]),
+  ("getsockopt_udp_segment", [ Abi.SOL_UDP, 103 ]),
+  ("getsockopt_udp_gro", [ Abi.SOL_UDP, 104 ]),
+  ("getsockopt_ip_recvtos", [ Abi.SOL_IP, 13 ]),
+  ("getsockopt_ip_pktinfo", [ Abi.SOL_IP, 8 ]),
+  ("getsockopt_ip_mtu_discover", [ Abi.SOL_IP, 10 ]),
   ("getsockopt_ip_ttl", [ Abi.SOL_IP, 2 ]),
   ("getsockopt_ip_multicast_ttl", [ Abi.SOL_IP, 33 ]),
   ("getsockopt_ip_multicast_loop", [ Abi.SOL_IP, 34 ]),

@@ -164,17 +164,20 @@ fn mounts_are_followed_from_where_a_linked_file_stands() {
 #[test]
 fn a_folder_with_no_real_path_is_refused() {
     use std::os::unix::fs::symlink;
+    // 17 names of 250 letters pass Linux's limit of 4,096 bytes. With `l` the way crosses 18 links. Linux
+    // allows 40, but starts a lookup over when a mount changes meanwhile, and counts both tries together.
+    const DEEP: usize = 17;
     let files = [("app", BASE), ("q", r#"{"name": "q"}"#)];
     let laid = Laid::new("long", &files);
     let (long, mut at) = ("d".repeat(250), laid.0.join("app/l"));
     symlink(".", &at).unwrap();
-    for _ in 0..20 {
+    for _ in 0..DEEP {
         std::fs::create_dir(at.join(&long)).unwrap();
         symlink(&long, at.join("n")).unwrap();
         at.push("n");
     }
     for key in ["src", "mounts"] {
-        let far = format!(r#""l{}/../../q""#, "/n".repeat(20));
+        let far = format!(r#""l{}/../../q""#, "/n".repeat(DEEP));
         std::fs::create_dir_all(at.join("../../q")).unwrap();
         let far = if key == "src" {
             far

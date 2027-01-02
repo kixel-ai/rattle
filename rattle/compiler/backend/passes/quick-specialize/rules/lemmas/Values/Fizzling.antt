@@ -11,10 +11,9 @@ from RattleDenotation.Denotation use
     Flow, choose_nans, finish_with, or_fault, run_action, run_actions, run_statement
 from RattleDenotation.Expressions use Locals, gives_in, holds_of, read, with_bits
 from RattleDenotation.Vectors use
-    read_exact,
-    Plan, as_all_ones, as_index, as_vector, becomes_bytes, build, fold_from, for_lanes, in_lane,
-    is_active, just, lane_of, plan_for, read_lane, read_lane_as, read_vector, read_words, shuffled,
-    top_bit
+    Plan, as_all_ones, as_index, as_vector, becomes_bytes, build, fold_from, for_lanes, grouped,
+    in_lane, is_active, just, lane_of, plan_for, read_exact, read_group, read_lane, read_lane_as,
+    read_vector, read_words, shuffled, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Operators use binary_mode
@@ -23,9 +22,10 @@ from RattleLanguage.Syntax use
     u8, u64,
     aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     BinaryOp, Local, Mask, Mode, Operand, Rvalue, Ty, VectorOp, all_ones_if, any_nan, assign,
-    binary, bit_cast, cast, choose_bits, constant, copy, each_lane, first_lanes, fold, from_array,
-    get_lane, intrinsic, lane_indices, mul_add, operand, reinterpret, rounding_cast,
-    saturating_cast, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
+    avg_round, binary, bit_cast, cast, choose_bits, constant, copy, dot_pairs, each_lane,
+    first_lanes, fold, from_array, get_lane, intrinsic, lane_indices, mul_add, operand, reinterpret,
+    rounding_cast, rounding_shr, saturating_cast, saturating_narrow, set_bits, set_lane,
+    sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd, simd_widening_mul, sum_abs_diff,
     swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, truncating_cast, unary, vector
 from RattleLanguage.Types use Concrete, Declarations, same_type, scalar, simd_of
 from RattleLanguage.Value use Value, has_nan, maybe_nan
@@ -200,6 +200,14 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
     result = λ values. get_or values 0 Value.unit;
   })
 
+  calm_groups :
+      (size : ℕ) (first second : Operand) (combine : Ty → List Value → List Value → Option Value)
+      → HasCalmLanes (grouped context m ty nans size first second combine)
+  calm_groups size first second combine = calm_build _ λ own count lane.
+      calm_after (read_group context m ty nans size first count lane) _ λ left.
+        calm_after (read_group context m ty nans size second count lane) _
+          λ right. calm_after (combine own left right) gives λ _. returns
+
   is_calm : (op : VectorOp) → only_moves op ≡ true → HasCalmLanes (plan_for context m ty nans op)
   is_calm (all_ones_if _) _ = calm_build _ λ own _ _. calm_after _ _ (calm_ones own)
   is_calm lane_indices _ =
@@ -252,6 +260,12 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
         λ _. plans_after (read_words context m ty nans 4 words) _ λ _. planned tt
   is_calm (sha256_schedule words) _ =
       plans_after (read_words context m ty nans 16 words) _ λ _. planned tt
+  is_calm (avg_round a b) _ = calm_groups 1 a b _
+  is_calm (saturating_narrow a) _ = calm_groups 1 a a _
+  is_calm (rounding_shr a b) _ = calm_groups 1 a b _
+  is_calm (dot_pairs a b) _ = calm_groups 2 a b _
+  is_calm (sum_abs_diff a b) _ = calm_groups 8 a b _
+  is_calm (simd_widening_mul a b) _ = calm_groups 1 a b _
   is_calm (aes_enc_round a b) _ =
       plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (read_exact context m ty nans u8 16 b) _ λ _. planned tt
   is_calm (aes_enc_last a b) _ =
@@ -395,6 +409,12 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   stops (reinterpret _) p = has_no_plan (grind_qf only p)
   stops (sha256_rounds _ _) p = has_no_plan (grind_qf only p)
   stops (sha256_schedule _) p = has_no_plan (grind_qf only p)
+  stops (avg_round _ _) p = stops_build _ λ _ _. grind_qf only p
+  stops (saturating_narrow _) p = stops_build _ λ _ _. grind_qf only p
+  stops (rounding_shr _ _) p = stops_build _ λ _ _. grind_qf only p
+  stops (dot_pairs _ _) p = stops_build _ λ _ _. grind_qf only p
+  stops (sum_abs_diff _ _) p = stops_build _ λ _ _. grind_qf only p
+  stops (simd_widening_mul _ _) p = stops_build _ λ _ _. grind_qf only p
   stops (aes_enc_round _ _) p = has_no_plan (grind_qf only p)
   stops (aes_enc_last _ _) p = has_no_plan (grind_qf only p)
   stops (aes_dec_round _ _) p = has_no_plan (grind_qf only p)

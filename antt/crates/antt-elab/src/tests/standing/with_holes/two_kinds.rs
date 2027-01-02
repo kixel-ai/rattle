@@ -437,7 +437,12 @@ fn a_copy_of_the_one_record_under_the_others_name_is_read_as_none() {
 // ------------------------------------------------------------------------------------------------ two runs at once
 
 /// One check of modules held in memory, with nothing held of it: for a check beside which another one runs over the same directory.
-fn bare(texts: Texts, dirs: Dirs, roots: &[&str], under: Under) -> LibraryChecked {
+fn bare(
+    texts: Texts,
+    dirs: Dirs,
+    roots: &[&str],
+    under: Under,
+) -> Result<LibraryChecked, crate::session::SessionRefused> {
     let Texts::Memory(texts) = texts else {
         panic!("the modules are held in memory")
     };
@@ -445,15 +450,14 @@ fn bare(texts: Texts, dirs: Dirs, roots: &[&str], under: Under) -> LibraryChecke
     antt_terms::with_large_stack(move |stack| {
         let mut resolve = MemoryModules(texts.into_iter().collect());
         check_modules(&roots, &mut resolve, options(&dirs, stack, under))
-            .expect("the session opens")
     })
 }
 
-/// TWO RUNS AT ONE TIME over one directory, one without the flag and one under it, after each of a row of edits that dig a hole, fill it, and change a comment. Each writes checked files at the same places,
-/// in whatever order the threads come to it. Neither panics, and each says what a fresh run says. Whatever they leave, the runs that follow, one at a time, say
-/// what fresh runs say too. So also in two folders, where the run without the flag writes into the directory that the other one reads below its own.
+/// Overlapping checks exclude one another, including a writer to a directory
+/// the other check reads below its own. Every completed check and all later
+/// checks must agree with a fresh run through each edit.
 #[test]
-fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next() {
+fn competing_writers_are_excluded_and_every_verdict_agrees_with_a_fresh_run() {
     let filled = H.replace("f = ?", "f = zero");
     let roots = ["H", "U", "W", "G", "D"];
     for layout in LAYOUTS {
@@ -488,8 +492,12 @@ fn two_runs_at_once_one_of_each_kind_say_what_fresh_runs_say_and_so_do_the_next(
                         .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
                 })
             });
-            for (c, under) in answers.iter().zip(kinds) {
-                w.held_to_a_fresh_run(c, &roots, under);
+            assert!(answers.iter().any(Result::is_ok));
+            for (answer, under) in answers.iter().zip(kinds) {
+                match answer {
+                    Ok(c) => w.held_to_a_fresh_run(c, &roots, under),
+                    Err(why) => assert!(why.to_string().contains("another check"), "{why}"),
+                }
             }
             for under in [
                 allow_holes as Under,

@@ -24,6 +24,8 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
     AreOwn, FillsBuffer, GoesOn, YieldsLane, finishing_own, loop_fills, run_making
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Choosing use
     all_ones_yields, bools_yield, each_lane_yields, indices_yield, select_yields, set_lane_yields
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Codecs.Steps use
+    average_yields, distances_yield, narrow_yields, pairs_yield, product_yields, rounded_yields
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Copying use run_get_lane, run_keep_bytes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Eights.Statements use eights_perform
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Lending use
@@ -546,6 +548,36 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           along (pure-bind _ _) (
             run_to_bitmask at aim scope locals lends are_own is_running target it rest from to h s
               ready goes_on active code (rw are_lanes at are_on) (grind_qf only is_short)))
+  runs (Mir.avg_round a b) code _ =
+      let operation = Mir.avg_round a b in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          average_yields at aim _ locals _ lane start end it here a b way
+  runs (Mir.saturating_narrow source) code _ =
+      let operation = Mir.saturating_narrow source in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          narrow_yields at aim _ locals _ lane start end it here source way
+  runs (Mir.rounding_shr value amount) code _ =
+      let operation = Mir.rounding_shr value amount in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          rounded_yields at aim _ locals _ lane start end it here value amount way
+  runs (Mir.dot_pairs a b) code _ =
+      let operation = Mir.dot_pairs a b in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          pairs_yield at aim _ locals _ lane start end it here a b way
+  runs (Mir.sum_abs_diff a b) code _ =
+      let operation = Mir.sum_abs_diff a b in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          distances_yield at aim _ locals _ lane start end it here a b way
+  runs (Mir.simd_widening_mul a b) code _ =
+      let operation = Mir.simd_widening_mul a b in
+      at_once operation λ ty plan is_type is_plan.
+        builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
+          product_yields at aim _ locals _ lane start end it here a b way
   runs (Mir.aes_enc_round state key) _ ordinary =
       absurd (ordinary.no_aes_enc_round state key refl)
   runs (Mir.aes_enc_last state key) _ ordinary =

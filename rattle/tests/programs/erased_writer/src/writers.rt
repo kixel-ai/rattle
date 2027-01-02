@@ -1,0 +1,99 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! One writer of each kind, besides `String`, which never fails.
+
+use crate::format::MiniFormatter;
+use std::fmt::{Error, Result, Write};
+use std::io;
+
+pub const ROOM: usize = 8;
+
+/// A buffer of a fixed size. It keeps what fits of a text that doesn't, and then fails.
+#[derive(Drop)]
+pub struct Capped {
+    pub bytes: [u8; ROOM],
+    pub len: usize,
+    pub failed: bool,
+}
+
+impl Write for Capped {
+    ghost failed = { λ it. Some it.failed };
+    ghost written = { λ it. Some (take it.len it.bytes) };
+
+    #[total]
+    #[never_panics]
+    fn write_str(&mut self, text: &str) -> Result {
+        for &byte in text.as_bytes() {
+            if self.len >= ROOM {
+                self.failed = true;
+                return Err(Error);
+            }
+            self.bytes[self.len] = byte;
+            self.len += 1;
+        }
+        Ok(())
+    }
+}
+
+/// It brackets each piece, so it shows how the text was cut. Its own `write_str` formats.
+#[derive(Drop)]
+pub struct Bracketing<'a, W> {
+    pub inner: &'a mut W,
+}
+
+impl<W: Write> Write for Bracketing<'_, W> {
+    ghost failed = { λ it. W-Write.failed it.inner.old };
+
+    #[total]
+    fn write_str(&mut self, text: &str) -> Result {
+        let mut f = MiniFormatter::new(&mut *self.inner);
+        let outcome = bracket(&mut f, text);
+        f.close();
+        outcome
+    }
+}
+
+#[total]
+fn bracket<W: Write>(f: &mut MiniFormatter<'_, W>, text: &str) -> Result
+    ensures { specs.fmt.Passes W-Write.failed f.old f.new result }
+{
+    f.write_str("<")?;
+    f.write_str(text)?;
+    f.write_str(">")
+}
+
+/// A file, which may keep a write waiting for ever.
+#[derive(Drop)]
+pub struct ToOutput {
+    pub failed: bool,
+}
+
+impl Write for ToOutput {
+    ghost failed = { λ it. Some it.failed };
+
+    #[unconfined]
+    fn write_str(&mut self, text: &str) -> Result {
+        match io::write(1, text.as_bytes()) {
+            Ok(count) if count == text.len() => Ok(()),
+            _ => {
+                self.failed = true;
+                Err(Error)
+            }
+        }
+    }
+}
+
+/// It says nothing of itself, as a `dyn Write` in a field doesn't.
+#[derive(Drop)]
+pub struct Silent {
+    pub calls: u32,
+}
+
+impl Write for Silent {
+    #[total]
+    fn write_str(&mut self, _text: &str) -> Result {
+        self.calls = self.calls.wrapping_add(1);
+        Ok(())
+    }
+}

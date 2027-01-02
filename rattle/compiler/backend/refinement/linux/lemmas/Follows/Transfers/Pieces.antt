@@ -7,7 +7,7 @@ from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌
 from Rattle.linux.specs.Lemmas.Follows.Follows use range_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use AreLow, cut
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use length_of_bytes_in, numbers_are_bytes
-from Rattle.linux.specs.Lemmas.Listed use half_from, listed, word_from
+from Rattle.linux.specs.Lemmas.Listed use half_from, listed, quarter_from, word_from
 from Rattle.linux.specs.Observe use numbers, pieces, words_in
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use all
@@ -16,8 +16,8 @@ from RattleLinux.Vectored use has_used, sizes_in
 from RattleThreads.Kernel use bytes_in, filled_with, fits_buffers
 from RattleThreads.Machine use long_at
 from RattleX86Words.Proofs.Lanes use ofBytes-eq-ofNat
-from RattleX86Words.Proofs.Words use ofNat-toNat, toNat-lane
-from X86.Base.Bits use Byte, ofBytes, ofNat, toBytes, toNat
+from RattleX86Words.Proofs.Words use ofNat-toNat, toNat-lane, toNat-zext_wider
+from X86.Base.Bits use Byte, ofBytes, ofNat, toBytes, toNat, zext
 from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt, toNat_ofNat
 use X86.Std.List
@@ -161,6 +161,19 @@ has_half memory start bytes same =
           ∙ ap (λ it. of_digits 256 it % 2 ^ 32) same,
         number_is_small (bytes_in memory start 4) (2 ^ 32) (rw same at (numbers_are_bytes bytes))
           refl)
+
+pub has_quarter : (memory : ℕ → ℕ) (start : ℕ) (header : List Byte)
+    → numbers header ≡ bytes_in memory start 16
+    → toNat (zext 64 (ofBytes 16 header)) ≡ quarter_from memory start
+unfolding quarter_from
+has_quarter memory start header same =
+    let are_bytes = rw same at (numbers_are_bytes header) in
+    omega only
+      (toNat-zext_wider 64 (ofBytes 16 header) omega
+          ∙ ap toNat (ofBytes-eq-ofNat 16 header)
+          ∙ toNat_ofNat 16 _
+          ∙ ap (λ it. of_digits 256 it % 2 ^ 16) same,
+        number_is_small (bytes_in memory start 2) (2 ^ 16) (grind_qf only are_bytes) refl)
 
 first_size_is :
     (size : U64) (rest : List Byte) → toNat (u64At (toBytes size ++ rest) 0) ≡ toNat size

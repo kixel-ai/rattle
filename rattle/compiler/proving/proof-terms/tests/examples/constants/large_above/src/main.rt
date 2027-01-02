@@ -1,0 +1,13 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A program whose verdict loads the largest tables.
+
+#![targets("x86_64-linux")]
+
+/// Exits with 7 if the tables have their values.
+fn main() -> u8 {
+    let is_whole = large::byte_at(249_999) == (249_999u32 % 251) as u8
+        && large::wide_at(249_999) == u64::MAX - 249_999;
+    if is_whole { 7 } else { 1 }
+}

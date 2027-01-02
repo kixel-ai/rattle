@@ -275,6 +275,18 @@ mod _ (may_call : (name : String) → Bool) where
         search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.gather _ _ _) =
         search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.avg_round _ _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.saturating_narrow _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.rounding_shr _ _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.dot_pairs _ _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.sum_abs_diff _ _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.simd_widening_mul _ _) =
+        search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (Mir.masked_store mask pointer source) = of_stores false mask pointer source
     of_plan (Mir.scatter mask pointers source) = of_stores true mask pointers source
     of_plan (VectorOp.fold _ _ _) = search (then_plan, one_lane, of_mode) depth 10

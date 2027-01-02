@@ -19,6 +19,7 @@ from Rattle.x64_refinement.specs.Internal.Frame use
     Plan, Repr, Scalar, a_bool, above, an_int, below, deeper, fixed_repr, home, is_signed_long,
     local_repr, minus, open_repr, scalar_repr
 from Rattle.x64_refinement.specs.Internal.Intrinsic use LoadOperands, Operate
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Codecs use CodecStep
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Eights use ByEights
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanes use IsVector
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use
@@ -181,7 +182,7 @@ mod _ (plan : Plan) where
       Loads loop false mask pointer fallback lane
   LaneCode loop _ lane (Mir.gather mask pointers fallback) =
       Loads loop true mask pointers fallback lane
-  LaneCode _ _ _ _ = Never
+  LaneCode loop _ lane operation = CodecStep plan loop lane operation
 
   -- ## Making a vector
 

@@ -1,0 +1,350 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `setsockopt` reads a filter's header, and then goes on with the instructions in its place.
+
+from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌^◌
+from Prim.Native.String use String
+from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, asked_for
+from Rattle.linux.specs.Lemmas.Follows.Rules use
+    own_task, unchanged, wp_bind, wp_if, wp_request, wp_same
+from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup, allocator_of
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use model_row
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use is_low_half
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
+    AreWithin, buffer_for, guards_sent, has_room, kind_for, names_fit
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Headers use
+    caller, spread_transfer, starts, was_spread, with_pins
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use IsRow, number_in
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Passing use word_in
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use performs, splits_result
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Pieces use has_field, has_quarter
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Rows use Serves, ServesWith, call_for
+from Rattle.linux.specs.Lemmas.Listed use
+    after_header, attaches, filter_at, filter_words, find_attached, find_filter
+from Rattle.linux.specs.Lemmas.Operands use
+    Operand, as_passed, find_transfer, if_valid, is_clear, itself, may_ask, operands_from, resolved,
+    wide
+from Rattle.linux.specs.Observe use numbers
+from Rattle.x86_processor.specs.Instruction use Registers
+from RattleLanguage.Bytes use range
+from RattleLanguage.Options use all
+from RattleLinux.Proofs use by_filter, call_table, filter_row, indirect_call
+from RattleLinux.SystemCalls use call_name
+from RattleLists.Cases use by_test
+from RattleMemory.Memory use ThreadId
+from RattleThreads.Buffers use seen_by
+from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, transfers
+from RattleX86Words.Proofs.Words use word_arithmetic
+use X86.Base.Bits
+from X86.Base.Bits use Byte, ofBytes, ofNat, toNat, zext
+from X86.Init use eqNat, if◌then◌else◌, ◌==◌
+from X86.State.Regs use UserRegs
+from X86.State.Translation use AccessKind
+use X86.Std.BitVec
+use X86User.Abi.Sysno
+from X86User.Abi.Sysno use Sysno
+from X86User.Linux.External.Marshal use Signature-words, argNat, external
+from X86User.Linux.External.Rows use Signature-find
+from X86User.Linux.External.Signature use FdUse, Locking, Result, Signature
+from X86User.Linux.External.Sockets use attachFilter
+from X86User.Linux.Mm.Allocator use Allocator
+from X86User.Linux.Monad use pinRead, syscallArgs, u64At
+from X86User.Linux.State use Scope-alone
+from X86User.Linux.Syscalls use doSyscall
+from X86User.Machine.Interface use U64
+from X86User.Machine.KernelProg use KernelReq
+from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from native.Bool use eqb
+from native.List use get_or
+from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.List use List, [], map, ◌∷◌
+use std.Option
+from std.Option use Option, some
+from std.Path use ap, ap₂, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
+
+abbrev in_model : Signature
+in_model =
+    Option.get_or (Signature-find Sysno.setsockopt (map (ofNat 64) [ 0, 1, 51 ]))
+      (model_row Sysno.read Result.wide [] Locking.always [] FdUse.keeps)
+
+-- ## A transfer says what its header was
+
+abbrev fields_in : Transfer → ℕ × ℕ
+fields_in it = (get_or it.arguments 5 0, (get_or it.sent 1 (range 0 0)).start)
+
+mod _ (word : ℕ → ℕ) (wants : Transfer) where
+  abbrev Finds : (bytes : ℕ → ℕ) → Type 0
+  Finds bytes = find_filter word bytes ≡ some wants
+
+  abbrev words_in : (bytes : ℕ → ℕ) (index : ℕ) → ℕ
+  words_in bytes = filter_words word (filter_at bytes (word 3))
+
+  its_transfer : (bytes : ℕ → ℕ)
+      → Finds bytes
+      → after_header (word 3) (spread_transfer filter_row (words_in bytes) bytes) ≡ wants
+  its_transfer bytes found = (was_spread filter_row (word 3) (words_in bytes) bytes wants found).1
+
+  pub has_filter_name : (bytes : ℕ → ℕ) → Finds bytes → filter_row.name ≡ wants.name
+  has_filter_name bytes found i = (its_transfer bytes found i).name
+
+  sends_header : (bytes : ℕ → ℕ) → Finds bytes → AreWithin [ range (word 3) 16 ] wants.sent
+  sends_header bytes found =
+      subst (λ (own : Transfer). AreWithin [ range (word 3) 16 ] own.sent)
+        (its_transfer bytes found) λ _ inside. grind_qf only inside
+
+  has_fields : (own bytes : ℕ → ℕ)
+      → may_ask filter_row own ≡ true
+      → fields_in (after_header (word 3) (spread_transfer filter_row own bytes)) ≡ (own 5, own 3)
+  has_fields own _ passes =
+      by_test (eqb (own 3) 0) (λ is_null. rw is_null grind_qf) λ not_null. rw not_null
+
+  same_header : (first second : ℕ → ℕ)
+      → Finds first
+      → Finds second
+      → filter_at first (word 3) ≡ filter_at second (word 3)
+  same_header first second before after =
+      let shown = λ (bytes : ℕ → ℕ) (found : Finds bytes).
+        let own = words_in bytes in
+        ap fields_in (sym (its_transfer bytes found))
+        ∙ has_fields own bytes (was_spread filter_row (word 3) own bytes wants found).0 in
+      sym (shown first before) ∙ shown second after
+
+-- ## The call with six words
+
+mod _ (word : ℕ → U64) where
+  abbrev six : List U64
+  six = map word [ 0, 1, 2, 3, 4, 5 ]
+
+  abbrev given : List U64
+  given = Signature-words in_model six
+
+  abbrev held : (index : ℕ) → ℕ
+  held i = toNat (word i)
+
+  by_constants : (first pointer count : U64)
+      → Signature-find Sysno.setsockopt
+          [ first, ofNat 64 1, ofNat 64 51, pointer, ofNat 64 16, count ]
+        ≡ some in_model
+  unfolding x86_user-specs-Proofs-Unfold-all
+  by_constants _ _ _ = refl
+
+  is_found :
+      eqb (held 1) 1 ≡ true
+      → eqb (held 2) 51 ≡ true
+      → eqb (held 4) 16 ≡ true
+      → Signature-find Sysno.setsockopt six ≡ some in_model
+  unfolding word_arithmetic
+  is_found is_socket is_filter has_size =
+      let level : word 1 ≡ ofNat 64 1 = BitVec.ext _ _ (grind_qf only is_socket) in
+      let option : word 2 ≡ ofNat 64 51 = BitVec.ext _ _ (grind_qf only is_filter) in
+      let size : word 4 ≡ ofNat 64 16 = BitVec.ext _ _ (grind_qf only has_size) in
+      rw (level, option, size) (by_constants (word 0) (word 3) (word 5))
+
+  has_rooms : all (has_room given) in_model.params ≡ true
+  unfolding x86_user-specs-Proofs-Unfold-all
+  has_rooms = refl
+
+  mod _ (old : ℕ → ℕ) where
+    abbrev as_marshaled : List (Operand U64)
+    as_marshaled =
+        map (resolved toNat)
+          (operands_from toNat word old (argNat given) 0 (map (kind_for 128) in_model.params))
+
+    abbrev with_null : (is_null : Bool) → List (Operand U64)
+    with_null is_null =
+        let one = λ (i : ℕ). get_or (as_passed toNat filter_row word old) i (wide (word i)) in
+        [ one 0, one 1, one 2, cond is_null (wide (word 3)) (one 3), one 4, one 5 ]
+
+    abbrev operands : List (Operand U64)
+    operands = with_null (eqb (held 3) 0)
+
+    same_operands : operands ≡ as_marshaled
+    unfolding x86_user-specs-Proofs-Unfold-all
+    same_operands = refl
+
+    has_no_name : names_fit word old 0 in_model.params ≡ true
+    unfolding x86_user-specs-Proofs-Unfold-all
+    has_no_name = refl
+
+    same_transfer :
+        if_valid toNat filter_row old operands ≡ find_transfer itself filter_row held old
+    same_transfer = by_test (eqb (held 3) 0) (λ is_null. rw is_null) λ not_null. rw not_null
+
+    abbrev is_named : (is_null : Bool) → Type 0
+    is_named is_null =
+        call_name (Sysno.number in_model.call) (map number_in (with_null is_null))
+        ≡ some filter_row.name
+
+    abbrev name_of : (start level option : ℕ) → Option String
+    name_of start level option =
+        call_name 54
+          [ held 0 % 2 ^ 32, level % 2 ^ 32, option % 2 ^ 32, start, held 4 % 2 ^ 32, held 5 ]
+
+    has_its_name : (is_null : Bool) → held 1 ≡ 1 → held 2 ≡ 51 → is_named is_null
+    unfolding x86_user-specs-Proofs-Unfold-all call_table
+    has_its_name true level option = ap₂ (name_of (held 3)) level option
+    has_its_name false level option = ap₂ (name_of 1) level option
+
+    is_row : (is_null : Bool)
+        → is_named is_null
+        → with_null is_null ≡ as_marshaled
+        → IsRow filter_row in_model word given old (with_null is_null)
+    unfolding x86_user-specs-Proofs-Unfold-all call_table
+    is_row true named same = record {
+      has_name = named;
+      is_traced = (refl, refl);
+      is_listed = (indirect_call by_filter, refl);
+      has_kinds = refl;
+      has_operands = same;
+      are_known = refl;
+      have_room = refl;
+      has_no_list = refl;
+      in_model = refl;
+      are_shown = refl;
+      same_paths = refl;
+      is_paired = refl;
+      finds_sizes = refl;
+      polls_first = refl;
+      is_received = refl;
+      counts_the_first = refl;
+      is_bounded = refl;
+      has_limit = refl;
+      sends_no_signal = refl;
+      has_verbs = refl;
+      has_places = refl;
+      is_as_given = refl;
+      returns_replaced = refl;
+      removes = refl;
+    }
+    is_row false named same = record {
+      has_name = named;
+      is_traced = (refl, refl);
+      is_listed = (indirect_call by_filter, refl);
+      has_kinds = refl;
+      has_operands = same;
+      are_known = refl;
+      have_room = refl;
+      has_no_list = refl;
+      in_model = refl;
+      are_shown = refl;
+      same_paths = refl;
+      is_paired = refl;
+      finds_sizes = refl;
+      polls_first = refl;
+      is_received = refl;
+      counts_the_first = refl;
+      is_bounded = refl;
+      has_limit = refl;
+      sends_no_signal = refl;
+      has_verbs = refl;
+      has_places = refl;
+      is_as_given = refl;
+      returns_replaced = refl;
+      removes = refl;
+    }
+
+-- ## Reading the header
+
+abbrev with_header : (word : ℕ → U64) (header : List Byte) (index : ℕ) → U64
+with_header word header index =
+    get_or [ word 0, word 1, word 2, u64At header 8, word 4 ] index (zext 64 (ofBytes 16 header))
+
+abbrev words_of : (header : List Byte) → ℕ × ℕ
+words_of header = (toNat (zext 64 (ofBytes 16 header)), toNat (u64At header 8))
+
+are_spread : (word : ℕ → U64) (header : List Byte) (index : ℕ)
+    → toNat (with_header word header index)
+      ≡ filter_words (λ i. toNat (word i)) (words_of header) index
+are_spread _ _ (suc (suc (suc (suc (suc _))))) = refl
+are_spread _ _ _ = refl
+
+has_words : (memory : ℕ → ℕ) (start : ℕ) (header : List Byte)
+    → numbers header ≡ bytes_in memory start 16
+    → words_of header ≡ filter_at memory start
+has_words memory start header same i = (has_quarter memory start header same i,
+    sym (has_field {size = 16} memory start header 8 0 same refl).0 i)
+
+abbrev is_a_filter : (word : ℕ → U64) → Bool
+is_a_filter word =
+    let int = λ (i : ℕ). Bits.field (word i) 0 32 in int 1 == 1 && (int 2 == 26 || int 2 == 51)
+
+is_passed_on : {allocator : Allocator} (slot : ℕ) (context : UserRegs)
+    → let word = word_in context in
+      doSyscall allocator Scope-alone slot context (call_for filter_row) ≡ (
+        if is_a_filter word
+        then attachFilter slot (word 3) (six word)
+        else external slot Sysno.setsockopt (six word))
+unfolding doSyscall syscallArgs Sysno.decode Sysno.numbers
+is_passed_on _ _ = refl
+
+attaches_one :
+    (word : ℕ → U64) → attaches (toNat (word 1)) (toNat (word 2)) ≡ true → is_a_filter word ≡ true
+attaches_one word same = grind_qf only (same, is_low_half (word 1), is_low_half (word 2))
+
+pub serves_filter :
+    (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (context : UserRegs)
+    (wants : Transfer)
+    → let held = λ (i : ℕ). toNat (word_in context i) in
+      is_clear filter_row held ≡ true
+      → attaches (held 1) (held 2) && eqb (held 4 % 2 ^ 32) 16 ≡ true
+      → (bytes : ℕ → ℕ) × (find_filter held bytes ≡ some wants)
+      → asked_for setup registers ≡ some (finds_transfer (find_filter held))
+      → Serves setup slot id registers
+          (transfers wants)
+          (doSyscall (allocator_of setup) Scope-alone slot context (call_for filter_row))
+unfolding attachFilter pinRead
+serves_filter setup slot id registers context wants is_low tests (bytes, found) asks =
+    let word = word_in context in
+    let held = λ (i : ℕ). toNat (word i) in
+    let known : eqb (held 1) 1 && eqb (held 2) 51 && eqb (held 4) 16 ≡ true =
+      grind_qf only (is_low, tests) in
+    let buffer = buffer_for AccessKind.read (word 3) 16 in
+    let stay = with_pins setup slot id registers wants [ buffer ] in
+    let guards =
+      guards_sent setup (caller setup slot id registers wants) (word 3) 16
+        (sends_header held wants bytes found) in
+    let memory = λ (now : Scene setup). seen_by now.process.memory id in
+    let finds = λ (now : Scene setup) (sees : Sees slot stay.local now).
+      (sees.sound id).is_found registers wants _ (own_task sees refl) asks (memory now)
+        λ _ _. refl in
+    let is_attached : attaches (held 1) (held 2) ≡ true = grind_qf only tests in
+    let goes_on : (first : Scene setup)
+        → Sees slot stay.local first
+        → (header : List Byte) → numbers header ≡ bytes_in (memory first) (held 3) 16
+        → ServesWith [ buffer ] setup slot id registers (transfers wants)
+            (external slot Sysno.setsockopt (six (with_header word header))) =
+      λ first saw header was_read.
+        let own = with_header word header in
+        let still : (now : Scene setup)
+            → Sees slot stay.local now
+            → find_attached held (λ i. toNat (own i)) (memory now) ≡ some wants =
+          λ now sees.
+            ap (λ each. find_attached held each (memory now))
+              (fun_ext (are_spread word header)
+                ∙ ap (filter_words held) (
+                    has_words (memory first) (held 3) header was_read
+                    ∙ same_header held wants (memory first) (memory now) (finds first saw)
+                        (finds now sees)))
+            ∙ finds now sees in
+        performs {stay = stay}
+          (λ result _.
+            splits_result {slot = slot} (HasResult slot registers (transfers wants)) result)
+          Sysno.setsockopt (six own) (given own) in_model
+          (is_found own (grind_qf only known) (grind_qf only known) (grind_qf only known)) refl
+          λ now sees.
+            let old = memory now in
+            starts setup slot id registers filter_row in_model own (given own) [ buffer ] now
+              (operands own old) (held 3) wants (same_transfer own old)
+              (λ _.
+                is_row own old (eqb (toNat (own 3)) 0)
+                  (has_its_name own old _ (grind_qf only known) (grind_qf only known))
+                  (same_operands own old))
+              (has_no_name own old) (still now sees) sees in
+    wp_same _ (is_passed_on slot context) (
+      wp_if (is_a_filter word) _ _
+        (λ _. wp_bind _ _ (
+          wp_request (KernelReq.pinRead buffer) (guards,
+            λ now sees header was_read.
+              (_, unchanged {stay = stay} sees, goes_on now sees header was_read))))
+        λ never. absurd (cc only (attaches_one word is_attached, never)))

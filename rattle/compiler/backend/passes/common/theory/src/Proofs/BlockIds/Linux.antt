@@ -15,11 +15,12 @@ from RattleLanguage.Proofs.Options use All, bind_found, find_found
 from RattleLanguage.Syntax use u32, u64, u8
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLinux.Attributes use attribute_header, spread
+from RattleLinux.Filters use filter_header, filter_spread
 from RattleLinux.Messages use
     Header, besides_list, header_at, header_in, is_clear, message, message_footprint, only
 from RattleLinux.Proofs use
-    Indirect, Row, as_computed, attribute_row, by_attribute, by_header, by_list, call_of, computed,
-    indirect_call, indirect_calls, kinds_of, last_calls, message_flags, rows
+    Indirect, Row, as_computed, attribute_row, by_attribute, by_filter, by_header, by_list, call_of,
+    computed, filter_row, indirect_call, indirect_calls, kinds_of, last_calls, message_flags, rows
 from RattleLinux.SystemCalls use
     address_at, exit_operands, is_joined, linux_calls, may_take, report, same_name
 from RattleLinux.Translation use
@@ -452,6 +453,22 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
     Options.by_test refl (moves_to refl)
   spread_moves _ _ = Options.both_none
 
+  filter_moves : (operands : List Value)
+      → filter_header (map (in_value f) operands) ≡ in_buffer f (filter_header operands)
+  filter_moves (_ ∷ _ ∷ _ ∷ ptr _ ∷ _) = refl
+  filter_moves _ = refl
+
+  filter_spread_moves : (header : Bytes) (operands : List Value)
+      → Moved
+          (map (in_value f))
+          (filter_spread header operands)
+          (filter_spread (in_bytes f header) (map (in_value f) operands))
+  filter_spread_moves header [ _, _, _, ptr _, int u32 (pos _) ] = do
+    _ ← via (equal (digits_stay f 2 header))
+    _ ← via (pointer_moves (from_offset 8 header))
+    Options.by_test refl (moves_to refl)
+  filter_spread_moves _ _ = Options.both_none
+
   after_spreading : {old new : Option (List Value)} (row : Row) (header list : Bytes)
       → Moved (map (in_value f)) old new
       → bind new ((call_of row).footprint (in_bytes f header) (in_bytes f list))
@@ -473,6 +490,9 @@ indirect_ignores_ids (by_attribute fills) f apart operands = (attribute_moves f 
     λ header list.
       after_spreading f apart (attribute_row fills) header list
         (spread_moves f apart header operands))
+indirect_ignores_ids by_filter f apart operands = (filter_moves f apart operands, λ _. refl,
+    λ header list.
+      after_spreading f apart filter_row header list (filter_spread_moves f apart header operands))
 
 last_ignore_ids :
     (among : List Indirect) → All (λ (it : String × SystemCall). IgnoresIds it.1) (last_calls among)

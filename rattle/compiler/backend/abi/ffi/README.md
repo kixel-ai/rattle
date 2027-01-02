@@ -87,7 +87,7 @@ The objects may be [specialized or at O3](../../README.md#o3). For Rust, link th
 
 libc starts the process, and each Rattle thread is a pthread. A program ends by libc's `exit`, which runs C's handlers and destructors while other threads go on and may still call foreign code. Nothing keeps two threads from calling it at once.
 
-Foreign code runs on its caller's stack, which has a guard below it. It can count on `--foreign-stack` bytes there (`foreign_stack` in Bazel), 100 KiB by default. The room is never under 4,112 bytes, which the runtime needs. libc's `pthread_create` and `exit` and C's signal handlers run in it too, and code that needs more may fault at the guard. A verdict doesn't print the size. For `main` the room comes out of `ulimit -s`, so a program traps as it starts if it doesn't fit. In a spawned thread, that isn't the stack that libc reports. libc maps that one too, so a spawn fails if `ulimit -s` is more than Linux gives. Foreign code mustn't raise that limit before `main`. Rattle starts with its `main`, so a call from one of C's constructors panics.
+Foreign code runs on its caller's stack, which has a guard below it. It can count on `--foreign-stack` bytes there (`foreign_stack` in Bazel), 100 KiB by default and less than 2047 MiB. The room is never under 4,112 bytes, which the runtime needs. libc's `pthread_create` and `exit` and C's signal handlers run in it too, and code that needs more may fault at the guard. A verdict doesn't print the size. For `main` the room comes out of `ulimit -s`, so a program traps as it starts if it doesn't fit. In a spawned thread, that isn't the stack that libc reports. libc maps that one too, so a spawn fails if `ulimit -s` is more than Linux gives. Foreign code mustn't raise that limit before `main`. Rattle starts with its `main`, so a call from one of C's constructors panics.
 
 The program gets a copy of the arguments and the environment that libc passes to `main`. It doesn't see later changes.
 
@@ -130,7 +130,7 @@ A crate that has exports and no `main` is a library, and its image is any execut
 ```starlark
 rattle_exports(name = "exports", crate = ":parser")
 cc_binary(name = "image", srcs = ["main.c"], deps = [":exports"])
-rattle_join(name = "app", crate = ":parser", image = ":image")
+rattle_join(name = "app", crate = ":parser", image = ":image", proved = False)
 ```
 
 - Run or load the joined file, and not the image. An executable that isn't joined dies before its `main`.

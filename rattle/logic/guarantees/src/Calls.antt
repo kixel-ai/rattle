@@ -7,8 +7,11 @@ from Prim.Native.Nat use Ordering, ℕ, ◌+◌
 from Prim.Native.String use String, compare
 from RattleDenotation.Platform use Event, Exchange, replied, requested
 from RattleLanguage.Target use is_report
+pub from RattleGuarantees.SysCalls use SysCall, syscall_name
+use RattleGuarantees.SysCalls as Sys
+from RattleLanguage.Options use any
 from std.Bool use Bool, cond, false, true
-from std.List use List, [], ◌∷◌
+from std.List use List, [], ◌++◌, ◌∷◌
 
 -- The calls that have completed, in the order of their replies. Most claims read only these.
 abbrev pub calls_of : List Event → List Exchange
@@ -25,5 +28,52 @@ abbrev pub count : (Exchange → Bool) → List Exchange → ℕ
 count _ [] = 0
 count test (call ∷ rest) = cond (test call) 1 0 + count test rest
 
-abbrev pub is_named : String → (name : String) → Bool
-is_named wanted name = elim (compare wanted name) [ Ordering.eq ↦ true | _ ↦ false ]
+-- Runtime strings remain useful when a proof is comparing a trace field with a
+-- value it has just read. Public syscall contracts use `SysCall` below.
+abbrev pub same_text : String → String → Bool
+same_text wanted name = elim (compare wanted name) [ Ordering.eq ↦ true | _ ↦ false ]
+
+abbrev pub is_named : SysCall → (name : String) → Bool
+is_named wanted = same_text (syscall_name wanted)
+
+
+abbrev pub is_syscall : SysCall → Exchange → Bool
+is_syscall wanted call = is_named wanted call.request.name
+
+pub data CallFamily : Type 0 where
+  WriteFamily ReadFamily OpenFamily AcceptFamily NetSendFamily NetRecvFamily : CallFamily
+
+-- Transfers between descriptors belong to both directions, even when the trace contains no payload.
+abbrev pub between_files : List SysCall
+between_files = [ Sys.sys_sendfile, Sys.sys_copy_file_range, Sys.sys_splice, Sys.sys_tee,
+    Sys.sys_ioctl_ficlone ]
+
+-- The calls that a family is named for. A ban on one of them bans the whole family.
+abbrev pub leaders : CallFamily → List SysCall
+leaders NetSendFamily = [ Sys.sys_sendto, Sys.sys_sendmsg ]
+leaders NetRecvFamily = [ Sys.sys_recvfrom, Sys.sys_recvfrom_no_address, Sys.sys_recvmsg ]
+leaders AcceptFamily = [ Sys.sys_accept, Sys.sys_accept4, Sys.sys_accept4_no_address ]
+leaders OpenFamily = [ Sys.sys_open, Sys.sys_openat, Sys.sys_openat2 ]
+leaders WriteFamily =
+    [ Sys.sys_write, Sys.sys_writev, Sys.sys_pwrite64, Sys.sys_pwritev, Sys.sys_pwritev2 ]
+leaders ReadFamily =
+    [ Sys.sys_read, Sys.sys_readv, Sys.sys_pread64, Sys.sys_preadv, Sys.sys_preadv2 ]
+
+-- Those that can do the same work, among others. A ban on one of them says nothing of the family.
+abbrev pub followers : CallFamily → List SysCall
+followers NetSendFamily = [ Sys.sys_sendfile ]
+followers NetRecvFamily = []
+followers AcceptFamily = []
+followers OpenFamily = []
+followers WriteFamily = Sys.sys_sendto ∷ Sys.sys_sendmsg ∷ between_files
+followers ReadFamily =
+    Sys.sys_recvfrom ∷ Sys.sys_recvfrom_no_address ∷ Sys.sys_recvmsg ∷ between_files
+
+abbrev pub family_members : CallFamily → List SysCall
+family_members family = leaders family ++ followers family
+
+abbrev pub leads : CallFamily → String → Bool
+leads family name = any (λ call. is_named call name) (leaders family)
+
+abbrev pub in_family : CallFamily → String → Bool
+in_family family name = any (λ call. is_named call name) (family_members family)

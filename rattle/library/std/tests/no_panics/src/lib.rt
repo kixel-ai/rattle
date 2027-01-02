@@ -47,7 +47,11 @@ pub fn decoded(bytes: &[u8], units: &[u16]) -> bool {
 #[unconfined]
 pub fn sockets(address: SocketAddr, buffer: &mut [u8]) -> io::Result<usize> {
     let listener = TcpListener::bind(address)?;
-    TcpStream::connect(listener.local_addr()?)?.write_all("text".as_bytes())?;
+    let mut client = TcpStream::connect(listener.local_addr()?)?;
+    client.set_zero_linger(true)?;
+    let _ = client.zero_linger()?;
+    client.set_zero_linger(false)?;
+    client.write_all("text".as_bytes())?;
     let (mut stream, _) = listener.accept()?;
     stream.read(buffer)
 }

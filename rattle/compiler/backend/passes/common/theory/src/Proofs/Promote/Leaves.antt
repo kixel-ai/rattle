@@ -16,12 +16,13 @@ from RattleDenotation.Operations use Call, Op, call
 from RattleDenotation.Vectors use as_all_ones, becomes_bytes, build, lane_of, plan_for
 from RattleLanguage.Options use bind, traverse
 from RattleLanguage.Syntax use
-    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
-    Local, Operand, Rvalue, Statement, Ty, VectorOp, all_ones_if, assign, bulk, call, constant,
-    copy, each_lane, first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load,
-    masked_store, read_constant, reinterpret, scatter, set_bits, set_lane, sha256_rounds,
-    sha256_schedule, shuffle, shuffle_by, store, swizzle, to_array, to_bitmask, to_bools, top_bits,
-    true_lanes, type_overflow, vector, works_on_lanes
+    Local, Operand, Rvalue, Statement, Ty, VectorOp, aes_dec_last, aes_dec_round, aes_enc_last,
+    aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, assign, avg_round, bulk, call, constant,
+    copy, dot_pairs, each_lane, first_lanes, fold, from_array, gather, get_lane, lane_indices,
+    masked_load, masked_store, read_constant, reinterpret, rounding_shr, saturating_narrow, scatter,
+    set_bits, set_lane, sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule, shuffle,
+    shuffle_by, simd_widening_mul, store, sum_abs_diff, swizzle, to_array, to_bitmask, to_bools,
+    top_bits, true_lanes, type_overflow, vector, works_on_lanes
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value
 from RattleMirOptimizer.Promote.Reads use
@@ -201,6 +202,19 @@ mod _ (context : Context) (new old : Locals) (ty : Option Ty) where
       run_vector context ty (sha256_rounds (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
   vector_alike (sha256_schedule _) same =
       λ i. run_vector context ty (sha256_schedule (copy 0)) (three (same.0 i) none none)
+  vector_alike (avg_round _ _) same =
+      λ i. run_vector context ty (avg_round (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
+  vector_alike (saturating_narrow _) same =
+      λ i. run_vector context ty (saturating_narrow (copy 0)) (three (same.0 i) none none)
+  vector_alike (rounding_shr _ _) same = λ i.
+      run_vector context ty (rounding_shr (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
+  vector_alike (dot_pairs _ _) same =
+      λ i. run_vector context ty (dot_pairs (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
+  vector_alike (sum_abs_diff _ _) same = λ i.
+      run_vector context ty (sum_abs_diff (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
+  vector_alike (simd_widening_mul _ _) same = λ i.
+      run_vector context ty (simd_widening_mul (copy 0) (copy 1))
+        (three (same.0 i) (same.1.0 i) none)
   vector_alike (aes_enc_round _ _) same = λ i.
       run_vector context ty (aes_enc_round (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
   vector_alike (aes_enc_last _ _) same = λ i.
@@ -209,14 +223,15 @@ mod _ (context : Context) (new old : Locals) (ty : Option Ty) where
       run_vector context ty (aes_dec_round (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
   vector_alike (aes_dec_last _ _) same = λ i.
       run_vector context ty (aes_dec_last (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
-  vector_alike (aes_imc _) same = λ i.
-      run_vector context ty (aes_imc (copy 0)) (three (same.0 i) none none)
+  vector_alike (aes_imc _) same =
+      λ i. run_vector context ty (aes_imc (copy 0)) (three (same.0 i) none none)
   vector_alike (aes_keygen_assist _ _) same = λ i.
-      run_vector context ty (aes_keygen_assist (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
+      run_vector context ty (aes_keygen_assist (copy 0) (copy 1))
+        (three (same.0 i) (same.1.0 i) none)
   vector_alike (sha512_rounds _ _) same = λ i.
       run_vector context ty (sha512_rounds (copy 0) (copy 1)) (three (same.0 i) (same.1.0 i) none)
-  vector_alike (sha512_schedule _) same = λ i.
-      run_vector context ty (sha512_schedule (copy 0)) (three (same.0 i) none none)
+  vector_alike (sha512_schedule _) same =
+      λ i. run_vector context ty (sha512_schedule (copy 0)) (three (same.0 i) none none)
   vector_alike (shuffle _ _ o) same =
       λ i. run_vector context ty (shuffle (copy 0) (copy 1) o) (three (same.0 i) (same.1.0 i) none)
   vector_alike (VectorOp.select (true_lanes _) _ _) same = λ i.

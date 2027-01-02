@@ -19,7 +19,7 @@ from RattleBehavior.Budget use RuntimeConfig
 from RattleBehaviorTests.OneCall use never_hangs
 from RattleDenotation.Platform use Event, Exchange, replied, requested
 from RattleDenotation.Program use Program
-from RattleGuarantees.Calls use is_named
+from RattleGuarantees.Calls use same_text
 from RattleGuarantees.Guarantee use Claim
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Options use is_some
@@ -68,7 +68,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev moved : (name : String) (descriptor : ℕ) (buffers : List (List ℕ)) → Exchange → List ℕ
 moved name descriptor buffers call = elim call.result [
   | pos count ↦
-      cond (is_named name call.request.name && eqb (get_or call.request.arguments 0 0) descriptor)
+      cond (same_text name call.request.name && eqb (get_or call.request.arguments 0 0) descriptor)
         (take count (get_or buffers 0 [])) []
   | _ ↦ []
 ]

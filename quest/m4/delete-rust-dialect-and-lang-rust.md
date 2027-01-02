@@ -12,6 +12,7 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ delete `#![dialect(Rust)]` a
 
 - **Audit and decouple dialect-only public stdlib APIs (`rattle/library/{core,alloc,std}/`):**
   - Audit every public API currently exposed only under `lang::rust` ([`rattle/library/std/README.md:134,150-151`](/rattle/library/std/README.md#L134): `sync::mpsc`, level-free `Mutex`/`RwLock`/`Condvar`, `spawn`/`scope`, `BorrowMut`/`BorrowMutSlice` at `rattle/library/std/src/borrow.rt:10`, `rattle/library/std/src/targets.rt:8`) against in-tree crates and downstream repos (`rattle2`, `moq`, `kodecs`, `klaw`): explicitly decide for each item whether to port it into native `std` with proved contracts (e.g. a native channel or `BorrowMut` trait if consumers depend on it) or delete it with zero remaining callers.
+  - First move `BorrowStr` and its impls from [`rattle/library/std/src/lang/rust/borrow.rt`](/rattle/library/std/src/lang/rust/borrow.rt) into native `std::borrow`, unless [`/quest/m4/proved-stdlib-partial-eq-and-contracts-wave2.md`](/quest/m4/proved-stdlib-partial-eq-and-contracts-wave2.md) already has: native `string/from_str.rt` imports it for `join` and `replace`.
   - Delete all `core::lang::rust::loose_*!` macro invocations and `LooseEq`/`LooseHash`/`LooseOrd`/`LoosePartialEq`/`LoosePartialOrd` compatibility impls across `rattle/library/{core,alloc,std,third_party}/`, plus delete `rattle/library/{core,alloc,std}/src/lang/rust*` and `rattle/library/third_party/**/lang/rust/**`.
 - **Delete `Dialect::Rust` from compiler and reference frontend ([`rattle/compiler/resolve/src/collect/options.rt:59-80`](/rattle/compiler/resolve/src/collect/options.rt#L59-L80), [`rattle/compiler/resolve/src/names/loose.rt`](/rattle/compiler/resolve/src/names/loose.rt), [`rattle/compiler/types/src/settings.rt:29`](/rattle/compiler/types/src/settings.rt#L29)):**
   - Remove `Dialect::Rust` (and reject `#![dialect(...)]` or emit an explicit parse/resolve error if a removed dialect attribute is written), delete `rattle/compiler/resolve/src/names/loose.rt` and `std::lang::rust::*` special-casing in `rattle/compiler/resolve/src/definitions/{paths,members}.rt` and `definitions.rt:557`, remove `.rs` extension dialect auto-selection, and strip Rust-dialect paths from `rattle/reference/src/`.
@@ -23,7 +24,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`): ✅ delete `#![dialect(Rust)]` a
 
 ## Required
 
-- [Migrate production interpreter and stdlib modules off Rust dialect](/quest/m4/migrate-off-rust-dialect.md) - PR `#85` migrates the 5 production interpreter/stdlib modules
 - [Migrate test suites off Rust dialect and .rs files to native .rt](/quest/m2/migrate-tests-off-rust-dialect.md) - migrates `rattle/tests/` and `rattle/reference/tests/` off `#![dialect(Rust)]`
 - [Migrate compiler tests, Bazel harnesses, tools, and examples off Rust dialect](/quest/m2/migrate-compiler-tools-examples-off-rust-dialect.md) - migrates compiler tests, Bazel harnesses, tools, and examples off `#![dialect(Rust)]`
 

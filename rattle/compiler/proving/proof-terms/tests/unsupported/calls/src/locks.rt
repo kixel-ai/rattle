@@ -84,6 +84,7 @@ pub mod with_io {
     use std::sync::{Leveled, Mutex};
 
     pub fn case(mutex: &Mutex<u8, Leveled>)
+        always io { ⊤ }
         ensures io { io.new ≡ io.old }
     {
         mutex.lock().unlock()

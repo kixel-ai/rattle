@@ -4,8 +4,8 @@
 -- and a decryption round is a step of the equivalent inverse cipher.
 from Prim.Native.Nat use bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌, ◌<◌, ◌≤◌
 from native.Bits use bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Nat use div-le_self, mul-le-mul_left
 from native.List use get_or
+from native.Nat use div-le_self, mul-le-mul_left
 from std.List use List, [], map, ◌∷◌
 
 -- The low eight coefficients of x^8 + x^4 + x^3 + x + 1 are 0x1b.
@@ -34,12 +34,10 @@ abbrev xor4 : ℕ → ℕ → ℕ → ℕ → ℕ
 xor4 a b c d = bit_xor (bit_xor a b) (bit_xor c d)
 
 abbrev pub affine : ℕ → ℕ
-affine y =
-    bit_xor (bit_xor y 0x63) (xor4 (rotate y 1) (rotate y 2) (rotate y 3) (rotate y 4))
+affine y = bit_xor (bit_xor y 0x63) (xor4 (rotate y 1) (rotate y 2) (rotate y 3) (rotate y 4))
 
 abbrev pub inv_affine : ℕ → ℕ
-inv_affine x =
-    let y = bit_xor x 0x63 in bit_xor (rotate y 1) (bit_xor (rotate y 3) (rotate y 6))
+inv_affine x = let y = bit_xor x 0x63 in bit_xor (rotate y 1) (bit_xor (rotate y 3) (rotate y 6))
 
 abbrev pub sub : ℕ → ℕ
 sub x = affine (inverse x)
@@ -116,8 +114,8 @@ pub sub_byte : (x : ℕ) → sub x < 256
 sub_byte x =
     let v = inverse x in
     let bound = power_byte 7 x in
-    let rotated : (k : ℕ) → rotate v k < 256 = λ k.
-      bit_or-lt-two-pow 8 _ _ (omega only) (omega only (bound, div-le_self v (2 ^ (8 - k)))) in
+    let rotated : (k : ℕ) → rotate v k < 256 =
+      λ k. bit_or-lt-two-pow 8 _ _ (omega only) (omega only (bound, div-le_self v (2 ^ (8 - k)))) in
     xor_byte (xor_byte bound (omega only))
       (xor_byte (xor_byte (rotated 1) (rotated 2)) (xor_byte (rotated 3) (rotated 4)))
 
@@ -133,7 +131,11 @@ by_lane : (f : ℕ → ℕ) → ((i : ℕ) → f i < 256) → Bytes (lanes f)
 by_lane f bounded = mapping f bounded [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
 
 mixed : (a b c d : ℕ) (xs : List ℕ)
-    → a < 256 → b < 256 → c < 256 → d < 256 → Bytes (circulant a b c d xs)
+    → a < 256
+    → b < 256
+    → c < 256
+    → d < 256
+    → Bytes (circulant a b c d xs)
 mixed a b c d xs p q r s = by_lane _ λ i.
     let row = λ (n : ℕ). at xs (4 * (i / 4) + (i + n) % 4) in
     xor_byte (xor_byte (product_byte 8 a (row 0) p) (product_byte 8 b (row 1) q))
@@ -146,20 +148,25 @@ keyed : (xs key : List ℕ) → Bytes xs → Bytes key → Bytes (add_key xs key
 keyed xs key bound keys = by_lane _ λ i. xor_byte (bound i) (keys i)
 
 pub enc_round_bytes : (xs key : List ℕ) → Bytes key → Bytes (enc_round xs key)
-enc_round_bytes xs key = keyed (mix (shift 1 (map sub xs))) key (mixed 2 3 1 1 (shift 1 (map sub xs))
-    (omega only) (omega only) (omega only) (omega only))
+enc_round_bytes xs key =
+    keyed (mix (shift 1 (map sub xs))) key
+      (mixed 2 3 1 1 (shift 1 (map sub xs)) (omega only) (omega only) (omega only) (omega only))
 
 pub dec_round_bytes : (xs key : List ℕ) → Bytes key → Bytes (dec_round xs key)
-dec_round_bytes xs key = keyed (imc (shift 3 (map inv_sub xs))) key (imc_bytes (shift 3 (map inv_sub xs)))
+dec_round_bytes xs key =
+    keyed (imc (shift 3 (map inv_sub xs))) key (imc_bytes (shift 3 (map inv_sub xs)))
 
 shifted : (step : ℕ) (xs : List ℕ) → Bytes xs → Bytes (shift step xs)
 shifted step xs bounded = by_lane _ λ i. bounded ((i + 4 * (i % 4 * step)) % 16)
 
 pub enc_last_bytes : (xs key : List ℕ) → Bytes key → Bytes (enc_last xs key)
-enc_last_bytes xs key = keyed (shift 1 (map sub xs)) key (shifted 1 (map sub xs) (mapping sub sub_byte xs))
+enc_last_bytes xs key =
+    keyed (shift 1 (map sub xs)) key (shifted 1 (map sub xs) (mapping sub sub_byte xs))
 
 pub dec_last_bytes : (xs key : List ℕ) → Bytes key → Bytes (dec_last xs key)
-dec_last_bytes xs key = keyed (shift 3 (map inv_sub xs)) key (shifted 3 (map inv_sub xs) (mapping inv_sub inv_sub_byte xs))
+dec_last_bytes xs key =
+    keyed (shift 3 (map inv_sub xs)) key
+      (shifted 3 (map inv_sub xs) (mapping inv_sub inv_sub_byte xs))
 
 record Short (xs : List ℕ) : Type 0 where
   each : Bytes xs
@@ -173,8 +180,17 @@ empty = record { each = λ _. omega only }
 pub keygen_assist_bytes : (xs : List ℕ) (rc : ℕ) → rc < 256 → Bytes (keygen_assist xs rc)
 keygen_assist_bytes xs rc small =
     let s = λ (i : ℕ). sub_byte (at xs i) in
-    (cons (s 4) (cons (s 5) (cons (s 6) (cons (s 7) (
-    cons (xor_byte (s 5) small) (cons (s 6) (cons (s 7) (cons (s 4) (
-    cons (s 12) (cons (s 13) (cons (s 14) (cons (s 15) (
-    cons (xor_byte (s 13) small) (cons (s 14) (cons (s 15) (cons (s 12)
-      empty)))))))))))))))).each
+    (cons (s 4) (
+      cons (s 5) (
+        cons (s 6) (
+          cons (s 7) (
+            cons (xor_byte (s 5) small) (
+              cons (s 6) (
+                cons (s 7) (
+                  cons (s 4) (
+                    cons (s 12) (
+                      cons (s 13) (
+                        cons (s 14) (
+                          cons (s 15) (
+                            cons (xor_byte (s 13) small)
+                              (cons (s 14) (cons (s 15) (cons (s 12) empty)))))))))))))))).each

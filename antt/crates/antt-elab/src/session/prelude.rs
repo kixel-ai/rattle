@@ -37,6 +37,76 @@ pub fn prim_tactics()
     (crate::elab::forms::prim().into_iter()).chain(crate::tactic::Former::ALL.map(form))
 }
 
+/// A query adds a ruleset for scope checking only. Compare the original
+/// text to the live file and to other steps, including on the final recheck.
+fn link_text(resolve: &mut Resolve<'_>, name: &str) -> Result<ModuleText, String> {
+    let mut text = resolve.read(name)?;
+    if let Some((module, original)) = resolve.kept().and_then(|it| it.query_source.as_ref())
+        && module == name
+    {
+        text.src = original.clone();
+    }
+    Ok(text)
+}
+
+/// A link must also notice negative lookups. List the files of each mounted
+/// library, including siblings outside the subtree being checked. Use the same
+/// resolver as the check and verify that it actually serves those bytes.
+pub(super) fn sources(
+    resolve: &mut Resolve<'_>,
+) -> Result<crate::interface::Sources, SessionRefused> {
+    let mut sources = crate::interface::Sources::new();
+    let Some((project, _)) = resolve.project() else {
+        return Ok(sources);
+    };
+    let plugins = resolve.plugins();
+    let mut files = Vec::new();
+    let bad = |why| SessionRefused::NotApart(format!("cannot verify interface sources: {why}"));
+    for lib in &project.libraries {
+        let Some(dir) = lib.src() else { continue };
+        if plugins.lack(&lib.name) {
+            continue;
+        }
+        let hidden = plugins
+            .absent()
+            .iter()
+            .filter(|name| antt_text::show::first_name(name) == lib.name);
+        sources.insert(
+            lib.name.clone(),
+            (Default::default(), hidden.cloned().collect()),
+        );
+        files.extend(module_files(dir).map_err(|e| bad(format!("{}: {e}", dir.display())))?);
+    }
+    let names = project.modules_of(files.iter().map(|p| p.as_path()));
+    let names = names
+        .into_iter()
+        .map(|m| m.map(|m| project.name_of(&m)))
+        .collect::<Vec<_>>();
+    for (path, name) in files.into_iter().zip(names) {
+        let name = name.ok_or_else(|| bad(format!("{} has no module name", path.display())))?;
+        if plugins.lack(&name) {
+            continue;
+        }
+        let module = resolve.named_whole(&name).map_err(bad)?;
+        let text = link_text(resolve, &module).map_err(bad)?;
+        let bytes = std::fs::read(&path).map_err(|e| bad(format!("{}: {e}", path.display())))?;
+        if text.src.as_bytes() != bytes || module != name {
+            return Err(bad(format!(
+                "the text of {name} differs from {}",
+                path.display()
+            )));
+        }
+        let hash = tree::as_listed(&name, Some(text.source_hash()), resolve).expect("a text");
+        let (seen, _) = sources
+            .get_mut(antt_text::show::first_name(&name))
+            .expect("listed library");
+        if seen.insert(name.clone(), hash).is_some() {
+            return Err(bad(format!("more than one file for {name}")));
+        }
+    }
+    Ok(sources)
+}
+
 /// [`prelude`] for a session whose modules `resolve` finds, under `opts` with the native extensions of `resolve`'s
 /// project enabled beside its own ([`natives_of`]). It gives those options back: the session goes by them from here on.
 /// Every road into a session comes through here, so here the directories below the cache are seen to lie apart from it, and the
@@ -44,15 +114,39 @@ pub fn prim_tactics()
 /// `entry`: the module whose text the session has in hand, or `""` for a host's entry. `None`: neither, and the caller asks [`crate::interface::Met::have_stayed`] at its end.
 pub(super) fn prelude_over(
     scope: &mut GlobalTable,
+    asked: (&CheckOptions, Option<&str>),
+    resolve: &mut Resolve<'_>,
+) -> Result<(CheckOptions, below::Locks, Prelude), PreludeError> {
+    let (settled, locks) = settled(asked, resolve)?;
+    let opts = settled.opts.clone();
+    let prelude;
+    (*scope, prelude) = settled.opens()?;
+    Ok((opts, locks, prelude))
+}
+
+/// What a session is opened under, once all is asked that its resolver is asked first.
+pub(super) struct Settled {
+    pub opts: CheckOptions,
+    /// what the check takes over interfaces, if it does
+    met: Option<crate::interface::Met>,
+    project_file: Option<std::path::PathBuf>,
+}
+
+/// The first half of [`prelude_over`], and the locks on the check's folders, which its caller holds until all is read and written.
+pub(super) fn settled(
     (opts, entry): (&CheckOptions, Option<&str>),
     resolve: &mut Resolve<'_>,
-) -> Result<(CheckOptions, Prelude), PreludeError> {
+) -> Result<(Settled, below::Locks), PreludeError> {
     let (mut opts, plugins, looks_again) = (opts.clone(), resolve.plugins(), entry.is_none());
     if opts.cache.is_some() && !resolve.names_are_fixed() {
         let why = "this check has a cache, and a name may mean another module than when the cache was filled: give each library a name of its own, have a resolver of your own say `names_are_fixed`, or run without the cache";
         return Err(SessionRefused::NotApart(why.into()).into());
     }
     use crate::interface::{Taken, is_reached};
+    if let Some(words) = below::overlap(opts.cache.as_ref(), &opts.cache_below) {
+        return Err(SessionRefused::NotApart(words).into());
+    }
+    let locks = below::lock_folders(&mut opts).map_err(SessionRefused::NotApart)?;
     let steps = Vec::from_iter(
         (opts.cache_below.iter())
             .filter(|it| it.is_a_steps())
@@ -112,7 +206,11 @@ pub(super) fn prelude_over(
         ))
         .into());
     }
-    let lists_texts = matches!(files_alone, Some((_, None)));
+    let sources = if writes || how.is_linked() {
+        sources(resolve)?
+    } else {
+        Default::default()
+    };
     let reader = std::cell::RefCell::new((tree::Tree::new(opts.limits.stack), &mut *resolve));
     let differs = &mut |child: &str, line: &_, is_read: bool| {
         let (tree, resolve) = &mut *reader.borrow_mut();
@@ -122,29 +220,50 @@ pub(super) fn prelude_over(
     let here = &mut |module: &str| {
         let (tree, resolve) = &mut *reader.borrow_mut();
         (!plugins.lack(module) && resolve.named_whole(module).is_ok()).then_some(())?;
+        let text = link_text(*resolve, module);
+        // A host can hand on a step without mounting its library here. Only
+        // its record can vouch for that library in this case.
+        if text.is_err() && resolve.project().is_none() && plugins.of_module(module).is_none() {
+            return None;
+        }
         // (no `mod` line leads to it now, and an empty entry matches no record)
         if !tree.is_named(module, *resolve) {
             return Some(String::new());
         }
-        let text = resolve.read(module);
         // (nor is a record asked in place of a text that lies here and can't be read)
         let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
         let lies_here = |(project, _)| looked.a_file_of(module, project) == Some(true);
-        if text.is_err() && resolve.project().is_some_and(lies_here) {
+        if text.is_err()
+            && (resolve.project().is_some_and(lies_here)
+                || sources
+                    .get(antt_text::show::first_name(module))
+                    .is_some_and(|(files, _)| !files.contains_key(module))
+                    && tree::as_listed(module, None, *resolve).is_none())
+        {
             return Some(String::new());
         }
         let hash = text.ok().map(|it| it.source_hash());
         tree::as_listed(module, hash, *resolve)
     };
-    let witness = crate::interface::Witness { axioms, here };
+    let witness = crate::interface::Witness {
+        axioms,
+        sources: &sources,
+        here,
+    };
     let below = steps.chain(plugins.interfaces());
     let met = crate::interface::taken(how, below, (differs, witness));
     let mut met = met.map_err(SessionRefused::NotApart)?;
-    (met.by_texts, met.lists_texts) = (by_texts, lists_texts);
+    (met.by_texts, met.sources) = (by_texts, sources);
     // (Whatever this check writes into its cache directory, the parts that an earlier check left there were made from what lay there
     // before. So they go first, and a check that carries writes them anew at its end: no new file ever lies beside an old part.)
     if let Some(cache) = &opts.cache {
-        let _ = below::remove_the_parts(&cache.dir);
+        below::remove_the_parts(&cache.dir).map_err(|e| {
+            let old = cache.dir.join(below::CARRIED);
+            SessionRefused::NotApart(format!(
+                "cannot move aside old step artifacts at {}: {e}",
+                old.display()
+            ))
+        })?;
     }
     if let Some(why) = tree::Tree::new(opts.limits.stack).a_mount_is_refused(resolve) {
         let why = found::said_by_the_loader(&why);
@@ -154,7 +273,56 @@ pub(super) fn prelude_over(
     }
     let project = resolve.project().map(|(project, _)| project);
     let opts = opts.over(project).map_err(PreludeError::Project)?;
-    let file = project.map(|project| project.file.as_path());
+    let settled = Settled {
+        opts,
+        met: over_interfaces.then_some(met),
+        project_file: project.map(|project| project.file.clone()),
+    };
+    Ok((settled, locks))
+}
+
+impl Settled {
+    /// The second half of [`prelude_over`], with the rows of the built-in modules. It asks no resolver.
+    pub(super) fn opens(self) -> Result<(GlobalTable, Prelude), PreludeError> {
+        let mut scope = GlobalTable::default();
+        let prelude = opened(&mut scope, self)?;
+        Ok((scope, prelude))
+    }
+
+    /// [`Settled::opens`] on a thread of `threads`, for a check over no interfaces: then nothing that comes before the first group is elaborated asks what it gives. `None`: no
+    /// thread can be had, or a limit on address space or data could leave its stack no room beside the session's arena.
+    #[allow(clippy::type_complexity)]
+    pub(super) fn opens_beside<'s>(
+        &self,
+        threads: &'s std::thread::Scope<'s, '_>,
+    ) -> Option<std::thread::ScopedJoinHandle<'s, Result<(GlobalTable, Prelude), PreludeError>>>
+    {
+        let has_room = antt_text::pool::limit_on_stacks().is_none();
+        (self.met.is_none() && has_room).then_some(())?;
+        let (opts, project_file) = (self.opts.clone(), self.project_file.clone());
+        let bytes = antt_terms::STACK_BYTES;
+        let opens = move || {
+            let stack = antt_terms::StackBudget::at_thread_entry(bytes);
+            let limits = opts.limits.with_stack(stack);
+            let its = Settled {
+                opts: CheckOptions { limits, ..opts },
+                met: None,
+                project_file,
+            };
+            its.opens()
+        };
+        let thread = std::thread::Builder::new().name("antt-prelude".into());
+        thread.stack_size(bytes).spawn_scoped(threads, opens).ok()
+    }
+}
+
+fn opened(scope: &mut GlobalTable, settled: Settled) -> Result<Prelude, PreludeError> {
+    let Settled {
+        opts,
+        met,
+        project_file,
+    } = settled;
+    let file = project_file.as_deref();
     // (the files of a cache hold the prelude's hashes)
     #[cfg(antt_second_reading)]
     let _as_ever = crate::second_reading::off();
@@ -187,10 +355,10 @@ pub(super) fn prelude_over(
     prelude.table.heads = opts.heads;
     prelude.table.parts_of_the_goal = opts.parts_of_the_goal.clone();
     prelude.table.is_asked_under(&opts);
-    if over_interfaces {
+    if let Some(met) = met {
         prelude.table.rests().will_be_over(met);
     }
-    Ok((opts, prelude))
+    Ok(prelude)
 }
 
 /// Elaborate the built-in prelude into fresh kernel and elaborator tables whose scope entries

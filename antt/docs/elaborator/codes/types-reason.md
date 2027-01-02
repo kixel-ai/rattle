@@ -137,7 +137,7 @@ A definition that does not unfold here and that this module may unfold.
 | Field | Type | What it is |
 |---|---|---|
 | `named` | `NamedItem` |  |
-| `block` | `Vec<NamedItem>` | the functions of its abstract `mutual` block, itself among them, if it is one of several: the block unfolds as a whole |
+| `block` | `Vec<NamedItem>` | all functions of its recursive component, including this one, if several share the same symbol |
 
 ## `Solvers`
 

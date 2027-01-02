@@ -8,7 +8,8 @@ use crate::bodies::read_own;
 use base::ItemId;
 use cli::arguments::Level;
 use cli::exports::Export;
-use cli::{messages, render, stored};
+use cli::failure::Failure;
+use cli::{messages, stored};
 use driver::{Diagnostic, Loaded, Scratches, Session};
 use engine::Mode;
 use files::Disk;
@@ -164,7 +165,7 @@ pub struct Below {
 impl<'a> Exchange<'a> {
     #[never_panics]
     #[unconfined]
-    pub fn run(self, pool: &Pool) -> Result<(Parsed<'a>, Option<Interfaces>), String> {
+    pub fn run(self, pool: &Pool) -> Result<(Parsed<'a>, Option<Interfaces>), Failure> {
         let Exchange { mut parsed, below } = self;
         import(&mut parsed.session, &below);
         parsed.session.share_object_with(&parsed.listed.partners);
@@ -215,7 +216,7 @@ fn by_kind(all: &[Interfaces]) -> (Vec<Interface>, Vec<Layouts>) {
 }
 
 #[never_panics]
-pub fn export(session: &mut Session, pool: &Pool) -> Result<Interfaces, String> {
+pub fn export(session: &mut Session, pool: &Pool) -> Result<Interfaces, Failure> {
     let outcome = session.interface(pool);
     let types = worded(session, outcome)?;
 
@@ -241,7 +242,7 @@ pub enum Input<'a> {
 }
 
 /// A crate's position, and what came of it.
-pub type Finished = (usize, Result<Compiled, String>);
+pub type Finished = (usize, Result<Compiled, Failure>);
 
 #[derive(Drop)]
 pub enum Compiled {
@@ -262,7 +263,7 @@ impl Finish<'_> {
         let mut parsed = match input {
             Input::Source(parsed) => parsed,
             Input::Built(position, stem, limits, wanted) => {
-                return (position, read(stem, limits, &wanted, level, pool));
+                return (position, read(stem, limits, &wanted, level, pool).map_err(Failure::from));
             }
         };
 
@@ -322,7 +323,7 @@ fn read_code(
 }
 
 #[never_panics]
-fn compile(session: &mut Session, level: Level, pool: &Pool) -> Result<Compiled, String> {
+fn compile(session: &mut Session, level: Level, pool: &Pool) -> Result<Compiled, Failure> {
     if let Level::Baseline = level {
         let outcome = session.object(pool);
         return Ok(Compiled::Code(worded(session, outcome)?));
@@ -333,9 +334,9 @@ fn compile(session: &mut Session, level: Level, pool: &Pool) -> Result<Compiled,
 }
 
 #[never_panics]
-pub fn worded<T>(session: &Session, outcome: Result<T, Vec<Diagnostic>>) -> Result<T, String> {
+pub fn worded<T>(session: &Session, outcome: Result<T, Vec<Diagnostic>>) -> Result<T, Failure> {
     match outcome {
         Ok(value) => Ok(value),
-        Err(errors) => Err(render::errors(session, &errors)),
+        Err(errors) => Err(Failure::of_errors(session, &errors)),
     }
 }

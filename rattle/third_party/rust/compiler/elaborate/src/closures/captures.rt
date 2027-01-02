@@ -19,7 +19,7 @@ use crate::place::{Origin, Part, Path, Place, Places, Step, Use};
 use crate::walk::Need;
 use base::{ItemId, Name, SmallVec, Span};
 use limits::TUPLE_WIDTH;
-use types::{Access, FullName, Head, LangItem, Lifetime, Ty};
+use types::{Access, FullName, Head, Inline, LangItem, Lifetime, Ty};
 use walk::Preorder;
 
 #[derive(Clone, Copy)]
@@ -58,6 +58,9 @@ pub(crate) struct Captures {
     /// Whether it binds no lifetime in its signature's inferred parts, which may be an outer closure's.
     pub(crate) stops_at_unknowns: bool,
     pub(crate) is_name: bool,
+    /// Optimization hints written before the closure.
+    pub(crate) inline: Inline,
+    pub(crate) is_cold: bool,
     /// Whether it is `FnOnce` because it is `async`.
     pub(crate) lends: bool,
     pub(crate) fields: Vec<(Name, Ty)>,

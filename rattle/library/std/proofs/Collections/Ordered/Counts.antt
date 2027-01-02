@@ -11,7 +11,7 @@ from Rattle.std.crate.proofs.Collections.Ordered.Parts {𝓁} use in_leaf
 from Rattle.std.specs.Collections.BTree use Each
 from Rattle.std.specs.Collections.Nodes use Node, in_order, node, shape_of
 from Rattle.std.specs.Collections.Nodes.Balance use
-    Has, IsBalanced, IsEven, IsFull, IsInner, IsLeaf, IsSettled, IsTree, Shape, below, own, shape,
+    Has, IsBalanced, IsEven, IsForked, IsFull, IsInner, IsLeaf, IsSettled, IsTree, Shape, below, own, shape,
     total, totals
 from RattleTypes.Model use unlisted_listed
 from native.List use length, length-append, length-map, length-set, map-set, set
@@ -172,6 +172,16 @@ mod _ {K V : Type 0} where
   has_entries it entries children i child is (height, balanced) at empty =
       let (lower, _, full) = full_child height it entries children i child is balanced at in
       grind only (empty, full.0, holds_own lower _ full.2, (parts child).1)
+
+mod _ {K V : Type 0} where
+  -- What `Node::destroy_empty` asks for.
+  pub is_empty : (it : Node K V) (entries : List (K × V)) (children : List (Node K V))
+      → it ≡ node entries children → length entries ≡ 0 → length children ≡ 0
+      → (it.all ≡ []) × IsForked (shape_of it)
+  is_empty _ (_ ∷ _) _ _ none _ = absurd (grind only none)
+  is_empty _ [] (_ ∷ _) _ _ none = absurd (grind only none)
+  is_empty it [] [] is _ _ =
+      (ap (λ x. x.all) is ∙ in_leaf [] [] refl, λ some. absurd (grind only (some, (opened it [] [] is).2)))
 
 pub empty_tree : IsTree (shape 0 0 [])
 unfolding shape own total below

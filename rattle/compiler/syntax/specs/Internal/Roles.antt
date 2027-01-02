@@ -230,8 +230,9 @@ are_parts Form.FieldValue all = has_parts all 0 [ Role.word, Role.of Sort.expr ]
 are_parts Form.Tuple all = all_fit all (Role.of Sort.expr)
 are_parts Form.Array all = all_fit all (Role.of Sort.expr)
 are_parts Form.Repeat all = has_parts all 0 [ Role.of Sort.expr, Role.of Sort.expr ]
-are_parts Form.Closure all = has_parts all 0 [ Role.any, Role.list (Role.of Sort.parameter),
-    Role.option (Role.of Sort.type), Role.list (Role.of Sort.clause), Role.of Sort.expr ]
+are_parts Form.Closure all = has_parts all 0 [ Role.whole, Role.any, Role.any,
+    Role.list (Role.of Sort.parameter), Role.option (Role.of Sort.type),
+    Role.list (Role.of Sort.clause), Role.of Sort.expr ]
 are_parts Form.Macro all = has_parts all 0 [ Role.of Sort.path, Role.braces ]
 are_parts Form.MacroItem all = has_parts all 0 [ Role.of Sort.path, Role.braces ]
 are_parts Form.MacroPattern all = has_parts all 0 [ Role.of Sort.path, Role.braces ]

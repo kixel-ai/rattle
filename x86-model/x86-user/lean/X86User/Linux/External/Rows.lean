@@ -463,7 +463,10 @@ def sockets : List Signature := [
     [socketFd, const SOL_SOCKET, const SO_PEERPIDFD, perhaps (inSized 4), int],
   locking .setsockopt zero
     [socketFd, const SOL_SOCKET, const SO_ATTACH_FILTER, perhaps (inArray (items 5 8)), const 16,
-     long]]
+     long],
+  locking .setsockopt zero
+    [socketFd, const SOL_SOCKET, const SO_ATTACH_REUSEPORT_CBPF, perhaps (inArray (items 5 8)),
+     const 16, long]]
 
 def upTo (last : Nat) (except : List Nat) : List Param :=
   ((List.range (last + 1)).filter (!except.contains ·)).map const

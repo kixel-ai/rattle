@@ -370,7 +370,13 @@ fn trait_pieces<'a>(
     let mut methods = member_ids(entry.path.id(), written.members())?;
     methods.retain(|id| !constants.contains(id) && !final_methods.contains(id));
 
-    let mut declared = Trait::new(is_marker, entry.item.is_unsafe(), parts, methods, constants);
+    let mut declared = Trait::new(
+        is_marker,
+        entry.item.is_unsafe(),
+        parts,
+        methods,
+        constants,
+    ).with_must_use(find(entry.item.attributes(), "must_use").is_some());
     let ghosts = ghost_members(written, is_default_in_dyn(entry.item)?);
     declared.set_ghosts(ghosts, has_contracts(written));
     declared.set_final_methods(final_methods);

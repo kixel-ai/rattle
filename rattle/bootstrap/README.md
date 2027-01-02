@@ -23,39 +23,17 @@ For stage 1, AnTT runs a small Rattle compiler that is itself written in AnTT. [
 
 | Compiler built from | Steps |
 |---|---|
-| Knows the AES, SHA-512 and zeroization intrinsics introduced in [#39](https://github.com/kixel-ai/rattle/pull/39) | `./bootstrap.sh COMPILER` |
-| Knows the intrinsics from `b3c879a96` but lacks those from #39 | Build `4a029dc27` first, then use that compiler for the newer commit |
-| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then follow the row above |
+| `64c980b4b` or later | `./bootstrap.sh COMPILER` |
+| `b3c879a96` or later, but before `64c980b4b` | Build `64c980b4b` first, then use that compiler for the newer commit |
+| Before `b3c879a96`, such as the initial release (`3237c1496`) | Build `b3c879a96` first, then `64c980b4b`, then the newer commit |
 
-The bridge at `4a029dc27` teaches both front ends the AES, SHA-512 and zeroization
-intrinsics while `library/core` still uses the earlier set. Run the commands below
-from `rattle/`, with `OLD` set to an absolute compiler path.
-
-For a compiler older than `b3c879a96`, first build that commit. It is the first
-commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds intrinsics
-for bit moves, carryless products, SHA-256 and prefetch.
+`b3c879a96` is the first commit of [#6](https://github.com/kixel-ai/rattle/pull/6), which adds the intrinsics for bit moves, carryless products, SHA-256 and prefetch. `64c980b4b` is [#208](https://github.com/kixel-ai/rattle/pull/208), which adds those for AES, SHA-512 and wiping memory. An older compiler stops in stage 1 at the crate `core`, with `error: this calls an intrinsic that doesn't exist, or has another signature`. To migrate past either commit, run this from `rattle/`, with the commit's ID for `STEP` and an absolute path for `OLD`:
 
 ```sh
-git worktree add --detach ../.worktrees/bit-bridge b3c879a96
-../.worktrees/bit-bridge/rattle/bootstrap.sh "$OLD"
-OLD=$(realpath ../.worktrees/bit-bridge/rattle/build/rattle)
-```
-
-With a compiler that knows the intrinsics from #6 but lacks those from #39,
-build the crypto bridge and use it to build the current tree. Fetch the
-bridge by its full commit ID from this fork. It belongs to the history of
-`refs/pull/39/head`, which survives a squash merge even when the commit
-is absent from `main`.
-
-```sh
-BRIDGE=4a029dc27a4dec3a5c4a65ca1170cdd22760f00e
-git fetch origin "$BRIDGE"
-git worktree add --detach ../.worktrees/crypto-bridge "$BRIDGE"
-../.worktrees/crypto-bridge/rattle/bootstrap.sh "$OLD"
-./bootstrap.sh ../.worktrees/crypto-bridge/rattle/build/rattle
-git worktree remove ../.worktrees/crypto-bridge
-# If you used the older bridge, remove its checkout too.
-# git worktree remove ../.worktrees/bit-bridge
+git worktree add --detach ../../rattle-STEP STEP
+../../rattle-STEP/rattle/bootstrap.sh OLD
+./bootstrap.sh ../../rattle-STEP/rattle/build/rattle
+git worktree remove --force ../../rattle-STEP
 ```
 
 Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on the source, so the result is also the same file, byte for byte, as `./bootstrap.sh` without an argument makes from that commit.
@@ -63,6 +41,18 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
 
 A change that adds another such step has to add its row here, once it has been run.
+
+The intrinsics for the codec steps of vectors and for masked accesses, from `simd_avg_round` to `simd_masked_store`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them, and `b3c879a96` or later still builds this source. The commit that calls them from `core` adds the row, and its intermediate compiler is built from the commit that taught them to the front ends. From a checkout of `main`, this finds that commit:
+
+```sh
+git log --first-parent --format=%H -S'"simd_avg_round"' -- compiler/lower/src/emitter/vectors.rt | tail -n 1
+```
+
+The conditions `cfg(target_pointer_width = "32")` and `cfg(target_pointer_width = "64")` in a `.rt` file are also at the first of their two commits. Both front ends know them, but `core` has none yet, and an older compiler would stop at the first with `error: outside a .rs file, the only condition is cfg(test)`. This finds the commit that taught them to the front ends:
+
+```sh
+git log --first-parent --format=%H -S'is_target_condition' -- compiler/syntax/expand/src/conditions.rt | tail -n 1
+```
 
 The `--unproved` change needs no intermediate compiler. From `rattle/` on x86-64 Linux, use a copy of the pre-change compiler (for example, from `427302320`) as the seed.
 
@@ -80,7 +70,9 @@ Before each batch, `compile` in [steps.sh](steps.sh) probes that compiler's `obj
 
 AnTT is most of the time of a proof, and that time is spread over thousands of functions, none of which takes 5%. So `image/antt.profdata.gz` tells LLVM which of them run often, and it lays out and inlines the image's code by that. The profile changes neither what AnTT checks nor its integer overflow checks.
 
-LLVM ignores the counts of a function that has changed since, and those of every function if the toolchain, the image's Cargo profile or the path of a crate changes. That costs speed, and nothing else. After such a change, remake the profile, which takes about 20 minutes:
+LLVM ignores the counts of a function that has changed since, and those of every function if the toolchain, the image's Cargo profile or the path of a crate changes. That costs speed, and nothing else.
+
+**Policy:** Do **not** regenerate or commit `image/antt.profdata.gz` in ordinary feature or performance PRs. Updating the 1.6 MB binary blob bloats git history, forces a full 5-stage bootstrap on the PR, and goes stale as soon as concurrent AnTT PRs merge. Remake it only in a dedicated profile-refresh PR after major toolchain, Cargo-profile, crate-path, or hot-path changes (about 20 minutes):
 
 ```sh
 (cd ../antt && rustup component add llvm-tools)
@@ -105,7 +97,7 @@ bootstrap/export-compiler-mir.sh OUTPUT [RATTLE]
 
 For a proved program, use the [whole-program MIR export](../docs/REFERENCE.md#exporting-mir) instead. `rattle verdict --mir` emits `proved-mir`, including any verified assembly routines. With foreign selectors such as `--axiom antt`, omit `--image` and consume `conditional-mir` with a backend that handles the embedded foreign crossings and axioms. Check the source hash and attestation before using either file. `verified compile` refuses foreign imports and machine code.
 
-It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the `deps` in each `BUILD.bazel`. It writes some generated sources under `build/`, so don't run it beside `bootstrap.sh`. `OUTPUT` mustn't exist, and appears only once all of it is written:
+It compiles the same crates as stage 2, in the same order and with the same options, but with the step `mir` in place of `object`. The order comes from the checked-in `bootstrap/crates.sh` manifest, which `bootstrap/check-crate-graph.sh` validates against Bazel. Generated sources and caches stay in a private temporary workspace, so parallel runs do not clobber `build/`. `OUTPUT` mustn't exist, and appears only once all of it is written:
 
 | File | Contents |
 |---|---|
@@ -131,8 +123,9 @@ bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
 On Linux it has [the image's allocator](image/allocator.rs). Darwin uses Rust's system allocator because Apple's pthread mutex initialization can allocate while that image allocator is initializing. It has none of [the image's memory functions](image/memory.rs), which are for x86-64, so libc's are used instead. `bootstrap/check-static.sh` builds the library from a few shims, then links and runs a C program that calls them. To run the facade's own tests, which also need a build id:
 
 ```sh
-WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a
-(cd build/cargo/static && cargo test --release --package antt-facade)
+workspace=$(WORKSPACE_ONLY=1 bootstrap/build-static.sh OUTPUT/antt.shims libantt.a)
+(cd "$workspace" && cargo test --release --package antt-facade)
+rm -rf "$workspace"
 ```
 
 On Linux, add `RUSTFLAGS=-Clink-arg=-Wl,--build-id=sha1` to that test command when its test binary needs a fixed GNU build id. On macOS no linker flag is needed. `bootstrap/check-static.sh` links the C fixture, checks its `LC_UUID` with `otool` and `dwarfdump`, prints the non-empty `src-…bid-…` identity read by AnTT, and runs the same executable twice. It requires an `.oantt` artifact after the first run and confirms that its timestamp is unchanged on the second run, which verifies cache reuse.

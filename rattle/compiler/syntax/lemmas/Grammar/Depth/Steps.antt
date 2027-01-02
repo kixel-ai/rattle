@@ -5,7 +5,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌≤◌
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.AnttText use antt_len
-from Rattle.syntax.specs.Hints use hints_len
+from Rattle.syntax.specs.Hints use closure_hints_len, hints_len
 from Rattle.syntax.specs.Input use braced_len, front, group_len, size
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Internal.Steps use Mark, Nested, State
@@ -349,6 +349,11 @@ unfolding S.skip_hints
 skip_hints is_closure =
     waiting (S.skip_hints is_closure unused)
       λ state. omega (advance_shortens (hints_len is_closure state.rest) state.rest)
+
+pub closure_hints : Tame waits S.closure_hints
+closure_hints =
+    waiting (S.closure_hints unused)
+      λ state. omega (advance_shortens (closure_hints_len state.rest) state.rest)
 
 pub hints : Tame waits S.hints
 hints = at Pound ⇒ skip_hints false ∣ nothing

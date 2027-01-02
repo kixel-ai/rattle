@@ -149,6 +149,29 @@ fn the_last_check_gets_a_folders_records_from_its_cache() {
     check(last).unwrap();
 }
 
+/// Bazel's sandbox puts a link in the place of each source, and the message is all that its author sees.
+#[test]
+fn a_linked_folders_syntax_error_keeps_its_words() {
+    let text = "abbrev pub low : ℕ\nlow = )\n";
+    let refusal = |mut project: Project, name| {
+        project.check_whole(name);
+        check(project).unwrap_err().message().to_string()
+    };
+    let mut written = Project::default();
+    add_folder(&mut written, "Written", text);
+
+    let linked = own_folder("Linked");
+    std::fs::create_dir_all(&linked).unwrap();
+    std::os::unix::fs::symlink(own_folder("Written").join("Lib.antt"), linked.join("Lib.antt"))
+        .unwrap();
+    let mut project = Project::default();
+    project.add_folder("Linked", linked.to_str().unwrap());
+
+    let words = "expected an expression, found `)`";
+    assert_eq!(refusal(written, "Written"), format!("in `Written`: {words}"));
+    assert_eq!(refusal(project, "Linked"), format!("in `Linked`: {words}"));
+}
+
 #[test]
 fn a_file_that_nothing_imports_is_checked() {
     let with_body = |body| {

@@ -34,6 +34,10 @@ boots --interpreter
 [ -z "$BOOT_ONLY" ] || exit 0  # the runs below need Landlock
 "$runner" "$examples/hello" > /dev/null  # says why, if this computer cannot run processes
 
+cc -O2 -Wall -Wextra -Werror host-test.c confine.c timers.c -pthread -o .lake/host-test
+.lake/host-test
+cc -O2 -Wall -Wextra -Werror marshal-test.c -o .lake/marshal-test
+same .lake/marshal-test
 for example in hello echo threads; do same "$examples/$example"; done
 same "$(command -v ls)" -l /usr
 same "$(command -v sha256sum)"

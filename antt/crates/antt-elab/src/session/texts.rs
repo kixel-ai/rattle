@@ -158,6 +158,8 @@ pub struct ModuleText {
     pub src: std::sync::Arc<str>,
     /// what else was said of it, when it is a plug-in's ([`crate::plugin`]) or a part
     pub plugin: Option<crate::plugin::Supplied>,
+    /// whether the file was read through a symbolic link inside its project/source root
+    pub(crate) linked: bool,
 }
 
 impl ModuleText {
@@ -534,15 +536,16 @@ impl Modules for ProjectModules {
         let m = self.module(name);
         self.project.usable_module(&m)?;
         let lib = &self.project.libraries[m.library].name;
-        let text = |path: &std::path::Path, src: &std::sync::Arc<str>| ModuleText {
+        let text = |path: &std::path::Path, src: &std::sync::Arc<str>, linked: bool| ModuleText {
             name: name.to_string(),
             path: Some(path.to_path_buf()),
             library: (Some(m.library) != self.root).then(|| lib.clone()),
             src: std::sync::Arc::clone(src),
             plugin: None,
+            linked,
         };
-        if let Some((path, src)) = self.kept.text(name) {
-            return Ok(text(path, src));
+        if let Some((path, src, linked)) = self.kept.text(name) {
+            return Ok(text(path, src, linked));
         }
         if let Some(why) = self.kept.missing(name, true) {
             return Err(why);
@@ -552,10 +555,10 @@ impl Modules for ProjectModules {
         let why = match (self.project.no_module_file(&m, look), path) {
             (Some(why), _) => why,
             (None, None) => no_plugin_for(lib),
-            (None, Some(path)) => match self.kept.read(&path) {
-                Ok(src) => {
-                    let text = text(&path, &src);
-                    self.kept.keep_text(name, &path, &src);
+            (None, Some(path)) => match self.kept.read(&self.project, m.library, &path) {
+                Ok((src, linked)) => {
+                    let text = text(&path, &src, linked);
+                    self.kept.keep_text(name, &path, &src, linked);
                     return Ok(text);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => format!(
@@ -647,6 +650,7 @@ impl Modules for MemoryModules {
                 library: None,
                 src: src.as_str().into(),
                 plugin: None,
+                linked: false,
             }),
             // (the module as a text must write it)
             None => Err(format!(
@@ -712,6 +716,7 @@ impl Modules for HeldTexts<'_> {
                 library: None,
                 src: std::sync::Arc::clone(src),
                 plugin: None,
+                linked: false,
             }),
             None => self.inner.read(name),
         }
@@ -1462,7 +1467,7 @@ pub(super) fn readings_do_not_settle(times: usize) -> ElabError {
 /// the real check is given. It runs over a copy of the parse, since a scope check adds to the tokens and to the tree, and the rows that it
 /// enters in the table of globals are taken out again. Nothing that it refuses is reported. `None`: the text does not parse. Also returns the untouched parse.
 pub(super) fn read_by_names_alone(
-    (src, file): (&str, FileId),
+    (src, file, linked): (&str, FileId, bool),
     it: &Given<'_>,
     scope_globals: &mut GlobalTable,
     resolve: &mut Resolve<'_>,
@@ -1471,7 +1476,7 @@ pub(super) fn read_by_names_alone(
 ) -> (Option<ByNamesAlone>, Result<(Tokens, Cst), ElabError>) {
     let asked = asked_of_the_resolver(it.module, (it.header, &it.mod_lines), resolve);
     let plugins = resolve.plugins();
-    let parsed = parse_module(src, token::Guests::new(&plugins, stack));
+    let parsed = parse_module_linked(src, linked, token::Guests::new(&plugins, stack));
     let read = (parsed.as_ref().ok()).map(|parsed| {
         let text = (src, file, parsed);
         read_as_asked(text, it, scope_globals, (asked, plugins), stack, fault)
@@ -1579,11 +1584,21 @@ pub(super) fn parse_module(
     src: &str,
     guests: token::Guests<'_>,
 ) -> Result<(Tokens, Cst), ElabError> {
+    parse_module_linked(src, false, guests)
+}
+
+/// [`parse_module`], omitting source-derived words from syntax refusals when `linked` holds.
+pub(super) fn parse_module_linked(
+    src: &str,
+    linked: bool,
+    guests: token::Guests<'_>,
+) -> Result<(Tokens, Cst), ElabError> {
+    let err = |e| ElabError::from(crate::project::omit_if_linked(e, linked));
     token::lex_with(src, guests)
         .and_then(|raw| layout::layout(src, raw))
-        .map_err(ElabError::from)
+        .map_err(err)
         .and_then(|t| match parse::parse(src, &t, guests.stack) {
             Ok(c) => Ok((t, c)),
-            Err(e) => Err(ElabError::from(e)),
+            Err(e) => Err(err(e)),
         })
 }

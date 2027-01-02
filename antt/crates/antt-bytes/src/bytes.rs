@@ -58,7 +58,7 @@ impl<'a> Reader<'a> {
         let mut shift = 0;
         loop {
             let b = self.take(1)?[0];
-            if shift >= 64 {
+            if shift == 63 && b > 1 {
                 return Err(format!("an integer too long at byte {}", self.pos));
             }
             v |= u64::from(b & 0x7f) << shift;
@@ -76,7 +76,7 @@ impl<'a> Reader<'a> {
     }
     #[inline]
     pub fn bytes(&mut self) -> Result<&'a [u8], String> {
-        let n = self.uint()? as usize;
+        let n = usize::try_from(self.uint()?).map_err(|_| "length out of range")?;
         self.take(n)
     }
     #[inline]

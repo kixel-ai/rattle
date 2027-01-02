@@ -9,6 +9,26 @@ use std::io::Read as _;
 
 const MAGIC: &[u8] = b"antt-interface 2\n";
 
+/// Recognize an output that can be regenerated, even from an older build or a
+/// truncated archive. Reading the interface itself still requires the exact format.
+pub fn has_header(file: impl std::io::Read) -> std::io::Result<bool> {
+    let mut bytes = std::io::BufReader::new(file).bytes();
+    for &b in b"antt-interface " {
+        if bytes.next().transpose()? != Some(b) {
+            return Ok(false);
+        }
+    }
+    let mut digits = false;
+    for byte in bytes {
+        match byte? {
+            b'0'..=b'9' => digits = true,
+            b'\n' => return Ok(digits),
+            _ => return Ok(false),
+        }
+    }
+    Ok(false)
+}
+
 pub fn sum(bytes: &[u8]) -> [u8; 32] {
     let mut h = crate::hash::Sha256::new();
     h.bytes(bytes);
@@ -95,7 +115,9 @@ pub fn places(
         if named && !begins.windows(says.len()).any(|it| it == says.as_bytes()) {
             return Err(damaged(()));
         }
-        parts.insert(name, place);
+        if parts.insert(name, place).is_some() {
+            return Err(damaged(()));
+        }
     }
     let mut sum = [0; 32];
     file.read_exact(&mut sum).map_err(damaged)?;
@@ -103,4 +125,11 @@ pub fn places(
         true => Ok((by, root, parts, sum)),
         false => Err(damaged(())),
     }
+}
+
+#[test]
+fn each_module_has_one_part() {
+    let parts = [("M".into(), vec![1]), ("M".into(), vec![2])];
+    assert!(listed(&written("test", "M", &parts)).is_err());
+    assert!(listed(&written("test", "M", &parts[..1])).is_ok());
 }

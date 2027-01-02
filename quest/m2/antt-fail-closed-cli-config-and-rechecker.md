@@ -35,10 +35,6 @@ Decided 2026-12-28 (afk, /quest-afk): ✅ make `antt-core`, `antt` CLI cache/exi
   - Update [`antt/docs/soundness-record.md`](/antt/docs/soundness-record.md), [`antt/docs/tooling.md`](/antt/docs/tooling.md), and [`antt/docs/what-accepted-says.md`](/antt/docs/what-accepted-says.md).
   - Run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`) on Linux and macOS (`aarch64-darwin` verifying `antt-core --kernel new` `census()`).
 
-## Related
-
-- [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens wire readers and symlink parse redaction
-
 ## Hosts
 
 - linux

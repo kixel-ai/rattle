@@ -1754,6 +1754,7 @@ fn supply(
         path,
         library: Some(plugin.root().to_string()),
         src,
+        linked: false,
         plugin: Some(Supplied {
             by: Some(plugin.describe()),
             syntax,

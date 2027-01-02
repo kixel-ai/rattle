@@ -3,6 +3,9 @@
 // The guest's timers belong to the runner.
 #include <signal.h>
 
+// After fork the runner has none of its parent’s POSIX timers or pending withdrawals.
+void forget_timers(void);
+
 // Makes the call if it is about timers. An error is negative.
 int keep_time(long number, const long *args, long *result);
 

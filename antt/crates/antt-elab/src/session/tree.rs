@@ -475,9 +475,18 @@ impl Header {
     /// [`Header::of_cst`] gives for a text that parses, since the parser takes a `use` or a `mod` only there. `Err`: the header
     /// itself cannot be read, or there was no stack left to read it with.
     pub(crate) fn scanned(src: &str, stack: antt_terms::StackBudget) -> Result<Header, Unread> {
+        Header::scanned_linked(src, false, stack)
+    }
+
+    /// [`Header::scanned`], omitting source-derived words from syntax refusals when `linked` holds.
+    pub(crate) fn scanned_linked(
+        src: &str,
+        linked: bool,
+        stack: antt_terms::StackBudget,
+    ) -> Result<Header, Unread> {
         let said = |e: crate::error::SyntaxError| match e.kind {
             crate::error::SyntaxErrorKind::ResourceLimit => Unread::NoStack,
-            _ => Unread::Said(e.render(src)),
+            _ => Unread::Said(crate::project::omit_if_linked(e, linked).render(src)),
         };
         // (no use of imported syntax stands in a header, so no plug-in is asked anything)
         let guests = crate::token::Guests::none_on(stack);
@@ -725,8 +734,13 @@ pub struct Kept {
     named: Map<usize, Map<String, Named>>,
 }
 
-/// A text, its hash, and its header if that was scanned. `None`: the resolver has the text.
-type Read = Option<(std::sync::Arc<str>, String, Option<std::sync::Arc<Header>>)>;
+/// A text, whether it was linked, its hash, and its header if that was scanned. `None`: the resolver has the text.
+type Read = Option<(
+    std::sync::Arc<str>,
+    bool,
+    String,
+    Option<std::sync::Arc<Header>>,
+)>;
 type Ahead = std::sync::Mutex<Map<std::path::PathBuf, Read>>;
 
 /// A copy has none of it, since a file may be another by the time that the copy is asked.
@@ -748,6 +762,7 @@ fn held<T>(it: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct Source {
     path: std::path::PathBuf,
     src: std::sync::Arc<str>,
+    linked: bool,
     /// made when first asked for ([`Look::of`]), unless it was read ahead
     look: Option<Look>,
     /// likewise ([`hash_of`])
@@ -838,9 +853,12 @@ impl Kept {
         };
     }
 
-    /// The text of the module `module`'s file and where it lies, if it is kept.
-    pub(crate) fn text(&self, module: &str) -> Option<(&std::path::Path, &std::sync::Arc<str>)> {
-        (self.sources.as_ref()?.get(module)).map(|s| (s.path.as_path(), &s.src))
+    /// The text of the module `module`'s file, where it lies, and whether it was linked, if it is kept.
+    pub(crate) fn text(
+        &self,
+        module: &str,
+    ) -> Option<(&std::path::Path, &std::sync::Arc<str>, bool)> {
+        (self.sources.as_ref()?.get(module)).map(|s| (s.path.as_path(), &s.src, s.linked))
     }
 
     /// The file of the module `module`, at `path`, has been read.
@@ -849,6 +867,7 @@ impl Kept {
         module: &str,
         path: &std::path::Path,
         src: &std::sync::Arc<str>,
+        linked: bool,
     ) {
         if let Some(sources) = self.sources.as_mut().filter(|_| !self.lent) {
             let ahead = held(&self.ahead.0)
@@ -858,11 +877,12 @@ impl Kept {
             let source = Source {
                 path: path.to_path_buf(),
                 src: std::sync::Arc::clone(src),
-                look: ahead.clone().and_then(|(_, hash, header)| {
+                linked,
+                look: ahead.clone().and_then(|(_, _, hash, header)| {
                     let header = Ok(header?);
                     Some(Look { hash, header })
                 }),
-                hash: ahead.map(|it| it.1),
+                hash: ahead.map(|it| it.2),
             };
             sources.insert(module.to_string(), source);
         }
@@ -898,10 +918,23 @@ impl Kept {
         self.ahead = Default::default();
     }
 
-    /// The text of the file at `path`: as it was read ahead, or else as it is now.
-    pub(crate) fn read(&self, path: &std::path::Path) -> std::io::Result<std::sync::Arc<str>> {
-        let ahead = (held(&self.ahead.0).get(path)).and_then(|it| Some(it.as_ref()?.0.clone()));
-        ahead.map_or_else(|| std::fs::read_to_string(path).map(Into::into), Ok)
+    /// The text of the file at `path` and whether it was linked: as read ahead, or else as it is now.
+    pub(crate) fn read(
+        &self,
+        project: &crate::project::Project,
+        library: usize,
+        path: &std::path::Path,
+    ) -> std::io::Result<(std::sync::Arc<str>, bool)> {
+        let ahead = (held(&self.ahead.0).get(path))
+            .and_then(|it| it.as_ref().map(|it| (it.0.clone(), it.1)));
+        ahead.map_or_else(
+            || {
+                project
+                    .read_module(library, path)
+                    .map(|(src, linked)| (src.into(), linked))
+            },
+            Ok,
+        )
     }
 
     /// What its plug-in answered when it was asked for the module `name`, if it has been asked.
@@ -965,11 +998,12 @@ impl ReaderAhead {
         if held(&self.ahead).contains_key(&path) {
             return None;
         }
-        let src = std::fs::read_to_string(&path).ok()?;
+        let (src, linked) = self.project.read_module(module.library, &path).ok()?;
         let (bytes, hash) = (src.len(), crate::artifact::sha256(src.as_bytes()));
         // (a header that cannot be read is left to whoever asks for it)
-        let header = stack.and_then(|stack| Some(Header::scanned(&src, stack).ok()?.into()));
-        let read = Some((src.into(), hash, header.clone()));
+        let header =
+            stack.and_then(|stack| Some(Header::scanned_linked(&src, linked, stack).ok()?.into()));
+        let read = Some((src.into(), linked, hash, header.clone()));
         held(&self.ahead).entry(path).or_insert(read);
         Some((bytes, header))
     }
@@ -1063,7 +1097,7 @@ impl Look {
         if let Some(look) = Look::of_what_is_built(text) {
             return Ok(look);
         }
-        let header = match Header::scanned(&text.src, stack) {
+        let header = match Header::scanned_linked(&text.src, text.linked, stack) {
             Ok(header) => Ok(std::sync::Arc::new(header)),
             Err(Unread::Said(why)) => Err(why),
             Err(Unread::NoStack) => return Err(NoStack),
@@ -2088,6 +2122,7 @@ impl Tree {
             path: None,
             library: Some(antt_text::show::first_name(name).to_string()),
             src: "".into(),
+            linked: false,
             plugin: Some(crate::plugin::Supplied {
                 by,
                 // (a part's imports are what its items mention: no idle line is among them)
@@ -3354,9 +3389,20 @@ mod tests {
     #[test]
     fn a_copy_has_nothing_of_what_was_read_ahead() {
         let (kept, path) = (Kept::default(), std::path::Path::new("/nowhere/A.antt"));
+        let project = crate::project::Project {
+            file: std::path::PathBuf::from("/nowhere/antt-project.json"),
+            libraries: vec![crate::project::Library::of_files("l", "/nowhere", vec![])],
+            native_extensions: Vec::new(),
+            axioms: Vec::new(),
+            mounts: Vec::new(),
+            unread: Vec::new(),
+        };
         let copy = kept.clone();
-        held(&kept.ahead.0).insert(path.into(), Some(("old".into(), String::new(), None)));
-        assert!(kept.read(path).is_ok() && copy.read(path).is_err());
+        held(&kept.ahead.0).insert(
+            path.into(),
+            Some(("old".into(), false, String::new(), None)),
+        );
+        assert!(kept.read(&project, 0, path).is_ok() && copy.read(&project, 0, path).is_err());
     }
 
     /// That one module has come to a private one does not let another come there.

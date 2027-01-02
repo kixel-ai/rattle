@@ -175,6 +175,10 @@ def Param.readsLate : Param → Bool
   | .optional p | .perhaps p | .checked _ p => p.readsLate
   | _ => false
 
+/-- Like importIovec, probe no entries if the count is too large. -/
+def firstIovecBytes (pairs : Nat) : Nat :=
+  if pairs ≤ᵇ UIO_MAXIOV then 16 * min 1 pairs else 0
+
 /-- The buffer of an argument, or the first word of a string or first pair. Empty for a length kept
 in memory. Lists of descriptors are read whole before they are written. -/
 def Param.buffer (words : List U64) (a : U64) : Param → Buffer
@@ -192,8 +196,8 @@ def Param.buffer (words : List U64) (a : U64) : Param → Buffer
   | .pollfds arg => ⟨a, 8 * argNat words arg, .read⟩
   | .fdSet arg => ⟨a, (argNat words arg + 63) / 64 * 8, .read⟩
   | .inIovec arg | .outIovec arg | .outIovecPartial arg =>
-    ⟨a, 16 * min 1 (argNat words arg), .read⟩
-  | .iovcnt arg => ⟨words.getD arg 0#64, 16 * min 1 a.toNat, .read⟩
+    ⟨a, firstIovecBytes (argNat words arg), .read⟩
+  | .iovcnt arg => ⟨words.getD arg 0#64, firstIovecBytes a.toNat, .read⟩
   | .optional p | .perhaps p | .checked _ p => p.buffer words a
   | _ => ⟨a, 0, .read⟩
 

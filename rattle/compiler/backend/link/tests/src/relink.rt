@@ -4,7 +4,7 @@
 //! Edits a program at random, and checks each patched file by following its references.
 
 use crate::programs::{define, object_of, returns};
-use crate::reader::{load_alignment, number, range};
+use crate::reader::{load_alignment, number, range, section};
 use base::{ItemId, Name};
 use link::{Relinker, Update};
 use object::{
@@ -409,6 +409,29 @@ fn with_pointers(size: usize, count: usize, byte: u8) -> Vec<Batch> {
 
 fn a_static() -> Symbol {
     Symbol::Static(ItemId::from_bits(1))
+}
+
+#[test]
+fn the_build_id_keeps_bytes_before_a_long_constant_suffix() {
+    let bytes = |first: u8| {
+        let mut data = vec![first; 16];
+        for _ in 0..8 {
+            data.extend_from_slice(&0x9e37_79b9_7f4a_7c15u64.to_le_bytes());
+        }
+        let value = Contents::Constant(Data::new(data, Vec::new(), 16));
+        vec![Batch::new(vec![Definition::new(declaration(a_static(), 0), value)])]
+    };
+    let build_id = |first: u8, patch: bool| {
+        let (entry, mut output, uses) = (calls_main(), Output::new(), [a_static()]);
+        if patch {
+            assert!(!is_patched(&mut output, &entry, &uses, bytes(0)));
+        }
+        assert_eq!(is_patched(&mut output, &entry, &uses, bytes(first)), patch);
+        section(&output.file, 1) // .note.gnu.build-id
+    };
+    for patch in [false, true] {
+        assert_ne!(build_id(1, patch), build_id(2, patch));
+    }
 }
 
 #[test]

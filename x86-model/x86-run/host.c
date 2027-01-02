@@ -52,7 +52,7 @@ struct line {
 
 // The memory shared by one runner and its stand-in, at the same address in both.
 static struct shared {
-  int status, signal;  // how both end
+  atomic_int status, signal;  // how both end, also read by the watcher
   sem_t over;
   atomic_int runner;
   sem_t listening;  // held to take signals, and to look at or shorten mapped files
@@ -561,6 +561,7 @@ uint8_t host_fork_runner(uint64_t index) {
     forget(child);
     return 0;
   }
+  forget_timers();
   move_in(child->memory);
   stand_in = child->number;
   for (size_t i = 0; i <= NEW_CHILD; i++) forget(&children[i]);

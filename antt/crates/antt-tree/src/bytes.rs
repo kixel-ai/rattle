@@ -49,7 +49,10 @@ impl Bytes for u64 {
         let (mut n, mut shift) = (0u64, 0u32);
         loop {
             let byte = u8::take(r)?;
-            n |= u64::from(byte & 0x7f).checked_shl(shift)?;
+            if shift == 63 && byte > 1 {
+                return None;
+            }
+            n |= u64::from(byte & 0x7f) << shift;
             if byte < 0x80 {
                 return Some(n);
             }
@@ -81,7 +84,7 @@ impl Bytes for bool {
         w.push(u8::from(*self))
     }
     fn take(r: &mut &[u8]) -> Option<bool> {
-        Some(u8::take(r)? != 0)
+        u8::take(r).filter(|&b| b <= 1).map(|b| b == 1)
     }
 }
 
@@ -283,3 +286,18 @@ macro_rules! bytes_enum {
 }
 
 pub use {bytes_enum, bytes_struct};
+
+#[test]
+fn boolean_and_integer_ranges() {
+    for byte in 0..=255 {
+        assert_eq!(
+            bool::take(&mut &[byte][..]),
+            (byte < 2).then_some(byte == 1)
+        );
+    }
+    let mut bytes = Vec::new();
+    u64::MAX.put(&mut bytes);
+    assert_eq!(u64::take(&mut &bytes[..]), Some(u64::MAX));
+    bytes[9] = 2;
+    assert_eq!(u64::take(&mut &bytes[..]), None);
+}

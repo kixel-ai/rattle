@@ -26,7 +26,6 @@ Decided 2026-12-29 (maintainer, `/quest-plan`), rescoped and gated 2026-12-30 (m
 
 ## Required
 
-- [Harden AnTT deserialization, dependencies, symlink escapes, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - settles fail-closed `.oantt`/wire deserialization rules that Phase 1 must match
 - [Add frontend/backend and x86-model differential oracles plus automated recheck.sh KERNEL=both](/quest/m2/frontend-backend-differential-oracles-and-recheck.md) - provides the automated `recheck.sh` `KERNEL=both` harness used to verify `antt-kernel-check`
 
 ## Related

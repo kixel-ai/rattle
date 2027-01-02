@@ -13,8 +13,8 @@
 use crate::plugin::Plugins;
 use crate::project::{Project, Source};
 use crate::session::{Archive, Below, FileBelow, Lent};
-pub use antt_formats::archive::listed;
 use antt_formats::archive::{AGAIN, places, summed};
+pub use antt_formats::archive::{has_header, listed};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read as _;
 use std::os::unix::fs::FileExt as _;
@@ -260,7 +260,7 @@ pub(crate) fn of(
         let whole = matches!(how, Taken::Mounted) || how.is_linked();
         let it = Interface::read(&file, whole).map_err(bad)?;
         if module.is_some_and(|module| module != it.root) {
-            let root = &it.root;
+            let root = crate::project::written_out(&it.root);
             return Err(bad(format!(
                 "it is the interface of {root}: put it where that module's file would be"
             )));
@@ -269,6 +269,7 @@ pub(crate) fn of(
         for name in it.parts.keys() {
             let first = antt_text::show::first_name(name);
             let Some(library) = project.library(first) else {
+                let first = crate::project::written_out(first);
                 return Err(bad(format!(
                     "it shows something of library `{first}`: mount that library or its interface"
                 )));
@@ -407,6 +408,16 @@ pub fn record(root: &str, file: &[u8], met: &Met) -> Vec<u8> {
 /// coordinate on a stable sibling inode. A killed publisher leaves no lock.
 /// Between renames a link sees a matching checksum or refuses the pair.
 pub fn publish(to: &Path, bytes: &[u8], record: &[u8]) -> std::io::Result<()> {
+    publish_checked(to, bytes, record, || Ok(()))
+}
+
+/// Like [`publish`], staging both files under the lock and running `check` before replacing either.
+pub fn publish_checked(
+    to: &Path,
+    bytes: &[u8],
+    record: &[u8],
+    check: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
     let beside = |suffix: &str| {
         let mut name = to.as_os_str().to_owned();
         name.push(suffix);
@@ -418,8 +429,26 @@ pub fn publish(to: &Path, bytes: &[u8], record: &[u8]) -> std::io::Result<()> {
         .truncate(false)
         .open(beside(".lock"))?;
     let _guard = crate::atomic_write::Locked::alone(guard)?;
-    crate::atomic_write::write_atomic(&beside(".record"), record)?;
-    crate::atomic_write::write_atomic(to, bytes)
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let record_at = beside(".record");
+    let staged_record = crate::atomic_write::write_temporary_beside(&record_at, record, now)?;
+    let staged_iface = match crate::atomic_write::write_temporary_beside(to, bytes, now) {
+        Ok(tmp) => tmp,
+        Err(e) => {
+            let _ = std::fs::remove_file(&staged_record);
+            return Err(e);
+        }
+    };
+    let outcome = check()
+        .and_then(|()| std::fs::rename(&staged_record, &record_at))
+        .and_then(|()| std::fs::rename(&staged_iface, to));
+    if outcome.is_err() {
+        let _ = std::fs::remove_file(&staged_record);
+        let _ = std::fs::remove_file(&staged_iface);
+    }
+    outcome
 }
 
 pub(crate) fn sums<'b>(

@@ -212,14 +212,14 @@ impl Reading {
         if it.root.contains('.') {
             return Err(format!(
                 "it is the interface of {}, which is no library: put it in that library's tree",
-                it.root
+                written_out(&it.root)
             ));
         }
         if let Some(other) = self.files.insert(it.root.clone(), file.to_path_buf()) {
             return Err(format!(
                 "{} names its library \"{}\" too; two libraries that are checked together need different names",
                 other.display(),
-                it.root
+                written_out(&it.root)
             ));
         }
         let library = self.project.libraries.len();

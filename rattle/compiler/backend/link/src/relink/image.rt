@@ -12,7 +12,6 @@ use crate::section::{POINTER_ENTRY_BYTES, Section};
 use limits::{SPARE_NAME_BYTES, SPARE_SYMBOLS};
 use object::{Contents, Declaration, Definition, Field, Marker, Object, Runtime, Symbol};
 use std::collections::HashMap;
-use std::hash::{FoldHasher, Hasher};
 
 /// Every item's room starts and ends at a multiple of this.
 const SLOT_ALIGNMENT: u64 = 16;
@@ -102,7 +101,7 @@ impl Image {
     /// `file` was linked from `objects`, the last of which is the spare room. Gives `None` if it can't be patched.
     pub fn new(objects: &[Object], layout: &Layout<'_>, file: &Rope) -> Option<Self> {
         // The first run has the whole link's build id, and both tables begin with a null entry.
-        let mut image = Image::empty(layout, hash(0, file.runs().first()?.parts().0));
+        let mut image = Image::empty(layout, elf::build_id::hash_bytes(0, file.runs().first()?.parts().0));
         let mut next = Cursor {
             entry: Entry { index: 1, name: 1 },
             pointer: layout.sizes().start(Section::Pointers),
@@ -513,14 +512,7 @@ fn jump(from: u64, to: u64) -> Vec<u8> {
 
 fn hash_all(mut id: u64, patches: &[Patch]) -> u64 {
     for it in patches {
-        id = hash(id ^ it.offset(), it.bytes());
+        id = elf::build_id::hash_bytes(id ^ it.offset(), it.bytes());
     }
     id
-}
-
-fn hash(seed: u64, bytes: &[u8]) -> u64 {
-    let mut hasher = FoldHasher::default();
-    hasher.write_u64(seed);
-    hasher.write(bytes);
-    hasher.finish()
 }

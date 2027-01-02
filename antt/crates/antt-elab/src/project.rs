@@ -10,6 +10,7 @@
 //! The format is a few lines of JSON, `antt-project.json`, one file for each project (`project/file.rs`). Any key that antt does not read is ignored, and
 //! collected ([`Project::unread_note`]). A file imports modules of its own project and of those that its project mounts; any other is an error that names it.
 
+use crate::error::{SyntaxError, SyntaxErrorKind};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -143,6 +144,7 @@ pub fn check_module_segment(segment: &str) -> Result<(), String> {
         return Err("an empty segment of a module's name".into());
     }
     if segment.contains('.') {
+        let segment = written_out(segment);
         return Err(format!(
             "`{segment}` is not one segment of a module's name: a dot separates two segments"
         ));
@@ -153,20 +155,24 @@ pub fn check_module_segment(segment: &str) -> Result<(), String> {
 /// [`check_module_name`]'s test of `seg`, one segment of `name`, which holds no dot. The error quotes `name`.
 fn check_segment(name: &str, seg: &str) -> Result<(), String> {
     if seg.is_empty() {
+        let name = written_out(name);
         return Err(format!("`{name}` has an empty segment"));
     }
     if seg == "deriving" {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `deriving` cannot be a module name segment: it is a reserved word"
         ));
     }
     if seg.contains(antt_text::atoms::HOLE) {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `◌` cannot stand in a module name (it marks an operator's argument place)"
         ));
     }
     // (the loader takes the longest beginning of a `use` path that is a module, and would take `a.b.*` for this one)
     if seg == "*" {
+        let name = written_out(name);
         return Err(format!(
             "`{name}`: `*` cannot be a module name segment (`from a.b use *` brings every name of the module `a.b`)"
         ));
@@ -178,6 +184,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
         .chars()
         .find(|&c| matches!(c, '/' | '\\' | ':') || !crate::token::is_name_char(c))
     {
+        let name = written_out(name);
         return Err(format!(
             "`{name}` is not a module name: the character U+{:04X} cannot stand in a segment (a segment is written like any name, with no white space and none of `( ) {{ }} ; , @ \" « »`, and may not contain `/`, `\\` or `:`): modules are named by dotted path below the library's `src/`, `Data.Vec` for `src/Data/Vec.antt`",
             c as u32
@@ -187,6 +194,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
     if (seg == "_" || seg.starts_with('?'))
         && let Err(why) = crate::names::Name::atom(seg)
     {
+        let name = written_out(name);
         return Err(format!("`{name}` is not a module name: {why}"));
     }
     Ok(())
@@ -194,11 +202,11 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
 
 /// Whether a reader cannot take `c` in by eye.
 fn hidden(c: char) -> bool {
-    c == '\n' || antt_text::lexer::is_forbidden(c)
+    c.is_control() || antt_text::lexer::is_forbidden(c)
 }
 
 /// `text` with each such character, quote and backslash written out.
-fn written_out(text: &str) -> String {
+pub(crate) fn written_out(text: &str) -> String {
     // (not `{text:?}`: that escapes by Rust's notion of what prints, which lets through a blank
     // such as U+2800 and every right-to-left letter)
     (text.chars())
@@ -238,6 +246,89 @@ pub(crate) type Look<'a> = dyn FnMut(&Path) -> Option<std::fs::FileType> + 'a;
 /// What stands at `p`; a link there is not followed.
 pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
     p.symlink_metadata().ok().map(|it| it.file_type())
+}
+
+/// Whether `path` goes through a symbolic link below `root` (links in `root` itself or above it
+/// do not count). When `root` is `None`, every component of `path` is checked.
+pub(crate) fn is_linked_within(path: &Path, root: Option<&Path>) -> std::io::Result<bool> {
+    let Some(root) = root else {
+        for part in path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+            if part.symlink_metadata()?.is_symlink() {
+                return Ok(true);
+            }
+        }
+        return Ok(false);
+    };
+    let abs_path = absolute(path);
+    let abs_root = absolute(root);
+    let simple = abs_path.starts_with(&abs_root)
+        && !abs_path
+            .strip_prefix(&abs_root)
+            .expect("starts_with")
+            .components()
+            .any(|c| matches!(c, Component::ParentDir));
+    let canon_root = (!simple)
+        .then(|| std::fs::canonicalize(&abs_root).ok())
+        .flatten();
+    for part in abs_path
+        .ancestors()
+        .take_while(|p| !p.as_os_str().is_empty())
+    {
+        if part == abs_root {
+            return Ok(false);
+        }
+        if part.symlink_metadata()?.is_symlink() {
+            return Ok(true);
+        }
+        if let Some(canon_root) = &canon_root
+            && std::fs::canonicalize(part).ok().as_ref() == Some(canon_root)
+        {
+            return Ok(false);
+        }
+    }
+    Ok(false)
+}
+
+/// Read the text and tell whether its path goes through a symbolic link inside its project
+/// (or anywhere along the path if no project governs it).
+pub fn source_text(path: &Path) -> std::io::Result<(String, bool)> {
+    let text = std::fs::read_to_string(path)?;
+    let linked = match Project::locate(path) {
+        Ok(Some(project)) => match project.module_of(path) {
+            Some(m) => project.is_linked(m.library, path)?,
+            None => is_linked_within(path, None)?,
+        },
+        _ => is_linked_within(path, None)?,
+    };
+    Ok((text, linked))
+}
+
+const OMITTED: &str = "source omitted (symbolic link)";
+
+/// Replaces source-derived syntax error text with [`OMITTED`] when `linked` holds, keeping kind
+/// and place. Stack-limit refusals carry no source text and stay untouched.
+pub(crate) fn omit_if_linked(mut e: SyntaxError, linked: bool) -> SyntaxError {
+    if linked && e.kind != SyntaxErrorKind::ResourceLimit {
+        e.message = OMITTED.into();
+    }
+    e
+}
+
+/// Withholds source-derived words from a syntax refusal on a file that was linked when read.
+pub fn omit_linked_syntax(linked: bool, checked: &mut crate::session::Checked) {
+    use crate::elab::error::ElabErrorKind;
+    if !linked {
+        return;
+    }
+    if let Some(e) = (checked.stopped.as_mut())
+        .filter(|e| matches!(e.kind, ElabErrorKind::Parse | ElabErrorKind::Layout))
+    {
+        e.message = OMITTED.into();
+        e.related.clear();
+        e.sides = None;
+        e.name = None;
+        e.also = None;
+    }
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
@@ -613,7 +704,10 @@ impl Project {
     pub(crate) fn ill_mounted(&self) -> Option<String> {
         let lost = |it: &&Mount| it.by.max(it.library) >= self.libraries.len();
         if let Some(it) = self.mounts.iter().find(lost) {
-            return Some(format!("the mount at `{}` names no library", it.at));
+            return Some(format!(
+                "the mount at `{}` names no library",
+                written_out(&it.at)
+            ));
         }
         if self.mounts.is_empty() {
             return None;
@@ -664,8 +758,10 @@ impl Project {
                 _ => return None,
             };
             Some(format!(
-                "library `{name}` cannot be mounted at `{}` for library `{}`: {why}",
-                it.at, by.name
+                "library `{}` cannot be mounted at `{}` for library `{}`: {why}",
+                written_out(name),
+                written_out(&it.at),
+                written_out(&by.name)
             ))
         })
     }
@@ -928,6 +1024,46 @@ impl Project {
         let over = (library.src()).and_then(|src| project_file_above(&resolved(src)));
         let other = over.filter(|file| resolved(file) != resolved(&self.file));
         other.unwrap_or_else(|| self.file.clone())
+    }
+
+    /// Whether `path` goes through a symbolic link inside `library`'s project folder or source root.
+    /// Links above that boundary (such as macOS `/tmp` or a symlinked workspace folder) do not count.
+    pub(crate) fn is_linked(&self, library: usize, path: &Path) -> std::io::Result<bool> {
+        let Some(src) = self.libraries[library].src() else {
+            return is_linked_within(path, None);
+        };
+        let file = self.file_of(&self.libraries[library]);
+        // A host that laid out the project itself chose each file, and may have put links in their places.
+        if file.as_os_str().is_empty() {
+            return Ok(false);
+        }
+        let folder = file
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let (norm_src, norm_folder) = (normalize(src), normalize(folder));
+        if norm_src.starts_with(&norm_folder) {
+            return is_linked_within(path, Some(&norm_folder));
+        }
+        let (real_src, real_folder) = (resolved(src), resolved(folder));
+        if real_src.starts_with(&real_folder) {
+            return is_linked_within(path, Some(&real_folder));
+        }
+        if src.symlink_metadata()?.is_symlink() {
+            return Ok(true);
+        }
+        is_linked_within(path, Some(src))
+    }
+
+    /// Read a module's file text and whether [`Project::is_linked`] holds for it at read time.
+    pub(crate) fn read_module(
+        &self,
+        library: usize,
+        path: &Path,
+    ) -> std::io::Result<(String, bool)> {
+        let text = std::fs::read_to_string(path)?;
+        let linked = self.is_linked(library, path)?;
+        Ok((text, linked))
     }
 
     /// Module `m`'s NAME, `<library>.<module>`: what names it in every session that meets it, its

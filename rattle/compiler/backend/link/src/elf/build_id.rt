@@ -73,19 +73,25 @@ fn pieces_of(rope: &Rope) -> Vec<Vec<&[u8]>> {
 
 fn hash_piece(parts: &[&[u8]]) -> u64 {
     if let [whole] = parts {
-        return hash_bytes(whole);
+        return hash_bytes(0, whole);
     }
 
     let mut bytes = Vec::with_capacity(PIECE_BYTES);
     for part in parts {
         bytes.extend_from_slice(part);
     }
-    hash_bytes(&bytes)
+    hash_bytes(0, &bytes)
 }
 
-fn hash_bytes(bytes: &[u8]) -> u64 {
+/// FoldHasher's long writes let input bytes choose the multiplier, including zero.
+/// Keep every write on its short path with a fixed multiplier, also for relinks.
+pub fn hash_bytes(seed: u64, bytes: &[u8]) -> u64 {
     let mut hasher = FoldHasher::default();
-    hasher.write(bytes);
+    hasher.write_u64(seed);
+    hasher.write_usize(bytes.len());
+    for word in bytes.chunks(8) {
+        hasher.write(word);
+    }
     hasher.finish()
 }
 

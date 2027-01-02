@@ -21,6 +21,27 @@ pub fn want(ok: bool, kind: u8) -> Res {
     ok.then_some(()).ok_or(kind)
 }
 
+/// Counts are stored in words. Some tables also reserve space for a sentinel.
+fn count(n: usize, max: u32) -> u32 {
+    if n > max as usize {
+        stop(Stop::Limit(0))
+    }
+    n as u32
+}
+
+#[test]
+fn table_indices_stop_at_their_last_representable_value() {
+    for max in [u32::MAX, u32::MAX - 1, (1 << 31) - 1] {
+        assert_eq!(count(max as usize, max), max);
+        if let Some(next) = (max as usize).checked_add(1) {
+            assert!(matches!(
+                crate::within(|| count(next, max)),
+                Err(crate::Said::Limit(0))
+            ));
+        }
+    }
+}
+
 /// A value for each definition, data declaration and record, for all hands. Few values differ, so each is kept once.
 #[derive(Default)]
 pub struct PerItem<X> {
@@ -45,8 +66,11 @@ impl<X: Clone + Eq + Hash> PerItem<X> {
 
     pub fn set(&self, table: usize, id: u64, x: X) {
         let mut numbers = self.numbers.lock().expect("numbers");
-        let next = numbers.len() as u32;
-        let n = *numbers.entry(x.clone()).or_insert(next);
+        // Board has 2048 * 2048 * 512 slots. A previously entered value still fits.
+        let next = numbers.len();
+        let n = *numbers
+            .entry(x.clone())
+            .or_insert_with(|| count(next, (1 << 31) - 1));
         self.values.at(n.into()).get_or_init(|| x);
         self.tables[table].at(id).store(n + 1, Release);
     }
@@ -549,7 +573,7 @@ impl Walk<'_> {
             (11, Item::Data(d)) if n.b < d.sorts as u64 => Ok(d.levels),
             (11 | 13, _) if own.is_some() => Err(INVALID_SIGNATURE),
             (13, Item::Data(d)) if n.b < d.sorts as u64 => {
-                it.room = (d.params + d.sorts + d.cons.len()) as u32;
+                it.room = count(d.params + d.sorts + d.cons.len(), u32::MAX);
                 Ok(d.levels + 1)
             }
             (11 | 13, _) => Err(UNKNOWN_DATA),
@@ -596,7 +620,7 @@ impl Walk<'_> {
         };
         let mut it = Taking(
             Info {
-                at: i as u32,
+                at: count(i, u32::MAX),
                 far: tag == 0 && n.a >= 64,
                 ..it
             },
@@ -737,7 +761,7 @@ impl Walk<'_> {
         };
         self.plan.push(usize::from(tag != 7 && it.places != 0));
         self.infos.push(Info {
-            steps: it.1.len() as u32,
+            steps: count(it.1.len(), u32::MAX),
             ..it.0
         });
         Ok(())
@@ -817,7 +841,8 @@ impl Walk<'_> {
                 Step::Bind(class) => {
                     let (term, list) = (matches!(class, Class::Term), list as usize);
                     if far.lists[list][class as usize] == 0 && !(term && list == 0) {
-                        far.lists[list][class as usize] = far.lists.len() as u32;
+                        // The key below adds one, reserving zero for unseen nodes.
+                        far.lists[list][class as usize] = count(far.lists.len(), u32::MAX - 1);
                         reserved(far.lists.try_reserve(1));
                         far.lists.push([0; 4]);
                     }
@@ -911,7 +936,9 @@ impl Walk<'_> {
                 }
             }
             self.terms(&c.indices, depth)?;
-            let depth = params.len() + c.fields.len() + c.dims as usize;
+            let depth = (params.len() + c.fields.len())
+                .checked_add(c.dims as usize)
+                .ok_or(NO_FRAME)?;
             c.boundary
                 .iter()
                 .zip([PHI, T].iter().cycle())
@@ -939,6 +966,7 @@ pub fn walk(
     bytes: u64,
 ) -> Res<(Vec<usize>, Res)> {
     items.takes(p)?;
+    count(p.nodes.len(), u32::MAX);
     let own = if let Body::Data(_, params, sorts, cons) = &p.body {
         Some(counts(p, params, sorts, cons))
     } else {

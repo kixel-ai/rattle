@@ -104,6 +104,45 @@ refuses 'would overwrite' bodies --interface app.rtg --export-output app.rtg app
 rm app.object
 refuses 'would overwrite' object --unproved -O3 --profile core.rtc --output core.rtc app.rt
 cmp core.rtc core.codegen-interface
+echo keep > input
+for option in --spec --antt --logic; do
+    refuses 'would overwrite' theorem "$option" Lib=input --output input app.rt
+done
+refuses 'would overwrite' theorem --checked-logic input --output input app.rt
+# A foreign axiom names a crate or item. Its image, not that name, is an input file.
+refuses 'would overwrite' verdict --image input --axiom app --output input app.rt
+refuses 'needs `--logic-hashes`' verdict --image image --axiom app --output app app.rt
+refuses 'would overwrite' interface --spec Lib=core.rtc --codegen-output core.rtc app.rt
+echo keep > out.axioms
+echo keep > out.partial
+refuses 'would overwrite' theorem --spec Lib=out.axioms --output out app.rt
+refuses 'would overwrite' theorem --spec Lib.antt=./out.axioms --output out app.rt
+refuses 'would overwrite' theorem --spec Lib=./input --output input app.rt
+refuses 'would overwrite' theorem --spec Lib=input --output ./input app.rt
+ln -s input link_to_input
+refuses 'would overwrite' theorem --spec Lib=input --output link_to_input app.rt
+rm link_to_input
+ln -s . here
+refuses 'would overwrite' theorem --spec Lib.antt=out.axioms --output here/out app.rt
+refuses 'both outputs' interface --codegen-output ./core.rtc --output core.rtc app.rt
+refuses 'both outputs' interface --codegen-output here/core.rtc --output core.rtc app.rt
+refuses 'would overwrite' build --unproved --incremental --output out "core=$core" app=out.partial,core
+refuses 'would overwrite' build --unproved --incremental --output out "core=$core" app=./out.partial,core
+mkdir -p checked
+echo keep > checked/libraries
+ln -s checked checked_link
+refuses 'would overwrite' theorem --checked-logic checked --output checked/libraries app.rt
+refuses 'would overwrite' theorem --checked-logic ./checked --output checked/sub/out app.rt
+refuses 'would overwrite' theorem --checked-logic checked --output checked_link/libraries app.rt
+ln -s checked/new_out dangling_in_checked
+refuses 'would overwrite' theorem --checked-logic checked --output dangling_in_checked app.rt
+rm dangling_in_checked
+# Sibling names sharing only a string prefix with --checked-logic are not inside it.
+refuses 'needs `--logic-hashes`' theorem --checked-logic checked --output checked2 app.rt
+rm checked_link here
+for path in input out.axioms out.partial checked/libraries; do
+    grep -qx keep "$path"
+done
 
 # The first crate with an error is the one that is reported, on any number of threads.
 echo 'pub fn f() -> u8 { in_a_body }' > a.rt

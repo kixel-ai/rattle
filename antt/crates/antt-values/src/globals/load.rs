@@ -44,6 +44,7 @@ impl<'a> Reader<'a> {
         let mut v = 0;
         for shift in (0..128).step_by(7) {
             let b = self.u8()?;
+            want(shift != 126 || b <= 3, CUT.0)?;
             v |= u128::from(b & 127) << shift;
             if b < 128 {
                 return Ok(v);
@@ -68,6 +69,17 @@ impl<'a> Reader<'a> {
         let it;
         (it, self.0) = self.0.split_at_checked(n).ok_or(CUT)?;
         Ok(it)
+    }
+
+    // Validate before saving the bytes. The later build pass assumes a well-formed literal.
+    fn literal(&mut self) -> Res<(Extension, &'a [u8])> {
+        let (of, payload) = (extension(self.bytes()?).ok_or(CUT)?, self.bytes()?);
+        match of {
+            Extension::Char => want(character(payload).is_some(), CUT.0)?,
+            Extension::String => want(str::from_utf8(payload).is_ok(), CUT.0)?,
+            Extension::Nat => {}
+        }
+        Ok((of, payload))
     }
 
     /// How many level parameters an item has.
@@ -186,7 +198,7 @@ impl Nodes {
                     0
                 }
                 LIT => {
-                    let (of, payload) = (extension(r.bytes()?).ok_or(CUT)?, r.bytes()?);
+                    let (of, payload) = r.literal()?;
                     (it.id, it.k, it.n) = (of as u32, narrow(bytes.len()), narrow(payload.len()));
                     bytes.extend(payload);
                     named.push(i);
@@ -593,10 +605,32 @@ fn literal(b: &mut Builder, x: Extension, payload: &[u8]) -> Option<Tm> {
             let digits = Vec::from_iter(payload.chunks(4).map(|c| digit(c) as u32));
             b.mk(Node::Big(&digits))
         }
-        Extension::Char => b.mk(Node::Char(str::from_utf8(payload).ok()?.chars().next()?)),
+        Extension::Char => b.mk(Node::Char(character(payload)?)),
         Extension::String => {
             let s = b.name(payload);
             b.mk(Node::Str(s))
         }
     })
+}
+
+fn character(payload: &[u8]) -> Option<char> {
+    str::from_utf8(payload).ok()?.parse().ok()
+}
+
+#[test]
+fn exact_literals_and_numbers() {
+    assert_eq!(character("λ".as_bytes()), Some('λ'));
+    assert!(Reader(b"\x04char\x02\xce\xbb").literal().is_ok());
+    assert!(Reader(b"\x06string\x01\xff").literal().is_err());
+    assert!(Reader(b"\x04char\x02xy").literal().is_err());
+    assert!(Reader(b"\x04char\x00").literal().is_err());
+    for bad in [&b""[..], b"xy", &[0xff]] {
+        assert_eq!(character(bad), None);
+    }
+    let mut bytes = [0xff; 19];
+    bytes[18] = 3;
+    assert_eq!(Reader(&bytes).wide().ok(), Some(u128::MAX));
+    bytes[18] = 4;
+    assert!(Reader(&bytes).wide().is_err());
+    assert!(Reader(&bytes).uint().is_err());
 }

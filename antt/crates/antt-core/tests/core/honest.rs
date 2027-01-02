@@ -456,3 +456,21 @@ fn a_wrong_call_ends_with_2() {
     assert!(made.expect("it runs").success());
     ends(&[&pipe], 2, &["not a regular file"]);
 }
+
+#[test]
+fn gnu_archive_metadata_is_not_a_module() {
+    let dir = Scratch::new("gnu-symbols");
+    let file = written(&[["l.A", TWO, ""]], Written::OverTheBuiltIn)
+        .pop()
+        .unwrap();
+    for symbols in ["/", "/SYM64/"] {
+        let data = archive(&[
+            (symbols, b"0000"),
+            ("//", b"a-long-filename.oantt/\n"),
+            ("/0", &file),
+        ]);
+        let path = dir.put("library.a", data);
+        ends(&[&path], 0, &["1 module checked"]);
+        ends(&["--memory-limit", "+64MiB", &path], 2, &["takes a size"]);
+    }
+}

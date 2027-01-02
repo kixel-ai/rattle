@@ -30,6 +30,8 @@ pub struct Out {
     bytes: Vec<u8>,
     /// the shared values written so far, each with its number: by address and type, since empty lists of several types may lie at one address
     shared: Map<(usize, std::any::TypeId), u64>,
+    // Wire::put can create temporary Arcs. Their addresses must remain unique until the last write.
+    held: Vec<Box<dyn std::any::Any>>,
     /// shared texts go by what they say, so that the bytes do not show which holders happened to share one
     texts: TextMap<Arc<str>, usize>,
     depth: u32,
@@ -99,6 +101,7 @@ impl Out {
     /// A value that several holders share is written once, and is shared again where it is read.
     fn shared<T: ?Sized + 'static>(
         &mut self,
+        value: &Arc<T>,
         address: usize,
         put: impl FnOnce(&mut Out) -> Option<()>,
     ) -> Option<()> {
@@ -108,6 +111,7 @@ impl Out {
         }
         0u64.put(self)?;
         put(self)?;
+        self.held.push(Box::new(Arc::clone(value)));
         self.shared.insert(address, self.shared.len() as u64 + 1);
         Some(())
     }
@@ -173,6 +177,9 @@ impl Wire for u64 {
 
     fn take(from: &mut In<'_>) -> Option<u64> {
         let last = from.bytes.iter().take(10).position(|byte| *byte < 0x80)?;
+        if last == 9 && from.bytes[last] > 1 {
+            return None;
+        }
         let (its, rest) = from.bytes.split_at(last + 1);
         from.bytes = rest;
         Some((its.iter().rev()).fold(0, |n, byte| n << 7 | u64::from(byte & 0x7f)))
@@ -234,7 +241,7 @@ impl Wire for Arc<str> {
     fn put(&self, to: &mut Out) -> Option<()> {
         let address = Arc::as_ptr(self).cast::<u8>().addr();
         let first = *to.texts.entry(Arc::clone(self)).or_insert(address);
-        to.shared::<str>(first, |to| to.text(self))
+        to.shared(self, first, |to| to.text(self))
     }
 
     fn take(from: &mut In<'_>) -> Option<Arc<str>> {
@@ -254,7 +261,9 @@ impl Wire for antt_bytes::reads::ReadKind {
 
 impl<T: Wire + 'static> Wire for Arc<[T]> {
     fn put(&self, to: &mut Out) -> Option<()> {
-        to.shared::<[T]>(Arc::as_ptr(self).cast::<u8>().addr(), |to| to.list(self))
+        to.shared(self, Arc::as_ptr(self).cast::<u8>().addr(), |to| {
+            to.list(self)
+        })
     }
 
     fn take(from: &mut In<'_>) -> Option<Arc<[T]>> {
@@ -264,7 +273,7 @@ impl<T: Wire + 'static> Wire for Arc<[T]> {
 
 impl<T: Wire + 'static> Wire for Arc<T> {
     fn put(&self, to: &mut Out) -> Option<()> {
-        to.shared::<T>(Arc::as_ptr(self).addr(), |to| {
+        to.shared(self, Arc::as_ptr(self).addr(), |to| {
             to.one_deeper(|to| T::put(self, to))
         })
     }
@@ -507,4 +516,27 @@ mod tests {
         // (a list that claims more than the bytes hold takes no more room than they could fill)
         assert!(value_of::<Vec<u64>>(&bytes_of(&(u64::MAX >> 1)).expect("a number")).is_none());
     }
+}
+
+#[test]
+fn wire_keeps_temporary_values_alive() {
+    let mut out = Out::default();
+    let value = Arc::new(41u64);
+    let weak = Arc::downgrade(&value);
+    value.put(&mut out).unwrap();
+    drop(value);
+    assert!(weak.upgrade().is_some());
+    Arc::new(42u64).put(&mut out).unwrap();
+    let pair = value_of::<(Arc<u64>, Arc<u64>)>(&out.bytes).unwrap();
+    assert_eq!((*pair.0, *pair.1), (41, 42));
+    drop(out);
+    assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn wire_number_must_fit() {
+    let mut bytes = bytes_of(&u64::MAX).unwrap();
+    assert_eq!(value_of::<u64>(&bytes), Some(u64::MAX));
+    bytes[9] = 2;
+    assert_eq!(value_of::<u64>(&bytes), None);
 }

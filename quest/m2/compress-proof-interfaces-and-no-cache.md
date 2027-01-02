@@ -21,7 +21,7 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ fold [`kixel-ai/rattle#2
   - PR `#80` only measured the 7 `sliced = True` stdlib crates (2.7 GiB total, where `.typing` is a 7-byte `passed\n` marker) and missed the ~42 GiB unsliced `compiler/` graph where `typing()` calls `write_theorem(...)` writing another full uncompressed `Interface` alongside `.theorem`.
   - Profile `.contracts` vs `.theorem` vs `.typing` disk totals across `//compiler:proved //compiler:verdicts`, and either avoid duplicating already-written `.theorem` bytes when `.typing` can reference/compact them (while preserving Bazel action inputs and `--define checked=record|take`) or shrink both via native zstd below.
 - **Native block/part zstd compression in [`rattle/compiler/antt-facade/src/interface.rs`](/rattle/compiler/antt-facade/src/interface.rs):**
-  - Coordinate with open PR `#45` (`antt-cache-soundness`) and PR `#49` (`antt-deserialization-and-security-hardening`) on `interface.rs` framing/bounds checks before editing.
+  - Coordinate with open PR `#45` (`antt-cache-soundness`) on `interface.rs` framing/bounds checks before editing.
   - Compress each `SHARE` chunk or per-module part with zstd (level 1–3, benchmarked for wall-time vs size) inside `encode_interface` / `Interface::reader` while preserving:
     - Random-access `ByNeed` module reads (no full-file decompression on warm typing/verdict),
     - `Head::hash` SHA-256 identity and per-block integrity verification,
@@ -37,10 +37,6 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ fold [`kixel-ai/rattle#2
   - Run paired before/after measurements on both `library/core..std` and full `//compiler:proved //compiler:verdicts` recording: total Bazel output-base disk footprint (target `<8–10 GiB`, down from `44.8 GiB`), cold and warm wall time (must not regress warm typing latency!), total disk bytes written, kernel `_copy_to_iter` CPU share / `pread` syscall volume, and peak cgroup RSS.
   - Verify `--//bazel:keep_proof_caches=true` + `bootstrap/recheck`, `--define checked=record|take`, and `.dev` trials continue working identically.
   - Rebuild `rattle/build/rattle` via `./bootstrap.sh build/rattle` (confirming byte-identical stages 4 and 5 on `x86_64-linux`) and run `quest test` (`antt-tests`, `bootstrap-static`, `reference-check`, `rattle-proofs`) with zero new axioms.
-
-## Required
-
-- [Fix AnTT deserialization, security, symlink, and x86-run hardening bugs](/quest/m2/antt-deserialization-and-security-hardening.md) - open PR `#49` hardens interface deserialization bounds; land before adding bounded zstd decompression
 
 ## Related
 

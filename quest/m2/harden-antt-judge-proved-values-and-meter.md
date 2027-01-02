@@ -4,7 +4,7 @@
 
 Close five concrete soundness, memory-safety (UB), concurrency, and deserialization/limit bugs in AnTT's low-level kernel and runtime crates (`antt-judge`, `antt-proved`, `antt-proved-store`, `antt-values`, `antt-meter`, `antt-formats`) not covered by existing `m2` AnTT quests: `bind_sort`/`bind_op` concurrency races in `antt-judge`, unsound safe `pub fn` APIs in `antt-values/src/raw.rs`, fail-open cgroup memory fallback in `antt-meter`, `antt-proved` wire varint/count overflow panics + `hint.rs` `u32` truncation + global panic-hook race + `parts.rs` malformed payload bugs, and `antt-judge` `Limit::Bytes` retry cache-consistency (`C113`).
 
-Non-goals: duplicating `/quest/m2/antt-cache-soundness.md` (`C93`/`C104`/`C117`/`C125`), [`/quest/m2/antt-deserialization-and-security-hardening.md`](/quest/m2/antt-deserialization-and-security-hardening.md) (`books.rs`/`grammar.rs`/`serde_json`/symlinks/`x86-run`), or [`/quest/m2/close-antt-matcher-mount-and-elaborator-bugs.md`](/quest/m2/close-antt-matcher-mount-and-elaborator-bugs.md) (elaborator/matcher/mount).
+Non-goals: duplicating `/quest/m2/antt-cache-soundness.md` (`C93`/`C104`/`C117`/`C125`), `/quest/m2/antt-deserialization-and-security-hardening.md` (`books.rs`/`grammar.rs`/`serde_json`/symlinks/`x86-run`), or [`/quest/m2/close-antt-matcher-mount-and-elaborator-bugs.md`](/quest/m2/close-antt-matcher-mount-and-elaborator-bugs.md) (elaborator/matcher/mount).
 
 ## Plan
 
@@ -35,7 +35,6 @@ Decided 2027-01-01 (maintainer, `/quest-plan` 35h audit): ✅ keep PR `#29`'s `c
 ## Related
 
 - [Close AnTT mount symlink (E289) and open elaborator/matcher bugs (R74, R129, R73, C127)](/quest/m2/close-antt-matcher-mount-and-elaborator-bugs.md) - companion `m2` AnTT elaborator/matcher audit quest
-- [Harden AnTT deserialization, dependencies, symlink errors, and x86-run sandbox](/quest/m2/antt-deserialization-and-security-hardening.md) - sibling `m2` AnTT deserialization quest (PR `#49`)
 
 ## Hosts
 

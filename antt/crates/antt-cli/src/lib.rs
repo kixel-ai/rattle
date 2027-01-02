@@ -638,6 +638,7 @@ fn replace(path: &std::path::Path, text: &str) -> std::io::Result<()> {
 fn check_surface(
     file: &str,
     src: &str,
+    linked: bool,
     opts: CheckOptions,
     jobs: &Jobs,
     out: &mut Out,
@@ -648,7 +649,7 @@ fn check_surface(
         session_wanted: false,
         ..opts
     };
-    match checked_or_refused(file, src, opts, jobs) {
+    match checked_or_refused(file, src, linked, opts, jobs) {
         Ok(mut checked) => {
             if advice {
                 tell_where_its_names_are(file, src, &mut checked, stack);
@@ -727,6 +728,7 @@ fn say_unread_keys_above(file: &str) {
 fn checked_or_refused(
     file: &str,
     src: &str,
+    linked: bool,
     opts: CheckOptions,
     jobs: &Jobs,
 ) -> Result<antt_elab::session::Checked, ExitCode> {
@@ -737,10 +739,12 @@ fn checked_or_refused(
         antt_elab::session::try_check_path(path, src, jobs.of(opts))
     });
     let checked = checked.inspect(|it| say_the_interfaces(&it.table));
-    checked.map_err(|refused| {
+    let mut checked = checked.map_err(|refused| {
         say(format_args!("antt: {refused}"));
         session_refused(&refused)
-    })
+    })?;
+    antt_elab::project::omit_linked_syntax(linked, &mut checked);
+    Ok(checked)
 }
 
 /// [`checked_or_refused`] for a command that may be given a name, with the file's verdict and the scope checker's refusal of the name. `alone`: all that is wanted of the name, if a check by need
@@ -748,6 +752,7 @@ fn checked_or_refused(
 fn checked_naming(
     file: &str,
     src: &str,
+    linked: bool,
     (name, alone): (Option<&str>, Option<antt_elab::session::Wanted>),
     serves: &mut dyn FnMut(&antt_elab::session::Checked) -> bool,
     opts: CheckOptions,
@@ -774,16 +779,17 @@ fn checked_naming(
     };
     if let Some(asked) = name.zip(alone) {
         let by_need = progress::checking(file, |it| check_path_for_a_name(text, asked, with(it)));
-        if let Ok(Some((checked, why))) = by_need
+        if let Ok(Some((mut checked, why))) = by_need
             && serves(&checked)
         {
+            antt_elab::project::omit_linked_syntax(linked, &mut checked);
             say_unread_keys_above(file);
             say_the_interfaces(&checked.table);
             let verdict = checked.verdict_were_its_axioms_accepted();
             return Ok((checked, verdict, why));
         }
     }
-    let checked = checked_or_refused(file, src, opts.clone(), jobs)?;
+    let checked = checked_or_refused(file, src, linked, opts.clone(), jobs)?;
     if let Some(exit) = not_a_module(file, src, &checked) {
         return Err(exit);
     }
@@ -1888,6 +1894,42 @@ fn say_the_interfaces(table: &antt_elab::elab::Table) {
     }
 }
 
+/// Never follow a link for writing. The final rename replaces the link itself.
+fn interface_output(path: &str, record: bool) -> std::io::Result<()> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    if meta.is_symlink() {
+        return Ok(());
+    }
+    if meta.is_file() {
+        let file = std::fs::File::open(path)?;
+        let ours = if record {
+            serde_json::from_reader::<_, serde_json::Value>(std::io::BufReader::new(file))
+                .is_ok_and(|v| {
+                    v["root"].is_string()
+                        && v["wrote"].as_str().is_some_and(|sum| {
+                            sum.len() >= 64
+                                && sum.len().is_multiple_of(2)
+                                && sum.bytes().all(|b| b.is_ascii_hexdigit())
+                        })
+                        && v["read"].is_array()
+                        && v["checked"].is_array()
+                })
+        } else {
+            antt_elab::interface::has_header(file)?
+        };
+        if ours {
+            return Ok(());
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        format!("refusing to overwrite {path}, which is not an interface output"),
+    ))
+}
+
 /// `antt interface DIR FILE`: checks the modules at DIR, and writes what they show into FILE ([`antt_elab::interface`]).
 fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     // (a file system may ignore case)
@@ -1896,6 +1938,12 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
         say(format_args!(
             "antt: {to} looks like a source or project file, so no interface is written over it. Choose a name like `lib.iantt`."
         ));
+        return ExitCode::from(CALLED_INCORRECTLY);
+    }
+    let record_at = format!("{to}.record");
+    let check = || interface_output(to, false).and_then(|()| interface_output(&record_at, true));
+    if let Err(e) = check() {
+        say(format_args!("antt: {to}: {e}"));
         return ExitCode::from(CALLED_INCORRECTLY);
     }
     let (pf, only) = match of_a_folder(std::path::Path::new(dir)) {
@@ -1953,7 +2001,7 @@ fn interface(dir: &str, to: &str, opts: CheckOptions, jobs: &Jobs) -> ExitCode {
     say_the_interfaces(&session.table);
     let met = session.table.interfaces().expect("it wrote one");
     let record = antt_elab::interface::record(&root, &bytes, met);
-    match antt_elab::interface::publish(std::path::Path::new(to), &bytes, &record) {
+    match antt_elab::interface::publish_checked(std::path::Path::new(to), &bytes, &record, check) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             say(format_args!("antt: {to}: {e}"));
@@ -3599,7 +3647,7 @@ fn front_ends<'a>(
 fn report(file: &str, opts: CheckOptions) -> ExitCode {
     use antt_elab::report::span_json;
     use serde_json::json;
-    let src = match std::fs::read_to_string(file) {
+    let (src, linked) = match antt_elab::project::source_text(file.as_ref()) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt report: cannot read {file}: {e}"));
@@ -3619,7 +3667,7 @@ fn report(file: &str, opts: CheckOptions) -> ExitCode {
         ..opts
     };
     // (`antt report FILE` takes no `-j`)
-    let mut checked = match checked_or_refused(file, &src, opts, &Jobs(1)) {
+    let mut checked = match checked_or_refused(file, &src, linked, opts, &Jobs(1)) {
         Ok(c) => c,
         Err(exit) => return exit,
     };
@@ -6302,7 +6350,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             print_artifact(&file, bytes, out)
         };
     }
-    let src = match std::fs::read_to_string(&file) {
+    let (src, linked) = match antt_elab::project::source_text(file.as_ref()) {
         Ok(s) => s,
         Err(e) => {
             say(format_args!("antt: cannot read {file}: {e}"));
@@ -6329,7 +6377,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             let jobs = Jobs(jobs_or_default(jobs));
             if cmd == "check" {
-                return check_surface(&file, &src, opts, &jobs, out);
+                return check_surface(&file, &src, linked, opts, &jobs, out);
             }
             use antt_elab::session::{Checked, Left, Wanted};
             let alone = match &*cmd {
@@ -6365,7 +6413,7 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
             };
             let asked = (name.as_deref(), alone);
             let (checked, verdict, refused) =
-                match checked_naming(&file, &src, asked, serves, opts, &jobs) {
+                match checked_naming(&file, &src, linked, asked, serves, opts, &jobs) {
                     Ok(it) => it,
                     Err(exit) => return exit,
                 };
@@ -6726,7 +6774,17 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
                 }
             }
             Err(e) => {
-                say(format_args!("{file}:{e}"));
+                let is_limit = matches!(
+                    e.kind,
+                    antt_text::FrontErrorKind::ResourceLimit
+                        | antt_text::FrontErrorKind::Kernel(antt_terms::ErrorKind::ResourceLimit)
+                );
+                if linked && !is_limit {
+                    let pos = e.pos.map_or(String::new(), |(l, c)| format!("{l}:{c}: "));
+                    say(format_args!("{file}:{pos}source omitted (symbolic link)"));
+                } else {
+                    say(format_args!("{file}:{e}"));
+                }
                 say(format_args!("rejected [{}]", e.kind.name()));
                 // (a core file stops at its first error: a limit there is all that is known of it)
                 use antt_text::FrontErrorKind::{Kernel, ResourceLimit};

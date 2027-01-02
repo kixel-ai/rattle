@@ -29,7 +29,7 @@ from Rattle.std.crate.proofs.Concurrency.RwLock.Types {𝓁} use
 from Rattle.std.crate.proofs.Shared.ArcParts {𝓁} use none_in, option_type, some_in
 from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
     MayLockAt, callee_needs, is_lowest, may_acquire, never_true, same_debt, the_row, usual_row
-from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Leveled, Unleveled
+from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Leveled, NoLevel
 use Rattle.std.crate.src
 from Rattle.std.specs.Concurrency.Mutex use Guard, debt_for, guard_value, held_in, raw_level
 from Rattle.std.specs.Concurrency.RwLock {𝓁} use
@@ -104,14 +104,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           facts ← learn [ "pre" ] (second _ ⨾ observed_possible _)
           have [ "pre" ] [ "self" ] (first _ ⨾ first _)
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ (left_of a.models) (first_value a.values)
+              opening it T NoLevel G τ (left_of a.models) (first_value a.values)
                 (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] itself
           let p = pointer_of (first_value a.values)
-          let lock = lock_of (concrete_of (RwLock T Unleveled)) p
-          let c = content_at β (value_of (concrete_of (RwLock T Unleveled)) p) δ ghosts
+          let lock = lock_of (concrete_of (RwLock T NoLevel)) p
+          let c = content_at β (value_of (concrete_of (RwLock T NoLevel)) p) δ ghosts
           let s = semaphore_at (raw_level 0) β lock names
           have [] [ "way" ] (reader_enters T c)
           addressing refl is_place
@@ -136,7 +136,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let m = pair x (numbers_for 0 lock hold)
           addressing refl is_place
           past_copies refl
-          addressing_part refl refl (value_is_reference it T Unleveled p is_place)
+          addressing_part refl refl (value_is_reference it T NoLevel p is_place)
           past_copies refl
           assigning refl
           past_copies refl
@@ -250,14 +250,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let lasts = ⊑_trans during (meet_left κ B.witnesses.during)
           have [ "pre" ] [ "self" ] (first _ ⨾ first _)
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ (left_of a.models) (first_value a.values)
+              opening it T NoLevel G τ (left_of a.models) (first_value a.values)
                 (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] itself
           let p = pointer_of (first_value a.values)
-          let lock = lock_of (concrete_of (RwLock T Unleveled)) p
-          let c = content_at β (value_of (concrete_of (RwLock T Unleveled)) p) δ ghosts
+          let lock = lock_of (concrete_of (RwLock T NoLevel)) p
+          let c = content_at β (value_of (concrete_of (RwLock T NoLevel)) p) δ ghosts
           let s = semaphore_at (raw_level 0) β lock names
           have [] [ "way" ] (reader_enters T c)
           addressing refl is_place
@@ -279,7 +279,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             let m = pair x (numbers_for 0 lock hold)
             addressing refl is_place
             past_copies refl
-            addressing_part refl refl (value_is_reference it T Unleveled p is_place)
+            addressing_part refl refl (value_is_reference it T NoLevel p is_place)
             past_copies refl
             assigning refl
             assigning refl
@@ -314,14 +314,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           facts ← learn [ "pre" ] (second _ ⨾ observed_possible _)
           have [ "pre" ] [ "self" ] (first _ ⨾ first _)
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ (left_of a.models) (first_value a.values)
+              opening it T NoLevel G τ (left_of a.models) (first_value a.values)
                 (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] itself
           let p = pointer_of (first_value a.values)
-          let lock = lock_of (concrete_of (RwLock T Unleveled)) p
-          let c = content_at β (value_of (concrete_of (RwLock T Unleveled)) p) δ ghosts
+          let lock = lock_of (concrete_of (RwLock T NoLevel)) p
+          let c = content_at β (value_of (concrete_of (RwLock T NoLevel)) p) δ ghosts
           let s = semaphore_at (raw_level 0) β lock names
           have [] [ "way" ] (writer_enters T c)
           addressing refl is_place
@@ -347,7 +347,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let m = pair x (numbers_for 0 lock hold)
           addressing refl is_place
           past_copies refl
-          addressing_part refl refl (value_is_reference it T Unleveled p is_place)
+          addressing_part refl refl (value_is_reference it T NoLevel p is_place)
           past_copies refl
           assigning refl
           past_copies refl
@@ -461,14 +461,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let lasts = ⊑_trans during (meet_left κ B.witnesses.during)
           have [ "pre" ] [ "self" ] (first _ ⨾ first _)
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ (left_of a.models) (first_value a.values)
+              opening it T NoLevel G τ (left_of a.models) (first_value a.values)
                 (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] itself
           let p = pointer_of (first_value a.values)
-          let lock = lock_of (concrete_of (RwLock T Unleveled)) p
-          let c = content_at β (value_of (concrete_of (RwLock T Unleveled)) p) δ ghosts
+          let lock = lock_of (concrete_of (RwLock T NoLevel)) p
+          let c = content_at β (value_of (concrete_of (RwLock T NoLevel)) p) δ ghosts
           let s = semaphore_at (raw_level 0) β lock names
           have [] [ "way" ] (writer_enters T c)
           addressing refl is_place
@@ -490,7 +490,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             let m = pair x (numbers_for 0 lock hold)
             addressing refl is_place
             past_copies refl
-            addressing_part refl refl (value_is_reference it T Unleveled p is_place)
+            addressing_part refl refl (value_is_reference it T NoLevel p is_place)
             past_copies refl
             assigning refl
             assigning refl

@@ -10,17 +10,26 @@ for crate in ${library//,/ }; do
 done
 
 cat > "$work/app.rt" <<'RT'
-use core::cell::Cell;
+use core::cell::{Cell, HasKey};
 use core::convert::Infallible;
-use std::sync::{Mutex, Leveled};
+use std::sync::{KeyedMutex, Leveled, Mutex};
 
 #[derive(Drop)]
 pub struct Counted { id: u8, count: Cell<u8> }
+
+#[derive(Drop)]
+pub struct State { pub tag: u8 }
+
+impl HasKey for State {
+    ghost Key = { ℕ };
+    ghost key = { λ state. state.tag };
+}
 
 pub fn id(x: Counted) -> u8 ensures { result ≡ x.id } { x.id }
 pub fn unit(x: ()) ensures { result ≡ x } { x }
 pub fn ok<T>(x: T) -> Result<T, Infallible> ensures { result ≡ Ok x } { Ok(x) }
 pub fn leveled(x: Mutex<Cell<u8>, Leveled>) -> Mutex<Cell<u8>, Leveled> ensures { result ≡ x } { x }
+pub fn keyed(m: KeyedMutex<State>) -> KeyedMutex<State> ensures { result ≡ m } { m }
 RT
 echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic' > "$work/Lib.antt"
 step theorem app "${options[@]}" --antt "Lib.antt=$work/Lib.antt" "$work/app.rt"

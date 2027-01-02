@@ -24,7 +24,7 @@ use Rattle.std.crate.goals {𝓁} as goals
 from Rattle.std.crate.proofs.Concurrency.RwLock.Types {𝓁} use
     HasRwLock, RwLock, is_mutex, the_rw_lock
 from Rattle.std.crate.proofs.Concurrency.Sync.Tails {𝓁} use Declares, nth_declared
-from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Unleveled, applied_to, cell_of
+from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use NoLevel, applied_to, cell_of
 use Rattle.std.crate.src
 use Rattle.std.mir
 use Rattle.std.types {𝓁} as types
@@ -59,7 +59,7 @@ from std.Option use none
 from std.Path use refl
 
 abbrev pub rw_lock_at : Concrete → Concrete
-rw_lock_at c = instance_of types.sync-rw_lock-RwLock-head.id (to_args [ c, concrete_of Unleveled ])
+rw_lock_at c = instance_of types.sync-rw_lock-RwLock-head.id (to_args [ c, concrete_of NoLevel ])
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub rw_lock_cell : (K : Known)
@@ -72,13 +72,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   rw_lock_cell K e = guarded_cell {lock = raw_lock_type {𝓁}} rw_lock_at λ c.
       guarded_by {value_cell = cell_of c}
         (with_marker
-          {marker = applied_to core_types.marker-PhantomData-head (cell_of (concrete_of Unleveled))}
+          {marker = applied_to core_types.marker-PhantomData-head (cell_of (concrete_of NoLevel))}
           (is_struct K (nth_declared 0 e) refl) (is_struct K (nth_declared 1 e) refl))
         (is_struct K (nth_declared 2 e) refl) (is_struct K (nth_declared 2 e) refl)
 
-  pub rw_lock_owns : HasRwLock → (T : Name) → OwnsPart (RwLock T Unleveled) T value_in
+  pub rw_lock_owns : HasRwLock → (T : Name) → OwnsPart (RwLock T NoLevel) T value_in
   rw_lock_owns it T m v =
-      (is_mutex it T Unleveled).unpacks m v ⨾ for_each λ x. choosing _ x (first _)
+      (is_mutex it T NoLevel).unpacks m v ⨾ for_each λ x. choosing _ x (first _)
 
   pub sync-tails-impl-FromSizedCell-RwLock-T-for-RwLock-D-tail-by_hand :
       goals.sync-tails-impl-FromSizedCell-RwLock-T-for-RwLock-D-tail
@@ -92,8 +92,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let drop_id : ℕ = _ in
       let its_drop = core_contracts.ops-Drop-drop-dyn {𝓁, 𝓁} S.declarations x.D-Drop in
       let D = (droppable_dyn x.D-dyn drop_id its_drop).name in
-      let U = RwLock T Unleveled in
-      let C = RwLock D Unleveled in
+      let U = RwLock T NoLevel in
+      let C = RwLock D NoLevel in
       let O = Scalar Ty.unit in
       let it = the_rw_lock K (has contracts.sync-rw_lock-RwLock-ownership refl) refl in
       implementing_listed src.sync-tails-impl-FromSizedCell-RwLock-T-for-RwLock-D-tail

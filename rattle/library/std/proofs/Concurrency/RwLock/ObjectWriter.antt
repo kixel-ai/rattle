@@ -45,7 +45,7 @@ from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use callee_needs, may
 from Rattle.std.crate.proofs.Concurrency.Sync.Object {𝓁} use
     data_of, data_of_rows, from_ref, from_ref_rows, partial_row, raw_lock, value_after,
     value_after_rows
-from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use Unleveled
+from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use NoLevel
 use Rattle.std.crate.src
 from Rattle.std.specs.Concurrency.RwLock {𝓁} use
     Content, SemaphoreNames, by_weight, content_at, dyn_writer_holds, fholding_freely, writer_load
@@ -161,25 +161,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           w ← obtain "pre" (
               first _
               ⨾ first _
-              ⨾ ref_tail_out tails κ D (RwLock D Unleveled) (left_of a.models)
+              ⨾ ref_tail_out tails κ D (RwLock D NoLevel) (left_of a.models)
                   (first_value a.values))
           rewriting 0 refl (sym w.are)
           (T, (tag, m, is_table)) ← obtain₁ "pre" itself
           have [ "pre" ] [ "table", "mutex" ] itself
           have [ "mutex" ] [ "self" ]
-              (ref_in ⦃B = G.runtime.builtins⦄ κ (RwLock T Unleveled) m (ptr w.address))
+              (ref_in ⦃B = G.runtime.builtins⦄ κ (RwLock T NoLevel) m (ptr w.address))
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ m (ptr w.address) (fact (of_the_host 0 Supports) refl)
+              opening it T NoLevel G τ m (ptr w.address) (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
-          let value = value_of (concrete_of (RwLock T Unleveled)) w.address
+          let value = value_of (concrete_of (RwLock T NoLevel)) w.address
           let c = content_at β value δ ghosts
           let s = semaphore_at none β w.address names
           let lock =
               λ (q : Pointer). mean (is_semaphore (semaphore_at none β q names) (by_weight T c))
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] (
               along (λ q. included κ β ∗ included κ β ∗ lock q ∗ lock q ∗ alive τ)
-                (first_field is_place.has_layout (its_shape it T Unleveled).fields it.has_struct
+                (first_field is_place.has_layout (its_shape it T NoLevel).fields it.has_struct
                   refl w.address))
           have [] [ "way" ] (writer_enters T c)
           _ ←
@@ -205,7 +205,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           hold ← obtain "post" itself
           have [ "post" ] [ "thread", "won" ] itself
           let found : Found = record { table = w.table; type = concrete_of T; is = is_table }
-          let finds = finds_guarded (rw_lock_layout K T Unleveled refl) is_place
+          let finds = finds_guarded (rw_lock_layout K T NoLevel refl) is_place
           _ ←
               invoking τ t
                 (partial_row G B is_partial value_after value_after_rows
@@ -258,25 +258,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           w ← obtain "pre" (
               first _
               ⨾ first _
-              ⨾ ref_tail_out tails κ D (RwLock D Unleveled) (left_of a.models)
+              ⨾ ref_tail_out tails κ D (RwLock D NoLevel) (left_of a.models)
                   (first_value a.values))
           rewriting 0 refl (sym w.are)
           (T, (tag, m, is_table)) ← obtain₁ "pre" itself
           have [ "pre" ] [ "table", "mutex" ] itself
           have [ "mutex" ] [ "self" ]
-              (ref_in ⦃B = G.runtime.builtins⦄ κ (RwLock T Unleveled) m (ptr w.address))
+              (ref_in ⦃B = G.runtime.builtins⦄ κ (RwLock T NoLevel) m (ptr w.address))
           update [ "self", "alive" ] [ "lock" ] (
-              opening it T Unleveled G τ m (ptr w.address) (fact (of_the_host 0 Supports) refl)
+              opening it T NoLevel G τ m (ptr w.address) (fact (of_the_host 0 Supports) refl)
                 (fact (of_the_host 1 SupportsAtomicPointers) refl) lasts)
           (β, δ, ghosts, names, is_place) ← obtain "lock" itself
-          let value = value_of (concrete_of (RwLock T Unleveled)) w.address
+          let value = value_of (concrete_of (RwLock T NoLevel)) w.address
           let c = content_at β value δ ghosts
           let s = semaphore_at none β w.address names
           let lock =
               λ (q : Pointer). mean (is_semaphore (semaphore_at none β q names) (by_weight T c))
           have [ "lock" ] [ "included", "longer", "lock", "copy", "alive" ] (
               along (λ q. included κ β ∗ included κ β ∗ lock q ∗ lock q ∗ alive τ)
-                (first_field is_place.has_layout (its_shape it T Unleveled).fields it.has_struct
+                (first_field is_place.has_layout (its_shape it T NoLevel).fields it.has_struct
                   refl w.address))
           have [] [ "way" ] (writer_enters T c)
           _ ←
@@ -302,7 +302,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           _ ← branching refl (λ has_won. do
             hold ← obtain "won" (along {x = bool_of v} {y = true} (λ b. mean (outcome b)) has_won)
             let found : Found = record { table = w.table; type = concrete_of T; is = is_table }
-            let finds = finds_guarded (rw_lock_layout K T Unleveled refl) is_place
+            let finds = finds_guarded (rw_lock_layout K T NoLevel refl) is_place
             _ ←
                 invoking τ t
                   (the_row G B value_after value_after_rows

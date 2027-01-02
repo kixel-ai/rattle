@@ -24,7 +24,7 @@ use super::futex;
 ///
 /// To keep a fact about the value, make it an invariant of `T`.
 #[tail_ref_form(RefMutex)]
-pub struct Mutex<T, L = Unleveled> {
+pub struct Mutex<T, L = NoLevel> {
     lock: UnsafeCell<RawLock>,
     value: UnsafeCell<T>,
     kind: PhantomData<UnsafeCell<L>>,
@@ -37,18 +37,22 @@ unsafe impl<T, L> Owns for Mutex<T, L> {
     ghost definition = { specs.mutex.definition Self-mir T-name L-name };
 }
 
+/// The default level parameter of a `KeyedMutex`. It has no level, and its value stays `⊤`.
 pub enum Unleveled {}
 
-// Mutex and RwLock both read their level parameter. Only Leveled exposes a level.
-unsafe impl<level l> Owns for Unleveled logic l {
+/// The default level parameter of a `Mutex` or `RwLock`. Only `Leveled` exposes a level;
+/// an unleveled plain lock reads as `Opaque`.
+pub enum NoLevel {}
+
+unsafe impl<level l> Owns for NoLevel logic l {
     ghost Value = { Opaque };
     ghost decode = { λ _ _. opaque_value };
     ghost definition = { specs.mutex.no_values {l} };
 }
 
-unsafe impl Send for Unleveled {}
+unsafe impl Send for NoLevel {}
 
-unsafe impl Sync for Unleveled {}
+unsafe impl Sync for NoLevel {}
 
 /// A contract sees just the mutex's level, if it has one.
 pub enum Leveled {}

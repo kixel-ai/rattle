@@ -39,7 +39,7 @@ from Rattle.std.crate.proofs.Shared.ArcParts {𝓁} use none_in, option_type, so
 from Rattle.std.crate.proofs.Concurrency.Sync.Mutex {𝓁} use
     callee_needs, calls_acquire, calls_release, may_acquire, never_true, the_mutex
 from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use
-    HasMutex, Mutex, Unleveled, applied_to, cell_of, its_shape, look_mutex, mutex_head
+    HasMutex, Mutex, NoLevel, applied_to, cell_of, its_shape, look_mutex, mutex_head
 use Rattle.std.crate.src
 use Rattle.std.mir
 from Rattle.std.specs.Concurrency.Mutex use dyn_guard_holds
@@ -137,7 +137,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev mutex_of : SourceType → SourceType
   mutex_of K =
       contracts.sync-mutex-Mutex-source S.declarations K
-        (contracts.sync-mutex-Unleveled-source S.declarations)
+        (contracts.sync-mutex-NoLevel-source S.declarations)
 
   abbrev pub raw_lock : SourceType
   raw_lock = os_contracts.lock-RawLock-source S.declarations
@@ -169,23 +169,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   look_at_lock : ⦃A : HasAtomics⦄ ⦃W : HasAtomicPointers⦄ {κ : Lifetime}
       → HasMutex
       → (T : Name) (τ : Token) (m : Model) (p : Pointer) → τ.lifetime ⊑ κ
-      → let c = concrete_of (Mutex T Unleveled) in
-        shared (Mutex T Unleveled) κ m p ∗ alive τ
+      → let c = concrete_of (Mutex T NoLevel) in
+        shared (Mutex T NoLevel) κ m p ∗ alive τ
         ⇛ (exists λ (z : Lifetime × ℕ × LockNames × IsPlace c p).
             included κ z.0
             ∗ mean (is_lock (lock_at none z.0 p z.2) (guarded T z.0 z.1 (value_of c p))))
           ∗ alive τ
   look_at_lock {κ} it T τ m p lasts = by do
     begin [ "mutex", "alive" ]
-    update [ "mutex", "alive" ] [ "lock", "alive" ] (look_mutex it T Unleveled κ τ m p lasts)
+    update [ "mutex", "alive" ] [ "lock", "alive" ] (look_mutex it T NoLevel κ τ m p lasts)
     β ← obtain "lock" itself
     have [ "lock" ] [ "included", "lock" ] itself
     (δ, names, is_place) ← obtain "lock" itself
-    let P = guarded T β δ (value_of (concrete_of (Mutex T Unleveled)) p)
+    let P = guarded T β δ (value_of (concrete_of (Mutex T NoLevel)) p)
     have [ "included", "lock" ] [ "lock" ] (
         mono itself (
           along (λ q. mean (is_lock (lock_at none β q names) P))
-            (first_field is_place.has_layout (its_shape it T Unleveled).fields it.has_struct refl
+            (first_field is_place.has_layout (its_shape it T NoLevel).fields it.has_struct refl
               p)))
     finish [ "lock", "alive" ] (mono (choosing _ (β, δ, names, is_place) itself) itself)
 
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           w ← obtain "pre" (
               first _
               ⨾ first _
-              ⨾ ref_tail_out tails κ D (Mutex D Unleveled) (left_of a.models)
+              ⨾ ref_tail_out tails κ D (Mutex D NoLevel) (left_of a.models)
                   (first_value a.values))
           rewriting 0 refl (sym w.are)
           (T, (tag, m, is_table)) ← obtain₁ "pre" itself
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 lasts)
           (β, δ, names, is_place) ← obtain "lock" itself
           let l = lock_at none β w.address names
-          let value = value_of (concrete_of (Mutex T Unleveled)) w.address
+          let value = value_of (concrete_of (Mutex T NoLevel)) w.address
           let P = guarded T β δ value
           have [ "lock" ] [ "included", "lock" ] itself
           have [ "included" ] [ "included", "longer" ] (included_twice _ _)
@@ -282,7 +282,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "post" ] [ "thread", "value", "holding" ] itself
           x ← obtain "value" itself
           let found : Found = record { table = w.table; type = concrete_of T; is = is_table }
-          let finds = finds_guarded (mutex_layout K T Unleveled refl) is_place
+          let finds = finds_guarded (mutex_layout K T NoLevel refl) is_place
           _ ←
               invoking τ t
                 (partial_row G B is_partial value_after value_after_rows
@@ -336,7 +336,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           w ← obtain "pre" (
               first _
               ⨾ first _
-              ⨾ ref_tail_out tails κ D (Mutex D Unleveled) (left_of a.models)
+              ⨾ ref_tail_out tails κ D (Mutex D NoLevel) (left_of a.models)
                   (first_value a.values))
           rewriting 0 refl (sym w.are)
           (T, (tag, m, is_table)) ← obtain₁ "pre" itself
@@ -348,7 +348,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 lasts)
           (β, δ, names, is_place) ← obtain "lock" itself
           let l = lock_at none β w.address names
-          let value = value_of (concrete_of (Mutex T Unleveled)) w.address
+          let value = value_of (concrete_of (Mutex T NoLevel)) w.address
           let P = guarded T β δ value
           have [ "lock" ] [ "included", "lock" ] itself
           have [ "included" ] [ "included", "longer" ] (included_twice _ _)
@@ -377,7 +377,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             have [ "won" ] [ "value", "holding" ] itself
             x ← obtain "value" itself
             let found : Found = record { table = w.table; type = concrete_of T; is = is_table }
-            let finds = finds_guarded (mutex_layout K T Unleveled refl) is_place
+            let finds = finds_guarded (mutex_layout K T NoLevel refl) is_place
             _ ←
                 invoking τ t
                   (the_row G B value_after value_after_rows

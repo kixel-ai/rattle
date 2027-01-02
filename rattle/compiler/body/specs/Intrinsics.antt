@@ -66,6 +66,8 @@ abbrev pub if_typed : Mir.Intrinsic → Option Mir.Intrinsic
 if_typed (Mir.fetch _ _ Mir.raw_pointer) = none
 if_typed (Mir.fetch _ _ Mir.non_null) = none
 if_typed (Mir.fetch (Mir.add _) _ Mir.bool) = none
+if_typed (Mir.fetch (Mir.min _) _ Mir.bool) = none
+if_typed (Mir.fetch (Mir.max _) _ Mir.bool) = none
 if_typed it = some it
 
 abbrev pub bits_of : Operand → Option ℕ

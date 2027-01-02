@@ -1,0 +1,30 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "direct",
+    cc_deps = [],
+    proved = False,
+    deps = [
+        "//compiler/backend/bodies:mir_library",
+        "//compiler/backend/codegen",
+        "//compiler/cli",
+        "//compiler/limits",
+        "//compiler/mir",
+        "//compiler/pool",
+        "//library/std",
+    ],
+)
+
+sh_test(
+    name = "direct_test",
+    size = "small",
+    srcs = ["direct.sh"],
+    data = [
+        ":direct",
+        "//library/core:core_files",
+    ],
+)

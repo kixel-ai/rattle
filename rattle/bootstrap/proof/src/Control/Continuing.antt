@@ -24,11 +24,12 @@ from RattleMini.Code use jump_back, jump_size, size_of
 from RattleMini.Commands use jump_over
 from RattleMini.Control use run_statement
 from RattleMiniProof.Activation.Trees use along, at_fault, at_root
+from RattleMiniProof.Control.Atomics.Retry use MayRetry
 from RattleMiniProof.Control.Claims use IsAt, statement_tree
 from RattleMiniProof.Control.Inside use Inside, ending
 from RattleMiniProof.Control.Position use
-    Continuation, Continues, Leaves, Position, Spans, after_body, at_loop, body_code, goal_from,
-    statement_code, turn_of, with_exit
+    Continuation, Continues, Leaves, Position, Spans, after_body, at_loop, at_retry, body_code,
+    goal_from, statement_code, turn_of, with_exit
 from RattleMiniProof.Control.Returning use return_runs
 from RattleMiniProof.Control.Running use jump_over_runs
 from RattleMiniProof.Control.Storage use storage_is_freed
@@ -207,3 +208,18 @@ mod _ {linked : Linked} (this : Activation linked)
   continues_in_loop (returning value) h pc s leaves =
       leave this (goal_from this origin) here position rest continues (returning value) h pc s
         leaves
+
+mod _ {linked : Linked} (this : Activation linked)
+    (origin : State (the_processor (runner_of this.host))) (here : Position this) (position : ℕ)
+    (rest : Flow → Computation) (after : Continuation this here position rest) where
+  -- After a failed try, the invariant holds again at the head of the fetch's loop.
+  pub retries : (locals : Locals) (to : ℕ)
+      → to + position ≡ here.end
+      → MayRetry this (goal_from this origin) here.scope locals to rest
+  retries locals to is_end = λ it h s guess ends head. record {
+    reaches = λ registers steps instructions shows counts. arrives (
+        inr (counts,
+          inl (
+            at_retry here position rest after it (rw ends is_end) locals h s guess head registers
+              steps instructions shows)));
+  }

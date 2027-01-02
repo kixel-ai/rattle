@@ -1,0 +1,278 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- A `fetch` on a shared word, in either ordering. It is one step where the target has it, and otherwise a
+-- loop of compare-exchanges. That need never end, so its code is partial and its thread owes nothing.
+mod Retries {𝓁} where
+from Prim.Native.Nat use ℕ
+from Rattle.core.crate.proofs.Concurrency.Atomic.Fetches {𝓁} use Updates
+from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use ordering_for
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use JustifiesAny, Keeps, word_rule
+from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use bits_of
+from Rattle.core.specs.Threads.Atomic use
+    Content, IsOperation, Operation, Wrote, adds, exchanges, loads, matches, word_size
+from Rattle.core.specs.Threads.AtomicWord use History, HoldsContent, IsKind, Kind
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, seen, ◌∗◌, ◌⊢◌
+from RattleAssertions.Quantifiers use exists
+from RattleContracts.Steps {𝓁, 𝓁} use after_call
+from RattleDenotation.Denotation use by_tries, or_fault
+from RattleDenotation.Operations use AtomicAnswer, AtomicOp, Request
+from RattleLanguage.Bytes use Bytes, read_number
+from RattleLanguage.Options use bind, only_if, traverse
+from RattleLanguage.Syntax use BinaryOp, Intrinsic, Operand, Rvalue, Ty, assign, fetch, intrinsic
+from RattleLanguage.Value use Pointer, Value
+from RattleMachine.History use View
+from RattleMachine.World use atomic_answer
+from RattleOwnership.Alive {𝓁} use alive
+from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleOwnership.Tokens use Token
+from RattleOwnership.Values use HasType
+from RattleOwnership.Word {𝓁} use fword_with
+from RattleSep.Derived {𝓁} use seen_twice
+from RattleSep.Operations.Requests {𝓁} use requesting
+from RattleSep.Proofs.OneStep use as_fetch, may_loop
+from RattleSep.Script {𝓁} use both_twice, resuming
+from RattleSep.Statements.Control {𝓁} use Activation, Stack, same_code
+from RattleSep.Statements.Effects {𝓁} use performing_as
+from RattleSep.Statements.Steps {𝓁} use After, At, receiving
+from RattleSep.Statements.Symbolic use
+    Assigned, Typed, local_type, operand_in, operands_of, shown_values
+from RattleSep.Triple {𝓁} use bind_rule, frame, loop_post, loop_rule, pure_rule
+from RattleSpecs.Accounts use Thread
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    alone, along, assoc, assoc', comm, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
+from RattleSpecs.Proofs.SepScript {𝓁} use by, exact as exactly, from, have, update, Hypotheses, ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
+from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Tree use iterate, pure, ◌>>=◌ as followed_by
+from RattleTriples.Fold use IsTotal
+from RattleTriples.Milestones {𝓁} use free
+from RattleTriples.Rule {𝓁} use Claim, Code
+from RattleTriples.Triple {𝓁} use Triple
+from RattleTypes.Rules.Inclusion {𝓁} use extend
+from RattleTypes.Rules.Invariants {𝓁} use atomic_twice
+from RattleTypes.Setting {𝓁} use atomic_invariant
+from RattleTypes.World {𝓁} use on_borrows
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ {sum : (old n : Content) → Content}
+    (is_kind : IsKind (record kind { sum = sum }))
+    (by_bits : (a b : Content)
+      → HasType kind.type (kind.value a)
+      → HasType kind.type (kind.value b)
+      → kind.bits a ≡ kind.bits b
+      → a ≡ b) where
+  abbrev Found : Pointer → Bytes → Type 0
+  Found p b = (old : Content) × HoldsContent p old b
+
+  mod _ (claim : Claim) {κ : Lifetime} (J : History {𝓁}) (p : Pointer) (n : Content)
+      (change : Bytes → Bytes)
+      (writes : (old : Content) (b : Bytes)
+        → HoldsContent p old b
+        → HoldsContent p (kind.sum old n) (change b))
+      (ordered : Bool) (how : (action : Operation) → Keeps J p action ordered emp λ _. emp)
+      (born : View) (τ : Token) (is_within : τ.lifetime ⊑ κ) (T : Assertion) where
+    abbrev the_word : Assertion
+    the_word = seen born ∗ atomic_invariant κ (fword_with kind.type p born (J born))
+
+    abbrev ready : Assertion
+    ready = the_word ∗ alive τ ∗ T
+
+    abbrev found_in : Bytes → Assertion
+    found_in b = exists λ (_ : Found p b). ready
+
+    abbrev doing : (o : AtomicOp) → Code (AtomicAnswer o)
+    doing o = requesting (Request.atomic (ordering_for ordered) o p word_size)
+
+    abbrev number_in : Bytes → Option ℕ
+    number_in = read_number S.declarations.target.endianness word_size
+
+    one_step : (o : AtomicOp) (action : Operation) (Φ : AtomicAnswer o → Assertion)
+        → IsOperation p action o
+        → ((old : Content) (b : Bytes)
+            → HoldsContent p old b
+            → ready ⊢ Φ (atomic_answer o b))
+        → Triple claim ready (doing o) Φ
+    one_step o action Φ is shows =
+        strengthen
+          (by do
+            from [ "word", "alive", "rest" ]
+            have [ "word" ] [ "again", "word" ] (both_twice (seen_twice _) (atomic_twice _ _))
+            have [ "word", "alive" ] [ "now" ] (mono itself alone)
+            have [ "again", "rest" ] [ "later" ] itself
+            exactly [ "now", "later" ] itself)
+          (weaken
+            (frame (the_word ∗ T)
+              (word_rule J p o emp (λ _. emp) born τ is_within is is_kind ordered (how action)))
+            λ a. by do
+              from [ "now", "later" ]
+              have [ "now" ] [ "alive", "found" ] itself
+              have [ "later" ] [ "word", "rest" ] itself
+              z ← obtain "found" itself
+              exactly [ "word", "alive", "rest" ]
+                (shows z.0 z.1 z.2 ⨾ along Φ z.3))
+
+    at_once : Triple claim ready (doing (AtomicOp.update change)) found_in
+    at_once =
+        one_step (AtomicOp.update change) (adds n) found_in
+          (record { reading = refl; writing = writes })
+          λ old _ holds. choosing _ (old, holds) itself
+
+    -- ---- The loop
+
+    number_is : (old : Content) (b : Bytes)
+        → HoldsContent p old b
+        → number_in b ≡ some (kind.bits old)
+    number_is old _ it =
+        bits_of {kind = record kind { sum = sum }} is_kind old it.are_bytes it.decodes it.typed
+
+    -- An exchange that finds its guess's bits has found the guess itself.
+    trying_is : (guess : Content)
+        → HasType kind.type (kind.value guess)
+        → IsOperation p
+            (exchanges guess (kind.sum guess n))
+            (AtomicOp.update_if (kind.bits guess) change)
+    trying_is guess guess_typed = record {
+      reading = refl;
+      writing = λ old b it.
+          subst {A = Option ℕ}
+            (λ seen.
+              Wrote p (cond (matches old guess) (some (kind.sum guess n)) none)
+                (bind seen λ k. only_if (eqb k (kind.bits guess)) (change b)))
+            (sym (number_is old b it)) (wrote old b it (matches old guess) refl);
+    }
+      where
+        wrote : (old : Content) (b : Bytes)
+            → HoldsContent p old b
+            → (same : Bool)
+            → matches old guess ≡ same
+            → Wrote p (cond same (some (kind.sum guess n)) none) (only_if same (change b))
+        wrote old b it true e =
+            subst (λ x. HoldsContent p (kind.sum x n) (change b))
+              (by_bits old guess it.typed guess_typed grind) (writes old b it)
+        wrote _ _ _ false _ = tt
+
+    abbrev Guess : Type 0
+    Guess = (b : Bytes) × Found p b
+
+    abbrev after_round : Guess → Bytes ⊎ Bytes → Assertion
+    after_round = loop_post (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) found_in
+
+    decided : (g : Guess) (b : Bytes)
+        → Found p b
+        → (same : Bool) → ready ⊢ after_round g (cond same (inr b) (inl b))
+    decided _ _ found true = choosing _ found itself
+    decided _ b found false = choosing _ ((b, found), tt, refl) itself
+
+    abbrev deciding : (expected : ℕ) (found : Bytes) (k : ℕ) → Code (Bytes ⊎ Bytes)
+    deciding expected found k = pure (cond (eqb k expected) (inr found) (inl found))
+
+    abbrev comparing : (expected : ℕ) (found : Bytes) → Code (Bytes ⊎ Bytes)
+    comparing expected found = followed_by (or_fault (number_in found)) (deciding expected found)
+
+    abbrev trying : (expected : ℕ) → Code (Bytes ⊎ Bytes)
+    trying expected =
+        followed_by (doing (AtomicOp.update_if expected change)) (comparing expected)
+
+    abbrev round : (guess : Bytes) → Code (Bytes ⊎ Bytes)
+    round guess = followed_by (or_fault (number_in guess)) trying
+
+    one_round : (g : Guess) → Triple claim ready (round g.0) (after_round g)
+    one_round g =
+        let (guess, holds) = g.1 in
+        let expected = kind.bits guess in
+        same_code
+          (ap (λ o. followed_by (or_fault o) trying) (number_is guess g.0 holds)
+            ∙ pure-bind expected trying)
+          (bind_rule (comparing expected)
+            (one_step (AtomicOp.update_if expected change) (exchanges guess (kind.sum guess n))
+              found_in (trying_is guess holds.typed) λ old _ it. choosing _ (old, it) itself)
+            λ b. from_each λ found.
+              same_code
+                (ap (λ o. followed_by (or_fault o) (deciding expected b))
+                    (number_is found.0 b found.1)
+                  ∙ pure-bind (kind.bits found.0) (deciding expected b))
+                (strengthen (decided g b found (eqb (kind.bits found.0) expected))
+                  (pure_rule _ (after_round g))))
+
+    abbrev tries : Code Bytes
+    tries = by_tries S.declarations.target (ordering_for ordered) change p word_size
+
+    looping : ¬ (IsTotal claim.fold) → T ⊢ free claim.thread T → Triple claim ready tries found_in
+    looping partly frees =
+        bind_rule (iterate round)
+          (one_step AtomicOp.atomic_load loads found_in
+            (record { reading = refl; writing = λ _ _ _. tt })
+            λ old _ it. choosing _ (old, it) itself)
+          λ b. from_each λ found.
+            loop_rule round (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) one_round
+              (inr (partly,
+                λ _.
+                  assoc' _ _ _
+                  ⨾ comm _ _
+                  ⨾ mono frees itself
+                  ⨾ free_beside claim.thread _ _ (comm _ _ ⨾ assoc _ _ _)))
+              (b, found)
+
+    pub either_way : (has : Bool)
+        → ¬ (IsTotal claim.fold)
+        → T ⊢ free claim.thread T
+        → Triple claim ready (cond has (doing (AtomicOp.update change)) tries) found_in
+    either_way true _ _ = at_once
+    either_way false partly frees = looping partly frees
+
+  -- The step for a `fetch`. It turns the hypothesis "pre" into nothing. The equations are `refl`.
+  pub fetching_once :
+      {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {ty : Ty}
+      {sources : List Operand} {found : List Typed} {values : List Value} {κ : Lifetime}
+      {p : Pointer} {n : Content} {ordered : Bool} {pre : Assertion} (operator : BinaryOp) (τ : Token)
+      (t : Thread)
+      → let r = intrinsic (fetch operator (ordering_for ordered) ty) sources in
+        JustifiesAny κ p ordered pre
+        → τ.lifetime ⊑ κ
+        → may_loop r ≡ true
+        → ¬ (IsTotal X.claim.fold)
+        → on_thread t ⊢ free X.claim.thread (on_thread t)
+        → traverse (operand_in A) (operands_of r) ≡ some found
+        → Updates X.frame r values ordered p n
+        → values ≡ shown_values found
+        → local_type X.frame x ≡ some kind.type
+        → ((old : Content)
+            → After X (after_call τ t "post" emp Γ) ((x, (kind.type, kind.value old)) ∷ A) s)
+        → At X (after_call τ t "pre" pre Γ) A (assign x r) s
+  fetching_once {X} {ty} {sources} {p} {n} {ordered} operator τ t why is_within loops partly frees
+        reads_operands does e has_type rest =
+      do
+        let r = intrinsic (fetch operator (ordering_for ordered) ty) sources
+        let it = subst (λ shown. Updates X.frame r shown ordered p n) e does
+        update [ "pre", "alive" ] [ "word", "alive" ] (why.opens τ is_within)
+        z ← obtain "word" itself
+        have [ "word" ] [ "included", "word" ] itself
+        update [ "included", "alive" ] [ "alive" ] (on_borrows emp (extend z.0 τ is_within))
+        σ ← obtain "alive" itself
+        have [ "alive" ] [ "alive", "back" ] itself
+        b ←
+            performing_as _ [ "word", "alive", "thread" ] "post" reads_operands it.does
+              (as_fetch S.declarations.target _ (ordering_for ordered) ty sources operator loops)
+              (either_way X.claim why.J p n it.change it.writes ordered why.how z.1 σ.0 σ.1
+                (on_thread t) (S.declarations.target.has_fetch operator word_size) partly frees)
+        old ← obtain "post" itself
+        have [ "post" ] [ "word", "alive", "thread" ] itself
+        receiving has_type (it.answers old.0 b old.1) old.1.typed
+        update [ "back", "alive" ] [ "alive" ] (on_borrows emp (resuming _))
+        have [ "alive", "thread", "word" ] [ "alive", "thread", "post" ]
+            (mono itself (mono itself forget))
+        rest old.0

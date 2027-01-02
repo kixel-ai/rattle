@@ -1,0 +1,652 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The methods that are MIR's `fetch`, for each type.
+from RattleGenerated.Prelude use ThisTarget
+mod Fetching {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.core.crate.goals {𝓁} as goals
+from Rattle.core.crate.proofs.Concurrency.Atomic.Fetches {𝓁} use integers, on_booleans
+from Rattle.core.crate.proofs.Concurrency.Atomic.Plain {𝓁} use fetching, given, partially, wide
+use Rattle.core.crate.src
+from Rattle.core.specs.Threads.AtomicWord use is_boolean, is_integer
+from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use
+    a_bool, a_u16, a_u32, a_u64, a_u8, a_usize, an_i16, an_i32, an_i64, an_i8, an_isize
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleLanguage.Syntax use bit_and, bit_nand, bit_or, bit_xor, max, min, strict
+from RattleOwnership.Setting {𝓁} use Setting
+from std.List use []
+from std.Path use refl
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
+  -- ---- `u8`
+
+  pub sync-atomic-updates-impl-Atomic-u8-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_and
+  sync-atomic-updates-impl-Atomic-u8-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_and-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-u8-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u8-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-u8-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-u8-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u8-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_or
+  sync-atomic-updates-impl-Atomic-u8-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_or-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-u8-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u8-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-u8-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-u8-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u8-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-4-fetch_max
+  sync-atomic-updates-impl-Atomic-u8-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-4-fetch_max-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u8-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u8-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u8-4-fetch_min
+  sync-atomic-updates-impl-Atomic-u8-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u8-4-fetch_min-uses uses refl refl refl in
+      fetching G B it a_u8 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u8-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `u16`
+
+  pub sync-atomic-updates-impl-Atomic-u16-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_and
+  sync-atomic-updates-impl-Atomic-u16-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_and-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-u16-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u16-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-u16-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-u16-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u16-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_or
+  sync-atomic-updates-impl-Atomic-u16-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_or-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-u16-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u16-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-u16-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-u16-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u16-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-4-fetch_max
+  sync-atomic-updates-impl-Atomic-u16-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-4-fetch_max-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u16-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u16-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u16-4-fetch_min
+  sync-atomic-updates-impl-Atomic-u16-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u16-4-fetch_min-uses uses refl refl refl in
+      fetching G B it a_u16 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u16-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `u32`
+
+  pub sync-atomic-updates-impl-Atomic-u32-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_and
+  sync-atomic-updates-impl-Atomic-u32-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_and-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-u32-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u32-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-u32-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-u32-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u32-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_or
+  sync-atomic-updates-impl-Atomic-u32-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_or-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-u32-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u32-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-u32-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-u32-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u32-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-4-fetch_max
+  sync-atomic-updates-impl-Atomic-u32-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-4-fetch_max-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u32-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u32-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u32-4-fetch_min
+  sync-atomic-updates-impl-Atomic-u32-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u32-4-fetch_min-uses uses refl refl refl in
+      fetching G B it a_u32 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u32-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `u64`
+
+  pub sync-atomic-updates-impl-Atomic-u64-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_and
+  sync-atomic-updates-impl-Atomic-u64-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_and-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_and-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-u64-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u64-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-u64-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_nand-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_nand-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-u64-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u64-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_or
+  sync-atomic-updates-impl-Atomic-u64-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_or-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_or-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-u64-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u64-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-u64-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_xor-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-3-fetch_xor-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-u64-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u64-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_max
+  sync-atomic-updates-impl-Atomic-u64-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_max-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_max-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u64-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-u64-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_min
+  sync-atomic-updates-impl-Atomic-u64-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_min-uses uses refl refl refl in
+      let is =
+        a_u64 (wide G B goals.sync-atomic-updates-impl-Atomic-u64-4-fetch_min-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-u64-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `usize`
+
+  pub sync-atomic-updates-impl-Atomic-usize-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_and
+  sync-atomic-updates-impl-Atomic-usize-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_and-uses uses refl refl
+          refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-usize-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-usize-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-usize-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_nand-uses uses refl refl
+          refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-usize-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-usize-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_or
+  sync-atomic-updates-impl-Atomic-usize-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_or-uses uses refl refl refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-usize-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-usize-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-usize-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-3-fetch_xor-uses uses refl refl
+          refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-usize-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-usize-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-4-fetch_max
+  sync-atomic-updates-impl-Atomic-usize-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-4-fetch_max-uses uses refl refl
+          refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-usize-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-usize-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-usize-4-fetch_min
+  sync-atomic-updates-impl-Atomic-usize-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-usize-4-fetch_min-uses uses refl refl
+          refl in
+      fetching G B it a_usize (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-usize-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `i8`
+
+  pub sync-atomic-updates-impl-Atomic-i8-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_and
+  sync-atomic-updates-impl-Atomic-i8-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_and-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-i8-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i8-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-i8-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-i8-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i8-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_or
+  sync-atomic-updates-impl-Atomic-i8-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_or-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-i8-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i8-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-i8-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-i8-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i8-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-4-fetch_max
+  sync-atomic-updates-impl-Atomic-i8-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-4-fetch_max-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i8-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i8-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i8-4-fetch_min
+  sync-atomic-updates-impl-Atomic-i8-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i8-4-fetch_min-uses uses refl refl refl in
+      fetching G B it an_i8 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i8-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `i16`
+
+  pub sync-atomic-updates-impl-Atomic-i16-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_and
+  sync-atomic-updates-impl-Atomic-i16-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_and-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-i16-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i16-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-i16-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-i16-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i16-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_or
+  sync-atomic-updates-impl-Atomic-i16-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_or-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-i16-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i16-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-i16-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-i16-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i16-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-4-fetch_max
+  sync-atomic-updates-impl-Atomic-i16-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-4-fetch_max-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i16-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i16-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i16-4-fetch_min
+  sync-atomic-updates-impl-Atomic-i16-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i16-4-fetch_min-uses uses refl refl refl in
+      fetching G B it an_i16 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i16-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `i32`
+
+  pub sync-atomic-updates-impl-Atomic-i32-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_and
+  sync-atomic-updates-impl-Atomic-i32-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_and-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-i32-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i32-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-i32-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_nand-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-i32-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i32-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_or
+  sync-atomic-updates-impl-Atomic-i32-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_or-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-i32-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i32-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-i32-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-3-fetch_xor-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-i32-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i32-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-4-fetch_max
+  sync-atomic-updates-impl-Atomic-i32-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-4-fetch_max-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i32-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i32-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i32-4-fetch_min
+  sync-atomic-updates-impl-Atomic-i32-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i32-4-fetch_min-uses uses refl refl refl in
+      fetching G B it an_i32 (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i32-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `i64`
+
+  pub sync-atomic-updates-impl-Atomic-i64-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_and
+  sync-atomic-updates-impl-Atomic-i64-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_and-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_and-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-i64-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i64-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-i64-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_nand-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_nand-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-i64-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i64-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_or
+  sync-atomic-updates-impl-Atomic-i64-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_or-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_or-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-i64-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i64-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-i64-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_xor-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-3-fetch_xor-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-i64-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i64-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_max
+  sync-atomic-updates-impl-Atomic-i64-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_max-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_max-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i64-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-i64-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_min
+  sync-atomic-updates-impl-Atomic-i64-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_min-uses uses refl refl refl in
+      let is =
+        an_i64 (wide G B goals.sync-atomic-updates-impl-Atomic-i64-4-fetch_min-uses uses refl) in
+      fetching G B it is (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-i64-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `isize`
+
+  pub sync-atomic-updates-impl-Atomic-isize-3-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_and
+  sync-atomic-updates-impl-Atomic-isize-3-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_and-uses uses refl refl
+          refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-isize-3-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-isize-3-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_nand
+  sync-atomic-updates-impl-Atomic-isize-3-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_nand-uses uses refl refl
+          refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-isize-3-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-isize-3-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_or
+  sync-atomic-updates-impl-Atomic-isize-3-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_or-uses uses refl refl refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-isize-3-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-isize-3-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_xor
+  sync-atomic-updates-impl-Atomic-isize-3-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-3-fetch_xor-uses uses refl refl
+          refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-isize-3-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-isize-4-fetch_max-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-4-fetch_max
+  sync-atomic-updates-impl-Atomic-isize-4-fetch_max-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-4-fetch_max-uses uses refl refl
+          refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ (max strict) tt)
+        src.sync-atomic-updates-impl-Atomic-isize-4-fetch_max [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-isize-4-fetch_min-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-isize-4-fetch_min
+  sync-atomic-updates-impl-Atomic-isize-4-fetch_min-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-isize-4-fetch_min-uses uses refl refl
+          refl in
+      fetching G B it an_isize (is_integer _) (integers ⦃D = _⦄ _ (min strict) tt)
+        src.sync-atomic-updates-impl-Atomic-isize-4-fetch_min [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  -- ---- `bool`
+
+  pub sync-atomic-updates-impl-Atomic-bool-4-fetch_and-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_and
+  sync-atomic-updates-impl-Atomic-bool-4-fetch_and-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_and-uses uses refl refl refl in
+      fetching G B it a_bool is_boolean (on_booleans ⦃D = _⦄ bit_and tt)
+        src.sync-atomic-updates-impl-Atomic-bool-4-fetch_and [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-bool-4-fetch_nand-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_nand
+  sync-atomic-updates-impl-Atomic-bool-4-fetch_nand-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_nand-uses uses refl refl
+          refl in
+      fetching G B it a_bool is_boolean (on_booleans ⦃D = _⦄ bit_nand tt)
+        src.sync-atomic-updates-impl-Atomic-bool-4-fetch_nand [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-bool-4-fetch_or-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_or
+  sync-atomic-updates-impl-Atomic-bool-4-fetch_or-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_or-uses uses refl refl refl in
+      fetching G B it a_bool is_boolean (on_booleans ⦃D = _⦄ bit_or tt)
+        src.sync-atomic-updates-impl-Atomic-bool-4-fetch_or [] refl refl refl
+        λ _. partially B λ _ asked. asked.1
+
+  pub sync-atomic-updates-impl-Atomic-bool-4-fetch_xor-by_hand :
+      goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_xor
+  sync-atomic-updates-impl-Atomic-bool-4-fetch_xor-by_hand G B _ uses _ _ =
+      let it =
+        given G B goals.sync-atomic-updates-impl-Atomic-bool-4-fetch_xor-uses uses refl refl refl in
+      fetching G B it a_bool is_boolean (on_booleans ⦃D = _⦄ bit_xor tt)
+        src.sync-atomic-updates-impl-Atomic-bool-4-fetch_xor [] refl refl refl
+        λ _. partially B λ _ asked. asked.1

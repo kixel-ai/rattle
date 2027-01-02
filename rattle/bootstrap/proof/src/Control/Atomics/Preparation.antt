@@ -1,0 +1,128 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Preparing a compare-exchange leaves the address and operand in place.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌^◌
+from Rattle.assembler.specs.Instructions use
+    Alu, And, Below, Cmov, Cmp, Less, Mov, MovAbs, Or, R12, R13, R14, R15, R8, R9, Rax, Rbp, Rbx,
+    Rcx, Rdx, Reg, Rsp, SignExtend, Xor, ZeroExtend
+from Rattle.assembler.specs.Lemmas.Running use
+    From, Goal, Runner, World, same_address, same_core, set_register-own
+from Rattle.assembler.specs.Loaded use Linked, sign_extend
+from Rattle.assembler.specs.Machine use Core, bit_count, compared, is_known, set_register
+from Rattle.x64_refinement.specs.Internal.Codegen use has_sign, is_narrow, scalar_width
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Fetches use fetch_word
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use IsWordKind
+from Rattle.x64_refinement.specs.Lemmas.Values use extend
+from RattleLanguage.Syntax use BinaryOp, bit_and, bit_nand, bit_or, bit_xor, max, min, strict
+from RattleMini.Code use emit, nothing
+from RattleMini.Statements.Atomics use candidate, extend_word, prepare
+from RattleMiniProof.Machine.Placed use
+    At, first_of, not_invalid, past, past-join, rest_of, size_of-nothing
+from RattleMiniProof.Machine.X64.Steps use step
+from std.Bool use Bool, cond, false, true
+from std.List use [], map, ◌∷◌
+from std.Path use refl, sym, ◌≡◌
+
+less_known : (signed : Bool) (x y : ℕ) → is_known (cond signed Less Below) (compared x y) ≡ true
+less_known true _ _ = refl
+less_known false _ _ = refl
+
+abbrev pub Preserves : Core → Core → Type 0
+Preserves s t =
+    (t.register Rsp ≡ s.register Rsp)
+    × (t.register Rbp ≡ s.register Rbp)
+    × (map t.register [ Rbx, R12, R13, R14, R15 ] ≡ map s.register [ Rbx, R12, R13, R14, R15 ])
+    × (s.bytes ≡ t.bytes)
+    × (t.register Rcx ≡ s.register Rcx)
+    × (t.register R8 ≡ s.register R8)
+
+mod _ {linked : Linked} {runner : Runner linked} {goal : Goal runner} {w : World runner} {pc : ℕ}
+    {s : Core} where
+  pub extending : (kind : Scalar)
+      → At linked.text (extend_word kind) pc
+      → From goal w (past (extend_word kind) pc) (set_register Rax (extend kind (s.register Rax)) s)
+      → From goal w pc s
+  unfolding extend_word
+  extending kind = by_case (has_sign kind) (is_narrow (scalar_width kind))
+    where
+      by_case : (signed narrow : Bool)
+          → let width = scalar_width kind in
+            let code =
+              cond narrow
+                (emit (cond signed (SignExtend Rax width) (ZeroExtend Rax width)))
+                nothing in
+            let x = s.register Rax in
+            At linked.text code pc
+            → From goal w (past code pc) (
+                set_register Rax
+                  (cond narrow
+                    (cond signed (sign_extend (bit_count width) x) (x % 2 ^ bit_count width))
+                    x)
+                  s)
+            → From goal w pc s
+      by_case true true code rest = step _ code tt tt refl rest
+      by_case false true code rest = step _ code tt tt refl rest
+      by_case _ false _ rest =
+          same_address (omega only size_of-nothing) (same_core (set_register-own Rax s) rest)
+
+mod _ {linked : Linked} {runner : Runner linked} {goal : Goal runner} {w : World runner} {pc : ℕ}
+    {s : Core} where
+  calculate : (op : BinaryOp) (kind : Scalar)
+      → IsWordKind kind
+      → At linked.text (candidate op kind) pc
+      → ((t : Core)
+          → Preserves s t
+          → t.register R9 ≡ s.register R9
+          → t.register Rax ≡ fetch_word kind (s.register Rax) (s.register R8) op
+          → From goal w (past (candidate op kind) pc) t)
+      → From goal w pc s
+  unfolding candidate
+  calculate bit_and _ _ code rest =
+      step _ code tt tt refl (rest _ (refl, refl, refl, refl, refl, refl) refl refl)
+  calculate bit_or _ _ code rest =
+      step _ code tt tt refl (rest _ (refl, refl, refl, refl, refl, refl) refl refl)
+  calculate bit_xor _ _ code rest =
+      step _ code tt tt refl (rest _ (refl, refl, refl, refl, refl, refl) refl refl)
+  calculate bit_nand a_bool _ code rest = step _ (first_of code) tt tt refl (
+      step _ (first_of (rest_of code)) tt tt refl (
+        step _ (rest_of (rest_of code)) tt tt refl (
+          rw (← past-join _ _ _, ← past-join _ _ _)
+            (rest _ (refl, refl, refl, refl, refl, refl) refl refl))))
+  calculate bit_nand (an_int ty) _ code rest = step _ (first_of code) tt tt refl (
+      step _ (first_of (rest_of code)) tt tt refl (
+        step _ (first_of (rest_of (rest_of code))) tt tt refl (
+          extending (an_int ty) (rest_of (rest_of (rest_of code))) (
+            rw (← past-join _ _ _, ← past-join _ _ _, ← past-join _ _ _)
+              (rest _ (refl, refl, refl, refl, refl, refl) refl refl)))))
+  calculate bit_nand (a_float _) never _ _ = absurd never
+  calculate (min strict) kind _ code rest = step _ (first_of code) tt tt refl (
+      step _ (rest_of code) (less_known (has_sign kind) _ _) tt refl
+        (rw (← past-join _ _ _) (rest _ (refl, refl, refl, refl, refl, refl) refl refl)))
+  calculate (max strict) kind _ code rest = step _ (first_of code) tt tt refl (
+      step _ (rest_of code) (less_known (has_sign kind) _ _) tt refl
+        (rw (← past-join _ _ _) (rest _ (refl, refl, refl, refl, refl, refl) refl refl)))
+  calculate _ _ _ never _ = absurd (not_invalid never)
+
+mod _ {linked : Linked} {runner : Runner linked} {goal : Goal runner} {w : World runner} {pc : ℕ}
+    {s : Core} where
+  pub preparing : (op : BinaryOp) (kind : Scalar)
+      → IsWordKind kind
+      → At linked.text (prepare op kind) pc
+      → ((t : Core)
+          → Preserves s t
+          → t.register Rax ≡ extend kind (s.register Rax)
+          → t.register Rdx ≡ fetch_word kind (extend kind (s.register Rax)) (s.register R8) op
+          → From goal w (past (prepare op kind) pc) t)
+      → From goal w pc s
+  unfolding prepare
+  preparing op kind is_word code rest = extending kind (first_of code) (
+      step _ (first_of (rest_of code)) tt tt refl (
+        calculate op kind is_word (first_of (rest_of (rest_of code))) λ t keeps old new.
+          let tail = rest_of (rest_of (rest_of code)) in
+          step _ (first_of tail) tt tt refl (
+            step _ (rest_of tail) tt tt refl (
+              rw (← past-join _ _ _, ← past-join _ _ _, ← past-join _ _ _, ← past-join _ _ _)
+                (rest _ keeps old new)))))

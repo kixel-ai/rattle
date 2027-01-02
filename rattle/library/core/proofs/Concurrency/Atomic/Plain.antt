@@ -9,17 +9,20 @@ from Prim.Native.Nat use ℕ, ◌<◌
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
 from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
-    as_order, code_for, last_type, ordering_type
+    as_order, code_for, last_type, ordering_type, retyped
+from Rattle.core.crate.proofs.Concurrency.Atomic.Fetches {𝓁} use Computes, with_sum
 from Rattle.core.crate.proofs.Concurrency.Atomic.Rows {𝓁} use
-    a_method, adds_once, at_type, exchanges_once, loads_once, stores_once, swaps_once
-from Rattle.core.crate.proofs.Concurrency.Atomic.Safe {𝓁} use by_any_word, call_by_call
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies
+    a_method, adds_once, at_type, exchanges_once, fetches_once, loads_once, stores_once, swaps_once
+from Rattle.core.crate.proofs.Concurrency.Atomic.Safe {𝓁} use
+    by_any_word, by_any_words, call_by_call
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, JustifiesAny
 use Rattle.core.crate.src
 use Rattle.core.mir
 from Rattle.core.specs.Threads.Atomic use
     Access, Method, Operation, adds, exchanges, loads, stores, swaps
 from Rattle.core.specs.Threads.AtomicWord use
     IsJustA, IsKind, Kind, booleans, only_field, pointers, signed
+from Rattle.core.specs.Threads.PlainAtomic {𝓁} use no_cargo
 from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use
     Wraps, cell_wraps, struct_wraps, wrapping
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use IsPrimitive, value_of_content
@@ -29,7 +32,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
 from Rattle.core.specs.Lemmas.Written use fact_among
 use Rattle.core.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
-from RattleAssertions.Quantifiers use exists, for_any
+from RattleAssertions.Quantifiers use exists, for_any, truth
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Steps use implementing
@@ -37,7 +40,7 @@ from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDescriptions.Linking.HostFacts {𝓁} use Has64BitPointers, SupportsAtomicPointers
 from RattleDescriptions.Use {𝓁} use Basics, Use, UsesHold, of_the_host, the_host
 from RattleLanguage.Layout use Layout
-from RattleLanguage.Syntax use Function, IntTy, Ty, TypeDefinition
+from RattleLanguage.Syntax use BinaryOp, Function, IntTy, Intrinsic, Ty, TypeDefinition
 from RattleLanguage.Types use
     Concrete, Environment, concrete_type, instance_of, instantiate, to_args
 from RattleLanguage.Value use Pointer, Value, aggregate, no_values
@@ -45,8 +48,9 @@ from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Builtin {𝓁} use Mut, Ref, Scalar
 from RattleOwnership.Formula {𝓁} use Formula, fown, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fobservation, fsome
-from RattleOwnership.Lifetime use Lifetime, meet
-from RattleOwnership.Meaning {𝓁} use own, place
+from RattleOwnership.Ends use Ends
+from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
+from RattleOwnership.Meaning {𝓁} use mean, own, place
 from RattleOwnership.Model use Model, left_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
@@ -56,8 +60,11 @@ from RattleOwnership.References use mut, mut_name, mut_now, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
+from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
+from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use
     HasType, HasVariants, first_value, int_type, non_null_type, pointer_of, unit_type
+from RattleOwnership.Word {𝓁} use fword
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use lent_whole, points_lent, points_typed
 from RattleSep.Places.Offsets {𝓁} use first_field
@@ -71,9 +78,9 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, along, applied, assuming, comm, first, forget, itself, mono, same, ◌⨾◌
+    alone, along, applied, assuming, comm, first, forget, itself, mono, same, second, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, picking
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
 from RattleSpecs.Proofs.SepScript {𝓁} use
     by, entailed, exact as exactly, from, have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget
@@ -81,11 +88,13 @@ from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape
 from RattleTypes.Builtin.Shared {𝓁} use ref_out
 from RattleTypes.Lifetime use meet_left
+from RattleTypes.Observing use observed_possible
 from RattleTypes.Rules.Ownership {𝓁} use shared_shorter
 from RattleTypes.Slice.References {𝓁} use mut_onto
 from RattleTyping.Givens {𝓁} use find_use, key_of_use, use_among
 from std.Bool use Bool, false, true
 from std.List use List, [], ◌∷◌
+from std.Logic use Lift
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
@@ -123,6 +132,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         has_struct = K.has_types _ _ λ i. (has_types i).0;
         has_cell = K.has_types _ _ λ i. (has_types i).1;
       }
+
+  -- What a method that is marked `#[partial]` asks: that its caller doesn't need the call to end.
+  pub partially : (B : Budget) {Requires : Ends → Type 𝓁}
+      → ((π : Ends) → Requires π → B.wanted.is_total ≡ true → Lift {0, 𝓁} ⊥)
+      → mean (fobservation Requires) ⊢ truth (B.wanted.is_total ≡ true → ⊥)
+  partially B never = observed_possible _ ⨾ for_each λ z. give λ e. (never z.0 z.1 e).lower
 
   pub wide : (G : Basics) (B : Budget) (all : List Use)
       → UsesHold G B.callees all
@@ -314,23 +329,40 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
   an_order has_orders =
       as_order (declared_variants (it.known.has_types _ _ has_orders) (to_args []) refl)
 
+  look_inside :
+      (κ : Lifetime) (m : Model) (v : Value) (rest clauses : Assertion) (τ : Token)
+      → τ.lifetime ⊑ meet κ B.witnesses.during
+      → ((own (Ref κ Self) m v ∗ rest) ∗ clauses) ∗ alive τ
+        ⇛ mean (fword (meet κ B.witnesses.during) type (pointer_of v) no_cargo) ∗ alive τ
+  look_inside κ m v _ _ τ is_within =
+      let p = pointer_of v in
+      entailed (
+        mono
+          (first _
+            ⨾ first _
+            ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ Self m v
+            ⨾ shared_shorter Self m p (meet_left κ B.witnesses.during))
+          itself)
+      ▸ look_word it.defines scalar τ m p is.aligned (wraps it (Scalar scalar)) is_within
+
   by_type :
       (κ : Lifetime) (m : Model) (v : Value) (action : Operation ⦃kind = its_kind⦄) (ordered : Bool)
       (rest clauses : Assertion)
       → Justifies ⦃kind = its_kind⦄ (meet κ B.witnesses.during) (pointer_of v) action ordered
           ((own (Ref κ Self) m v ∗ rest) ∗ clauses)
           λ _. emp
-  by_type κ m v action ordered _ _ =
-      let p = pointer_of v in
-      by_any_word ⦃kind = its_kind⦄ is_kind p action ordered λ τ is_within.
-        entailed (
-          mono
-            (first _
-              ⨾ first _
-              ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ Self m v
-              ⨾ shared_shorter Self m p (meet_left κ B.witnesses.during))
-            itself)
-        ▸ look_word it.defines scalar τ m p is.aligned (wraps it (Scalar scalar)) is_within
+  by_type κ m v action ordered rest clauses =
+      by_any_word ⦃kind = its_kind⦄ is_kind (pointer_of v) action ordered
+        (look_inside κ m v rest clauses)
+
+  by_any_type :
+      {sum : (old n : its_kind.Content) → its_kind.Content}
+      (κ : Lifetime) (m : Model) (v : Value) (ordered : Bool) (rest clauses : Assertion)
+      → JustifiesAny ⦃kind = record its_kind { sum = sum }⦄ (meet κ B.witnesses.during)
+          (pointer_of v) ordered ((own (Ref κ Self) m v ∗ rest) ∗ clauses)
+  by_any_type {sum} κ m v ordered rest clauses =
+      by_any_words ⦃kind = record its_kind { sum = sum }⦄ is_kind (pointer_of v) ordered
+        (look_inside κ m v rest clauses)
 
   abbrev pub load_contract : (rest clauses : (u8_load B).Ghost → Formula) → Contract
   load_contract rest clauses = record (u8_load B) {
@@ -489,3 +521,34 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (it : Give
           adds_once B it.known is f arguments found is_order {t = t} is_integer its_kind
             is_kind amount a (c.pre g) (λ _. ftrue)
             (by_type (g.0.ghost.0 0) _ _ a.action _ _ _))
+
+  -- For the operations that may retry.
+  pub fetching :
+      {operator : BinaryOp} (computes : Computes its_kind operator)
+      (f : Function) (arguments : List Concrete) {environment : Environment}
+      {rest clauses : (u8_swap B).Ghost → Formula}
+      → instantiate S.declarations f.generics arguments ≡ some environment
+      → concrete_type S.declarations.target environment (last_type f.parameters)
+        ≡ some ordering_type
+      → it.known.types types.sync-atomic-Ordering-head.id ≡ some mir.sync-atomic-Ordering
+      → ((g : (u8_swap B).Ghost) → mean (clauses g) ⊢ truth (B.wanted.is_total ≡ true → ⊥))
+      → Implements
+          (retyped ty f (Intrinsic.fetch operator) src.sync-atomic-plain-impl-Atomic-u8-swap)
+          arguments
+          (row_of (swap_contract rest clauses))
+  fetching {operator} computes f arguments {rest} {clauses} found is_order has_orders is_partial =
+      let instance kind = with_sum computes in
+      let c = swap_contract rest clauses in
+      let code =
+        retyped ty f (Intrinsic.fetch operator) src.sync-atomic-plain-impl-Atomic-u8-swap in
+      call_by_call code arguments c λ g typed.
+        let (operand, is_operand) = a_content typed.1.0 in
+        let (k, small, is_k) = an_order has_orders typed.1.1.0 in
+        let a = access (adds operand) (c.during g) (first_value g.0.values) k small in
+        let call = a_method B a (c.pre g) λ _. ftrue in
+        (call.arguments tt, call.post tt,
+          λ i. [ (typed_raw (as_raw typed.0)).0 i, is_operand i, is_k i ],
+          λ v. forget ⨾ any_scalar scalar v,
+          fetches_once B it.known is f arguments found is_order its_kind computes is_kind
+            operand a (c.pre g) (by_any_type (g.0.ghost.0 0) _ _ _ _ _)
+            (second _ ⨾ is_partial g))

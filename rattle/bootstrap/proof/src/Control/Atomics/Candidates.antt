@@ -1,0 +1,153 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Relate the candidate word to the bytes that MIR's conditional update writes.
+
+from Prim.Native.Nat use ℕ, ◌/◌, ◌<◌, ◌^◌
+from Rattle.assembler.specs.Machine use byte_count
+from Rattle.x64_refinement.specs.Convention use Holds, type_of, word_bytes
+from Rattle.x64_refinement.specs.Internal.Codegen use scalar_width
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, an_int
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Fetches use
+    changed_bytes, fetch_agrees, fetch_word, or_uninit
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use Agrees, IsWordKind
+from Rattle.x64_refinement.specs.Lemmas.Values use
+    cond_found, extend, holds_of_represents, represents_of_holds, scalar_of
+from RattleDenotation.Context use Context, concrete
+from RattleDenotation.Intrinsics use atomic_layout, fetched
+from RattleFunction.Agreement use Encodes, IsPublic
+from RattleLanguage.Bytes use Bytes, read_number
+from RattleLanguage.Layout use Layout, layout_of
+from RattleLanguage.Operators use binary_value, is_shift
+from RattleLanguage.Options use bind
+from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Syntax use
+    BinaryOp, Ty, add, bit_and, bit_nand, bit_or, bit_xor, can_fetch, i128, max, min, strict, sub,
+    u128, wrapping
+from RattleLanguage.Target use Target, x86_64
+from RattleLanguage.Types use Concrete, Declarations, scalar
+from RattleLanguage.Value use Provenance, Value, bool, eqb_IntTy, int, width
+from RattleMemory.Memory use Memory
+from RattleMini.Objects use as_integer, width_for
+from RattleMini.Statements.Atomics use retry_kind
+from RattleMiniProof.Control.Atomics.Spelling use IsPlain, Spells, atomic_is_plain, decodes, encodes
+from native.Bool use ltb
+from std.Bool use false, true
+from std.Option use Option, none, some, some-injective
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub word_kind : (own : Concrete) (kind : Scalar)
+    → retry_kind own ≡ some kind
+    → IsWordKind kind
+      × (bind (as_integer own) (λ ty. width_for (width ty / 8)) ≡ some (scalar_width kind))
+word_kind (scalar Ty.bool) kind eq = rw (← some-injective _ _ eq) (tt, refl)
+word_kind (scalar (Ty.int u128)) _ never = absurd (cc only never)
+word_kind (scalar (Ty.int i128)) _ never = absurd (cc only never)
+word_kind (scalar (Ty.int ty)) kind eq = rw (← some-injective _ _ eq) (tt, refl)
+word_kind _ _ never = absurd (cc only never)
+
+abbrev value_kind : Value → Option Scalar
+value_kind (int ty _) = retry_kind (scalar (Ty.int ty))
+value_kind (bool _) = some a_bool
+value_kind _ = none
+
+decoded : (decl : Declarations) (own : Concrete) (layout : Layout) (kind : Scalar)
+    → retry_kind own ≡ some kind
+    → layout_of decl own ≡ some layout
+    → (old : Bytes) (v : Value) → layout.decode old ≡ some v
+    → value_kind v ≡ some kind
+decoded decl (scalar Ty.bool) _ _ eq found old v is_v =
+    let (n, _, more) =
+      bind_found (read_number decl.target.endianness 1 old) _
+        (rw (← some-injective _ _ found) at is_v) in
+    rw (← (only_if_found (ltb n 2) _ more).1) eq
+decoded decl (scalar (Ty.int ty)) _ _ eq found old v is_v =
+    let (_, _, more) =
+      bind_found (read_number decl.target.endianness (width ty / 8) old) _
+        (rw (← some-injective _ _ found) at is_v) in
+    rw (← some-injective _ _ more) eq
+decoded _ _ _ _ never _ _ _ _ = absurd (cc only never)
+
+not_shift : (op : BinaryOp) → can_fetch op ≡ true → is_shift op ≡ false
+not_shift (add wrapping) _ = refl
+not_shift (sub wrapping) _ = refl
+not_shift bit_and _ = refl
+not_shift bit_or _ = refl
+not_shift bit_xor _ = refl
+not_shift bit_nand _ = refl
+not_shift (min strict) _ = refl
+not_shift (max strict) _ = refl
+not_shift _ never = absurd (cc only never)
+
+bad_rhs : (op : BinaryOp) (a right c : Value) (kind : Scalar)
+    → value_kind a ≡ some kind
+    → (elim right as (λ _. Type 0) [ Value.float _ _ ↦ Unit | _ ↦ ⊥ ])
+    → binary_value op a right ≡ some c
+    → ⊥
+bad_rhs BinaryOp.copy_sign (bool _) (Value.float _ _) _ _ _ _ never = cc only never
+bad_rhs BinaryOp.copy_sign (int _ _) (Value.float _ _) _ _ _ _ never = cc only never
+bad_rhs BinaryOp.copy_sign _ (Value.float _ _) _ _ never _ _ = cc only never
+bad_rhs BinaryOp.copy_sign _ _ _ _ _ never _ = never
+bad_rhs _ (bool _) (Value.float _ _) _ _ _ _ never = cc only never
+bad_rhs _ (int _ _) (Value.float _ _) _ _ _ _ never = cc only never
+bad_rhs _ _ (Value.float _ _) _ _ never _ _ = cc only never
+bad_rhs _ _ _ _ _ _ never _ = never
+
+mod _ (context : Context) (op : BinaryOp) (can : can_fetch op ≡ true) (kind : Scalar) where
+  operands : (a b c : Value)
+      → value_kind a ≡ some kind
+      → fetched context op a b ≡ some c
+      → (scalar_of a ≡ some kind) × (scalar_of b ≡ some kind) × (binary_value op a b ≡ some c)
+  operands (int u128 _) _ _ never _ = absurd (cc only never)
+  operands (int i128 _) _ _ never _ = absurd (cc only never)
+  operands (int ty a) (int right b) c eq gives =
+      let same =
+        eq_of_eqb_IntTy ty right
+          (cond_found (eqb_IntTy ty right) _ (rw (not_shift op can) at gives)).0 in
+      (eq, rw (← same) eq, gives)
+  operands (bool _) (bool _) _ eq gives = (eq, eq, gives)
+  operands (bool a) (Value.float f x) c eq gives =
+      absurd (bad_rhs op (bool a) (Value.float f x) c kind eq tt gives)
+  operands (int ty a) (Value.float f x) c eq gives =
+      absurd (bad_rhs op (int ty a) (Value.float f x) c kind eq tt gives)
+  operands (bool _) _ _ _ never = absurd (cc only never)
+  operands (int _ _) _ _ _ never = absurd (cc only never)
+  operands _ _ _ never _ = absurd (cc only never)
+
+  pub candidate_spells :
+      (x86 : context.declarations.target ≡ x86_64) (own : Concrete) (layout : Layout)
+      → retry_kind own ≡ some kind
+      → IsPlain context.declarations own layout (scalar_width kind)
+      → (Describes : Provenance → Type 0) (memory : Memory) (value : Value) (x y : ℕ) → x < 2 ^ 64
+      → y < 2 ^ 64
+      → Holds context.declarations (Encodes Describes memory) value (word_bytes y)
+      → (old : Bytes) → Spells (Encodes Describes memory) (byte_count (scalar_width kind)) old x
+      → (new : Option Bytes) → changed_bytes context op layout value old ≡ new
+      → Spells
+          (Encodes Describes memory)
+          (byte_count (scalar_width kind))
+          (or_uninit new)
+          (fetch_word kind (extend kind x) (extend kind y) op)
+  candidate_spells _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ none _ = λ _ _. tt
+  candidate_spells x86 own layout eq facts Describes memory value x y small_x small_y held old
+        spells (some bytes) changes =
+      let (new, has_new, is_encoded) =
+        bind_found (bind (layout.decode old) λ a. fetched context op a value) _ changes in
+      let (first, is_decoded, is_fetched) = bind_found (layout.decode old) _ has_new in
+      let (first_kind, value_kind, result) =
+        operands first value new
+          (decoded context.declarations own layout kind eq facts.has_layout old first is_decoded)
+          is_fetched in
+      let represents = represents_of_holds context.declarations x86 Describes memory in
+      let agrees =
+        fetch_agrees (IsPublic Describes memory) (extend kind x) (extend kind y) first value kind
+          first_kind (word_kind own kind eq).0
+          (represents x first kind first_kind small_x
+            (decodes x86 Describes memory facts x first old spells is_decoded))
+          (represents y value kind value_kind small_y held) op can in
+      let word = fetch_word kind (extend kind x) (extend kind y) op in
+      encodes x86 Describes memory facts word new bytes
+        (holds_of_represents context.declarations x86 Describes memory word new
+          (subst (Agrees (IsPublic Describes memory) Unit word) result agrees).1)
+        is_encoded

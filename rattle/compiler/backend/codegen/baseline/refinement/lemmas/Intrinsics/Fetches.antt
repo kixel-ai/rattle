@@ -237,7 +237,7 @@ mod _ (Public : Provenance → Type 0) (x y : ℕ) where
           (binary_value operator a b)
           (binary_agrees Public a b operator kind x y is_compiled has_kind is_word is_a is_b)
 
-    fetch_agrees : (operator : BinaryOp)
+    pub fetch_agrees : (operator : BinaryOp)
         → can_fetch operator ≡ true
         → Agrees Public Unit (fetch_word kind x y operator) (binary_value operator a b)
     fetch_agrees (Mir.add wrapping) _ = common_agrees (Mir.add wrapping) tt

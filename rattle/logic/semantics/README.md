@@ -86,7 +86,7 @@ The backends and the interpreter have these, but only their tests use them:
 
 - On numbers: `is_nan`, `canonical`, `minimum`, `maximum`, `bit_nand`, `bit_deposit`, `bit_extract`, `three_way`, both carryless products, and both funnel shifts.
 - On vectors: `lane_indices`, `get_lane`, `set_lane`, `shuffle_by`, `to_bools`, `reinterpret`, a `swizzle` in blocks, the masks `true_lanes` and `first_lanes`, the four masked or scattered accesses, and the SHA-256 steps. So the library moves lanes one at a time, except in `swizzle_dyn` and by literal indices.
-- On memory: `prefetch`, `offset`, `distance`, `fence`, and a bitwise `fetch`. The library's fence is a swap, and its bitwise updates are loops.
+- On memory: `prefetch`, `offset`, `distance` and `fence`. The library's fence is a swap.
 
 ## Not modeled
 

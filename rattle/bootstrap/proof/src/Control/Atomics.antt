@@ -6,6 +6,9 @@
 pub mod Synchronizing
 pub mod Spelling
 pub mod Locked
+pub mod Preparation
+pub mod Candidates
+pub mod Retry
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Instructions use
     Alu, Bits8, Locked as Lock, LockedOp, MovAbs, R12, R13, R14, R15, Rax, Rbp, Rbx, Rcx, Rdx, Reg,
@@ -18,7 +21,7 @@ from Rattle.assembler.specs.Machine use
 from Rattle.x64_refinement.specs.Convention use Holds, word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use holds_unit, holds_weaken, represents_of_holds
 from RattleDenotation.Context use Action
-from RattleDenotation.Denotation use Flow, finish_with, run_action
+from RattleDenotation.Denotation use Flow, finish_with, run_action, run_fetch
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Intrinsics use atomic_layout, atomically, fetched, intrinsic_action
 use RattleDenotation.Operations as Operations
@@ -35,7 +38,8 @@ from RattleLanguage.Options use bind, traverse
 from RattleLanguage.Proofs.Options use bind_found
 from RattleLanguage.Syntax use
     BinaryOp, Intrinsic, Local, Operand, Ordering, Ty, add, assign, atomic_load, atomic_store,
-    can_fetch, compare_exchange, fence, fetch, intrinsic, local_types, sub, swap, wrapping
+    bit_and, bit_nand, bit_or, bit_xor, can_fetch, compare_exchange, fence, fetch, intrinsic,
+    local_types, max, min, strict, sub, swap, wrapping
 from RattleLanguage.Target use Target, x86_64
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Byte, Pointer, Value, no_provenance, ptr, uninit, unit
@@ -46,7 +50,8 @@ from RattleMini.Code use Code, above, assemble, below, emit, ◌++◌
 from RattleMini.Control use intrinsic_code
 from RattleMini.Frames use Home
 from RattleMini.Statements.Atomics use
-    at_pointer, atomic_width, exchange_code, fence_code, load_code, subtract_code, update_code
+    at_pointer, atomic_width, exchange_code, fence_code, fetch_retry, load_code, subtract_code,
+    update_code
 from RattleMini.Statements.Calls use Passed, as_word, keep_result, put
 from RattleMiniProof.Activation.Accesses use afresh, is_hidden
 from RattleMiniProof.Activation.Changes use is_ordered, is_unreachable
@@ -54,11 +59,12 @@ from RattleMiniProof.Activation.Trees use
     along, assuming, if_found, no_action, performing, regrouped, unless_fault
 from RattleMiniProof.Control.Atomics.Locked use
     HasOperands, atomic_instruction, has_answer, run_atomic
+from RattleMiniProof.Control.Atomics.Retry use MayRetry, RunsWithRetries, if_fetching, setup
 from RattleMiniProof.Control.Atomics.Spelling use
     IsPlain, IsTotal, Spells, atomic_is_plain, decodes, encodes, fetched_holds, small_fits,
     spelled_number
 from RattleMiniProof.Control.Atomics.Synchronizing use MatchesAtomic, go_atomic
-from RattleMiniProof.Control.Claims use GoesOn, IsAt, IsRunBy
+from RattleMiniProof.Control.Claims use GoesOn, IsAt
 from RattleMiniProof.Control.Passing use FitsWord, keeps_result, puts_word
 from RattleMiniProof.Host use runner_of
 from RattleMiniProof.Invariant use
@@ -193,10 +199,11 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) (target 
             (represents_of_holds this.context.declarations is_for_x86 (Described this) h.memory _
               (ptr pointer) _ refl (words.register Rcx) has_pointer)
             has_operands
-            λ old after t still spells. unless_fault (result (atomic_answer o old)) λ value found.
-              let (held, fits) = answers old after.memory (t.register Rax) value spells found in
-              keeps_result target home value rest is_home (rest_of code) still held fits
-                (rw (← past-join _ _ from) goes_on))
+            λ old after t still _ _ spells.
+              unless_fault (result (atomic_answer o old)) λ value found.
+                let (held, fits) = answers old after.memory (t.register Rax) value spells found in
+                keeps_result target home value rest is_home (rest_of code) still held fits
+                  (rw (← past-join _ _ from) goes_on))
 
   gives_old : {own : Concrete} {layout : Layout} {w : Width}
       → IsPlain this.context.declarations own layout w
@@ -555,6 +562,41 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) (target 
       if_found next (traverse (read this.context locals) operands) _ λ values found.
         operates values code from s is_code at ready goes_on (are_read _ operands values found))
 
+  mod _ (op : BinaryOp) (order : Ordering) (ty : Ty) (a b : Operand) (code : Code) (from : ℕ)
+      (s : Core) (compiled : fetch_retry this.context this.plan ty home op a b ≡ some code)
+      (retry : MayRetry this goal scope locals (past code from) rest) (at : IsAt this code from)
+      (ready : Ready this scope locals h.memory s)
+      (goes_on : GoesOn this goal scope (past code from) rest) where
+    with_values : (values : List Value)
+        → AreRead (read this.context locals) [ a, b ] values
+        → At this goal scope.frames
+            (run_fetch x86_64 op (intrinsic_action this.context (fetch op order ty) values)
+              >>= next)
+            h from s
+    with_values [ ptr pointer, value ] are =
+        setup this goal scope locals h from s rest target home is_home op order ty a b code pointer
+          value are.0 are.1.0 compiled retry at ready goes_on
+    with_values _ _ = no_action next
+
+    retrying :
+        At this goal scope.frames
+          (run_fetch this.context.declarations.target op (
+              bind
+                (traverse (read this.context locals) [ a, b ])
+                (intrinsic_action this.context (fetch op order ty)))
+            >>= finish_with this.context (local_types this.f) locals target
+            >>= rest)
+          h from s
+    retrying =
+        let reads = traverse (read this.context locals) [ a, b ] in
+        let action = intrinsic_action this.context (fetch op order ty) in
+        regrouped _ _ rest (
+          subst⁻¹
+            (λ t. At this goal scope.frames (run_fetch t op (bind reads action) >>= next) h from s)
+            is_for_x86
+            (if_fetching this {scope = scope} op next reads action λ values found.
+              with_values values (are_read (read this.context locals) [ a, b ] values found)))
+
 pub atomic_runs :
     {linked : Linked} (this : Activation linked) (scope : Scope this) (target : Local) (home : Home)
     (name : Intrinsic) (operands : List Operand) (code : Code)
@@ -563,35 +605,59 @@ pub atomic_runs :
     → intrinsic_code this.host.places this.context this.plan this.site.result_type name operands
         home scope.top
       ≡ some code
-    → IsRunBy this scope (assign target (intrinsic name operands)) code
+    → RunsWithRetries this scope (assign target (intrinsic name operands)) code
 atomic_runs this scope target home (atomic_load order ty) [ a ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (atomic_load order ty) [ a ] code
         from s (loads this scope target home is_home goal locals h rest order ty a) is_code
 atomic_runs this scope target home (atomic_store order ty) [ a, b ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (atomic_store order ty) [ a, b ]
         code from s (stores this scope target home is_home goal locals h rest order ty a b) is_code
 atomic_runs this scope target home (swap order ty) [ a, b ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (swap order ty) [ a, b ] code from s
         (swaps this scope target home is_home goal locals h rest order ty a b) is_code
 atomic_runs this scope target home (compare_exchange order ty) [ a, b, c ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (compare_exchange order ty)
         [ a, b, c ] code from s
         (exchanges this scope target home is_home goal locals h rest order ty a b c) is_code
 atomic_runs this scope target home (fetch (add wrapping) order ty) [ a, b ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (fetch (add wrapping) order ty)
         [ a, b ] code from s (adds this scope target home is_home goal locals h rest order ty a b)
         is_code
 atomic_runs this scope target home (fetch (sub wrapping) order ty) [ a, b ] code _ is_home is_code =
-    λ goal locals h from s rest.
+    λ goal locals h from s rest _.
       reading this scope target home is_home goal locals h rest (fetch (sub wrapping) order ty)
         [ a, b ] code from s
         (subtracts this scope target home is_home goal locals h rest order ty a b) is_code
-atomic_runs this scope target home fence [] code _ is_home is_code = λ goal locals h from s rest.
+atomic_runs this scope target home (fetch bit_and order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest bit_and order ty a b code from s
+        is_code
+atomic_runs this scope target home (fetch bit_or order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest bit_or order ty a b code from s
+        is_code
+atomic_runs this scope target home (fetch bit_xor order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest bit_xor order ty a b code from s
+        is_code
+atomic_runs this scope target home (fetch bit_nand order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest bit_nand order ty a b code from s
+        is_code
+atomic_runs this scope target home (fetch (min strict) order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest (min strict) order ty a b code from
+        s is_code
+atomic_runs this scope target home (fetch (max strict) order ty) [ a, b ] code _ is_home is_code =
+    λ goal locals h from s rest.
+      retrying this scope target home is_home goal locals h rest (max strict) order ty a b code from
+        s is_code
+atomic_runs this scope target home fence [] code _ is_home is_code = λ goal locals h from s rest _.
     reading this scope target home is_home goal locals h rest fence [] code from s
       (fences this scope target home is_home goal locals h rest) is_code
 atomic_runs _ _ _ _ (atomic_load _ _) _ _ _ _ never = absurd (cc only never)

@@ -4,9 +4,9 @@
 -- A safe caller's `&Atomic<T>` allows any operation, so a method's plain contract follows from its rows.
 mod Safe {𝓁} where
 from Rattle.core.crate.proofs.Concurrency.Atomic.Histories {𝓁} use keeps_any
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps
+from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, JustifiesAny, Keeps
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use value_of_content
-from Rattle.core.specs.Threads.Atomic use Operation
+from Rattle.core.specs.Threads.Atomic use Content, Operation
 from Rattle.core.specs.Threads.AtomicWord use AllContents, History, IsKind, Kind
 from Rattle.core.specs.Threads.PlainAtomic {𝓁} use no_cargo
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌at◌, ◌∗◌, ◌⊢◌
@@ -43,7 +43,8 @@ from std.Bool use Bool, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind kind) (p : Pointer) where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ {sum : (old n : Content) → Content}
+    (is_kind : IsKind (record kind { sum = sum })) (p : Pointer) where
   -- With no cargo, a word's writes say only that each has a content.
   to_contents : (born : View) (followed : Bool) (messages : List Message)
       → mean (fmessages kind.type p no_cargo born followed messages)
@@ -90,25 +91,36 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             ▸ entailed (mono (at_mono _ (for_each (from_contents born false _))) itself);
       }
 
-  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Bool)
+  pub by_any_words : {κ : Lifetime} {pre : Assertion} (ordered : Bool)
       → ((τ : Token)
           → τ.lifetime ⊑ κ
           → pre ∗ alive τ ⇛ mean (fword κ kind.type p no_cargo) ∗ alive τ)
-      → Justifies κ p action ordered pre λ _. emp
-  by_any_word action ordered gives = record {
+      → JustifiesAny κ p ordered pre
+  by_any_words ordered gives = record {
     J = without_cargo;
-    P = emp;
     opens = λ τ is_within.
         gives τ is_within
         ▸ entailed (
             mono
               (for_each λ β.
-                comm _ _
-                ⨾ for_each_beside _ _
-                    λ born. alone ⨾ mono (choosing _ (β, born) (comm _ _)) itself)
+                comm _ _ ⨾ for_each_beside _ _ λ born. choosing _ (β, born) (comm _ _))
               itself);
-    how = keeps_no_cargo action ordered;
+    how = λ action. keeps_no_cargo action ordered;
   }
+
+  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Bool)
+      → ((τ : Token)
+          → τ.lifetime ⊑ κ
+          → pre ∗ alive τ ⇛ mean (fword κ kind.type p no_cargo) ∗ alive τ)
+      → Justifies κ p action ordered pre λ _. emp
+  by_any_word action ordered gives =
+      let it = by_any_words ordered gives in
+      record {
+        J = it.J;
+        P = emp;
+        opens = λ τ is_within. it.opens τ is_within ▸ entailed (mono alone itself);
+        how = it.how action;
+      }
 
 -- A function meets a contract if it meets each call of it, with the arguments in a known form.
 pub call_by_call :

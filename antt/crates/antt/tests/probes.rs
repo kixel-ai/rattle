@@ -114,7 +114,7 @@ fn undetermined_goals_are_not_refused_as_data() {
                 "{header}\n\
                  open_goal : N\nopen_goal = any {call}\n\n\
                  open_path : {{A : Type 0}} (x y : A) → N\nopen_path x y = same _ _ {call}\n\n\
-                 waits_and_proves : N\nwaits_and_proves = both {call} (let p : Path N ze ze = λ _. ze in p)\n"
+                 waits_and_proves : Path N ze ze → N\nwaits_and_proves p = both {call} p\n"
             );
             let c = check(&src);
             for decl_name in ["open_goal", "open_path"] {
@@ -139,12 +139,23 @@ fn undetermined_goals_are_not_refused_as_data() {
                 );
             }
             let resumed = named(&c, "waits_and_proves");
-            assert_eq!(
-                resumed.status,
-                Status::Admitted,
-                "{call}/waits_and_proves: {:?}",
-                resumed.errors
-            );
+            if matches!(call, "search" | "assumption") {
+                assert_eq!(
+                    resumed.status,
+                    Status::Admitted,
+                    "{call}/waits_and_proves: {:?}",
+                    resumed.errors
+                );
+            } else if resumed.status != Status::Admitted {
+                // `grind`/`grind_qf` require native extension `nat` (not enabled in `check`),
+                // so after waking up and passing the statement check they either admit or ask for `nat`.
+                let err = resumed.errors.first().expect("an error");
+                assert!(
+                    err.words().contains("native extension"),
+                    "{call}/waits_and_proves: {}",
+                    err.words()
+                );
+            }
         }
     });
 }

@@ -5,6 +5,32 @@
 
 use super::*;
 
+/// A plug-in can catch even a refusal given only in words and read a
+/// different term. A cycle cannot justify that choice. Check the actual
+/// path edges after settling, independent of how the plug-in reported it.
+pub(super) fn plugin_cycle(
+    paths: &[Edge],
+    decls: &[DeclReport],
+    resolve: &Resolve<'_>,
+) -> Option<ElabError> {
+    if resolve.plugins().is_empty() || decls.iter().any(|d| !d.errors.is_empty()) {
+        return None;
+    }
+    paths.iter().find_map(|(_, at, to)| {
+        let why = to.as_ref().err()?.as_ref();
+        let WhyNot::Cycle { module, .. } = why else {
+            return None;
+        };
+        Some(ElabError::of(
+            *at,
+            crate::matter::scope::Finding::ModuleCouldNotBeLoaded {
+                module: found::module(module),
+                why: found::said_by_the_loader(&why.words()),
+            },
+        ))
+    })
+}
+
 /// Elaborate every module of `graph` ONCE — or load it from its checked artifact when
 /// [`CheckOptions::cache`] holds a valid one (`crate::artifact`) — dependencies before
 /// dependents, into the one session (`globals`/`table`, which already hold the prelude): the
@@ -3527,6 +3553,8 @@ impl<'a> Checking<'a, '_> {
             }
             None => stopped,
         };
+        let stopped =
+            stopped.or_else(|| plugin_cycle(&m.edges[m.written..], &admit.decls, self.resolve));
         if self.opts.record_info && stopped.is_none() {
             for (site, shown) in given_tactics_shown(m, file, &self.the_entrys) {
                 self.signatures.insert(site, shown);

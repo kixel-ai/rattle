@@ -29,16 +29,33 @@ fn check_path_for(
     path: &std::path::Path,
     src: &str,
     opts: CheckOptions,
-    wanted: Option<Wanted>,
+    query: Option<(&str, Option<Wanted>)>,
 ) -> Result<Checked, SessionRefused> {
     let located = crate::project::Project::locate(path);
-    if opts.session_wanted || opts.record_info || opts.carry.is_some() || opts.cache.is_none() {
-        return try_check_path_on(path, located, src, opts, Road::Alone);
-    }
     let how = (opts.limits.stack, &opts.interfaces);
     match resolver_under(path, located, how, Default::default()) {
         Ok((module, mut it)) => {
-            let asked = (opts, (wanted, false), Gather::Nothing);
+            if let Some((original, _)) = query
+                && opts.interfaces.is_linked()
+                && let Some(kept) = it.kept()
+            {
+                kept.query_source = Some((module.clone(), original.into()));
+            }
+            if opts.session_wanted
+                || opts.record_info
+                || opts.carry.is_some()
+                || opts.cache.is_none()
+            {
+                return check_faulted(
+                    src,
+                    &module,
+                    &mut *it,
+                    opts,
+                    TestFault::default(),
+                    Road::Alone,
+                );
+            }
+            let asked = (opts, (query.and_then(|it| it.1), false), Gather::Nothing);
             check_by_need((path, src), &module, &mut *it, asked)
         }
         Err(no) => not_checked(src, no, &opts),
@@ -175,7 +192,7 @@ fn naming(
 ) -> Result<(Checked, Option<ElabError>), SessionRefused> {
     use crate::ast::Head;
     let text = format!("{src}\nruleset «the-name-asked-for» = {written}\n");
-    let mut checked = check_path_for(path, &text, opts, wanted)?;
+    let mut checked = check_path_for(path, &text, opts, Some((src, wanted)))?;
     (checked.group_records).pop_if(|it| it.name == "the-name-asked-for");
     let its = (checked.decls).extract_if(.., |d| d.span.start as usize > src.len());
     let at = (text.len() - written.len() - 1) as u32;
@@ -272,11 +289,7 @@ pub(super) fn check_and_hold(
             }
         }
         (false, Some(seen)) => of_the_root(all, module).for_the_editor(src, seen),
-        (false, None) => Checked {
-            sealed_as: listed.as_ref().and_then(|it| it.2.clone()),
-            last_listed: listed.and_then(|it| it.1),
-            ..of_the_root(all, module)
-        },
+        (false, None) => of_the_root(all, module).with_listing(listed),
     };
     // (what was elaborated and cached before may be loaded now, and has nothing to tell of)
     for before in given_up.into_iter().rev() {
@@ -288,6 +301,16 @@ pub(super) fn check_and_hold(
 }
 
 impl Checked {
+    /// What the file's last ruleset named, including a name imported
+    /// under another spelling that only the scope checker can recover.
+    fn with_listing(mut self, listed: Option<(Home, LastListed, SealedAs)>) -> Self {
+        if let Some((_, name, sealed)) = listed {
+            self.last_listed = name;
+            self.sealed_as = sealed;
+        }
+        self
+    }
+
     /// After [`check_path_for_a_name`]: whether something has been looked for that was not loaded.
     pub fn has_missed(&self) -> bool {
         self.table.has_missed()
@@ -1130,6 +1153,7 @@ fn in_attempts(
 #[allow(clippy::too_many_arguments)]
 fn write_parts(
     own: &Own,
+    as_written: &std::collections::BTreeMap<String, Vec<RestedOn>>,
     graph: &DepGraph,
     modules: &[ModuleReport],
     globals: &Globals,
@@ -1436,7 +1460,10 @@ fn write_parts(
         rested_on: &|session, own, passed_on| resting.of_a_module(session, own, passed_on),
         name: &|k| names[k].to_string(),
         content: &|k| {
-            let rests_on = reports.get(names[k]).map_or(&[][..], |m| &m.rests_on);
+            let rests_on = as_written
+                .get(names[k])
+                .or_else(|| reports.get(names[k]).map(|m| &m.rests_on))
+                .map_or(&[][..], Vec::as_slice);
             below::Stated::tie(contents[k].as_deref().unwrap_or_default(), rests_on)
         },
         encode: opts.item_encoder,
@@ -1520,7 +1547,7 @@ fn write_parts(
     }
     let put = |(path, bytes): (std::path::PathBuf, Vec<u8>)| {
         (path.parent().map_or(Ok(()), std::fs::create_dir_all))
-            .and_then(|()| std::fs::write(&path, bytes))
+            .and_then(|()| crate::atomic_write::write_atomic(&path, &bytes))
             .map_err(|e| format!("{}: {e}", path.display()))
     };
     below::put_the_parts(&cache.dir, |dir| {
@@ -1564,6 +1591,21 @@ pub(super) fn was_not_given_up(
 fn all_was_read(table: &Table, below: &Lower) -> Result<(), SessionRefused> {
     let why = table.interfaces().and(below.unread());
     why.map_or(Ok(()), |why| Err(SessionRefused::NotApart(why.into())))
+}
+
+pub(super) fn sources_stayed(
+    table: &Table,
+    resolve: &mut Resolve<'_>,
+) -> Result<(), SessionRefused> {
+    if let Some(met) = table.interfaces()
+        && !met.sources.is_empty()
+        && met.sources != prelude::sources(resolve)?
+    {
+        return Err(SessionRefused::NotApart(
+            "the sources of an interface changed during the check".into(),
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn have_stayed(table: &Table, below: &Lower) -> Result<(), SessionRefused> {
@@ -1647,7 +1689,7 @@ fn check_modules_once(
             }))
         }
     };
-    let settled = match settled((&opts, None), resolve) {
+    let (settled, locks) = match settled((&opts, None), resolve) {
         Ok(settled) => settled,
         Err(refused) => return not_opened(refused, first_attempt),
     };
@@ -1821,8 +1863,13 @@ fn check_modules_once(
         Road::Named(_, told) => told.more.as_ref(),
         _ => None,
     };
+    let mut locks = locks;
     if let Some(more) = more {
-        more.may.set(first_attempt.is_none());
+        more.locks.replace(std::mem::take(&mut locks));
+        // A held session hands back the named module as soon as it is
+        // checked. Its whole exports may still have children to check.
+        more.may
+            .set(first_attempt.is_none() && graph.whole.aliases.is_empty());
         (more.built_in).replace(marked_as_built_in(prim_signatures.clone(), opts.natives));
     }
     let Elaborated {
@@ -1848,8 +1895,11 @@ fn check_modules_once(
         None,
         &TestFault::default(),
     );
-    if more.is_some_and(held::More::has_handed_over) {
-        return Ok(Ok(LibraryChecked::over(globals, table)));
+    if let Some(more) = more {
+        if more.has_handed_over() {
+            return Ok(Ok(LibraryChecked::over(globals, table)));
+        }
+        locks = more.locks.take();
     }
     graph.no_two_tie()?;
     if let Road::Named(_, told) = road {
@@ -1934,7 +1984,7 @@ fn check_modules_once(
     graph.loader.take();
     let idle = graph.here_for_nothing(rooted);
     let is_idle = |m: &mut ModuleReport| graph.index.get(&m.name).is_some_and(|&k| idle[k]);
-    let opened_for_nothing = Vec::from_iter(modules.extract_if(.., is_idle));
+    let mut opened_for_nothing = Vec::from_iter(modules.extract_if(.., is_idle));
     // (without its file, a text may be refused over parts for that alone)
     let lost =
         |m: &&ModuleReport| (graph.lost_files.iter()).any(|&k| graph.mods[k].text.name == m.name);
@@ -1948,6 +1998,8 @@ fn check_modules_once(
         (Some(front), Some(cache)) => front.close(&mut graph, &mut modules, cache, &opts, resolve),
         _ => Default::default(),
     };
+    graph.whole.tables(&modules, &graph.nodes);
+    let as_written = graph.whole.settle(&mut modules, &opts);
     let cached_with_natives = graph.cached_with_natives(&modules, &stood.with_natives);
     let mut handed_back = HandedBack::default();
     graph.the_loop_is_over();
@@ -1963,6 +2015,7 @@ fn check_modules_once(
         let mut hands = Vec::from_iter((0..helpers()).map(hand));
         write_parts(
             own,
+            &as_written,
             &graph,
             &modules,
             &globals,
@@ -1973,25 +2026,37 @@ fn check_modules_once(
             (&mut handed_back, &idle),
         )
     });
-    if let (Some(Ok(written)), Some(met)) = (&carried, table.interfaces())
+    if let (Some(Ok(written)), Some(met), Some(own)) = (&carried, table.interfaces(), &opts.carry)
         && let Some(checked) = met.checked.get()
     {
         let shown = graph.shown_above.iter().flat_map(|it| it.keys());
         let shown = shown.map(|&k| &graph.mods[k].text.name);
         let lines = graph.tree.lines_to((checked, written), shown, resolve);
         _ = met.lines.set(lines);
-        if met.lists_texts {
-            _ = met.texts.set(graph.texts_read(&idle, resolve));
-        }
+        _ = met
+            .texts
+            .set(graph.texts_read(&idle, &own.everywhere, resolve));
     }
-    have_stayed(&table, &graph.below).inspect_err(|_| {
-        (opts.cache.iter()).for_each(|cache| _ = below::remove_the_parts(&cache.dir));
-    })?;
+    if let Err(why) =
+        have_stayed(&table, &graph.below).and_then(|()| sources_stayed(&table, resolve))
+    {
+        if let Some(cache) = &opts.cache {
+            below::remove_the_parts(&cache.dir).map_err(|e| {
+                SessionRefused::NotApart(format!(
+                    "{why}. Cannot remove invalid parts at {}: {e}",
+                    cache.dir.join(below::CARRIED).display()
+                ))
+            })?;
+        }
+        return Err(why);
+    }
     // (Nothing reads these now, and the `imports` below need the room. Threads are worth starting only for a large graph.)
     let done = std::mem::take(&mut graph.done);
     side_by_side(if done.len() < 4096 { 0 } else { helpers() }, done, drop);
     graph.nodes = Default::default();
     drop(scope_globals);
+    locks.report_paths(&mut modules);
+    locks.report_paths(&mut opened_for_nothing);
     Ok(Ok(LibraryChecked {
         #[cfg(test)]
         loader: graph.loader.take(),
@@ -2271,9 +2336,12 @@ fn check_faulted(
         }
     };
     let mut scope_globals = GlobalTable::default();
+    // (a check that starts over has to add the project's interfaces and extensions to these, not to what came of them)
+    let given = opts.clone();
     // the built-in prelude first, into the same tables (spec §1.4)
     let (
         opts,
+        locks,
         Prelude {
             globals,
             mut table,
@@ -2314,6 +2382,44 @@ fn check_faulted(
         &Lower::of_a_check(&opts, &table),
         &opts,
     );
+    // A public child is an independent root and may import the entry.
+    // In that case check the file as a graph node, once, using the text
+    // in hand even when it differs from the resolver's copy.
+    if graph.index.contains_key(module) {
+        drop((graph, locks, globals, table, scope_globals));
+        let gather = match road {
+            Road::Gathering(what) => what,
+            _ => Gather::Nothing,
+        };
+        let told = OfTheNamed {
+            // A full entry check supports every query, including the
+            // ruleset appended by check_path_naming for a value.
+            wanted: Some(Wanted::Value),
+            gather: gather.into(),
+            text: std::sync::Arc::<str>::from(src).into(),
+            ..Default::default()
+        };
+        let mut in_hand = texts::InHand::new(resolve, module, &told.text);
+        if let Some(kept) = in_hand.kept() {
+            kept.forget_the_text(module);
+        }
+        // This is already the full check. As in check_and_hold's
+        // single-threaded pass, keep the table together so the scope
+        // checker's listing is available for queries after the check.
+        let mut options = given.telling_nothing_of(module);
+        options.places = None;
+        let all = check_modules_on(
+            &[module.to_string()],
+            &mut in_hand,
+            options,
+            Road::Named(module, &told),
+        )?;
+        let checked = of_the_root(all, module).with_listing(told.listed.into_inner());
+        return Ok(match told.for_the_editor.into_inner() {
+            Some(seen) => checked.for_the_editor(src, seen),
+            None => checked,
+        });
+    }
     let header = tree::Header::of_cst(src, &toks, &cst);
     let Elaborated {
         globals,
@@ -2366,7 +2472,13 @@ fn check_faulted(
     {
         table.no_call_shown = (fault.0.as_ref()).is_some_and(|f| f.at == FaultAt::NoCallShown);
     }
+    let mut modules = modules;
+    locks.report_paths(&mut modules);
+    graph.whole.tables(&modules, &graph.nodes);
+    graph.whole.settle(&mut modules, &opts);
     let (mut checked, _) = check_entry_file(
+        &graph.whole,
+        &graph.entry_edges[graph.entry_written..],
         EntryFile {
             src,
             toks,
@@ -2426,6 +2538,7 @@ fn check_faulted(
     if graph.tree.read().len() != checked.headers.len() {
         checked.headers = graph.tree.read().to_vec();
     }
+    sources_stayed(&checked.table, resolve)?;
     Ok(checked)
 }
 
@@ -2615,7 +2728,9 @@ pub(crate) struct EntryFile<'a> {
 /// Scope-check and elaborate the entry file over its session — its unchanged groups installed
 /// from records, the rest elaborated, its records written back — and assemble the [`Checked`]. Beside it, the modules
 /// of whose tables the file's scope check asked something.
-pub(crate) fn check_entry_file(
+fn check_entry_file(
+    whole: &rests::Whole,
+    paths: &[Edge],
     e: EntryFile<'_>,
     scope_globals: &mut GlobalTable,
     resolve: &mut Resolve<'_>,
@@ -2807,6 +2922,7 @@ pub(crate) fn check_entry_file(
     };
     let asked = scoper.asked();
     let stopped = stopped.or_else(|| admit.asked_in_vain(&asked));
+    let stopped = stopped.or_else(|| checking::plugin_cycle(paths, &admit.decls, resolve));
     let asked: Vec<String> = (asked.into_iter())
         .filter(|(_, views)| views.iter().any(|view| *view != Default::default()))
         .map(|(module, _)| module)
@@ -2830,7 +2946,9 @@ pub(crate) fn check_entry_file(
         Default::default()
     };
     admit.settle_depends_on_holes(0, None);
-    let rests_on = admit.axioms_under_its_own(from, &|of| of == module, &passed_on);
+    let mut rests_on = admit.axioms_under_its_own(from, &|of| of == module, &passed_on);
+    let passes = Vec::from_iter(modules_passed_on.iter().map(|it| it.1.clone()));
+    whole.add(&modules, &passes, &mut rests_on);
     #[cfg(test)]
     {
         let spoiled = admit.cx().faulted(FaultAt::PackNotReadBack, module);

@@ -171,7 +171,7 @@ fn naming_items_of(batch: &Checked, items: &Items) -> (Naming, Vec<Declared>) {
                 function.name().clone(),
                 batch.header(id).map(|header| header.clone()),
                 function.item().clone(),
-                hint(id, part.id, items),
+                hint(batch, id, part.id, items),
             );
         }
     }
@@ -202,24 +202,31 @@ fn defined(
         id,
         name: function.name().clone(),
         header: batch.header(id).map(|header| header.clone()),
-        source: Some(Source::new(function.item().clone(), hint(id, owner, items))),
+        source: Some(Source::new(function.item().clone(), hint(batch, id, owner, items))),
     }
 }
 
 /// What nobody wrote, such as a derived `drop`, counts as `inline`. A closure or a `poll` follows its
 /// function in that. A linked function's body is always inlined, so that its callers' constants reach it.
-fn hint(id: ItemId, owner: ItemId, items: &Items) -> Hint {
+fn hint(batch: &Checked, id: ItemId, owner: ItemId, items: &Items) -> Hint {
     if id != owner && items.in_mir(owner) == id {
         return Hint::ALWAYS;
     }
-    let hint = match (attribute(id, items), attribute(owner, items)) {
+    let position = batch.local_hints.partition_point(|it| it.0 < id);
+    let (inline, cold) = match batch.local_hints.get(position) {
+        Some(&(found, inline, cold)) if found == id => {
+            ((inline != Inline::Unmarked).then_some(inline), cold)
+        }
+        _ => (attribute(id, items), is_cold(id, items)),
+    };
+    let hint = match (inline, attribute(owner, items)) {
         (Some(Inline::Always), _) => Hint::ALWAYS,
         (Some(Inline::Never), _) => Hint::NEVER,
         (Some(Inline::Unmarked), _) | (None, Some(Inline::Unmarked | Inline::Never)) =>
             Hint::UNMARKED,
         _ => Hint::INLINE,
     };
-    hint.with_cold(is_cold(id, items))
+    hint.with_cold(cold)
 }
 
 fn is_cold(id: ItemId, items: &Items) -> bool {

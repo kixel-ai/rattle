@@ -1,19 +1,37 @@
-error: outside a `.rs` file, the only condition is `cfg(test)`
+error: outside a `.rs` file, only `cfg(test)` and simple `cfg(target_pointer_width = "...")` conditions are allowed
  --> conditions.rt:4:1
   |
 4 | #[cfg(not(test))]
   | ^^^^^^^^^^^^^^^^^
 
-error: outside a `.rs` file, the only condition is `cfg(test)`
+error: outside a `.rs` file, only `cfg(test)` and simple `cfg(target_pointer_width = "...")` conditions are allowed
  --> conditions.rt:7:1
   |
 7 | #[cfg_attr(test, total)]
   | ^^^^^^^^^^^^^^^^^^^^^^^^
 
-error: a `cfg` can't leave this out
-  --> conditions.rt:11:1
+error: outside a `.rs` file, only `cfg(test)` and simple `cfg(target_pointer_width = "...")` conditions are allowed
+  --> conditions.rt:10:1
    |
-11 | #[doc = call!(x#"""#)]
+10 | #[cfg(unix)]
+   | ^^^^^^^^^^^^
+
+error: outside a `.rs` file, only `cfg(test)` and simple `cfg(target_pointer_width = "...")` conditions are allowed
+  --> conditions.rt:13:1
+   |
+13 | #[cfg(target_pointer_width = "128")]
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: outside a `.rs` file, only `cfg(test)` and simple `cfg(target_pointer_width = "...")` conditions are allowed
+  --> conditions.rt:16:1
+   |
+16 | #[cfg(all(target_pointer_width = "64"))]
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: a `cfg` can't leave this out
+  --> conditions.rt:20:1
+   |
+20 | #[doc = call!(x#"""#)]
    | ^^^^^^^^^^^^^^^^^^^^^^
 
-found 3 errors
+found 6 errors

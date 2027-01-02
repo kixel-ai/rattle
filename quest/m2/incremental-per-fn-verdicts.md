@@ -27,7 +27,6 @@ Decided 2026-12-27 (maintainer, `/quest-plan`): ✅ add sound per-function incre
 
 ## Required
 
-- [Close open AnTT cache F-class soundness bugs (C93, C104, C117, C125)](/quest/m2/antt-cache-soundness.md) - per-function caching relies on collision-resistant, fail-closed, axiom-complete AnTT cache keys
 - [Close open AnTT elaborator F-class soundness bugs (E291, E280, C116, E273)](/quest/m2/antt-elaborator-axiom-soundness.md) - cached function verdicts require deterministic axiom statements and fail-closed module reads
 
 ## Related

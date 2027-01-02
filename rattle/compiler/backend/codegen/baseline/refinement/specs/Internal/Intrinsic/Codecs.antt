@@ -1,0 +1,93 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The code that `src/vector/codecs.rt` emits. It computes one lane of a codec's step in words,
+-- where nothing overflows.
+
+from Prim.Native.Nat use ℕ, ◌^◌
+from Rattle.assembler.specs.Assembler use ForEach, Fragment, Is, ◌▹◌
+from Rattle.x64_refinement.specs.Instructions use
+    AboveOrEqual, Add, Alu, Cmov, Imul, Mem, Mov, R8, Rax, Rcx, Rdi, Rdx, Reg, Sar, Shift, ShiftImm,
+    Shl, Shr, Sub
+from Rattle.x64_refinement.specs.Internal.Codegen use Extend, Never, small
+from Rattle.x64_refinement.specs.Internal.Frame use Plan, Repr, Scalar, an_int, scalar_repr
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use
+    LoadLane, OnVector, index_at, lane_repr
+from Rattle.x64_refinement.specs.Internal.Number.Integer use Narrow, SignOf
+use RattleLanguage.Syntax as Mir
+from RattleLanguage.Syntax use Operand, VectorOp, i32, saturating
+from std.Bool use true
+
+pub data Term : Type 0 where
+  a_sum a_product a_distance : Term
+
+-- From `rdi` and `rax`, in `rax`. A distance is between two bytes, so one of the differences is not
+-- negative.
+abbrev pub Combine : Term → Fragment
+Combine a_sum = Is (Alu Add Rax (Reg Rdi))
+Combine a_product = Is (Imul Rax (Reg Rdi))
+Combine a_distance =
+    Is (Mov Rcx (Reg Rax))
+    ▹ Is (Alu Sub Rax (Reg Rdi))
+    ▹ Is (Alu Sub Rdi (Reg Rcx))
+    ▹ Is (Cmov AboveOrEqual Rax Rdi)
+
+abbrev pub ExtendLane : (lane : Repr) → Fragment
+ExtendLane (scalar_repr kind) = Extend kind
+ExtendLane _ = Never
+
+abbrev pub Saturate : Scalar → Fragment
+Saturate kind = SignOf Rdx Rax true ▹ Narrow saturating kind true
+
+-- Two products of words can only wrap, and of bytes only saturate.
+abbrev pub LimitPairs : Scalar → Fragment
+LimitPairs (an_int i32) = Extend (an_int i32)
+LimitPairs kind = Saturate kind
+
+-- Shifts `rdi` by `rax`, after adding half of what that divides by.
+abbrev pub RoundedShift : Fragment
+RoundedShift =
+    Is (Mov Rcx (Reg Rax))
+    ▹ Is (Mov Rax (small 1))
+    ▹ Is (Shift Shl Rax)
+    ▹ Is (ShiftImm Shr Rax 1)
+    ▹ Is (Alu Add Rax (Reg Rdi))
+    ▹ Is (Shift Sar Rax)
+
+mod _ (plan : Plan) (loop : ℕ) where
+  -- Leaves an integer in `rax`. It is one of the `2 ^ log` lanes that the current one comes from.
+  abbrev pub Part : (log offset : ℕ) → Operand → Fragment
+  Part log offset source = OnVector plan source λ local.
+      Is (Mov Rcx (Mem (index_at loop)))
+      ▹ Is (ShiftImm Shl Rcx log)
+      ▹ Is (Alu Add Rcx (small offset))
+      ▹ LoadLane plan local
+      ▹ ExtendLane (lane_repr plan local)
+
+  abbrev pub BothParts : (log offset : ℕ) (first second : Operand) → Fragment
+  BothParts log offset first second =
+      Part log offset first ▹ Is (Mov Rdi (Reg Rax)) ▹ Part log offset second
+
+  abbrev pub AddTerm : Term → (log : ℕ) (first second : Operand) (offset : ℕ) → Fragment
+  AddTerm term log first second offset =
+      BothParts log offset first second ▹ Combine term ▹ Is (Alu Add R8 (Reg Rax))
+
+  abbrev pub AddTerms : Term → (log : ℕ) (first second : Operand) → Fragment
+  AddTerms term log first second =
+      Is (Mov R8 (small 0))
+      ▹ ForEach (2 ^ log) (AddTerm term log first second)
+      ▹ Is (Mov Rax (Reg R8))
+
+  abbrev pub Step : Scalar → VectorOp → Fragment
+  Step _ (Mir.avg_round a b) =
+      AddTerms a_sum 0 a b ▹ Is (Alu Add Rax (small 1)) ▹ Is (ShiftImm Sar Rax 1)
+  Step kind (Mir.saturating_narrow source) = Part 0 0 source ▹ Saturate kind
+  Step _ (Mir.rounding_shr value amount) = BothParts 0 0 value amount ▹ RoundedShift
+  Step kind (Mir.dot_pairs a b) = AddTerms a_product 1 a b ▹ LimitPairs kind
+  Step _ (Mir.sum_abs_diff a b) = AddTerms a_distance 3 a b
+  Step _ (Mir.simd_widening_mul a b) = AddTerms a_product 0 a b
+  Step _ _ = Never
+
+  abbrev pub CodecStep : (lane : Repr) → VectorOp → Fragment
+  CodecStep (scalar_repr kind) operation = Step kind operation
+  CodecStep _ _ = Never

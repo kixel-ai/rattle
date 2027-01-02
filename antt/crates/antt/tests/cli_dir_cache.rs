@@ -229,12 +229,10 @@ fn a_higher_step_limit_leaves_the_same_artifacts() {
     }
 }
 
-/// Several antt PROCESSES may use one cache directory at the same time: six start together on the
-/// standard library over one EMPTY directory, racing to write every module's artifact and record
-/// pack. Each reports the counts a check alone reports, and what they leave behind is whole: every
-/// file prints (which checks its digest), no temporary is left, a later check loads every module.
+/// A check with an exclusive lock keeps other processes out. Once it
+/// releases the lock, a fresh fill leaves only whole, readable files.
 #[test]
-fn several_processes_share_one_cache_directory_at_once() {
+fn a_busy_cache_directory_refuses_concurrent_checks() {
     let fresh = |tag: &str| {
         option_env!("CARGO_TARGET_TMPDIR")
             .map_or_else(std::env::temp_dir, PathBuf::from)
@@ -263,19 +261,18 @@ fn several_processes_share_one_cache_directory_at_once() {
     let lone = said(check(&alone));
     let (modules, loaded, admitted) = summary(&lone);
     assert!(modules > 1 && loaded == 0 && admitted > 0, "{lone}");
-    // six at once over one empty directory
-    let shared = fresh("six");
-    let six: Vec<_> = (0..6).map(|_| check(&shared)).collect();
-    for p in six {
-        let err = said(p);
-        // (how many modules it LOADED depends on who wrote what first: anything from none to all)
-        let (m, _, a) = summary(&err);
-        assert_eq!((m, a), (modules, admitted), "{err}");
-        assert!(
-            !err.contains("antt: cache:"),
-            "a complaint about the cache:\n{err}"
-        );
-    }
+    let shared = fresh("shared");
+    std::fs::create_dir_all(&shared).unwrap();
+    let writer = std::fs::File::open(&shared).unwrap();
+    writer.try_lock().unwrap();
+    let busy = check(&shared).wait_with_output().unwrap();
+    let why = String::from_utf8_lossy(&busy.stderr);
+    assert_eq!(busy.status.code(), Some(2), "{why}");
+    assert!(why.contains("another check"), "{why}");
+    assert!(std::fs::read_dir(&shared).unwrap().next().is_none());
+    writer.unlock().unwrap();
+    let err = said(check(&shared));
+    assert_eq!(summary(&err), (modules, 0, admitted), "{err}");
     // what is left: the files that the check alone left (an artifact for each module, and a record pack for each that
     // declares something), each whole, and no temporary
     // (and the record of what was judged and the built-in modules' file: `antt print` below is not for them)
@@ -766,12 +763,10 @@ fn a_second_checkout_and_a_moved_root_load_what_the_first_wrote() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A cache directory that cannot be written costs one line on stderr and nothing else: the same
-/// verdicts, the same exit code, the imports counted as "could not be cached" (not as "not
-/// cacheable", which is about a module's content), and every later run says it again. The
-/// directory here can be created by nobody, root included: its parent is a regular file.
+/// If the lock cannot be acquired a session cannot safely determine
+/// whether an earlier step left parts. Refuse before making any judgment.
 #[test]
-fn an_unwritable_cache_directory_is_said_once_and_changes_nothing_else() {
+fn a_cache_directory_that_cannot_be_locked_refuses_the_check() {
     let dir = std::env::temp_dir().join(format!("antt-unwritable-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     for (rel, text) in [
@@ -784,8 +779,6 @@ fn an_unwritable_cache_directory_is_said_once_and_changes_nothing_else() {
             "src/Use.antt",
             "from p.Two use Two, ff\n\nabbrev pub x : Two\nx = ff\n",
         ),
-        // (a rejected declaration in a module nothing imports: the directory check then has
-        // something on stdout and exits 1, with or without a cache)
         (
             "src/Bad.antt",
             "from p.Two use Two\n\nabbrev pub y : Two\ny = nothing-of-that-name\n",
@@ -813,38 +806,19 @@ fn an_unwritable_cache_directory_is_said_once_and_changes_nothing_else() {
             String::from_utf8_lossy(&out.stderr).into_owned(),
         )
     };
-    let run = |target: &str, cache: Option<&std::path::Path>| run_on(target, cache, None);
-    let said = |stderr: &str| {
-        stderr
-            .matches("could not write to the cache directory")
-            .count()
-    };
     let unwritable = dir.join("blocker/cache");
     for (target, exit) in [("src/Use.antt", 0), (".", 1)] {
-        let (code0, out0, err0) = run(target, None);
-        assert_eq!((code0, said(&err0)), (Some(exit), 0), "{err0}");
-        assert_eq!(out0.is_empty(), exit == 0, "{out0}");
-        for _ in 0..2 {
-            let (code, out, err) = run(target, Some(&unwritable));
-            assert_eq!((code, &out), (code0, &out0), "{err}");
-            assert_eq!(said(&err), 1, "{err}");
-            assert!(err.contains("verdicts are unaffected"), "{err}");
-        }
-        // the same whether a module's record pack is saved on the calling thread (`-j 1`) or on
-        // one of its own (`-j 2`), whatever the machine's default
-        for threads in ["1", "2"] {
-            let (code, out, err) = run_on(target, Some(&unwritable), Some(threads));
-            assert_eq!((code, &out), (code0, &out0), "-j {threads}: {err}");
-            assert_eq!(said(&err), 1, "-j {threads}: {err}");
+        let (code, out, err) = run_on(target, None, None);
+        assert_eq!(code, Some(exit), "{err}");
+        assert_eq!(out.is_empty(), exit == 0, "{out}");
+        for threads in [None, Some("1"), Some("2")] {
+            let (code, out, err) = run_on(target, Some(&unwritable), threads);
+            assert_eq!(code, Some(2), "{err}");
+            assert!(out.is_empty(), "{out}");
+            assert!(err.contains("cannot lock cache directory"), "{err}");
+            assert!(err.contains("`ANTT_CACHE_DIR`"), "{err}");
         }
     }
-    // the file check's own line counts its import as the directory's failure, not the module's
-    let (_, _, err) = run("src/Use.antt", Some(&unwritable));
-    assert!(
-        err.contains("; 1 imported module(s) elaborated but not written to the cache")
-            && !err.contains("not cacheable"),
-        "{err}"
-    );
     assert!(!unwritable.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

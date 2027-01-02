@@ -19,10 +19,23 @@ mkdir -p "$state"
 exec 9> "$state/lock"
 flock 9
 
-# A step with an axiom refuses its own file of a module that the logic has now.
-cmp -s {hashes} "$state/logic" || {{ rm -rf "$state/theorem.cache"; cat {hashes} > "$state/logic"; }}
+# What passed with another compiler, logic, axiom or limit may not pass with these. A choice of functions or threads
+# changes no result.
+given=()
+for ((at = 1; at <= $#; at++)); do
+  case "${{!at}}" in
+    --only | --threads) at=$((at + 1)) ;;
+    --no-callees) ;;
+    *) given+=("${{!at}}") ;;
+  esac
+done
+stamp=$( {{ sha256sum {stamp_files}; printf '%s\\0' {stamp_words} "${{given[@]}}"; }} | sha256sum )
+if [ ! -e "$state/stamp" ] || [ "$(cat "$state/stamp")" != "$stamp" ]; then
+  rm -rf "$state/theorem.cache"
+  printf '%s' "$stamp" > "$state/stamp"
+fi
 
-./{rattle} theorem --threads "$(nproc)" "$@" --untracked --output "$state/theorem" {common} {specs} {proofs} {root}
+./{rattle} theorem --threads "$(nproc)" --untracked {common} {specs} {proofs} {root} "$@" --output "$state/theorem"
 
 # A trial writes nothing, unless it ends before it begins.
 [ ! -e "$state/theorem" ] || exec echo "{name} has no tests to prove."
@@ -55,12 +68,13 @@ def dev_script(ctx, interfaces, codegen_interfaces):
     script = ctx.actions.declare_file(ctx.label.name)
     text = _SCRIPT.format(
         common = _quoted(common),
-        hashes = _quoted([logic.hashes.short_path]),
         name = crate_name(ctx),
         proofs = _quoted(selection(ctx)) + " " + _antt_files(ctx, "--antt", "proofs", ctx.files.proofs),
         rattle = ctx.executable._rattle.short_path,
         root = _quoted([ctx.file.root.short_path]),
         specs = _antt_files(ctx, "--spec", "specs", read_by_contracts(ctx)),
+        stamp_files = _quoted([ctx.executable._rattle.short_path, logic.hashes.short_path]),
+        stamp_words = _quoted(common),
     )
     ctx.actions.write(script, text, is_executable = True)
 

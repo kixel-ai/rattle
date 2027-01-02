@@ -7,6 +7,7 @@ ghost { from Rattle.syntax.specs.Internal.Tree use Role, Shape };
 
 use crate::view::any::AnyNode;
 use crate::view::{HasRole, Subtree, View};
+use crate::Input;
 
 /// The text of an item in a body, with the space after it.
 #[derive(Clone, Copy)]
@@ -29,5 +30,11 @@ impl<'a> View<'a> for ItemText<'a> {
         ItemText {
             raw: AnyNode::new(node),
         }
+    }
+}
+
+impl<'a> ItemText<'a> {
+    pub(super) fn input(self) -> Input<'a> {
+        self.raw.node().written()
     }
 }

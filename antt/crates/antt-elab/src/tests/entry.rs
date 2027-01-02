@@ -2724,7 +2724,7 @@ mod _ (B : Type 0) where
 
 /// The scoped groups of `text`, as a session that checks nothing receives them one by one, handed
 /// to `f` with the text's names and the name each global of the text has.
-fn with_scoped_groups_of<R>(
+pub(super) fn with_scoped_groups_of<R>(
     text: &str,
     f: impl FnOnce(
         &NameTable<'_, 'static>,

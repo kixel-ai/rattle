@@ -1,0 +1,26 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Metadata {𝓁} ⦃this_target : ThisTarget⦄ where
+from Rattle.mir.specs.Bodies use body_of
+from Rattle.mir.specs.Walks use all_in_body
+from Rattle.mir.specs.Left use all_left
+from std.List use []
+from native.List use length
+use Rattle.rattle.crate.given {𝓁} as goal
+from Rattle.rattle.specs.Metadata use Confined, Subobject
+
+abbrev pub metadata-confined : goal.metadata-confined-given {0}
+metadata-confined = record {
+  loop-walk = λ now.
+      let count = length now.args.parameters.now in
+      let elements = now.args.elements.now in
+      Confined count elements now.at (all_left now.walk)
+      → Confined count elements 0 (all_in_body (body_of now.args.body) []);
+}
+
+abbrev pub metadata-projected : goal.metadata-projected-given {0}
+metadata-projected = record {
+  loop-rest = λ now. Subobject now.rest → Subobject now.args.place.now.projections;
+}

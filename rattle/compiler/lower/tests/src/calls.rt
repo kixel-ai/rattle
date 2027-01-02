@@ -63,8 +63,10 @@ fn black_box_is_named() {
 #[test]
 fn only_an_atomic_has_an_ordering() {
     assert!(has_intrinsic("swap_seq_cst", 1, 2));
+    assert!(has_intrinsic("swap_relaxed", 1, 2));
     assert!(has_intrinsic("offset", 1, 2));
     assert!(!has_intrinsic("offset_seq_cst", 1, 2));
+    assert!(!has_intrinsic("offset_relaxed", 1, 2));
 }
 
 #[test]

@@ -39,7 +39,7 @@ Each run checks that its own stages 4 and 5 are equal. Stage 5 depends only on t
 
 To reuse an already-verified `RATTLE_COMPILER_CACHE` entry without rebuilding, run `./bootstrap.sh --from-cache` (seedless; fails closed on cache miss or stamp mismatch). `--from-cache` runs no bootstrap stage and never verifies a seed migration or stage 4/5 equivalence; `./bootstrap.sh` and `./bootstrap.sh <seed>` always run stages 1–5.
 
-The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are at the first of their two commits. The front ends know them, but `core` doesn't call them yet, so the table has no row for them. This finds the commit that taught them to the front ends:
+The `_relaxed` forms of the atomic intrinsics, such as `atomic_load_relaxed` and `fetch_add_relaxed`, are at the first of their two commits. The compiler knows all eight and the reference front end, which builds stage 1 without a seed, only those for a load, a store, a swap, `compare_exchange` and `fetch_add`. `core` doesn't call any yet, so the table has no row for them. This finds the commit that taught them to the front ends:
 
 ```sh
 git log --first-parent --format=%H -S'"_relaxed"' -- compiler/lower/src/emitter/calls.rt | tail -n 1

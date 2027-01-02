@@ -100,6 +100,8 @@ chmod +x "$fake/rattle/bootstrap-dev.sh"
 printf 'build\n' > "$fake/.gitignore"
 export BUILDS=$work/builds RATTLE_DEV_CARGO_TARGET_DIR=$work/shared
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+# A hook that runs this exports GIT_DIR, which would point these commands at the real repository.
+unset $(git rev-parse --local-env-vars)
 git init --quiet "$fake"
 commit() { git -C "$fake" add -A; git -C "$fake" commit --quiet -m "$1"; git -C "$fake" rev-parse HEAD; }
 

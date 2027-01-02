@@ -28,7 +28,6 @@ tree=$work/tree
 cleanup() {
   git worktree remove --force "$tree" 2> /dev/null || true
   rm -rf "$work"
-  git worktree prune
 }
 trap cleanup EXIT
 trap 'exit 130' INT

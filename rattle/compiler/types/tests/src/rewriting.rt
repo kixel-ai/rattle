@@ -1,0 +1,52 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+use base::ItemId;
+use expecting::{ExpectInInterner, new_item};
+use types::{
+    FullName, Generics, Head, Impl, Interner, ItemKind, Items, Lifetime, Origin, Rewritten, Scalar,
+    Visibility,
+};
+
+/// Two of the types become one, so the header, which is after them, moves.
+#[test]
+fn an_unsized_impls_header_moves_with_its_table() {
+    let trait_id = ItemId::root("app").child("Tile");
+    let bound = Head::Bound {
+        trait_id,
+        binds: 0,
+        has_self: true,
+    };
+
+    let mut table = Interner::new(0);
+    let subject = table.intern(Head::Never, &[], &[]);
+    let first = table.intern(Head::Scalar(Scalar::Bool), &[], &[]);
+    let second = table.intern(Head::Scalar(Scalar::Char), &[], &[]);
+    let header = table.intern(bound, &[], &[subject, first, second]);
+    let mut kind = Impl::new(subject, None, Vec::new(), Origin::Written);
+    kind.set_unsized(Some(trait_id), Some(header), Vec::new());
+    let old = new_item(
+        FullName::root("app").child("impl"),
+        Visibility::Public,
+        None,
+        table.finish(),
+        Generics::new(Vec::new(), Vec::new(), Vec::new(), Vec::new(), 0),
+        ItemKind::Impl(kind),
+    );
+
+    let same = Rewritten::revealing(&Items::new(), old.table(), Lifetime::Static).expect(
+        "it has nothing hidden",
+    );
+    let moved = same.replacing(old.table(), &[(second, first)]).expect("the table is valid");
+    let new = old.rewritten(&moved).expect("the impl is valid");
+    let ItemKind::Impl(kind) = new.kind() else {
+        panic!("it is still an impl");
+    };
+    let header = kind.unsized_header().expect("it keeps its header");
+    assert!(new.table().has(header));
+    assert_eq!(new.table().head_at(header), bound);
+    let &[_, a, b] = new.table().children_at(header) else {
+        panic!("it keeps its arguments");
+    };
+    assert_eq!(a, b);
+}

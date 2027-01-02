@@ -58,6 +58,7 @@ pub enum Error {
     OptionalBound,
     SizeBound,
     UnlikeTraitMethod,
+    UnlikeTraitConstant,
     UnmetBound,
 
     MisplacedItem,
@@ -312,6 +313,7 @@ impl Error {
                 "every type has a size, so `Sized` is only for the dialect's plain bounds",
             Error::UnlikeTraitMethod =>
                 "this needs the same receiver and bounds as its trait's method",
+            Error::UnlikeTraitConstant => "this needs the type of its trait's constant",
             Error::UnmetBound => "no bound in scope and no impl shows what this type needs",
             Error::MisplacedItem => "this item can't go here",
             Error::UnsafeMain => "`main` can't be `unsafe`",

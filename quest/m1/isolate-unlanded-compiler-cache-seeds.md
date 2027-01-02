@@ -4,7 +4,7 @@
 
 Prevent unlanded feature branches and dirty worktrees from poisoning other branches' `RATTLE_COMPILER_CACHE` seed lookups in [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh), by migrating shared fallback seed publication and lookup from legacy `latest-seed.key` to a `main`-only `latest-main-seed.key` pointer plus `origin/main` ancestor lookup, while preserving exact-key (`$full_key`), compiler-only (`by-compiler/$compiler_only_key`), and clean `by-commit/<HEAD>.key` reuse for unlanded branches (including in [`rattle/bootstrap-dev.sh`](/rattle/bootstrap-dev.sh)).
 
-Non-goals: changing `RATTLE_COMPILER_CACHE`'s opt-in / guarded default rules (owned by [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md)), adding a per-branch seed manifest schema or multi-step merge-queue migration fallback (owned by [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md), active PR `#201`), or weakening SHA-256 / source-stamp verification on cached compilers.
+Non-goals: changing `RATTLE_COMPILER_CACHE`'s opt-in / guarded default rules (owned by [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md)), adding a per-branch seed manifest schema or multi-step merge-queue migration fallback (owned by PR `#201`), or weakening SHA-256 / source-stamp verification on cached compilers.
 
 ## Plan
 
@@ -44,7 +44,6 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ plan standalone `[S]` `m
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - active PR `#201` also modifies `rattle/bootstrap/steps.sh` and `scripts/rattle-proofs.sh`; coordinate on `find_verified_seed_in_cache` and `check-seed.sh`
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - sibling `RATTLE_COMPILER_CACHE` default quest (`#180`)
 
 ## Hosts

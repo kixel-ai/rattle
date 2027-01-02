@@ -7,7 +7,7 @@
 #             build 1-stage rattle-dev for compiler/logic/AnTT edits, run 5-stage bootstrap
 #             only for bootstrap/intrinsic edits, and prove affected Bazel targets.
 #   gate    - Batched quest-land merge-queue gate: reuse cached main compiler for library-only
-#             batches, build 1-stage rattle-dev for compiler/logic/AnTT batches, run 5-stage
+#             batches, build 1-stage O3 rattle-dev for compiler/logic/AnTT batches, run 5-stage
 #             bootstrap for bootstrap/intrinsic batches, and run the full proof suite.
 #   nightly - Full 5-stage stage4==stage5 O3 bootstrap, publish verified compiler to
 #             RATTLE_COMPILER_CACHE (when writable), and run the full proof suite + //compiler:runs.
@@ -25,6 +25,19 @@ esac
 
 # Resolve merge base and collect changed files (plus unstaged and untracked files).
 diff_merge_base=""
+
+# Proving the full suite takes most of a gate's time, so an O3 compiler is worth its longer build there. The gate
+# alone may link the image that nightly.yml built from the same sources.
+dev_mode=baseline
+bootstrap_flags=() dev_flags=()
+if [[ "$tier" == gate ]]; then
+  dev_mode=optimize
+  dev_flags=(--optimize)
+  if [[ -n "${RATTLE_COMPILER_CACHE:-}" ]]; then
+    bootstrap_flags=(--reuse-image-cache)
+    dev_flags+=(--reuse-image-cache)
+  fi
+fi
 resolve_merge_base() {
   local base_ref=${QUEST_BASE:-${QUEST_LAND_BASE:-}}
   if [[ -z "$base_ref" ]]; then
@@ -191,30 +204,8 @@ fi
 
 # Compute memory-bounded Bazel --local_ram_resources from active cgroup + host RAM.
 bazel_local_ram_mb() {
-  local host_mb=0 cgroup_mb=0
-  if [[ -r /proc/meminfo ]]; then
-    host_mb=$(awk '/^MemTotal:/ { print int($2 / 1024); exit }' /proc/meminfo)
-  fi
-  if [[ -r /proc/self/cgroup ]]; then
-    local rel dir limit
-    rel=$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)
-    dir="/sys/fs/cgroup${rel}"
-    while true; do
-      for file in memory.max memory.high; do
-        if [[ -r "$dir/$file" ]]; then
-          limit=$(cat "$dir/$file" 2>/dev/null || true)
-          if [[ "$limit" =~ ^[0-9]+$ && "$limit" -gt 0 ]]; then
-            local mb=$(( limit / 1048576 ))
-            if (( cgroup_mb == 0 || mb < cgroup_mb )); then
-              cgroup_mb=$mb
-            fi
-          fi
-        fi
-      done
-      [[ "$dir" == "/sys/fs/cgroup" || "$dir" == "/" ]] && break
-      dir=$(dirname "$dir")
-    done
-  fi
+  local host_mb cgroup_mb
+  read -r host_mb cgroup_mb < <("$repo_root/scripts/memory-limit.sh")
 
   local budget_mb=0
   if (( cgroup_mb > 0 )); then
@@ -236,7 +227,7 @@ bazel_local_ram_mb() {
 mkdir -p rattle/build
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export QUEST_GATE_WORK="$work"
+export QUEST_GATE_WORK="$work" QUEST_DEV_MODE="$dev_mode"
 export CARGO_BUILD_JOBS
 CARGO_BUILD_JOBS=$("$repo_root/scripts/build-jobs.sh" 6)
 
@@ -262,7 +253,7 @@ compute_expected_stamps() {
     expected_logic_sha256=$(sha256sum "$QUEST_GATE_WORK/expected-logic" | cut -d" " -f1)
     expected_image_sha256=$(hash_image)
     printf "%s\n" "$expected_image_sha256" > "$QUEST_GATE_WORK/expected-image"
-    hash_dev_image > "$QUEST_GATE_WORK/expected-dev-image"
+    hash_dev_image "$QUEST_DEV_MODE" > "$QUEST_GATE_WORK/expected-dev-image"
     printf "%s-%s-%s-%s\n" "$expected_antt" "$expected_compiler" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/full-key"
     printf "%s-%s-%s-%s\n" "$expected_antt" "$(cat "$QUEST_GATE_WORK/expected-compiler-only")" "$expected_logic_sha256" "$expected_image_sha256" > "$QUEST_GATE_WORK/compiler-only-key"
   '
@@ -385,6 +376,18 @@ resolve_by_compiler_entry() {
   return 1
 }
 
+# Builds rattle-dev in one stage. A landing batch needs the merge base's seed here too: the batches before it may have
+# taught the compiler something and then called it, which no older seed can build.
+build_rattle_dev() {
+  local seed=()
+  if [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
+    seed[0]=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" any "${bootstrap_flags[@]}") || return 1
+  elif [[ -n "$cache_root" ]]; then
+    seed[0]=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0) || seed=()
+  fi
+  "$repo_root/rattle/bootstrap-dev.sh" "${dev_flags[@]}" "${seed[@]}"
+}
+
 # Provision the compiler binary according to tier and touched areas.
 rattle_bazel_flags=()
 compiler_mode=""
@@ -394,22 +397,30 @@ if [[ "$tier" == nightly || "$touched_bootstrap" -eq 1 ]]; then
   # 5-stage bootstrap (stage4 == stage5) from a pre-change seed rather than reusing any
   # target-tree cache hit (which would skip migration checks and reference-source changes).
   seed=""
-  require_base_seed=0
-  [[ -n "${QUEST_LAND_BASE:-}" ]] && require_base_seed=1
-  if [[ -n "$cache_root" && -n "$diff_merge_base" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1); then
+  if [[ -n "$cache_root" && "$tier" == nightly ]]; then
+    # A push cancels the cache refresh of the one before, so the parent's compiler may be missing.
+    parent=$(git rev-parse --verify --quiet "HEAD^" || true)
+    seed=$(run_steps_helper seed_for_commit "$cache_root" "$parent" "$work/seed" any) || seed=""
+  elif [[ -n "$cache_root" && -n "${QUEST_LAND_BASE:-}" ]]; then
+    # The merge base may have changed the compiler, and nightly.yml takes most of an hour to publish it.
+    seed=$(run_steps_helper seed_for_commit "$cache_root" "$diff_merge_base" "$work/seed" "${bootstrap_flags[@]}")
+  elif [[ -n "${QUEST_LAND_BASE:-}" ]]; then
     :
-  elif [[ "$require_base_seed" -eq 0 && -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
-    [[ "$tier" != nightly ]] && echo "warning: merge-base seed unavailable locally; using latest verified cached seed $seed (queue gate enforces exact merge-base seed)" >&2
-  elif [[ "$require_base_seed" -eq 0 && -x rattle/build/rattle ]]; then
+  elif [[ -n "$cache_root" && -n "$diff_merge_base" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 1); then
+    :
+  elif [[ -n "$cache_root" ]] && seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
+    echo "warning: merge-base seed unavailable locally; using latest verified cached seed $seed (queue gate enforces exact merge-base seed)" >&2
+  elif [[ -x rattle/build/rattle ]]; then
     seed="$repo_root/rattle/build/rattle"
-    [[ "$tier" != nightly ]] && echo "warning: using local rattle/build/rattle as seed (may already be a post-change build; queue gate enforces exact merge-base seed)" >&2
-  else
+    [[ "$tier" == nightly ]] || echo "warning: using local rattle/build/rattle as seed (may already be a post-change build; queue gate enforces exact merge-base seed)" >&2
+  fi
+  if [[ -z "$seed" ]]; then
     echo "error: 5-stage bootstrap required ($tier, touched_bootstrap=$touched_bootstrap) but no verified pre-change seed found (cache=${cache_root:-<unset>}, merge_base=${diff_merge_base:-<none>})" >&2
     exit 1
   fi
   echo "Running 5-stage bootstrap (stage4==stage5) from verified seed: $seed"
   rm -f rattle/build/rattle.image-hash
-  "$repo_root/rattle/bootstrap.sh" "$seed"
+  "$repo_root/rattle/bootstrap.sh" "${bootstrap_flags[@]}" "$seed"
   run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle" "$expected_antt" "$work/expected-version"
   if [[ -n "$cache_root" ]]; then
     antt_key=$(run_steps_helper hash_antt_dev_inputs)
@@ -449,18 +460,13 @@ elif [[ "$touched_compiler_or_logic" -eq 0 ]]; then
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE compiler-only reuse; library-only diff)"
   elif can_reuse_local_rattle_dev; then
     rattle_bazel_flags=("--//bazel:rattle=//:development")
-    compiler_mode="development (local exact rattle-dev)"
+    compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
     echo "note: no matching cached compiler in RATTLE_COMPILER_CACHE; building 1-stage rattle-dev" >&2
-    dev_seed=""
-    if [[ -n "$cache_root" ]] && dev_seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
-      "$repo_root/rattle/bootstrap-dev.sh" "$dev_seed"
-    else
-      "$repo_root/rattle/bootstrap-dev.sh"
-    fi
+    build_rattle_dev
     run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-version"
     rattle_bazel_flags=("--//bazel:rattle=//:development")
-    compiler_mode="development (1-stage rattle-dev)"
+    compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 
 else
@@ -478,20 +484,12 @@ else
     compiler_mode="bootstrapped (RATTLE_COMPILER_CACHE exact)"
   elif can_reuse_local_rattle_dev; then
     rattle_bazel_flags=("--//bazel:rattle=//:development")
-    compiler_mode="development (local exact rattle-dev)"
+    compiler_mode="development (local exact rattle-dev, $dev_mode)"
   else
-    # Non-migration 1-stage dev build: prefer the merge-base seed when cached, falling back to
-    # latest-seed.key so consecutive non-migration compiler batches are not blocked 45m behind
-    # nightly.yml's async cache refresh (migration batches enforce require_base_seed=1 above).
-    dev_seed=""
-    if [[ -n "$cache_root" ]] && dev_seed=$(run_steps_helper find_verified_seed_in_cache "$cache_root" "$diff_merge_base" 0); then
-      "$repo_root/rattle/bootstrap-dev.sh" "$dev_seed"
-    else
-      "$repo_root/rattle/bootstrap-dev.sh"
-    fi
+    build_rattle_dev
     run_steps_helper check_rattle_stamps "$repo_root/rattle/build/rattle-dev" "$expected_antt" "$work/expected-version"
     rattle_bazel_flags=("--//bazel:rattle=//:development")
-    compiler_mode="development (1-stage rattle-dev)"
+    compiler_mode="development (1-stage rattle-dev, $dev_mode)"
   fi
 fi
 

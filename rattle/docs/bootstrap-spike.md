@@ -37,6 +37,17 @@ reference implementation, bootstrap proofs, `overflow-checks = true`, and
 `package.antt-appendvec.debug-assertions = true` are unchanged. Neither the dev
 binary nor its local cache is evidence of a proof.
 
+The `gate` tier passes `--optimize --reuse-image-cache`. `--optimize` compiles the
+crates as stage 4 does, at `-O3` with the checked-in profile, because the full
+suite then proves several times faster (see [the measurements](#follow-up-an-o3-compiler-for-the-merge-queue-2026-12-31)).
+`build/rattle-dev.image-hash` covers the mode, so neither kind passes for the
+other. `--reuse-image-cache` links the profiled AnTT image that a five-stage
+bootstrap put into `RATTLE_COMPILER_CACHE/image`, if it was made of the same
+sources, shims and imports. It checks the file's SHA-256 and AnTT source stamp,
+and otherwise builds the image. `./bootstrap.sh --reuse-image-cache SEED` does
+the same for the gate's five-stage runs. Without that option no bootstrap reads
+the image cache, so nightly and local runs always build AnTT's image from source.
+
 To exercise a dev compiler explicitly, select the manual Bazel target (and add
 `--//bazel:antt=//:built_antt` to reuse `build/cargo/release/antt` instead of
 recompiling `@antt_src`). The default `//bazel:rattle` flag still points at the
@@ -170,3 +181,37 @@ also compile — decoupling AnTT behind a 126-FFI binary IPC protocol would save
 only a few seconds of link time and was retired rather than built. For Rattle
 compiler edits (no AnTT change), `bootstrap-dev.sh` already runs in seconds to
 ~2 minutes without a worker protocol.
+
+## Follow-up: An O3 compiler for the merge queue (2026-12-31)
+
+The `gate` tier used to prove the full suite with the baseline `rattle-dev`. Both
+compilers below come from `e91f3afe7`, and each proved the gate's whole target set
+once on `azure-x64`, a shared host under load, with `--remote_cache= --disk_cache=`,
+an empty output base, `--jobs=32` and 32 local CPUs. Both ran 4,263 processes and
+passed all 320 tests. Peak GiB is the cgroup's `memory.peak`, with file cache.
+
+| Compiler | Wall time | CPU time | Peak GiB |
+|---|---:|---:|---:|
+| Baseline crates, unprofiled image | 6,171 s | 74,333 s | 54.1 |
+| O3 crates, profiled image | **1,547 s** | **27,370 s** | 63.1 |
+
+CPU time depends less on the host's load than wall time does, and it fell 2.7 times.
+
+With the image in the cache and AnTT's CLI built, `bootstrap-dev.sh --optimize
+--reuse-image-cache` takes 131 s from an O3 seed at `RATTLE_DEV_JOBS=32`, where its
+processes held 1.5 GiB of anonymous memory, and 200 s at 8. Building the baseline
+compiler from nothing took 610 s. From a baseline seed at 8 jobs, `--optimize` took
+2,756 s, so the gate's seeds have to be O3 builds, as the cache's are.
+
+When AnTT changes, the cache has no image for it, and the gate builds one. Thin
+LTO doesn't pay for that. These proved `//library/core:core` and
+`//compiler/resolve:resolve_test`, one run each, with the same O3 crates:
+
+| Image | Cold build | Wall time | CPU time |
+|---|---:|---:|---:|
+| Fat LTO and profile (`build_image`) | 1,297 s | 429 s | 3,027 s |
+| No LTO (`bootstrap-dev.sh`) | shared with `antt-dev` | 518 s | 3,621 s |
+| Thin LTO, 16 units | 484 s | 590 s | 4,056 s |
+
+The load differed between these runs, so they don't show that thin LTO is slower,
+only that it gains nothing near its 484 s.

@@ -44,7 +44,6 @@ Decided 2027-01-01 (Orchestrator, `/quest-plan` CPU-first dev-cycle audit): ✅ 
 
 - [Declare quest.toml resource budgets and verify aarch64-linux checks](/quest/m1/declare-quest-toml-resource-budgets-and-verify-aarch64.md) - assigns calibrated `cpus`/`memory` budgets (including minimal `cpus=1, memory="256M"` for `quest-check` and `reference-fast`) and verifies `aarch64-linux` offloading
 - [Close quest.toml verification blind spots and mechanize AnTT profile invariants](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md) - sibling `quest.toml` AnTT gate quest
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - PR `#201` removing `phase = "fast"` from `bootstrap-static`
 - [Fix bootstrap/cache races, fail-open image-hash checks, nightly shallow clone, and macOS export portability](/quest/m1/harden-bootstrap-cache-races-and-nightly.md) - coordinates safe `RATTLE_COMPILER_CACHE/antt-dev` reuse
 
 ## Hosts

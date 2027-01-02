@@ -42,6 +42,17 @@ if [ "${1:-}" = --from-cache ]; then
   from_cache=1
 fi
 
+# Only the merge queue's gate passes this. Every other bootstrap builds AnTT's image from source.
+REUSE_IMAGE_CACHE=0
+if [ "${1:-}" = --reuse-image-cache ]; then
+  shift
+  [ -n "${1:-}" ] || { echo "error: --reuse-image-cache needs a seed (usage: $0 --reuse-image-cache SEED)" >&2; exit 2; }
+  [ -n "${RATTLE_COMPILER_CACHE:-}" ] || { echo "error: --reuse-image-cache needs RATTLE_COMPILER_CACHE" >&2; exit 2; }
+  REUSE_IMAGE_CACHE=1
+fi
+case "${1:-}" in -*) echo "error: unknown option $1" >&2; exit 2 ;; esac
+[ $# -le 1 ] || { echo "error: only one seed can be given" >&2; exit 2; }
+
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
@@ -156,7 +167,7 @@ fi
 if [ -n "${RATTLE_COMPILER_CACHE:-}" ]; then
   if [ "$CACHE_FULL_KEY" = "$cache_key_at_start" ]; then
     cache_root=$(realpath -m "$RATTLE_COMPILER_CACHE")
-    publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY"
+    publish_compiler_cache "$cache_root" build/rattle "$CACHE_FULL_KEY" "$CACHE_COMPILER_ONLY_KEY" "$image_key" "$image"
   else
     echo "warning: source inputs changed during bootstrap; not publishing RATTLE_COMPILER_CACHE entry" >&2
   fi

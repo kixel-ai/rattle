@@ -272,9 +272,12 @@ build_antt_dev() {
   fi
 }
 
-# Hash the inputs of a 1-stage dev compiler's static image + driver (used to gate build/rattle-dev reuse).
+# hash_dev_image baseline|optimize: hashes the inputs of a 1-stage compiler's image and driver, and how its crates
+# were compiled, so that neither kind of build/rattle-dev passes for the other.
 hash_dev_image() {
+  case "${1:-}" in baseline|optimize) ;; *) echo "error: hash_dev_image needs a mode" >&2; return 2 ;; esac
   {
+    echo "$1"
     hash_image
     sha256sum bootstrap-dev.sh
   } | sha256sum | cut -d' ' -f1
@@ -401,25 +404,55 @@ check_rattle_stamps() {
   }
 }
 
-# Returns 0 if any file changed between ANC and COMMIT_SHA affects compiler, AnTT, logic,
-# bootstrap, reference, core intrinsics, rustflags, or x86-model inputs (fail-closed if diff fails).
+# Whether a change to FILE, a path from the repository's root, can change the compiler that a seed builds. It has
+# to cover all that hash_compiler_only, hash_logic and hash_image read, which check-seed.sh tests. BUILD.bazel
+# counts, since crates.sh repeats its deps and options. Other library sources don't: they change no intrinsic that a seed knows.
+affects_compiler() {
+  case "$1" in
+    antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|\
+    rattle/compiler/antt-facade/*|rattle/compiler/backend/abi/tables/assembly/*|rattle/compiler/backend/abi/tables/listings/*|\
+    rattle/bootstrap.sh|rattle/bootstrap/crates.sh|rattle/bootstrap/steps.sh|rattle/bootstrap/for-musl.sh|rattle/bootstrap/image/*|\
+    rattle/bazel/rust.bzl|rattle/bazel/BUILD.bazel|rattle/bazel/hash_*.sh|rattle/library/core/src/intrinsics*)
+      return 0 ;;
+    *.md|rattle/compiler/*.bzl|rattle/compiler/*/tests/*) return 1 ;;
+    x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
+      return 1 ;;
+    antt/lib/*|antt/port/*|antt/third_party/*|rattle/compiler/*|rattle/logic/*|rattle/third_party/*|x86-model/*)
+      return 0 ;;
+  esac
+  return 1
+}
+
+# Returns 0 if a file that changed between ANC and COMMIT_SHA affects the compiler, or if the diff fails.
 commit_diff_changes_compiler() {
   local anc=$1 commit_sha=$2 diff_out f
-  diff_out=$(git diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
+  # Unquoted names, since a quoted one would match no pattern above.
+  diff_out=$(git -c core.quotePath=false diff --no-renames --name-only "$anc" "$commit_sha" 2>/dev/null) || return 0
   while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    case "$f" in
-      *.md) continue ;;
-      x86-model/x86/lean/*|x86-model/x86-user/lean/*|x86-model/x86-run/*|x86-model/x86-demo/*|x86-model/x86-examples/*)
-        continue
-        ;;
-      antt/crates/*|antt/kernels/*|antt/Cargo.*|antt/rust-toolchain.toml|antt/lib/*|antt/port/*|antt/third_party/*|\
-      rattle/compiler/*|rattle/library/core/src/intrinsics*|rattle/logic/*|rattle/third_party/*|\
-      rattle/bootstrap.sh|rattle/bootstrap/*|rattle/reference/*|rattle/bazel/rust.bzl|x86-model/*)
-        return 0
-        ;;
-    esac
+    ! affects_compiler "$f" || return 0
   done <<< "$diff_out"
+  return 1
+}
+
+# Prints the verified compiler that CACHE_ROOT records for exactly COMMIT_SHA.
+cached_seed_of_commit() {
+  local cache_root=$1 pointer=$1/by-commit/$2.key key
+  [ -f "$pointer" ] && [ ! -L "$pointer" ] || return 1
+  key=$(head -n 1 "$pointer" | tr -d '\r\n')
+  [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key" || return 1
+  printf '%s\n' "$cache_root/$key/rattle"
+}
+
+# Prints "COMMIT SEED" for the nearest first-parent ancestor of COMMIT_SHA, or itself, with a verified seed.
+nearest_cached_seed() {
+  local cache_root=$1 commits commit seed
+  commits=$(git rev-list --first-parent -n 64 "$2" 2>/dev/null) || return 1
+  while IFS= read -r commit; do
+    if seed=$(cached_seed_of_commit "$cache_root" "$commit"); then
+      printf '%s %s\n' "$commit" "$seed"
+      return 0
+    fi
+  done <<< "$commits"
   return 1
 }
 
@@ -428,32 +461,18 @@ commit_diff_changes_compiler() {
 # (so non-compiler commits on main reuse their ancestor's verified seed). When REQUIRE_COMMIT=1,
 # refuses to cross a compiler-changing commit or fall back to an unrelated seed.
 find_verified_seed_in_cache() {
-  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry
+  local cache_root=$1 commit_sha=${2:-} require_commit=${3:-0} key entry seed nearest
   [ -d "$cache_root" ] || return 1
   if [ -n "$commit_sha" ] && [[ "$commit_sha" =~ ^[[:xdigit:]]{40}$ ]]; then
-    if [ -f "$cache_root/by-commit/$commit_sha.key" ] && [ ! -L "$cache_root/by-commit/$commit_sha.key" ]; then
-      key=$(head -n 1 "$cache_root/by-commit/$commit_sha.key" | tr -d '\r\n')
-      if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
-        printf '%s\n' "$cache_root/$key/rattle"
-        return 0
-      fi
+    # The commit's object may be missing, though the cache has its seed.
+    if seed=$(cached_seed_of_commit "$cache_root" "$commit_sha"); then
+      printf '%s\n' "$seed"
+      return 0
     fi
-    if git rev-parse --verify --quiet "$commit_sha^{commit}" >/dev/null 2>&1; then
-      local ancestors anc
-      ancestors=$(git rev-list --first-parent -n 64 "$commit_sha" 2>/dev/null || true)
-      while IFS= read -r anc; do
-        [ -n "$anc" ] && [ "$anc" != "$commit_sha" ] || continue
-        if [ -f "$cache_root/by-commit/$anc.key" ] && [ ! -L "$cache_root/by-commit/$anc.key" ]; then
-          key=$(head -n 1 "$cache_root/by-commit/$anc.key" | tr -d '\r\n')
-          if [ -n "$key" ] && [[ "$key" != */* ]] && verify_cached_rattle "$cache_root/$key"; then
-            if ! commit_diff_changes_compiler "$anc" "$commit_sha"; then
-              printf '%s\n' "$cache_root/$key/rattle"
-              return 0
-            fi
-            break
-          fi
-        fi
-      done <<< "$ancestors"
+    if nearest=$(nearest_cached_seed "$cache_root" "$commit_sha") &&
+       ! commit_diff_changes_compiler "${nearest%% *}" "$commit_sha"; then
+      printf '%s\n' "${nearest#* }"
+      return 0
     fi
     if [ "$require_commit" = 1 ]; then
       return 1
@@ -471,7 +490,7 @@ find_verified_seed_in_cache() {
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
     case "$(basename "$entry")" in
-      .*|by-compiler|by-commit|antt-dev) continue ;;
+      .*|by-compiler|by-commit|antt-dev|image) continue ;;
     esac
     if verify_cached_rattle "$entry"; then
       printf '%s\n' "$entry/rattle"
@@ -507,7 +526,33 @@ record_compiler_cache_commit() {
   mv -T "$tmp" "$cache_root/latest-seed.key"
 }
 
-# Atomically publish a verified stage4==stage5 compiler under full, compiler-only, and
+# seed_for_commit CACHE_ROOT COMMIT OUTPUT [any] [--reuse-image-cache]: prints the path of a seed that builds on COMMIT.
+# It is the cache's, if that has COMMIT's compiler, or is built at OUTPUT from the nearest ancestor's. The newest seed
+# of another commit could lack what COMMIT's library calls. `any` takes that one only if the cache has no ancestor's
+# to build from. build-seed.sh gets the last option.
+seed_for_commit() {
+  local option any=0 flags=()
+  for option in "${@:4}"; do
+    case "$option" in
+      any) any=1 ;;
+      --reuse-image-cache) flags=("$option") ;;
+      *) echo "error: unknown option $option" >&2; return 2 ;;
+    esac
+  done
+  find_verified_seed_in_cache "$1" "$2" 1 && return 0
+  if nearest_cached_seed "$1" "$2" > /dev/null; then
+    bootstrap/build-seed.sh "${flags[@]}" "$1" "$2" "$3" >&2 || return 1
+    printf '%s\n' "$3"
+  elif [ $any = 1 ]; then
+    find_verified_seed_in_cache "$1" "$2" 0
+  else
+    echo "error: $1 has no seed of ${2:-<no commit>} or of its ancestors" >&2
+    return 1
+  fi
+}
+
+# publish_compiler_cache CACHE_ROOT COMPILER FULL_KEY COMPILER_ONLY_KEY IMAGE_KEY IMAGE
+# Atomically publish a verified stage4==stage5 compiler and its image under full, compiler-only, and
 # (when built from a clean commit) by-commit keys, plus the matching antt binary for read-only
 # queue consumers. Skips cleanly if CACHE_ROOT is mounted read-only.
 publish_compiler_cache() {
@@ -535,6 +580,7 @@ publish_compiler_cache() {
       verify_cached_rattle "$entry" || { echo "error: could not publish $entry" >&2; return 1; }
     fi
   done
+  store_cached_file "$cache_root/image" "$5" "$6" image 755
   record_compiler_cache_commit "$cache_root" "$full_key"
 }
 
@@ -600,6 +646,33 @@ hash_logic() {
     done
 }
 
+# hash_pgo_image_inputs SHIMS IMPORTS STAMP: names the image that build_image makes of these.
+hash_pgo_image_inputs() {
+  require_plain_files "$1" "$2"
+  {
+    # Cargo builds the image in this folder, whose rust-toolchain.toml chooses the compiler.
+    (cd ../antt && rustc -vV)
+    printf 'RUSTFLAGS=%s\nSTAMP=%s\n' "$RUSTFLAGS" "$3"
+    hash_image
+    sha256sum < "$1"
+    sha256sum < "$2"
+  } | sha256sum | cut -d' ' -f1
+}
+
+# take_cached_image CACHE_ROOT KEY STAMP OUTPUT. It fails, and leaves no OUTPUT, unless the entry is intact and has
+# AnTT's source stamp. It checks its own copy, so the entry can't change in between.
+take_cached_image() {
+  local entry=$1/image/$2 output=$4
+  rm -f "$output"
+  [ -n "$3" ] && verify_cached_file "$entry" image || return 1
+  install_atomic "$entry/image" "$output"
+  if [ "$(sha256sum < "$output" | cut -d' ' -f1)" = "$(cat "$entry/image.sha256")" ] && grep -aFq "$3" "$output"; then
+    return 0
+  fi
+  rm -f "$output"
+  return 1
+}
+
 # compile_with_antt OUTPUT. Each job takes up to 4 GiB.
 compile_with_antt() {
   local crate dependency fit
@@ -658,14 +731,20 @@ source_step() {
   step "$@" "${options[@]}" "$(root "$3")"
 }
 
+# run_job COMMAND..: starts it among the caller's `jobs`, once fewer than CRATE_JOBS of those run.
+run_job() {
+  [ ${#jobs[@]} -lt "${CRATE_JOBS:-$(nproc)}" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
+  "$@" &
+  jobs+=($!)
+}
+
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
 compile() {
   local crate job jobs=()
   unproved_options "$1"
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
-    source_step "$1" "$2" "$crate" "${4:-object}" &
-    jobs+=($!)
+    run_job source_step "$1" "$2" "$crate" "${4:-object}"
     source_step "$1" "$2" "$crate" interface &
     source_step "$1" "$2" "$crate" codegen-interface
     wait $!
@@ -686,9 +765,7 @@ optimize() {
   compile "$1" "$2" compiler/cli/rattle bodies
 
   for crate in $(crates compiler/cli/rattle); do
-    [ ${#jobs[@]} -lt "$(nproc)" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
-    optimize_crate "$1" "$2" "$crate" "${@:3}" &
-    jobs+=($!)
+    run_job optimize_crate "$1" "$2" "$crate" "${@:3}"
   done
   for job in "${jobs[@]}"; do wait "$job"; done
 }
@@ -713,8 +790,17 @@ lay_out_image() {
 
 # From stage 2 on they share one image. So that everyone's is the same, it gets none of the caller's
 # variables. Cargo still reads its configuration files.
+# With REUSE_IMAGE_CACHE=1, which only --reuse-image-cache sets, it takes a verified image from there.
 build_image() {
   local hash
+  require_plain_files build/stage2/{antt.shims,rattle.imports}
+  image_key=$(hash_pgo_image_inputs build/stage2/{antt.shims,rattle.imports} "$stamp")
+  if [ "$REUSE_IMAGE_CACHE" = 1 ] && take_cached_image "$(realpath -m "$RATTLE_COMPILER_CACHE")" "$image_key" "$stamp" build/cargo/reused-image; then
+    # Outside the stages' folders, where the compilers can't write under $RUN_UNDER.
+    image=build/cargo/reused-image
+    echo "Reusing the verified image $image_key"
+    return 0
+  fi
   hash=$(sha256sum < bootstrap/image/antt.profdata.gz)
   # Cargo doesn't know of the profile, so another one needs a fresh build.
   [ "$(cat $profiled/hash 2> /dev/null)" = "$hash" ] || rm -rf $profiled
@@ -723,7 +809,6 @@ build_image() {
   gzip -dc bootstrap/image/antt.profdata.gz > $profiled/antt.profdata
 
   lay_out_image
-  require_plain_files build/stage2/{antt.shims,rattle.imports}
   cp build/stage2/{antt.shims,rattle.imports} "$workspace"
   cargo_in_workspace $workspace $profiled IMAGE_PROFILE="$PWD/$profiled/antt.profdata" -- \
     --offline --bin image -- -Lnative=. -Clink-arg=--build-id=sha1

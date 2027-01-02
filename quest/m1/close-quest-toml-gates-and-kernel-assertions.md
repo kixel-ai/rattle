@@ -30,7 +30,6 @@ Decided 2026-12-31 (orchestrator, `/quest-import`): ✅ fold [`kixel-ai/rattle#2
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` `scripts/rattle-proofs.sh` and `quest.toml` merge-queue throughput quest
 - [Run cfg erasure in crate_loader and gate compiler cases_test targets](/quest/m1/crate-loader-cfg-erasure-and-cases-gate.md) - fixes `crate_loader` `cfg` erasure and gates the 4 `cases_test`/`bare_test` targets (omitted from `//compiler:runs`) fail-closed in `quest.toml`
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - open PR `#62` bounds Bazel/Cargo memory in `quest.toml`
 - [Fix Bazel NixOS portability, prover thread scheduling, hosted processor forwarding, baseline --notes, and gate paths](/quest/m1/fix-bazel-portability-threads-processor-and-notes.md) - closes `quest.toml` path-trigger gaps

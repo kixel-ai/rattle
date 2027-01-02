@@ -4,7 +4,7 @@
 
 Cut merge-queue (`Queue / Check`) and `Nightly / Refresh compiler cache` CPU burn by **~400–700+ CPU-h/week** without dropping coverage of shipped code or transitive test dependencies: (1) split `//compiler:proved` (307 targets: 208 shipped + 99 `/tests`) and `//compiler:verdicts` (20 targets: 5 shipped + 15 test/fuzz `.proved` binaries, adding `verdict_test` wrappers for the 14 that currently lack one) so non-prover/non-library/non-logic `tier = gate` batches prove 100% of shipped code plus the exact reverse-dependency (`rdeps`) closure of touched packages (while `touched_core_prover_or_logic == 1` or any `library/` batch still proves the full union, and `tier = nightly` / `release-gate` always proves everything), (2) update the matching `tier = gate` target description in [`AGENTS.md`](/AGENTS.md), and (3) let `push`-triggered `Nightly / Refresh compiler cache` (`cache-only` mode) pass `--reuse-image-cache` when `antt/` and `bootstrap/image/` are unchanged (cutting 51m refresh runs to ~10–14m while keeping scheduled daily `Nightly 5-stage & proofs` strictly no-cache from source).
 
-Non-goals: skipping proofs of any shipped `//library/*`, `//logic/*`, shipped `//compiler/*` crate, or shipped binary (`bootstrap`, `rattle`, `verified`, `rattle_format`, `stack-depth`) in `tier = gate`, skipping `//compiler:proved` / `//compiler:verdicts` when `touched_core_prover_or_logic == 1` or `touched_library` is non-empty, overriding [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md), weakening `tier = nightly` or `release-gate` (which always prove all 307 `//compiler:proved` + all 20 `//compiler:verdicts` + `//compiler:runs` with a clean from-source PGO `image`), or duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`).
+Non-goals: skipping proofs of any shipped `//library/*`, `//logic/*`, shipped `//compiler/*` crate, or shipped binary (`bootstrap`, `rattle`, `verified`, `rattle_format`, `stack-depth`) in `tier = gate`, skipping `//compiler:proved` / `//compiler:verdicts` when `touched_core_prover_or_logic == 1` or `touched_library` is non-empty, overriding [`/quest/m1/close-quest-toml-gates-and-kernel-assertions.md`](/quest/m1/close-quest-toml-gates-and-kernel-assertions.md), weakening `tier = nightly` or `release-gate` (which always prove all 307 `//compiler:proved` + all 20 `//compiler:verdicts` + `//compiler:runs` with a clean from-source PGO `image`), or duplicating [PR #201](https://github.com/kixel-ai/rattle/pull/201).
 
 ## Plan
 
@@ -37,10 +37,6 @@ Decided 2027-01-01 (Maintainer, `/quest-plan` CPU-first dev-cycle audit): ✅ sp
   - Verify `bazel query` confirms exact partition equality for `//compiler:proved` and `//compiler:verdicts` and that all 15 `test_verdicts` have working `verdict_test` targets.
   - Test `scripts/rattle-proofs.sh gate` target selection on: (a) a `compiler/typeck` edit (`touched_core_prover_or_logic=1` → full `//compiler:proved` + `//compiler:verdicts`), (b) a `compiler/driver` edit (selects `proved_shipped`, `shipped_verdicts`, and `rdeps` including `random_edits` / `reruns` `verdict_test`), (c) a `tests/random` edit (selects `random_program` `verdict_test`), and (d) `tier = nightly` (selects full union + `//compiler:runs`).
   - Verify `nightly.yml` passes `--reuse-image-cache` ONLY on `push`/`cache-only` and never on scheduled/full runs.
-
-## Required
-
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - introduces `--reuse-image-cache` on `rattle/bootstrap.sh` in PR `#201`
 
 ## Related
 

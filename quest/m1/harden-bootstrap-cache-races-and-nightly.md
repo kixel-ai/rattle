@@ -4,7 +4,7 @@
 
 Eliminate live concurrency races, fail-open stamp checks, CI seed/cache bugs, and macOS portability breaks across `scripts/rattle-proofs.sh`, `rattle/bootstrap*.sh`, `rattle/bootstrap/`, and `.github/workflows/nightly.yml`—without changing compiler, logic, or stdlib semantics.
 
-Non-goals: duplicating [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) (PR `#201`'s 1-stage O3 gate and `touched_bootstrap=1` seed fallback), PR `#202` (`isolate-unlanded-compiler-cache-seeds` for `#200`), [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`bazel_disk_cache` GC and default `RATTLE_COMPILER_CACHE`), or `/quest/m1/fix-antt-devloop-fail-open-and-races.md` (`antt/devloop.sh`).
+Non-goals: duplicating PR `#201` (1-stage O3 gate and `touched_bootstrap=1` seed fallback), PR `#202` (`isolate-unlanded-compiler-cache-seeds` for `#200`), [`/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md`](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) (`bazel_disk_cache` GC and default `RATTLE_COMPILER_CACHE`), or `/quest/m1/fix-antt-devloop-fail-open-and-races.md` (`antt/devloop.sh`).
 
 ## Plan
 
@@ -15,7 +15,6 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ bundle 
   - Run `check_rattle_stamps` on candidate binaries (`$cache_src` or `build/stage5/rattle`) **before** calling `install_atomic` into `rattle/build/rattle` and **before** `publish_compiler_cache`, so a failed stamp check never leaves a rejected compiler in `build/rattle`.
   - Move `resolve_by_compiler_entry()` into [`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh) and call it from both `rattle/bootstrap.sh --from-cache` and `scripts/rattle-proofs.sh` so `--from-cache` honors `by-compiler/<key>.key` and preserves Bazel remote cache hits.
 - **`.github/workflows/nightly.yml` shallow clone & shared-cache isolation ([`.github/workflows/nightly.yml:41-43,64-66,71-72,90-91,100-101`](/.github/workflows/nightly.yml#L41-L43)):**
-  - Set `fetch-depth: 64` (matching `find_verified_seed_in_cache`'s `-n 64` walk) on `actions/checkout` so `git rev-parse HEAD^` and `by-commit/<parent_sha>.key` ancestor resolution actually execute instead of silently falling back to `latest-seed.key`.
   - Keep the separate `cache` and `full` concurrency groups (merging them would let a second `push` cancel a pending scheduled `full` nightly run under GitHub's single-pending-run queue limit, silently dropping daily `//compiler:runs` coverage). Instead, isolate per-mode dev caches (`RATTLE_DEV_CACHE="$HOME/.cache/rattle-async-dev-${mode}"`, `RATTLE_DEV_CARGO_TARGET_DIR="$HOME/.cache/rattle-async-cargo-${mode}"`) and serialize writes to the shared writable `RATTLE_COMPILER_CACHE` via `flock` (using a lockfile beside the cache root) so concurrent `push` and `schedule`/`workflow_dispatch` runs cannot race on cache files.
 - **Multi-worktree cache, locking & trap races ([`rattle/bootstrap-dev.sh:40-43,101-112,147-156`](/rattle/bootstrap-dev.sh#L101-L112), [`rattle/bootstrap/steps.sh:118-126,174,407-414,467-468`](/rattle/bootstrap/steps.sh#L118-L126), [`scripts/rattle-proofs.sh:300-324`](/scripts/rattle-proofs.sh#L300-L324), [`rattle/bootstrap.sh:53,85,91,149`](/rattle/bootstrap.sh#L53)):**
   - Fix destructive publish TOCTOU in `store_dev_entry`, `store_cached_file`, and `publish_compiler_cache`: never `rm -rf "$entry"` if `$entry` was absent before verification; move verified-corrupt entries aside via `mv` to a unique sibling name before deleting so a concurrent publisher's valid entry is never wiped.
@@ -33,7 +32,6 @@ Decided 2026-12-31 (orchestrator, `/quest-plan` repo-wide bug hunt): ✅ bundle 
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` `scripts/rattle-proofs.sh` / `steps.sh` quest (PR `#201`)
 - [Share Bazel disk cache across worktrees and add guarded RATTLE_COMPILER_CACHE default](/quest/m1/share-bazel-disk-cache-and-compiler-cache-default.md) - sibling `m1` cache sharing quest
 - [Close Bazel overflow-checks, lemmas_test, tool, and image-test verification gaps](/quest/m1/close-bazel-overflow-lemmas-and-tool-gates.md) - companion `m1` build/gate audit quest
 

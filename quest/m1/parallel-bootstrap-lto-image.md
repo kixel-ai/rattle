@@ -4,7 +4,7 @@
 
 Cut 5-stage seeded `./bootstrap.sh` wall time by ~20% on multi-core `x86_64-linux` hosts without changing the produced binary bytes, by building the fat-LTO/PGO AnTT `image` in the background alongside Stages 2–4 while Stages 2–3 link a fast non-LTO `quick_image` (Stages 4 and 5 still link the full LTO/PGO `image` and verify byte-identical `stage4 == stage5`), and harden `rattle/bootstrap/steps.sh` against bash `wait` PID-reuse masking failed background jobs.
 
-Non-goals: weakening or skipping the 5-stage `stage4 == stage5` byte-identity check, changing `tier = pr` `rattle-dev` builds, reading cached images during unseeded `./bootstrap.sh` or `tier = nightly`, or duplicating the PGO `image` cache and seed-deadlock work in [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md).
+Non-goals: weakening or skipping the 5-stage `stage4 == stage5` byte-identity check, changing `tier = pr` `rattle-dev` builds, reading cached images during unseeded `./bootstrap.sh` or `tier = nightly`, or duplicating the PGO `image` cache and seed-deadlock work in [PR #201](https://github.com/kixel-ai/rattle/pull/201).
 
 ## Plan
 
@@ -15,7 +15,7 @@ Decided 2026-12-31 (maintainer, `/quest-plan` community audit wave 2): ✅ isola
   - Join the background `build_image` process before linking Stage 4 so Stages 4 and 5 link the exact same fat-LTO/PGO `image` and produce a byte-identical `stage4 == stage5` binary (verified in `disturbing/rattled#89` at `33m48s → 26m24s` on 16 cores with identical SHA-256).
   - **Clean teardown on Stage 2/3 failure:** install an `EXIT`/`INT`/`TERM` trap in `rattle/bootstrap.sh` (or `steps.sh`) that terminates and reaps the background `build_image` process group if Stage 2 or Stage 3 fails under `set -e`, preventing orphaned Cargo builds from contending for `build/cargo/profiled` on subsequent runs.
   - **Forward `CARGO_BUILD_JOBS` explicitly through `env -i`:** because `cargo_in_workspace` in `rattle/bootstrap/steps.sh` runs under `env -i` and currently passes only `IMAGE_PROFILE`, forward `CARGO_BUILD_JOBS` (computed via `scripts/build-jobs.sh` and cgroup memory checks) explicitly into both `build_image` and `quick_image` (do not rely on ambient exports), and fall back to serial `build_image` when effective cgroup/host RAM is `< 48 GiB` so 27 GiB workstation scopes stay OOM-free.
-  - Coordinate cleanly with [`/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md`](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md): if `--reuse-image-cache` hits on a `gate` run, skip background `build_image` and `quick_image` entirely.
+  - Coordinate cleanly with [PR #201](https://github.com/kixel-ai/rattle/pull/201): if `--reuse-image-cache` hits on a `gate` run, skip background `build_image` and `quick_image` entirely.
 - **Bash `wait` PID-reuse audit ([`rattle/bootstrap/steps.sh`](/rattle/bootstrap/steps.sh)):**
   - Inspect and port `guizo-lang/guizo` `eb5f058e` (`failed-job-passes-wait.md`, Apache-2.0): ensure every background job pool in `steps.sh` records and reaps exit statuses without relying on a stale PID after a child exits (preventing Linux PID reuse from masking a failed compile/link job).
 - **Provenance & verification:**
@@ -25,7 +25,6 @@ Decided 2026-12-31 (maintainer, `/quest-plan` community audit wave 2): ✅ isola
 
 ## Related
 
-- [Speed up merge-queue gate with 1-stage O3 + cached PGO image, fix seed deadlock, and parallelize bootstrap-static](/quest/m1/fix-merge-queue-o3-gate-and-seed-deadlock.md) - sibling `m1` bootstrap/gate PR (`#201`) touching `rattle/bootstrap.sh` and `rattle/bootstrap/steps.sh`
 - [Bound build-system memory across Bazel, Cargo, bootstrap, and quest.toml](/quest/m1/bound-build-memory.md) - coordinates tight-cgroup RAM ceilings during parallel bootstrap
 - [Fix bootstrap/cache races, fail-open image-hash checks, nightly shallow clone, and macOS export portability](/quest/m1/harden-bootstrap-cache-races-and-nightly.md) - sibling `m1` quest also editing `rattle/bootstrap.sh` and `steps.sh`; it owns cache locking and the `bootstrap-dev.sh` job traps
 

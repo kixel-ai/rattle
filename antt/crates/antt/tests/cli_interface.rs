@@ -941,10 +941,7 @@ fn symlink_above_project_keeps_ordinary_parse_errors() {
         a_mod["stopped"]["message"],
         "source omitted (symbolic link)"
     );
-    let linked_mod = modules
-        .iter()
-        .find(|m| m["name"] == "proj.Linked")
-        .unwrap();
+    let linked_mod = modules.iter().find(|m| m["name"] == "proj.Linked").unwrap();
     assert_eq!(linked_mod["stopped"]["kind"], "Parse");
     assert_eq!(
         linked_mod["stopped"]["message"],
@@ -1041,7 +1038,10 @@ fn interface_unknown_library_name_escapes_control_characters() {
     assert_eq!(status, Some(2), "{said}");
     assert!(!said.contains('\u{1b}'), "{said}");
     assert!(said.contains("bad\\u{1b}lib"), "{said}");
-    assert!(said.contains("mount that library or its interface"), "{said}");
+    assert!(
+        said.contains("mount that library or its interface"),
+        "{said}"
+    );
 }
 
 /// A negative lookup can determine how an axiom reads. The link must see

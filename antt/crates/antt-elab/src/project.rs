@@ -270,7 +270,10 @@ pub(crate) fn is_linked_within(path: &Path, root: Option<&Path>) -> std::io::Res
     let canon_root = (!simple)
         .then(|| std::fs::canonicalize(&abs_root).ok())
         .flatten();
-    for part in abs_path.ancestors().take_while(|p| !p.as_os_str().is_empty()) {
+    for part in abs_path
+        .ancestors()
+        .take_while(|p| !p.as_os_str().is_empty())
+    {
         if part == abs_root {
             return Ok(false);
         }

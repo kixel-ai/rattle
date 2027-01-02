@@ -1619,8 +1619,8 @@ impl Front {
             };
             let by_its_head = (head.filter(|_| held_by_no_hash[k] && !taken[name].file_written))
                 .map(|(_, bytes)| below::mark_of(bytes).unwrap_or_default());
-            let stop = (stopped.get(&k))
-                .filter(|_| m.stopped_for.get().is_none() && !m.text.linked);
+            let stop =
+                (stopped.get(&k)).filter(|_| m.stopped_for.get().is_none() && !m.text.linked);
             let mut lost: Vec<String> = Vec::new();
             let face_of = |j: usize| self.above.in_the_graph.get(j)?.as_ref()?.face;
             // What its line is made of.

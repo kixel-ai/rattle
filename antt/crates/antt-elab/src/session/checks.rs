@@ -249,7 +249,15 @@ pub(super) fn check_and_hold(
             Gather::Nothing => Road::Alone,
             _ => Road::Gathering(gather),
         };
-        check_faulted(src, linked, module, resolve, opts, TestFault::default(), road)
+        check_faulted(
+            src,
+            linked,
+            module,
+            resolve,
+            opts,
+            TestFault::default(),
+            road,
+        )
     };
     let plugins = resolve.plugins();
     if parse_module(src, token::Guests::new(&plugins, opts.limits.stack)).is_err() {
@@ -456,7 +464,15 @@ fn try_check_found_on(
     match found {
         Ok((module, mut r)) => {
             let linked = path.is_some_and(|path| path_is_linked(path, &*r));
-            check_faulted(src, linked, &module, &mut *r, opts, TestFault::default(), road)
+            check_faulted(
+                src,
+                linked,
+                &module,
+                &mut *r,
+                opts,
+                TestFault::default(),
+                road,
+            )
         }
         Err(no) => not_checked(src, no, &opts),
     }
@@ -2299,7 +2315,8 @@ pub(crate) fn check_with_fault(
     fault: Fault,
 ) -> Checked {
     let fault = TestFault(Some(fault));
-    check_faulted(src, false, module, resolve, opts, fault, Road::Alone).unwrap_or_else(|r| r.panic())
+    check_faulted(src, false, module, resolve, opts, fault, Road::Alone)
+        .unwrap_or_else(|r| r.panic())
 }
 
 fn check_faulted(

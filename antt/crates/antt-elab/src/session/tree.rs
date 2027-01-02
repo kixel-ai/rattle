@@ -735,7 +735,12 @@ pub struct Kept {
 }
 
 /// A text, whether it was linked, its hash, and its header if that was scanned. `None`: the resolver has the text.
-type Read = Option<(std::sync::Arc<str>, bool, String, Option<std::sync::Arc<Header>>)>;
+type Read = Option<(
+    std::sync::Arc<str>,
+    bool,
+    String,
+    Option<std::sync::Arc<Header>>,
+)>;
 type Ahead = std::sync::Mutex<Map<std::path::PathBuf, Read>>;
 
 /// A copy has none of it, since a file may be another by the time that the copy is asked.

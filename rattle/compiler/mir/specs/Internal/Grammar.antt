@@ -88,9 +88,8 @@ wide_op = one_of (return WideOp.OverflowingAdd) [ return WideOp.OverflowingSub,
     return WideOp.OverflowingMul, return WideOp.WideningMul, return WideOp.WideningCarrylessMul ]
 
 unfoldable pub bulk_op : Parser BulkOp
-bulk_op =
-    one_of (return BulkOp.CopyBytes)
-      [ return BulkOp.CopyNonoverlapping, return BulkOp.FillBytes, return BulkOp.CompareBytes ]
+bulk_op = one_of (return BulkOp.CopyBytes) [ return BulkOp.CopyNonoverlapping,
+    return BulkOp.FillBytes, return BulkOp.CompareBytes, return BulkOp.ZeroizeBytes ]
 
 unfoldable pub ordering : Parser Ordering
 ordering = one_of (return Ordering.AcquireRelease) [ return Ordering.SeqCst ]
@@ -188,7 +187,14 @@ vector_op =
       map2 VectorOp-variants.RoundingShr operand operand,
       map2 VectorOp-variants.DotPairs operand operand,
       map2 VectorOp-variants.SumAbsDiff operand operand,
-      map2 VectorOp-variants.WideningMul operand operand ]
+      map2 VectorOp-variants.WideningMul operand operand,
+      map2 VectorOp-variants.AesEncRound operand operand,
+      map2 VectorOp-variants.AesEncLast operand operand,
+      map2 VectorOp-variants.AesDecRound operand operand,
+      map2 VectorOp-variants.AesDecLast operand operand, map1 VectorOp-variants.AesImc operand,
+      map2 VectorOp-variants.AesKeygenAssist operand operand,
+      map2 VectorOp-variants.Sha512Rounds operand operand,
+      map1 VectorOp-variants.Sha512Schedule operand ]
 
 unfoldable pub abort_kind : Parser AbortKind
 abort_kind = one_of (return AbortKind.UserAbort) [ return AbortKind.StackOverflow,

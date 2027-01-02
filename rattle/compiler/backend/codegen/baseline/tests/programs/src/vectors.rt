@@ -289,6 +289,29 @@ impl Generator {
         self.show_vector(sums, WORD, Count::Fixed(groups));
     }
 
+    pub fn crypto_steps(&mut self) {
+        let byte = Ty::Int(mir::IntTy::U8);
+        let (four, eight, sixteen) = (Count::Fixed(4), Count::Fixed(8), Count::Fixed(16));
+        let state = self.any_vector(byte, sixteen);
+        let key = self.any_vector(byte, sixteen);
+        self.show_over(state, byte, sixteen, VectorOp::AesEncRound(state, key));
+        self.show_over(key, byte, sixteen, VectorOp::AesEncLast(state, key));
+        self.show_over(state, byte, sixteen, VectorOp::AesDecRound(state, key));
+        self.show_over(key, byte, sixteen, VectorOp::AesDecLast(state, key));
+        self.show_over(key, byte, sixteen, VectorOp::AesImc(key));
+        self.show_over(
+            key,
+            byte,
+            sixteen,
+            VectorOp::AesKeygenAssist(key, Constant(byte, 0x80)),
+        );
+
+        let (state, block) = (self.any_vector(WORD, eight), self.any_vector(WORD, sixteen));
+        let words = self.lanes(WORD, four, VectorOp::Sha512Schedule(block));
+        self.show_vector(words, WORD, four);
+        self.show_over(state, WORD, eight, VectorOp::Sha512Rounds(state, words));
+    }
+
     fn any_mask(&mut self, count: Count) -> Mask {
         let ty = self.any_integer_type();
 

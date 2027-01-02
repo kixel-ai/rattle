@@ -5,15 +5,17 @@
 
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Intrinsic, Local, Mask, Operand, Rvalue, Statement, TermIndex, Ty,
-    VectorOp, align_from, all_ones_if, assign, atomic_load, atomic_store, avg_round, binary,
-    bit_cast, black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, copy,
-    deref, dot_pairs, each_lane, fetch, first_lanes, fold, from_array, from_table, function,
+    VectorOp, aes_dec_last, aes_dec_round, aes_enc_last, aes_enc_round, aes_imc, aes_keygen_assist,
+    align_from, all_ones_if, assign, atomic_load, atomic_store, avg_round, binary, bit_cast,
+    black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange, copy, deref,
+    dot_pairs, each_lane, fetch, first_lanes, fold, from_array, from_table, function,
     function_pointer, get_lane, indirect, indirect_c, intrinsic, is_same, known, lane_indices, load,
     method, mul_add, operand, reinterpret, repeat, rounding_cast, rounding_shr, saturating_cast,
-    saturating_narrow, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by,
-    simd_widening_mul, size_from, static_pointer, sum_abs_diff, swap, swizzle, table_part,
-    table_pointer, thread_local_pointer, to_array, to_bitmask, to_bools, top_bits, transmute,
-    true_lanes, truncating_cast, unaligned, unary, unit, vector, wide
+    saturating_narrow, set_bits, set_lane, sha256_rounds, sha256_schedule, sha512_rounds,
+    sha512_schedule, shuffle, shuffle_by, simd_widening_mul, size_from, static_pointer,
+    sum_abs_diff, swap, swizzle, table_part, table_pointer, thread_local_pointer, to_array,
+    to_bitmask, to_bools, top_bits, transmute, true_lanes, truncating_cast, unaligned, unary, unit,
+    vector, wide
 from RattleTables.Table use gather
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
@@ -159,6 +161,14 @@ vector_parts (rounding_shr a b) = some (parts (rounding_shr gap gap) [ a, b ] []
 vector_parts (dot_pairs a b) = some (parts (dot_pairs gap gap) [ a, b ] [])
 vector_parts (sum_abs_diff a b) = some (parts (sum_abs_diff gap gap) [ a, b ] [])
 vector_parts (simd_widening_mul a b) = some (parts (simd_widening_mul gap gap) [ a, b ] [])
+vector_parts (aes_enc_round a b) = some (parts (aes_enc_round gap gap) [ a, b ] [])
+vector_parts (aes_enc_last a b) = some (parts (aes_enc_last gap gap) [ a, b ] [])
+vector_parts (aes_dec_round a b) = some (parts (aes_dec_round gap gap) [ a, b ] [])
+vector_parts (aes_dec_last a b) = some (parts (aes_dec_last gap gap) [ a, b ] [])
+vector_parts (aes_imc a) = some (parts (aes_imc gap) [ a ] [])
+vector_parts (aes_keygen_assist a b) = some (parts (aes_keygen_assist gap gap) [ a, b ] [])
+vector_parts (sha512_rounds a b) = some (parts (sha512_rounds gap gap) [ a, b ] [])
+vector_parts (sha512_schedule a) = some (parts (sha512_schedule gap) [ a ] [])
 vector_parts _ = none
 
 abbrev pub leaf_parts : Statement → Option (Parts Statement)

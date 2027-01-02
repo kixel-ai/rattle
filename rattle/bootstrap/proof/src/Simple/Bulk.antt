@@ -4,7 +4,7 @@
 -- Copying, filling and comparing runs of bytes.
 
 pub mod Ordering
-from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Lemmas.Running use Goal
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core
@@ -300,6 +300,18 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
                   stored.hidden in
               fills (scene_in view) x y z _ _ count (points view a x first is_x is_first)
                 (read_word_is view b y (int u8 (pos n)) _ is_y is_int refl).0
+                (usize_is view c z size is_z is_size count is_count).0 stored.can_write)
+            (subst⁻¹ Then (some-injective _ command code) next))
+    does BulkOp.zeroize_bytes (int u8 (pos zero)) it command is_second is_it code next =
+        along (ap (λ t. run_transfer t >>= ending) (sym (some-injective _ it is_it))) (
+          stores_run now (Words.fill_bytes x y z) first (is_known a x first is_x is_first) count
+            (λ _. byte 0 no_provenance) (λ _. 0) (λ _ _. (refl, tt))
+            (λ memory touched stored.
+              let view =
+                view_later now (record { memory = memory; touched = touched }) stored.grows.0
+                  stored.hidden in
+              fills (scene_in view) x y z _ _ count (points view a x first is_x is_first)
+                (read_word_is view b y (int u8 (pos 0)) _ is_y is_second refl).0
                 (usize_is view c z size is_z is_size count is_count).0 stored.can_write)
             (subst⁻¹ Then (some-injective _ command code) next))
     does compare_bytes (ptr other) it command is_second is_it code next =

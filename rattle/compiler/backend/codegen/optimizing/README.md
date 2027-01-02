@@ -35,7 +35,7 @@ O3 compiles one function at a time from MIR to x86-64, through two IRs called Mi
 - MIR that is ill typed.
 - Shared generic code whose borrowed values may have moved, that has over 4,096 values or variables of open types, or over 512 borrowed ones in scope at once.
 - A function that assigns a pointer to its own storage or has a label inside storage.
-- Vectors of `bool`s or pointers, with over 64 lanes or a generic count, masked and scattered accesses, `shuffle_by`, masks of `bool`s, masks of bits outside `select`, intrinsics in lanes, folds by other operators than sums, differences, products, extremes and bits, and SHA-256.
+- Vectors of `bool`s or pointers, with over 64 lanes or a generic count, masked and scattered accesses, `shuffle_by`, masks of `bool`s, masks of bits outside `select`, intrinsics in lanes, folds by other operators than sums, differences, products, extremes and bits, and the AES, SHA-256 and SHA-512 steps.
 - Carryless products, MIR's `Minimum` and `Maximum` of floats, atomics on floats, and the less common operations on 128-bit integers.
 - A frame of 2 GiB or more, a call or a function with over 256 words of arguments, a shared function that takes 255 on the stack, and a function that outgrows a table or fails the check of selection, allocation or emission. If an optional step fails its check, only that step is dropped. The tables hold 500,000 blocks and 2,000,000 instructions (`compiler/limits/optimizing`). We have seen them fill with 2,000 values live across a loop of 2,000 statements with checks.
 

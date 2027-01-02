@@ -6,19 +6,21 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌
 from Rattle.specializer_rules.specs.Decoding use are_read, is_late, reads_of, rvalue_reads
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Faults use none_after, rvalue_unread
-from RattleDenotation.Context use Action, Context, concrete, gives, has_type, type_layout
+from RattleDenotation.Context use Action, as_number, Context, concrete, gives, has_type, type_layout
 from RattleDenotation.Denotation use
     Flow, choose_nans, finish_with, or_fault, run_action, run_actions, run_statement
 from RattleDenotation.Expressions use Locals, gives_in, holds_of, read, with_bits
 from RattleDenotation.Vectors use
     Plan, as_all_ones, as_index, as_vector, becomes_bytes, build, fold_from, for_lanes, grouped,
-    in_lane, is_active, just, lane_of, plan_for, read_group, read_lane, read_lane_as, read_vector,
-    read_words, shuffled, top_bit
+    in_lane, is_active, just, lane_of, plan_for, read_exact, read_group, read_lane, read_lane_as,
+    read_vector, read_words, shuffled, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
+    u8, u64,
+    aes_enc_round, aes_enc_last, aes_dec_round, aes_dec_last, aes_imc, aes_keygen_assist, sha512_rounds, sha512_schedule,
     BinaryOp, Local, Mask, Mode, Operand, Rvalue, Ty, VectorOp, all_ones_if, any_nan, assign,
     avg_round, binary, bit_cast, cast, choose_bits, constant, copy, dot_pairs, each_lane,
     first_lanes, fold, from_array, get_lane, intrinsic, lane_indices, mul_add, operand, reinterpret,
@@ -264,6 +266,22 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   is_calm (dot_pairs a b) _ = calm_groups 2 a b _
   is_calm (sum_abs_diff a b) _ = calm_groups 8 a b _
   is_calm (simd_widening_mul a b) _ = calm_groups 1 a b _
+  is_calm (aes_enc_round a b) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (read_exact context m ty nans u8 16 b) _ λ _. planned tt
+  is_calm (aes_enc_last a b) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (read_exact context m ty nans u8 16 b) _ λ _. planned tt
+  is_calm (aes_dec_round a b) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (read_exact context m ty nans u8 16 b) _ λ _. planned tt
+  is_calm (aes_dec_last a b) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (read_exact context m ty nans u8 16 b) _ λ _. planned tt
+  is_calm (aes_imc a) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. planned tt
+  is_calm (aes_keygen_assist a b) _ =
+      plans_after (read_exact context m ty nans u8 16 a) _ λ _. plans_after (bind (read context m b) (as_number u8)) _ λ _. planned tt
+  is_calm (sha512_rounds a b) _ =
+      plans_after (read_exact context m ty nans u64 8 a) _ λ _. plans_after (read_exact context m ty nans u64 4 b) _ λ _. planned tt
+  is_calm (sha512_schedule a) _ =
+      plans_after (read_exact context m ty nans u64 16 a) _ λ _. planned tt
   is_calm _ never = absurd (cc only never)
 
 -- ## Operands without a value
@@ -397,6 +415,14 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   stops (dot_pairs _ _) p = stops_build _ λ _ _. grind_qf only p
   stops (sum_abs_diff _ _) p = stops_build _ λ _ _. grind_qf only p
   stops (simd_widening_mul _ _) p = stops_build _ λ _ _. grind_qf only p
+  stops (aes_enc_round _ _) p = has_no_plan (grind_qf only p)
+  stops (aes_enc_last _ _) p = has_no_plan (grind_qf only p)
+  stops (aes_dec_round _ _) p = has_no_plan (grind_qf only p)
+  stops (aes_dec_last _ _) p = has_no_plan (grind_qf only p)
+  stops (aes_imc _) p = has_no_plan (grind_qf only p)
+  stops (aes_keygen_assist _ _) p = has_no_plan (grind_qf only p)
+  stops (sha512_rounds _ _) p = has_no_plan (grind_qf only p)
+  stops (sha512_schedule _) p = has_no_plan (grind_qf only p)
   stops _ never = absurd (cc only never)
 
 -- ## The statement

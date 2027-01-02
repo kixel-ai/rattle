@@ -169,6 +169,9 @@ impl<'a> Builder<'a> {
 
     fn follow<'t>(&mut self, step: Step<'t, 'a>, reader: &mut Reader<'t, 'a>) {
         match step {
+            // A closure without hints has an empty token for them.
+            Step::Enter { node, written, .. }
+                if node.form() == Form::Token && written.as_str().is_empty() => { reader.pass() }
             Step::Enter { node, .. } if node.form() == Form::Token => {
                 let token = node.token();
                 let kind = if is_opener(token) {

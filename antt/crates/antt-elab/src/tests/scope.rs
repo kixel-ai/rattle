@@ -536,7 +536,7 @@ fn the_walks_over_the_operator_index_are_paid_for_by_what_is_read() {
     let nested = each(&|k| format!("λ ◌a{k}_. z ("));
     let records = each(&|k| format!("record R{k} : Type 1 where\n  f : Type 0\n\n"));
     let group = each(&|k| format!("  g{k} : N\n  g{k} = z\n"));
-    let sequences = each(&|_| "(λ ◌b◌. z) ".to_string());
+    let sequences = "(λ ◌b◌. z) ".repeat(n * 16 / OPS_CHECK_SHARE as usize);
     let uses = format!("abbrev f : N\nf = z {sequences}\n");
     let (long, many) = ("a".repeat(10 * n), "◌a".repeat(n / 10));
     for (what, src) in [

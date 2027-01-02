@@ -99,6 +99,30 @@ pub fn map_vector<'b, M: Mapping>(
         VectorOp::DotPairs(a, b) => VectorOp::DotPairs(map.operand(a), map.operand(b)),
         VectorOp::SumAbsDiff(a, b) => VectorOp::SumAbsDiff(map.operand(a), map.operand(b)),
         VectorOp::WideningMul(a, b) => VectorOp::WideningMul(map.operand(a), map.operand(b)),
+        VectorOp::AesEncRound(state, key) => {
+            VectorOp::AesEncRound(map.operand(state), map.operand(key))
+        }
+        VectorOp::AesEncLast(state, key) => {
+            VectorOp::AesEncLast(map.operand(state), map.operand(key))
+        }
+        VectorOp::AesDecRound(state, key) => {
+            VectorOp::AesDecRound(map.operand(state), map.operand(key))
+        }
+        VectorOp::AesDecLast(state, key) => {
+            VectorOp::AesDecLast(map.operand(state), map.operand(key))
+        }
+        VectorOp::AesImc(state) => {
+            VectorOp::AesImc(map.operand(state))
+        }
+        VectorOp::AesKeygenAssist(state, rc) => {
+            VectorOp::AesKeygenAssist(map.operand(state), map.operand(rc))
+        }
+        VectorOp::Sha512Rounds(state, words) => {
+            VectorOp::Sha512Rounds(map.operand(state), map.operand(words))
+        }
+        VectorOp::Sha512Schedule(words) => {
+            VectorOp::Sha512Schedule(map.operand(words))
+        }
     }
 }
 

@@ -14,7 +14,8 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Syntax use IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32, works_on_lanes
+from RattleLanguage.Syntax use
+    IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32, u64, u8, works_on_lanes
 from RattleLanguage.Types use array_of, scalar, simd_of
 from RattleLanguage.Value use Value, aggregate, bool, int
 from RattleOneThread.Proofs.Staying use
@@ -285,3 +286,25 @@ mod _ (context : Context) (old new : Locals)
   plans (Mir.dot_pairs a b) = combines 2 a b _
   plans (Mir.sum_abs_diff a b) = combines 8 a b _
   plans (Mir.simd_widening_mul a b) = combines 1 a b _
+  plans (Mir.aes_enc_round a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (numbers u8 b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.aes_enc_last a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (numbers u8 b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.aes_dec_round a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (numbers u8 b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.aes_dec_last a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (numbers u8 b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.aes_imc a) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.aes_keygen_assist a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u8 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (values b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.sha512_rounds a b) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u64 a))
+        λ _. plan_after _ _ _ _ (then_same _ _ _ (numbers u64 b)) λ _. by_lanes _ _ _ no_lanes
+  plans (Mir.sha512_schedule a) =
+      plan_after _ _ _ _ (then_same _ _ _ (numbers u64 a)) λ _. by_lanes _ _ _ no_lanes

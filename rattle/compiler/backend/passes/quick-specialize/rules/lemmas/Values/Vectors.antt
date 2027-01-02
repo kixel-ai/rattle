@@ -20,13 +20,14 @@ from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, is_some, only_if, repeat
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
-    Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, avg_round, binary, bit_cast,
-    cast, choose_bits, constant, copy, dot_pairs, each_lane, first_lanes, fold, from_array, generic,
-    get_lane, intrinsic, lane_indices, masked_load, masked_store, mul_add, offset, operand,
-    reinterpret, rounding_cast, rounding_shr, saturating_cast, saturating_narrow, scatter, set_bits,
-    set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd, simd_widening_mul,
-    sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, truncating_cast,
-    unary, vector, works_on_lanes
+    Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, aes_dec_last, aes_dec_round,
+    aes_enc_last, aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, binary,
+    bit_cast, cast, choose_bits, constant, copy, dot_pairs, each_lane, first_lanes, fold,
+    from_array, generic, get_lane, intrinsic, lane_indices, masked_load, masked_store, mul_add,
+    offset, operand, reinterpret, rounding_cast, rounding_shr, saturating_cast, saturating_narrow,
+    scatter, set_bits, set_lane, sha256_rounds, sha256_schedule, sha512_rounds, sha512_schedule,
+    shuffle, shuffle_by, simd, simd_widening_mul, sum_abs_diff, swizzle, to_array, to_bitmask,
+    to_bools, top_bits, true_lanes, truncating_cast, unary, vector, works_on_lanes
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar, simd_of
 from RattleLanguage.Value use Value, Values, aggregate, any_bytes, from_values, uninit
@@ -66,6 +67,12 @@ numbered_vector (rounding_shr _ _) _ = rounding_shr (copy 0) (copy 1)
 numbered_vector (dot_pairs _ _) _ = dot_pairs (copy 0) (copy 1)
 numbered_vector (sum_abs_diff _ _) _ = sum_abs_diff (copy 0) (copy 1)
 numbered_vector (simd_widening_mul _ _) _ = simd_widening_mul (copy 0) (copy 1)
+numbered_vector (aes_enc_round _ _) _ = aes_enc_round (copy 0) (copy 1)
+numbered_vector (aes_enc_last _ _) _ = aes_enc_last (copy 0) (copy 1)
+numbered_vector (aes_dec_round _ _) _ = aes_dec_round (copy 0) (copy 1)
+numbered_vector (aes_dec_last _ _) _ = aes_dec_last (copy 0) (copy 1)
+numbered_vector (aes_keygen_assist _ _) _ = aes_keygen_assist (copy 0) (copy 1)
+numbered_vector (sha512_rounds _ _) _ = sha512_rounds (copy 0) (copy 1)
 numbered_vector it _ = it
 
 abbrev pub giving : Context → Ty → List Mention → Context
@@ -376,6 +383,14 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
   plans (dot_pairs _ _) = λ _. refl
   plans (sum_abs_diff _ _) = λ _. refl
   plans (simd_widening_mul _ _) = λ _. refl
+  plans (aes_enc_round _ _) = λ _. refl
+  plans (aes_enc_last _ _) = λ _. refl
+  plans (aes_dec_round _ _) = λ _. refl
+  plans (aes_dec_last _ _) = λ _. refl
+  plans (aes_imc _) = λ _. refl
+  plans (aes_keygen_assist _ _) = λ _. refl
+  plans (sha512_rounds _ _) = λ _. refl
+  plans (sha512_schedule _) = λ _. refl
   plans _ = tt
 
 abbrev running : Option Value → (ℕ → Option Plan) → Code Value

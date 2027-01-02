@@ -7,7 +7,7 @@ pub mod Moving
 pub mod Repeating
 pub mod Ordering
 pub mod Counting
-from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use zero, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.mid.specs.Graph use Code
 from Rattle.mid.specs.Meaning use Regs, operand, suits
 from Rattle.mid.types use Operand, Work
@@ -413,6 +413,15 @@ mod _ (it : Run) (taken : Taken) (from to : Code) (known : Known) (now : MirStat
                   (λ _ _ given. (pointer_in it now _ target given.0).2) (λ _ _ _ _. (refl, tt))
                   λ later _. fills later target.address n size (grind_qf only is_small)))
   fill_transfers _ _ = no_transfer
+
+  pub zeroize_transfers : (values : List Value)
+      → Fills it taken from to known first second count
+      → Transfers BulkOp.zeroize_bytes values (Operand.Imm 0)
+  zeroize_transfers [ ptr target, int u8 (pos zero), value ] fills =
+      fill_transfers [ ptr target, int u8 (pos 0), value ] fills
+  zeroize_transfers [ ptr _, _, value ] _ =
+      if_transfer (as_usize it.context value) _ λ _ _. no_transfer
+  zeroize_transfers _ _ = no_transfer
 
   mod _ (result : Operand)
       (compares : Compares it taken from to known first second count result) where

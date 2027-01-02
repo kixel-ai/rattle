@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: Apache-2.0
+
+// Use the raw intrinsic in dead_local so no call boundary hides the dead store.
+// Only library crates can declare intrinsics, so this test compiles as os.
+use core::hint::black_box;
+
+#[intrinsic = "zeroize_bytes"]
+unsafe fn wipe(target: *mut u8, zero: u8, bytes: usize);
+
+#[inline(never)]
+fn dead_local() {
+    let mut local = [0xa5u8; 32];
+    black_box(&local);
+    unsafe { wipe(&raw mut local as *mut u8, 0, 32) }
+}
+
+fn main() -> u8 {
+    let mut local = [0x5au8; 8];
+    unsafe { wipe((&raw mut local as *mut u8).add(1), 0, 6) }
+    if local != [0x5a, 0, 0, 0, 0, 0, 0, 0x5a] {
+        return 1;
+    }
+    unsafe { wipe(&raw mut local as *mut u8, 0, 0) }
+    if local[0] != 0x5a {
+        return 2;
+    }
+    dead_local();
+    0
+}

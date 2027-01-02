@@ -24789,22 +24789,19 @@ fn inside_blocks(
     checked.expect("a thread").join().expect("no panic")
 }
 
-/// The most blocks, of 2 to `most`, at which `admitted` holds; it must fail at `most`.
-fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize {
-    let (mut followed, mut refused) = (2, most);
-    assert!(
-        !admitted(refused),
-        "{most} blocks in one another should be refused"
-    );
-    while refused - followed > 1 {
-        let n = (followed + refused) / 2;
-        *(if admitted(n) {
-            &mut followed
-        } else {
-            &mut refused
-        }) = n;
+/// The greatest number at which `admitted` holds, found by doubling from 2 and then by binary search.
+fn most_admitted(admitted: impl Fn(usize) -> bool) -> usize {
+    let (mut held, mut refused) = (2, 4);
+    assert!(admitted(held), "{held} should be admitted");
+    while admitted(refused) {
+        held = refused;
+        refused = refused.checked_mul(2).expect("the limit should fit usize");
     }
-    followed
+    while refused - held > 1 {
+        let n = (held + refused) / 2;
+        *(if admitted(n) { &mut held } else { &mut refused }) = n;
+    }
+    held
 }
 
 /// A declaration that the session has kept to admit later is admitted where the next `open` line
@@ -24813,20 +24810,21 @@ fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize 
 /// stack check the walk for a key overflows.)
 #[test]
 fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
-    // (sized for the dev profile)
     const STACK: usize = 64 << 20;
     let t = ["open r use x as y".to_string()];
     let run = |blocks: usize, deep: usize| {
         let f = format!("{}zero{}", "suc (".repeat(deep), ")".repeat(deep));
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
-    let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 8_000).1, "near the top there is stack enough for f");
+    // (with a shallow `f`, so that the blocks alone set the limit)
+    let followed = most_admitted(|n| run(n, 2).1);
+    // (`f` takes half of the stack that there is near the top: more than is left 512 blocks below the limit)
+    let deep = most_admitted(|n| run(2, n).1) / 2;
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 8_000);
+        let (origin, admitted, _) = run(followed - back, deep);
         assert!(
             !admitted,
-            "f should find too little stack inside the blocks"
+            "f, {deep} deep, should find too little stack inside {followed} - {back} blocks"
         );
         assert!(!origin.contains("bug in antt"), "{origin:.300}");
     }

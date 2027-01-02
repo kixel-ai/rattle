@@ -1,0 +1,94 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- One row of the circulant matrix in either direction, with all four source
+-- bytes at compile-time offsets in the same private buffer.
+from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from Rattle.assembler.specs.Assembler use Placement
+from Rattle.assembler.specs.Machine use Core
+from Rattle.x64_refinement.specs.Instructions use Address, R8, Rbp
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Aes use Mix
+from Rattle.x64_refinement.specs.Lemmas.Activation use Activation, Aim, At, Heap, go
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Circuit use
+    row_0, row_1, row_2, row_3
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Lanes use HasLanes, word
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Results use mixed, mixed_at
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Aes.Terms use changed, run_term
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use Place, part_of, same_bytes
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
+from RattleDenotation.Aes use mul
+from RattleMachine.Thread use Computation
+from native.Bits use bit_xor-zero, bit_xor_assoc, bit_xor_comm
+from std.Bool use Bool, cond
+from std.List use List
+from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+
+combine : (a b c d : ℕ)
+    → bit_xor (bit_xor (bit_xor (bit_xor 0 a) b) c) d ≡ bit_xor (bit_xor a b) (bit_xor c d)
+combine a b c d =
+    ap (λ first. bit_xor (bit_xor (bit_xor first b) c) d) (bit_xor_comm 0 a ∙ bit_xor-zero a)
+    ∙ bit_xor_assoc (bit_xor a b) c d
+
+mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
+    {from to base start : ℕ} {address : Address} {s : Core} (xs : List ℕ)
+    (place : Place this h Rbp base address start 16) (has_base : s.register Rbp ≡ base)
+    (has : HasLanes start 16 (word xs) s.bytes) where
+  pub mix_byte : (i : ℕ) (decrypt : Bool)
+      → i < 16
+      → Mix address i decrypt at from to
+      → ((t : Core)
+          → Changes changed s t
+          → t.register R8 ≡ word (mixed decrypt xs) i
+          → At aim tree h to t)
+      → At aim tree h from s
+  mix_byte i decrypt inside code rest =
+      let offset = λ (n : ℕ). i / 4 * 4 + (i + n) % 4 in
+      let in_place =
+        λ (n : ℕ). part_of place (offset n) (start + offset n) 1 (refl, omega only inside) in
+      let next = code.rest in
+      go code.first tt tt refl (
+        run_term (part_of place i (start + i) 1 (refl, omega only inside)) has_base _
+          (row_0 decrypt) next.first
+          λ a first one.
+            run_term (in_place 1) (first.others Rbp refl ∙ has_base) _ (row_1 decrypt)
+              next.rest.first
+              λ b second two.
+                run_term (in_place 2) (second.others Rbp refl ∙ first.others Rbp refl ∙ has_base) _
+                  (row_2 decrypt) next.rest.rest.first
+                  λ c third three.
+                    run_term (in_place 3)
+                      (third.others Rbp refl
+                        ∙ second.others Rbp refl
+                        ∙ first.others Rbp refl
+                        ∙ has_base)
+                      _ (row_3 decrypt) next.rest.rest.rest
+                      λ d fourth four.
+                        let same_a : HasLanes start 16 (word xs) a.bytes =
+                          subst⁻¹ (HasLanes start 16 (word xs)) (same_bytes first) has in
+                        let same_b =
+                          subst⁻¹ (HasLanes start 16 (word xs)) (same_bytes second) same_a in
+                        let same_c =
+                          subst⁻¹ (HasLanes start 16 (word xs)) (same_bytes third) same_b in
+                        let one_sum =
+                          one ∙ ap (bit_xor 0) (ap (mul (cond decrypt 14 2)) (has.each i inside)) in
+                        let two_sum =
+                          two
+                          ∙ ap₂ bit_xor one_sum (
+                              ap (mul (cond decrypt 11 3))
+                                (same_a.each (offset 1) (omega only inside))) in
+                        let three_sum =
+                          three
+                          ∙ ap₂ bit_xor two_sum (
+                              ap (mul (cond decrypt 13 1))
+                                (same_b.each (offset 2) (omega only inside))) in
+                        rest d
+                          (record {
+                            keeps = fourth.keeps ∙ third.keeps ∙ second.keeps ∙ first.keeps;
+                            others = λ r spare. grind_qf only (spare, fourth.others r spare,
+                                third.others r spare, second.others r spare, first.others r spare);
+                          })
+                          (four
+                            ∙ ap₂ bit_xor three_sum (
+                                ap (mul (cond decrypt 9 1))
+                                  (same_c.each (offset 3) (omega only inside)))
+                            ∙ combine _ _ _ _
+                            ∙ sym (mixed_at decrypt xs i inside)))

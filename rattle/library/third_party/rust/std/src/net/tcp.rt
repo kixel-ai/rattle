@@ -159,6 +159,25 @@ impl TcpStream {
     pub fn set_ttl(&self, ttl: u32) -> io::Result<()> {
         self.0.set_ttl(ttl)
     }
+
+    /// Whether closing the stream aborts the connection immediately with a TCP `RST`
+    /// (`SO_LINGER` enabled with a zero timeout).
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn zero_linger(&self) -> io::Result<bool> {
+        self.0.zero_linger()
+    }
+
+    /// When enabled, closing the stream discards unread or queued data and sends a TCP `RST`
+    /// (`SO_LINGER` with a zero timeout) instead of a graceful `FIN`. When disabled, `SO_LINGER`
+    /// is turned off so closing performs a normal graceful shutdown.
+    #[partial]
+    #[never_panics]
+    #[unconfined]
+    pub fn set_zero_linger(&self, is_on: bool) -> io::Result<()> {
+        self.0.set_zero_linger(is_on)
+    }
 }
 
 impl Drop for TcpStream {

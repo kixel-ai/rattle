@@ -1,0 +1,124 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#[must_use]
+fn marked() -> u8 {
+    1
+}
+
+#[must_use]
+fn gives_nothing() {}
+
+#[must_use]
+fn never_returns() -> ! {
+    loop {}
+}
+
+#[must_use]
+async fn later() -> u8 {
+    1
+}
+
+#[must_use]
+async fn later_nothing() {}
+
+#[derive(Drop)]
+#[must_use]
+struct Marked;
+
+fn make() -> Marked {
+    Marked
+}
+
+fn give<T>(value: T) -> T {
+    value
+}
+
+#[must_use]
+trait Task {}
+
+impl Task for u8 {}
+
+fn hidden() -> impl Task + Drop {
+    1u8
+}
+
+fn boxed() -> Box<dyn Task + Drop> {
+    Box::new(1u8)
+}
+
+fn boxed_after() -> Box<dyn Drop + Task> {
+    Box::new(1u8)
+}
+
+trait Counts {
+    #[must_use]
+    fn count(&self) -> u8;
+}
+
+impl Counts for u8 {
+    fn count(&self) -> u8 {
+        *self
+    }
+}
+
+fn discards(counter: &dyn Counts) {
+    marked();
+    make();
+    give(Marked);
+    hidden();
+    boxed();
+    1u8.count();
+    counter.count();
+    { marked() };
+    { { marked() } };
+    boxed_after();
+}
+
+async fn discards_later() {
+    later().await;
+    later_nothing().await;
+}
+
+trait Source {
+    #[must_use]
+    async fn get(&self) -> u8;
+}
+
+async fn discards_from<S: Source>(source: &S) {
+    source.get().await;
+}
+
+#[must_use]
+fn start() -> impl Future<Output = u8> + Drop {
+    async { 1u8 }
+}
+
+fn borrowed(task: &dyn Task) -> &dyn Task {
+    task
+}
+
+fn borrowed_mut(task: &mut dyn Task) -> &mut dyn Task {
+    task
+}
+
+async fn awaits() {
+    start().await;
+    { { start() } }.await;
+}
+
+fn accepted(task: &mut dyn Task) -> u8 {
+    borrowed(task);
+    borrowed_mut(task);
+    gives_nothing();
+    let _ = marked();
+    _ = make();
+    let _boxed = boxed();
+    give(1u8);
+    if marked() == 2 {
+        never_returns();
+    }
+    marked()
+}
+
+fn main() {}

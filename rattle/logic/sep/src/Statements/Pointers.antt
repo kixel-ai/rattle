@@ -538,6 +538,29 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             rest.it));
   }
 
+  pub filling_with :
+      {x : ℕ} {sources : List Operand} {to : Pointer} {n size : ℕ} (old : Bytes) (name : String)
+      {kind : BulkOp}
+      → transfer_of kind to (Value.int u8 (pos n)) size
+        ≡ some (storing to size λ _. byte n no_provenance)
+      → Takes X.frame A x sources unit_type [ ptr to, Value.int u8 (pos n), a_usize size ]
+      → hypothesis name Γ ⊢ bytes_at whole to size old
+      → Plain
+          (After X
+            ((name, bytes_at whole to size λ _. byte n no_provenance) ∷ remove name Γ)
+            ((x, (unit_type, Value.unit)) ∷ A)
+            s)
+          (At X Γ A (bulk x kind sources) s)
+  filling_with {to} {n} {size} old name {kind} action e has = record {
+    run = λ rest.
+        let new : Bytes = λ _. byte n no_provenance in
+        taking [ name ] (
+          bulk_rule X A s kind to (Value.int u8 (pos n)) size (storing to size new) e action
+            λ begun l knows. strengthen (mono has itself) (
+              stored X A s to size old new (held (remove name Γ)) (λ i. (e i).0) rest.it begun l
+                knows));
+  }
+
   pub filling_bytes :
       {x : ℕ} {sources : List Operand} {to : Pointer} {n size : ℕ} (old : Bytes) (name : String)
       → Takes X.frame A x sources unit_type [ ptr to, Value.int u8 (pos n), a_usize size ]
@@ -548,16 +571,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             ((x, (unit_type, Value.unit)) ∷ A)
             s)
           (At X Γ A (bulk x BulkOp.fill_bytes sources) s)
-  filling_bytes {to} {n} {size} old name e has = record {
-    run = λ rest.
-        let new : Bytes = λ _. byte n no_provenance in
-        taking [ name ] (
-          bulk_rule X A s BulkOp.fill_bytes to (Value.int u8 (pos n)) size (storing to size new) e
-            refl
-            λ begun l knows. strengthen (mono has itself) (
-              stored X A s to size old new (held (remove name Γ)) (λ i. (e i).0) rest.it begun l
-                knows));
-  }
+  filling_bytes {to} {n} {size} old name =
+      filling_with {to = to} {n = n} {size = size} old name {kind = BulkOp.fill_bytes} refl
 
   -- The runs may overlap. Reading each as a big-endian number orders them by their first difference.
   pub comparing_bytes :

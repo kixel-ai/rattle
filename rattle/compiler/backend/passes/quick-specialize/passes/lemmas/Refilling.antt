@@ -116,6 +116,14 @@ mod _ (it : Filling) where
   on_lanes (Mir.dot_pairs a b) = Mir.dot_pairs (it.operand a) (it.operand b)
   on_lanes (Mir.sum_abs_diff a b) = Mir.sum_abs_diff (it.operand a) (it.operand b)
   on_lanes (Mir.simd_widening_mul a b) = Mir.simd_widening_mul (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_enc_round a b) = Mir.aes_enc_round (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_enc_last a b) = Mir.aes_enc_last (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_dec_round a b) = Mir.aes_dec_round (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_dec_last a b) = Mir.aes_dec_last (it.operand a) (it.operand b)
+  on_lanes (Mir.aes_imc a) = Mir.aes_imc (it.operand a)
+  on_lanes (Mir.aes_keygen_assist a b) = Mir.aes_keygen_assist (it.operand a) (it.operand b)
+  on_lanes (Mir.sha512_rounds a b) = Mir.sha512_rounds (it.operand a) (it.operand b)
+  on_lanes (Mir.sha512_schedule a) = Mir.sha512_schedule (it.operand a)
   on_lanes op = op
 
   abbrev pub refilled : Local → Statement → Statement

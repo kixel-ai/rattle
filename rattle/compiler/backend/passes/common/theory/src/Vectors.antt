@@ -5,11 +5,12 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    BinaryOp, Mask, Operand, Rvalue, VectorOp, all_ones_if, avg_round, dot_pairs, each_lane,
+    BinaryOp, Mask, Operand, Rvalue, VectorOp, aes_dec_last, aes_dec_round, aes_enc_last,
+    aes_enc_round, aes_imc, aes_keygen_assist, all_ones_if, avg_round, dot_pairs, each_lane,
     first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load, masked_store,
     reinterpret, rounding_shr, saturating_narrow, scatter, set_bits, set_lane, sha256_rounds,
-    sha256_schedule, shuffle, shuffle_by, simd_widening_mul, sum_abs_diff, swizzle, to_array,
-    to_bitmask, to_bools, top_bits, true_lanes
+    sha256_schedule, sha512_rounds, sha512_schedule, shuffle, shuffle_by, simd_widening_mul,
+    sum_abs_diff, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes
 from std.List use List
 from std.Option use Option
 
@@ -102,3 +103,30 @@ mod _ (R : Operand → Operand → Type 0) where
         → R a b
         → R a' b'
         → SameVector Lanes (simd_widening_mul a a') (simd_widening_mul b b')
+    same_aes_enc_round : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_enc_round a a') (aes_enc_round b b')
+    same_aes_enc_last : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_enc_last a a') (aes_enc_last b b')
+    same_aes_dec_round : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_dec_round a a') (aes_dec_round b b')
+    same_aes_dec_last : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_dec_last a a') (aes_dec_last b b')
+    same_aes_imc : {a b : Operand} → R a b → SameVector Lanes (aes_imc a) (aes_imc b)
+    same_aes_keygen_assist : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (aes_keygen_assist a a') (aes_keygen_assist b b')
+    same_sha512_rounds : {a b a' b' : Operand}
+        → R a b
+        → R a' b'
+        → SameVector Lanes (sha512_rounds a a') (sha512_rounds b b')
+    same_sha512_schedule :
+        {a b : Operand} → R a b → SameVector Lanes (sha512_schedule a) (sha512_schedule b)

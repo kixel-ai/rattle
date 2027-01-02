@@ -148,11 +148,19 @@ fn add_vector(operation: &VectorOp<'_>, locals: &mut Table<Local>)
         | VectorOp::FromArray(a)
         | VectorOp::ToArray(a)
         | VectorOp::Reinterpret(a)
+        | VectorOp::AesImc(a)
+        | VectorOp::Sha512Schedule(a)
         | VectorOp::Sha256Schedule(a) => add(*a, locals),
         VectorOp::Fold(_, a, b)
         | VectorOp::GetLane(a, b)
         | VectorOp::Shuffle(a, b, _)
         | VectorOp::Swizzle(_, a, b)
+        | VectorOp::AesEncRound(a, b)
+        | VectorOp::AesEncLast(a, b)
+        | VectorOp::AesDecRound(a, b)
+        | VectorOp::AesDecLast(a, b)
+        | VectorOp::AesKeygenAssist(a, b)
+        | VectorOp::Sha512Rounds(a, b)
         | VectorOp::Sha256Rounds(a, b) => {
             add(*a, locals);
             add(*b, locals);

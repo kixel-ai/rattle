@@ -34,7 +34,7 @@ Decided 2026-12-27 (maintainer, `/quest-plan`), split 2026-12-28 (`#87`), and se
 ## Related
 
 - [mir2llvm & mir2rs: lower new Rattle MIR ops (codec SIMD, AES/SHA-512, zeroize_bytes, Relaxed/RMW atomics)](https://github.com/kixel-ai/rattle2/issues/596) - companion `rattle2` direct `atomicrmw` lowering
-- [Spike retiring codegen/quick and passes/quick-specialize](/quest/m2/spike-retire-quick-backend.md) - touches the same backend surface (`codegen/quick/src/scalars/retrying.rt`)
+- [Spike retiring codegen/quick and passes/quick-specialize](/quest/m1/spike-retire-quick-backend.md) - touches the same backend surface (`codegen/quick/src/scalars/retrying.rt`)
 
 ## Hosts
 

@@ -110,6 +110,7 @@ abbrev pub run_bulk : (to : Object) → BulkOp → List Word → Option Command
 run_bulk _ copy_bytes [ a, b, count ] = some (move_bytes a b count)
 run_bulk _ copy_nonoverlapping [ a, b, count ] = some (move_bytes a b count)
 run_bulk _ fill_bytes [ a, b, count ] = some (Words.fill_bytes a b count)
+run_bulk _ BulkOp.zeroize_bytes [ a, b, count ] = some (Words.fill_bytes a b count)
 run_bulk to compare_bytes [ a, b, count ] = set_word to (Words.compare_bytes a b count)
 run_bulk _ _ _ = none
 

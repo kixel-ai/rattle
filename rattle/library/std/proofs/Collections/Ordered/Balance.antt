@@ -370,6 +370,11 @@ shrunk old true new (suc height, low, _, balanced) shrinks =
     let full = each_at (below old) 0 new balanced.1 shrinks.1 in
     (height, omega only low, full.1, full.2, λ _. omega only full.0)
 
+-- `Node::shrink` keeps one child at most.
+pub is_narrow : (height : ℕ) (it : Shape) → IsSettled height it → length (below it) ≤ own it + 1
+is_narrow zero _ leaf = grind only leaf.0
+is_narrow (suc height) it settled = omega only (is_ragged (suc height) it settled).0.0
+
 pub shrunk_loose : (height : ℕ) (old new : Shape)
     → IsLoose height old → Shrinks old true new → (lower : ℕ) × lower < height × IsLoose lower new
 shrunk_loose zero _ _ loose shrinks = absurd (grind only (loose.1.0, shrinks.1))
